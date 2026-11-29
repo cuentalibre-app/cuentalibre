@@ -4,6 +4,7 @@ export * from "./billing";
 export * from "./catalog";
 export * from "./closing";
 export * from "./contacts";
+export * from "./deletions";
 export * from "./email";
 export * from "./files";
 export * from "./outbox";
