@@ -9,6 +9,7 @@ import { currentBackend } from "@/data/backend";
 import { canRetryReading, readAttachment, readingError } from "@/data/extraction";
 import { attachFile } from "@/data/files";
 import { signInMethods } from "@/features/auth/auth-api";
+import { sessionState } from "@/features/auth/session";
 
 /*
  * Reading a received invoice or receipt with AI in the purchase forms: the
@@ -16,17 +17,18 @@ import { signInMethods } from "@/features/auth/auth-api";
  * between pages (from a list's button, or to the form that suits it better).
  */
 
-/** Whether this server reads documents with AI. False until it says so, and without a server. */
+/** Whether this server reads documents with AI. False until it says so; the demo imitates it. */
 export function useCanReadDocuments(): boolean {
-  const [can, setCan] = useState(false);
+  const demo = sessionState() === "demo" && Boolean(currentBackend().extractPurchase);
+  const [can, setCan] = useState(demo);
   useEffect(() => {
-    if (!currentBackend().extractPurchase) return;
+    if (demo || !currentBackend().extractPurchase) return;
     let live = true;
     void signInMethods().then((methods) => live && setCan(methods.ai));
     return () => {
       live = false;
     };
-  }, []);
+  }, [demo]);
   return can;
 }
 

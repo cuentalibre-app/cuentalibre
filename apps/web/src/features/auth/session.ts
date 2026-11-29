@@ -1,5 +1,7 @@
 import { SITE_URL } from "@/components/legal-links";
 import { connectApi, type ConnectResult } from "@/data/api";
+import { setBackend } from "@/data/backend";
+import { demoBackend } from "@/data/demo-backend";
 import { startDemoClock } from "@/lib/demo-clock";
 
 export const SIGN_IN_PATH = "/entrar";
@@ -79,8 +81,11 @@ export async function startSession() {
   } else {
     state = API_URL ? await connectApi(API_URL, sessionExpired) : "demo";
   }
-  // The sample data is dated in 2026: the demo stays on a day of that year
-  if (state === "demo") startDemoClock();
+  if (state === "demo") {
+    setBackend(demoBackend);
+    // The sample data is dated in 2026: the demo stays on a day of that year
+    startDemoClock();
+  }
 }
 
 /** Where the session ended, when it ends while the app runs: the sign-in page says so, and comes back. */
