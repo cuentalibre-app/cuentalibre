@@ -2,7 +2,17 @@ import { DEFAULT_LIST_PREFERENCES, type Me } from "@cuentalibre/contracts";
 import { newId } from "@cuentalibre/core";
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { account, apikey, file, membership, organization, session, user, userSetting } from "./db/schema";
+import {
+  account,
+  accountDeletion,
+  apikey,
+  file,
+  membership,
+  organization,
+  session,
+  user,
+  userSetting,
+} from "./db/schema";
 import { addOrganization, app, db, env, signUp, storage, withApiKey, type Client } from "./test/harness";
 import { client, errorCode, member, send, workspace } from "./test/sync";
 
@@ -21,6 +31,11 @@ async function upload(someone: Client) {
   const { id } = (await response.json()) as { id: string };
   const [row] = await db.select({ key: file.storageKey }).from(file).where(eq(file.id, id));
   return row!.key;
+}
+
+/** The anonymous record left by the user's deletion, found by their sign-up time. */
+async function deletionOf(signedUpAt: Date) {
+  return db.select().from(accountDeletion).where(eq(accountDeletion.signedUpAt, signedUpAt));
 }
 
 const deleteAccount = (someone: Client, password = PASSWORD) =>
@@ -55,6 +70,21 @@ describe("deleting an account", () => {
     expect(await storage.get(key)).toBeNull();
     // The old session no longer works
     expect((await ana.request("/v1/me")).status).toBe(401);
+  });
+
+  it("leaves an anonymous record of when the user signed up and left", async () => {
+    const ana = await member();
+    const [row] = await db
+      .select({ createdAt: user.createdAt })
+      .from(user)
+      .where(eq(user.id, await userIdOf(ana)));
+
+    expect((await deleteAccount(ana)).status).toBe(204);
+
+    // Without billing there is no plan to record
+    expect(await deletionOf(row!.createdAt)).toEqual([
+      { id: expect.any(String), signedUpAt: row!.createdAt, deletedAt: expect.any(Date), plan: null },
+    ]);
   });
 
   it("keeps other people's data", async () => {
