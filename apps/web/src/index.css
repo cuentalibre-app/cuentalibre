@@ -62,7 +62,7 @@
   }
 }
 
-/* Anchors and scrollIntoView land below the demo banner pinned on top */
+/* Anchors and scrollIntoView land below the banners pinned on top */
 html {
-  scroll-padding-top: var(--demo-banner-h, 0px);
+  scroll-padding-top: var(--banners-h, 0px);
 }

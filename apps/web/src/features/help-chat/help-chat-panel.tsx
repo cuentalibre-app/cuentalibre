@@ -25,7 +25,7 @@ export function HelpChatPanel({ className }: { className?: string }) {
       inert={!open}
       onKeyDown={(e) => e.key === "Escape" && setHelpChatOpen(false)}
       className={cn(
-        "top-[calc(var(--demo-banner-h,0px)+0.5rem)] h-[calc(100dvh-var(--demo-banner-h,0px)-1rem)] duration-300 ease-out motion-reduce:transition-none",
+        "top-[calc(var(--banners-h,0px)+0.5rem)] h-[calc(100dvh-var(--banners-h,0px)-1rem)] duration-300 ease-out motion-reduce:transition-none",
         docked
           ? cn(
               "sticky my-2 shrink-0 self-start overflow-hidden transition-[width,margin,opacity]",

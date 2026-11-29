@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 import { DemoBanner } from "@/features/auth/session-gate";
 import { VerifyEmailBanner } from "@/features/auth/verify-email-banner";
@@ -12,6 +13,36 @@ import { CommandErrorNotice } from "./command-error-notice";
 import { Sidebar } from "./sidebar";
 import { useSidebarCollapsed } from "./use-sidebar-collapsed";
 
+/**
+ * Keeps the notices pinned on top while the page scrolls and publishes their height as
+ * --banners-h, so sticky things (sidebar, help chat) and anchors sit below them.
+ */
+function Banners() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty("--banners-h", `${el.offsetHeight}px`));
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--banners-h");
+    };
+  }, []);
+
+  return (
+    <div ref={ref} className="sticky top-0 z-30">
+      <DemoBanner />
+      <ReadOnlyBanner />
+      <SubscribedNotice />
+      <VerifyEmailBanner />
+      <CommandErrorNotice />
+    </div>
+  );
+}
+
 export function AppLayout() {
   const { pathname } = useLocation();
   const { collapsed, canExpand, toggle } = useSidebarCollapsed();
@@ -19,11 +50,7 @@ export function AppLayout() {
 
   return (
     <>
-      <DemoBanner />
-      <ReadOnlyBanner />
-      <SubscribedNotice />
-      <VerifyEmailBanner />
-      <CommandErrorNotice />
+      <Banners />
       <div className="relative isolate flex min-h-dvh bg-canvas">
         <a
           href="#main"
