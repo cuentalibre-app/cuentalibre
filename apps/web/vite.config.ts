@@ -101,6 +101,8 @@ export default defineConfig(({ mode }) => {
       revisionMeta(env.VITE_REVISION),
       previewImage(env.VITE_SITE_URL),
     ],
+    // Lets phones on the LAN open the dev server by the Mac's Bonjour name (`<host>.local`)
+    server: { allowedHosts: [".local"] },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),

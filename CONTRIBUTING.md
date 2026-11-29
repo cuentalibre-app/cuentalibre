@@ -18,6 +18,15 @@ Thanks for helping. This guide explains how to report a problem and how to propo
 
 Follow [Running it locally](README.md#running-it-locally) in the README: Node 26, pnpm 12 and Docker for the database. `pnpm dev` starts the app, the API and the site.
 
+### Testing on a phone
+
+The `.env` files point everything at `localhost`, which on a phone is the phone itself. To open the dev servers from a phone on the same network, use your computer's local network name (`<name>.local`; on macOS, `scutil --get LocalHostName` prints the name, and System Settings › General › Sharing changes it):
+
+1. In your local env files, replace `localhost` with `<name>.local`: `VITE_API_URL` and `VITE_SITE_URL` in `apps/web/.env.local`, `PUBLIC_APP_URL` and `SITE_URL` in `apps/site/.env`, `BETTER_AUTH_URL` and `WEB_ORIGIN` in `apps/api/.env`.
+2. Run `pnpm dev -- --host` and open `http://<name>.local:5173` on both the computer and the phone. Sign-in only works from the origin in `WEB_ORIGIN`, so don't mix it with `localhost`.
+
+iPhones and Macs resolve `.local` names out of the box; some Android phones don't.
+
 ## Making a change
 
 1. Fork the repository and create a branch from `main` (`fix/303-box-28`, `feat/recurring-invoices`…).
