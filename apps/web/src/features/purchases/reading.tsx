@@ -4,11 +4,13 @@ import { Loader2, ScanText } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
+import { DemoNotice } from "@/components/demo-notice";
 import { Notice } from "@/components/page";
 import { currentBackend } from "@/data/backend";
 import { canRetryReading, readAttachment, readingError } from "@/data/extraction";
 import { attachFile } from "@/data/files";
 import { signInMethods } from "@/features/auth/auth-api";
+import { sessionState } from "@/features/auth/session";
 
 /*
  * Reading a received invoice or receipt with AI in the purchase forms: the
@@ -16,17 +18,21 @@ import { signInMethods } from "@/features/auth/auth-api";
  * between pages (from a list's button, or to the form that suits it better).
  */
 
-/** Whether this server reads documents with AI. False until it says so, and without a server. */
+/**
+ * Whether this server reads documents with AI. False until it says so. The demo
+ * offers it as the app does, and says it needs an account when a file is picked.
+ */
 export function useCanReadDocuments(): boolean {
-  const [can, setCan] = useState(false);
+  const demo = sessionState() === "demo";
+  const [can, setCan] = useState(demo);
   useEffect(() => {
-    if (!currentBackend().extractPurchase) return;
+    if (demo || !currentBackend().extractPurchase) return;
     let live = true;
     void signInMethods().then((methods) => live && setCan(methods.ai));
     return () => {
       live = false;
     };
-  }, []);
+  }, [demo]);
   return can;
 }
 
@@ -99,6 +105,10 @@ export function ReadingNotice({
       <Notice role="status" tone="muted" icon={Loader2} className="[&>svg]:animate-spin">
         Leyendo {state.attachment.name}…
       </Notice>
+    );
+  if (state.status === "failed" && sessionState() === "demo")
+    return (
+      <DemoNotice>En la demo no se leen documentos. Crea una cuenta para que la IA rellene los datos por ti.</DemoNotice>
     );
   if (state.status === "failed")
     return (
