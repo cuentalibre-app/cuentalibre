@@ -1,4 +1,4 @@
-import type { Plan } from "@cuentalibre/contracts";
+import type { Plan, PlanStatus } from "@cuentalibre/contracts";
 
 /** Free days for a new organization, with no card. */
 export const TRIAL_DAYS = 30;
@@ -48,3 +48,7 @@ export function planOf(
 /** A subscription that still charges or may charge again: it must be cancelled when its organization goes. */
 export const isLive = (status: string | null) =>
   status !== null && !["canceled", "incomplete_expired"].includes(status);
+
+/** The plans from best to worst, to keep the best one when an account leaves with several organizations. */
+const RANKED: PlanStatus[] = ["active", "pastDue", "trial", "readOnly"];
+export const bestPlanOf = (statuses: PlanStatus[]) => RANKED.find((status) => statuses.includes(status)) ?? null;

@@ -1,5 +1,5 @@
 {
-  "id": "d053a43c-1e34-4a2a-b63e-fef3f093777e",
+  "id": "ff93110c-9cb1-40c7-a309-bef204366215",
   "prevId": "3c4f336b-5abe-454c-ab9c-a44ed3f6b310",
   "version": "7",
   "dialect": "postgresql",
@@ -1382,60 +1382,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.trial_notice": {
-      "name": "trial_notice",
-      "schema": "",
-      "columns": {
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notice": {
-          "name": "notice",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "trial_notice_organization_id_organization_id_fk": {
-          "name": "trial_notice_organization_id_organization_id_fk",
-          "tableFrom": "trial_notice",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "trial_notice_organization_id_notice_pk": {
-          "name": "trial_notice_organization_id_notice_pk",
-          "columns": [
-            "organization_id",
-            "notice"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.catalog_family": {
       "name": "catalog_family",
       "schema": "",
@@ -2305,6 +2251,45 @@
           "value": "\"contact\".\"role\" in ('client', 'supplier')"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.account_deletion": {
+      "name": "account_deletion",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "signed_up_at": {
+          "name": "signed_up_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "plan": {
+          "name": "plan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.email_message": {

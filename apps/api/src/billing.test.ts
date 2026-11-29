@@ -2,11 +2,11 @@ import type { Billing, BillingInvoice } from "@cuentalibre/contracts";
 import { newId } from "@cuentalibre/core";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { firstChargeOf, planOf } from "./billing/plan";
+import { bestPlanOf, firstChargeOf, planOf } from "./billing/plan";
 import { encodeForm, signWebhook, verifyWebhook } from "./billing/stripe";
-import { membership, organization, session, subscription } from "./db/schema";
+import { accountDeletion, membership, organization, session, subscription, user } from "./db/schema";
 import { loadEnv } from "./env";
-import { app, createOrganization, db, signUp, type Client } from "./test/harness";
+import { addOrganization, app, createOrganization, db, signUp, type Client } from "./test/harness";
 import { billingApp, billingEnv, invoice, prices, sendEvent, stripe, subscribe } from "./test/stripe";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -41,6 +41,14 @@ const retrievals = () => stripe.requests.filter((request) => request.method === 
 beforeEach(() => {
   stripe.requests.length = 0;
   stripe.down = false;
+});
+
+describe("bestPlanOf", () => {
+  it("keeps the best of several plans, and none without organizations", () => {
+    expect(bestPlanOf(["readOnly", "trial", "pastDue"])).toBe("pastDue");
+    expect(bestPlanOf(["readOnly", "active"])).toBe("active");
+    expect(bestPlanOf([])).toBeNull();
+  });
 });
 
 describe("planOf", () => {
@@ -398,6 +406,23 @@ describe("billing", () => {
     expect(stripe.requests.filter((request) => request.method === "DELETE")).toEqual([
       expect.objectContaining({ path: `/v1/subscriptions/${created.id}` }),
     ]);
+  });
+
+  it("records the best plan the deleted account had", async () => {
+    const ana = await owner();
+    const old = await addOrganization(ana, "Ana Freelance");
+    await db
+      .update(organization)
+      .set({ createdAt: new Date(Date.now() - 60 * DAY) })
+      .where(eq(organization.id, old.id));
+    await subscribed(ana);
+    const { user: me } = (await (await ana.request("/v1/me")).json()) as { user: { id: string } };
+    const [row] = await db.select({ createdAt: user.createdAt }).from(user).where(eq(user.id, me.id));
+
+    const deleted = await ana.request("/v1/me", { method: "DELETE", body: { password: "a-long-password" } });
+    expect(deleted.status).toBe(204);
+    const records = await db.select().from(accountDeletion).where(eq(accountDeletion.signedUpAt, row!.createdAt));
+    expect(records.map((record) => record.plan)).toEqual(["active"]);
   });
 
   it("still deletes the account when Stripe can't cancel, and says so", async () => {

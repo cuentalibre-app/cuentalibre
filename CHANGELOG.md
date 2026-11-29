@@ -4,6 +4,19 @@ What changes in each version of cuentalibre for people who run it on their own s
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.3.6 (2026-11-29)
+
+* Translate the app with i18next, starting with the user menu by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/162
+* Extract demo Home copy for community translations by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/163
+* Translate month and quarter names on the demo Home by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/171
+* Add code of conduct, security policy and Discussions links by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/168
+* Let phones open the dev servers by .local name by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/174
+* Pin the trial-ended and verify-email banners on scroll by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/173
+* Add the git and GitHub workflow to AGENTS.md by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/160
+* Keep an anonymous record of each deleted account by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/175
+
+**Full Changelog**: https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.5...v1.3.6
+
 ## 1.3.5 (2026-11-25)
 
 * Ask contributors to accept a CLA in the pull request template by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/1

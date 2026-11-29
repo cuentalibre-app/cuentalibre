@@ -16,11 +16,14 @@ import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { BREACHED_PASSWORD, BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "../breached-passwords";
 import type { AppEnv } from "../context";
 import type { Db } from "../db/client";
+import { bestPlanOf, planOf } from "../billing/plan";
 import {
   account,
+  accountDeletion,
   invitation,
   membership,
   organization,
+  subscription,
   user as userTable,
   userSetting,
   verification,
@@ -329,14 +332,27 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
           "You are the only owner of an organization with other members. Remove them or make one of them an owner first.",
         );
 
-      const removed = await deleteOrganizations(
-        tx,
-        ids.filter((id) => !shared.has(id)),
-      );
+      const gone = ids.filter((id) => !shared.has(id));
+      const plans =
+        c.get("billing") && gone.length
+          ? await tx
+              .select({ createdAt: organization.createdAt, status: subscription.status })
+              .from(organization)
+              .leftJoin(subscription, eq(subscription.organizationId, organization.id))
+              .where(inArray(organization.id, gone))
+          : [];
+      const removed = await deleteOrganizations(tx, gone);
       await tx.delete(invitation).where(sql`lower(${invitation.email}) = lower(${email})`);
       await tx.delete(verification).where(eq(verification.value, userId));
       // Sessions, sign-in accounts, memberships, API keys and sent invitations cascade from the user.
-      await tx.delete(userTable).where(eq(userTable.id, userId));
+      const [deletedUser] = await tx
+        .delete(userTable)
+        .where(eq(userTable.id, userId))
+        .returning({ signedUpAt: userTable.createdAt });
+      await tx.insert(accountDeletion).values({
+        signedUpAt: deletedUser!.signedUpAt,
+        plan: bestPlanOf(plans.map((row) => planOf(row, row).status)),
+      });
       return removed;
     });
 
