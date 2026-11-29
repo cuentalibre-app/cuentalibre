@@ -204,6 +204,13 @@
       "when": 1795004931448,
       "tag": "0028_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795972386025,
+      "tag": "0029_trial_notice",
+      "breakpoints": true
     }
   ]
 }

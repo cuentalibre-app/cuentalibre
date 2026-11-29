@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addMonths, readOnlySince, retentionStep } from "./billing/retention";
 import { runRetention, type RetentionDeps } from "./billing/retention-job";
-import { deletionNotice, file, membership, organization, subscription } from "./db/schema";
+import { trialNoticeDue } from "./billing/trial-notice";
+import { deletionNotice, file, membership, organization, subscription, trialNotice } from "./db/schema";
 import type { Mailer, OutgoingEmail } from "./email/mailer";
 import { app, createOrganization, db, signUp, storage } from "./test/harness";
 import { stripe, subscribe, testBilling } from "./test/stripe";
@@ -75,6 +76,24 @@ describe("retentionStep", () => {
   it("skips a missed notice instead of sending two in a row", () => {
     // The 6-month notice was never sent; the one-month one is due
     expect(retentionStep(since, {}, at("2027-01-02T00:00:00Z"))).toMatchObject({ action: "notify", notice: "1m" });
+  });
+});
+
+describe("trialNoticeDue", () => {
+  const createdAt = at("2026-01-01T10:00:00Z");
+  // The trial ends on 2026-01-31 10:00
+
+  it("is due a week and a day before the trial ends, once each", () => {
+    expect(trialNoticeDue({ createdAt }, [], at("2026-01-24T09:59:00Z"))).toBeNull();
+    expect(trialNoticeDue({ createdAt }, [], at("2026-01-24T10:00:00Z"))).toBe("7d");
+    expect(trialNoticeDue({ createdAt }, ["7d"], at("2026-01-29T10:00:00Z"))).toBeNull();
+    expect(trialNoticeDue({ createdAt }, ["7d"], at("2026-01-30T10:00:00Z"))).toBe("1d");
+    expect(trialNoticeDue({ createdAt }, ["7d", "1d"], at("2026-01-30T11:00:00Z"))).toBeNull();
+  });
+
+  it("skips a missed notice, and sends none once the trial is over", () => {
+    expect(trialNoticeDue({ createdAt }, [], at("2026-01-30T12:00:00Z"))).toBe("1d");
+    expect(trialNoticeDue({ createdAt }, [], at("2026-01-31T10:00:00Z"))).toBeNull();
   });
 });
 
@@ -201,5 +220,46 @@ describe("runRetention", () => {
     await runRetention(deps(), at("2026-02-02T00:00:00Z"));
     expect(await exists(org.id)).toBe(false);
     expect(stripe.subscriptions.get(unpaid.id)?.status).toBe("canceled");
+  });
+
+  it("warns the owners a week and a day before the trial ends, unless they subscribed", async () => {
+    // The trial ends on 2026-01-31 10:00
+    const org = await oldOrganization(at("2026-01-01T10:00:00Z"));
+    const mine = () => sent.filter((email) => email.to.includes(org.email));
+
+    await runRetention(deps(), at("2026-01-24T09:00:00Z"));
+    expect(mine()).toHaveLength(0);
+    for (const hour of ["10", "11"]) await runRetention(deps(), at(`2026-01-24T${hour}:00:00Z`));
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]).toMatchObject({ to: [org.email], subject: "La prueba de «Ana SL» acaba el 31 de enero de 2026" });
+    expect(mine()[0]!.text).toContain("no pierdes los días que te quedan");
+    expect(mine()[0]!.text).toContain("https://app.cuentalibre.test/configuracion/plan");
+
+    await runRetention(deps(), at("2026-01-30T10:00:00Z"));
+    expect(mine()).toHaveLength(2);
+    expect(mine()[1]!.text).not.toContain("no pierdes los días");
+    await runRetention(deps(), at("2026-02-01T10:00:00Z"));
+    expect(mine()).toHaveLength(2);
+    expect(await db.select().from(trialNotice).where(eq(trialNotice.organizationId, org.id))).toHaveLength(2);
+
+    const paying = await oldOrganization(at("2026-01-01T10:00:00Z"));
+    await db.insert(subscription).values({
+      organizationId: paying.id,
+      stripeCustomerId: `cus_${paying.id}`,
+      status: "trialing",
+      currentPeriodEnd: at("2026-01-31T10:00:00Z"),
+    });
+    await runRetention(deps(), at("2026-01-30T10:00:00Z"));
+    expect(sent.filter((email) => email.to.includes(paying.email))).toHaveLength(0);
+  });
+
+  it("retries a trial notice whose email failed", async () => {
+    const org = await oldOrganization(at("2026-01-01T10:00:00Z"));
+    failure.error = new Error("SMTP down");
+    await runRetention(deps(), at("2026-01-25T00:00:00Z"));
+    expect(await db.select().from(trialNotice).where(eq(trialNotice.organizationId, org.id))).toHaveLength(0);
+    failure.error = null;
+    await runRetention(deps(), at("2026-01-25T01:00:00Z"));
+    expect(sent.filter((email) => email.to.includes(org.email))).toHaveLength(1);
   });
 });
