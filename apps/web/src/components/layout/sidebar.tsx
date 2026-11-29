@@ -208,7 +208,7 @@ export function Sidebar({ className, collapsed, onToggle }: SidebarProps) {
       <nav
         aria-label={t("navigation.primary")}
         className={cn(
-          "sticky top-(--demo-banner-h,0px) h-[calc(100dvh-var(--demo-banner-h,0px))] shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto bg-sidebar px-3 py-4 transition-[width] duration-300 ease-out",
+          "sticky top-(--banners-h,0px) h-[calc(100dvh-var(--banners-h,0px))] shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto bg-sidebar px-3 py-4 transition-[width] duration-300 ease-out",
           collapsed ? "w-16" : "w-60",
           className,
         )}
