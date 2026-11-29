@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router";
 import { defaultPeriod, parsePeriod, periodKey, type Period } from "@cuentalibre/core";
+import { sessionState } from "@/features/auth/session";
 
 const PARAM = "periodo";
 const STORAGE_KEY = "cuentalibre:period";
@@ -37,11 +38,15 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+/** The period pages open on: the demo shows its whole year of sample data; an account, the quarter at hand. */
+const startingPeriod = (today: Date): Period =>
+  sessionState() === "demo" ? { year: today.getFullYear(), quarter: null } : defaultPeriod(today);
+
 export function usePeriod(today: Date): [Period, (period: Period) => void] {
   const [params, setParams] = useSearchParams();
   const shared = useSyncExternalStore(subscribe, () => stored);
   const fromUrl = parsePeriod(params.get(PARAM) ?? "");
-  const period = fromUrl ?? parsePeriod(shared ?? "") ?? defaultPeriod(today);
+  const period = fromUrl ?? parsePeriod(shared ?? "") ?? startingPeriod(today);
 
   // A link or back/forward navigation with ?periodo wins and becomes the shared period
   const urlKey = fromUrl ? periodKey(fromUrl) : null;
