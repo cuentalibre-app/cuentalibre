@@ -4,6 +4,7 @@ import { Loader2, ScanText } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
+import { DemoNotice } from "@/components/demo-notice";
 import { Notice } from "@/components/page";
 import { currentBackend } from "@/data/backend";
 import { canRetryReading, readAttachment, readingError } from "@/data/extraction";
@@ -17,9 +18,12 @@ import { sessionState } from "@/features/auth/session";
  * between pages (from a list's button, or to the form that suits it better).
  */
 
-/** Whether this server reads documents with AI. False until it says so; the demo imitates it. */
+/**
+ * Whether this server reads documents with AI. False until it says so. The demo
+ * offers it as the app does, and says it needs an account when a file is picked.
+ */
 export function useCanReadDocuments(): boolean {
-  const demo = sessionState() === "demo" && Boolean(currentBackend().extractPurchase);
+  const demo = sessionState() === "demo";
   const [can, setCan] = useState(demo);
   useEffect(() => {
     if (demo || !currentBackend().extractPurchase) return;
@@ -101,6 +105,10 @@ export function ReadingNotice({
       <Notice role="status" tone="muted" icon={Loader2} className="[&>svg]:animate-spin">
         Leyendo {state.attachment.name}…
       </Notice>
+    );
+  if (state.status === "failed" && sessionState() === "demo")
+    return (
+      <DemoNotice>En la demo no se leen documentos. Crea una cuenta para que la IA rellene los datos por ti.</DemoNotice>
     );
   if (state.status === "failed")
     return (
