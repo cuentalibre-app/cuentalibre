@@ -7,8 +7,7 @@
 
 /** The app's tokens (`packages/ui/src/styles`), resolved to hex: emails can't read CSS variables. */
 const INK = "#111214"; // --foreground
-const PRIMARY = "#1d2024"; // --primary: the app's ink buttons
-const MARK = "#2d5fb4"; // --brand-mark: the logo's cobalt head
+const MARK = "#2d5fb4"; // --brand-mark: the logo's cobalt head, also the button and step numbers
 const MUTED = "#4f5257"; // --muted-foreground
 const PANEL = "#efefec"; // --muted
 const BORDER = "#d3d3ce"; // --border
@@ -89,24 +88,24 @@ export function details(rows: [label: string, valueHtml: string][]) {
 </td></tr></table>`;
 }
 
-/** Steps to follow in order, each with its number in a small ink circle. Items are already escaped. */
+/** Steps to follow in order, each with its number in a small circle of the logo's cobalt. Items are already escaped. */
 export function steps(items: string[]) {
   const row = (html: string, i: number) => `<tr>
-<td valign="top" width="34" style="width:34px;padding:0 0 14px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" valign="middle" width="24" height="24" bgcolor="${PRIMARY}" style="width:24px;height:24px;border-radius:999px;background:${PRIMARY};font-family:${SANS};font-size:13px;font-weight:600;line-height:24px;color:#ffffff">${i + 1}</td></tr></table></td>
+<td valign="top" width="34" style="width:34px;padding:0 0 14px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" valign="middle" width="24" height="24" bgcolor="${MARK}" style="width:24px;height:24px;border-radius:999px;background:${MARK};font-family:${SANS};font-size:13px;font-weight:600;line-height:24px;color:#ffffff">${i + 1}</td></tr></table></td>
 <td valign="top" style="padding:2px 0 14px;font-family:${SANS};font-size:16px;line-height:1.45;color:${INK}">${html}</td>
 </tr>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 12px">${items.map(row).join("")}</table>`;
 }
 
 /**
- * The main action: the app's ink pill, flat. A gradient would look closer to the app, but
+ * The main action: a pill in the logo's cobalt, flat. A gradient would look richer, but
  * mail apps that darken emails (Gmail on phones) leave gradients alone and invert only the
- * plain color, so the button would vanish into the dark background.
+ * plain color, so the button could vanish into the dark background.
  */
 export function button(url: string, label: string) {
   const href = escapeHtml(url);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>
-<td bgcolor="${PRIMARY}" style="border-radius:999px;background:${PRIMARY}">
+<td bgcolor="${MARK}" style="border-radius:999px;background:${MARK}">
 <a href="${href}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(label)}</a>
 </td></tr></table>`;
 }
