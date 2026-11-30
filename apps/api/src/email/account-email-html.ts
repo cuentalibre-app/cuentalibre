@@ -2,16 +2,14 @@
  * The HTML of the emails about people's accounts, in the brand's colors and type.
  * Email clients only render tables and inline styles reliably, so that is all
  * it uses; even the logo is drawn with cells, as many clients block images.
+ * The sheet is white, headed like an invoice (`letterhead`), with no card around it.
  */
 
 /** The app's tokens (`packages/ui/src/styles`), resolved to hex: emails can't read CSS variables. */
 const INK = "#111214"; // --foreground
-const PRIMARY = "#1d2024"; // --primary: the app's ink buttons
-const PRIMARY_TOP = "#42454a"; // --primary-top: the button's lit top edge
-const MARK = "#2d5fb4"; // --brand-mark: the logo's cobalt head
+const MARK = "#2d5fb4"; // --brand-mark: the logo's cobalt head, also the button and step numbers
 const MUTED = "#4f5257"; // --muted-foreground
 const PANEL = "#efefec"; // --muted
-const CANVAS = "#f3f3f1"; // --canvas
 const BORDER = "#d3d3ce"; // --border
 
 const SANS = "'Geist', 'Helvetica Neue', Helvetica, Arial, sans-serif";
@@ -21,7 +19,7 @@ const BRAND = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace";
 
 /** Where people reach the team behind cuentalibre Cloud. */
 export const SUPPORT_EMAIL = "soporte@cuentalibre.es";
-const SITE = "https://cuentalibre.es";
+export const SITE = "https://cuentalibre.es";
 
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -90,20 +88,24 @@ export function details(rows: [label: string, valueHtml: string][]) {
 </td></tr></table>`;
 }
 
-/** Steps to follow in order, each with its number in a small ink circle. Items are already escaped. */
+/** Steps to follow in order, each with its number in a small circle of the logo's cobalt. Items are already escaped. */
 export function steps(items: string[]) {
   const row = (html: string, i: number) => `<tr>
-<td valign="top" width="34" style="width:34px;padding:0 0 14px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" valign="middle" width="24" height="24" bgcolor="${PRIMARY}" style="width:24px;height:24px;border-radius:999px;background:${PRIMARY};font-family:${SANS};font-size:13px;font-weight:600;line-height:24px;color:#ffffff">${i + 1}</td></tr></table></td>
+<td valign="top" width="34" style="width:34px;padding:0 0 14px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" valign="middle" width="24" height="24" bgcolor="${MARK}" style="width:24px;height:24px;border-radius:999px;background:${MARK};font-family:${SANS};font-size:13px;font-weight:600;line-height:24px;color:#ffffff">${i + 1}</td></tr></table></td>
 <td valign="top" style="padding:2px 0 14px;font-family:${SANS};font-size:16px;line-height:1.45;color:${INK}">${html}</td>
 </tr>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 12px">${items.map(row).join("")}</table>`;
 }
 
-/** The main action: the app's ink pill with its lit top edge, flat ink where gradients don't render. */
+/**
+ * The main action: a pill in the logo's cobalt, flat. A gradient would look richer, but
+ * mail apps that darken emails (Gmail on phones) leave gradients alone and invert only the
+ * plain color, so the button could vanish into the dark background.
+ */
 export function button(url: string, label: string) {
   const href = escapeHtml(url);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>
-<td bgcolor="${PRIMARY}" style="border-radius:999px;background:${PRIMARY};background-image:linear-gradient(180deg, ${PRIMARY_TOP}, ${PRIMARY} 60%)">
+<td bgcolor="${MARK}" style="border-radius:999px;background:${MARK}">
 <a href="${href}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(label)}</a>
 </td></tr></table>`;
 }
@@ -113,6 +115,8 @@ export const buttonFallback = (url: string) =>
   `<p style="margin:-12px 0 24px;font-family:${SANS};font-size:13px;line-height:1.5;color:${MUTED}">¿No funciona el botón? Usa <a href="${escapeHtml(url)}" target="_blank" rel="noopener" style="color:${MUTED};text-decoration:underline">este enlace</a>.</p>`;
 
 interface Layout {
+  /** What the email is about in a word or two, such as «Bienvenida», for the letterhead. */
+  topic: string;
   /** The headline, and the page's title. Short enough for one line on a phone. */
   title: string;
   /** Shown by inboxes next to the subject. */
@@ -143,7 +147,26 @@ function footerLinks() {
     .join(`<span style="color:${BORDER}">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`);
 }
 
-export function layout({ title, preheader, body, reason, cloud, hero }: Layout) {
+/** The day an email is sent, as on an invoice: «30/11/2026», in Spain's time. */
+const sentDate = () =>
+  new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Madrid" }).format(
+    new Date(),
+  );
+
+/**
+ * The top of the sheet, like an invoice's: the logo on the left and, on the right, what the
+ * email is about and the day it was sent («BIENVENIDA · 30/11/2026»), closed by an ink rule.
+ * Where the line doesn't fit beside the logo (phone mail apps with wider fonts), the date
+ * drops below the topic instead of crowding the wordmark, whose cell keeps the logo's width.
+ */
+function letterhead(topic: string) {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px"><tr>
+<td valign="bottom" width="170" style="width:170px;padding:0 0 14px;border-bottom:1.5px solid ${INK};white-space:nowrap">${logo()}</td>
+<td valign="bottom" align="right" style="padding:0 0 14px 16px;border-bottom:1.5px solid ${INK};font-family:${BRAND};font-size:11px;line-height:15px;letter-spacing:0.06em;color:${MUTED}"><span style="white-space:nowrap"><span style="color:${INK};font-weight:600;text-transform:uppercase">${escapeHtml(topic)}</span>&nbsp;·</span> <span style="white-space:nowrap">${sentDate()}</span></td>
+</tr></table>`;
+}
+
+export function layout({ topic, title, preheader, body, reason, cloud, hero }: Layout) {
   const heroImage = hero
     ? `<a href="${escapeHtml(hero.href)}" target="_blank" rel="noopener" style="display:block;margin:0 0 26px;text-decoration:none"><img src="${escapeHtml(hero.src)}" width="${hero.width}" alt="${escapeHtml(hero.label)}" style="display:block;width:100%;max-width:${hero.width}px;height:auto;border:0;border-radius:12px;background:${PANEL};font-family:${SANS};font-size:14px;color:${MUTED}"></a>`
     : "";
@@ -165,8 +188,7 @@ export function layout({ title, preheader, body, reason, cloud, hero }: Layout) 
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Geist+Mono:wght@600&family=JetBrains+Mono:wght@600&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
 <style>
 @media (max-width: 480px) {
-  .outer { padding: 20px 10px !important; }
-  .card { padding: 28px 20px 8px !important; }
+  .outer { padding: 20px 12px !important; }
   .title { font-size: 25px !important; }
   .dl-label, .dl-value { display: block !important; width: 100% !important; text-align: left !important; }
   .dl-label { padding-bottom: 2px !important; }
@@ -174,18 +196,19 @@ export function layout({ title, preheader, body, reason, cloud, hero }: Layout) 
 }
 </style>
 </head>
-<body style="margin:0;padding:0;background:${CANVAS}">
+<body style="margin:0;padding:0;background:#ffffff">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${CANVAS}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff">
 <tr><td class="outer" align="center" style="padding:36px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px">
-<tr><td style="padding:0 4px 20px">${logo()}</td></tr>
-<tr><td class="card" style="background:#ffffff;border:1px solid ${BORDER};border-top:3px solid ${MARK};border-radius:14px;padding:34px 36px 12px">
+<tr><td class="sheet" style="padding:0 4px">
+${letterhead(topic)}
 ${heroImage}
 <h1 class="title" style="margin:0 0 22px;font-family:${SERIF};font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-0.02em;color:${INK}">${escapeHtml(title)}</h1>
 ${body}
-<p style="margin:8px 0 22px;font-family:${SANS};font-size:16px;line-height:1.55;color:${INK}">Un saludo,<br>El equipo de cuentalibre</p>
+<p style="margin:8px 0 6px;font-family:${SANS};font-size:16px;line-height:1.55;color:${INK}">Un saludo,<br>El equipo de cuentalibre</p>
 </td></tr>
+<tr><td style="padding:16px 4px 0"><div style="border-top:1px solid ${BORDER};font-size:1px;line-height:1px">&nbsp;</div></td></tr>
 ${help}
 <tr><td style="padding:${cloud ? 12 : 24}px 4px 0;${footerText}">${reason}</td></tr>
 ${links}
