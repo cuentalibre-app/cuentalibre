@@ -3,7 +3,7 @@ import { apiKey } from "@better-auth/api-key";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP, organization } from "better-auth/plugins";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { rejectBreachedPasswords } from "./breached-passwords";
 import type { Db } from "./db/client";
 import * as schema from "./db/schema";
@@ -13,10 +13,17 @@ import {
   passwordResetEmail,
   sendInBackground,
   verificationCodeEmail,
+  welcomeEmail,
+  type RequestOrigin,
+  type Sender,
 } from "./email/account-emails";
+import { trialEndOf } from "./billing/plan";
+import { describeDevice } from "./email/device";
 import type { Mailer } from "./email/mailer";
 import type { Env } from "./env";
-import { redactError } from "./errors";
+import { reportError } from "./error-reporting";
+import { logError, redactError } from "./errors";
+import type { Newsletter } from "./newsletter";
 import { CLIENT_IP_HEADER } from "./rate-limit";
 
 /** Every API key starts with it, so leaked keys are easy to spot. */
@@ -96,7 +103,9 @@ export const AUTH_RATE_LIMITS = {
  * existing user whose email is verified: otherwise someone could sign up with
  * another person's email and keep access after the owner signs in with Google.
  */
-export function createAuth(db: Db, env: Env, mailer: Mailer | null) {
+export function createAuth(db: Db, env: Env, mailer: Mailer | null, newsletter: Newsletter | null = null) {
+  // Only Cloud charges, and only its team answers support and owns its legal pages
+  const sender: Sender = { cloud: Boolean(env.STRIPE_SECRET_KEY) };
   return betterAuth({
     appName: "cuentalibre",
     secret: env.BETTER_AUTH_SECRET,
@@ -118,7 +127,8 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null) {
       // Whoever reset the password owns the mailbox: anyone else signed in is out
       revokeSessionsOnPasswordReset: true,
       ...(mailer && {
-        sendResetPassword: async ({ user, url }) => sendInBackground(mailer, passwordResetEmail(user, url)),
+        sendResetPassword: async ({ user, url }, request) =>
+          sendInBackground(mailer, passwordResetEmail(user, url, originOf(request?.headers), sender)),
         // The reset link reached the mailbox, which proves it is theirs
         onPasswordReset: async ({ user }) => {
           await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
@@ -133,16 +143,35 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null) {
     ...(env.PASSWORD_BREACH_CHECK === "on" && { hooks: { before: rejectBreachedPasswords() } }),
     plugins: [
       // One organization per user until the web app can switch between them (#33)
-      organization({ organizationLimit: 1, schema: { member: { modelName: "membership" } } }),
+      organization({
+        organizationLimit: 1,
+        schema: { member: { modelName: "membership" } },
+        ...(mailer && {
+          organizationHooks: {
+            // Onboarding creates it, so this welcomes each new user once
+            afterCreateOrganization: async ({ organization: created, user }) =>
+              sendInBackground(
+                mailer,
+                welcomeEmail(
+                  user,
+                  { name: created.name, trialEnd: sender.cloud ? trialEndOf(created) : null },
+                  env.WEB_ORIGIN,
+                  sender,
+                ),
+              ),
+          },
+        }),
+      }),
       // Keys are created and checked through our own routes and middleware (`routes/api-keys.ts`)
       apiKey({
         defaultPrefix: API_KEY_PREFIX,
         enableMetadata: true,
         rateLimit: { enabled: true, timeWindow: 60_000, maxRequests: 600 },
       }),
-      ...(mailer ? [emailCodes(db, mailer)] : []),
+      ...(mailer ? [emailCodes(db, mailer, sender)] : []),
     ],
     databaseHooks: {
+      ...(newsletter && { user: { update: { after: (user) => followEmailChange(db, newsletter, user) } } }),
       session: {
         create: {
           // A new session starts in the user's oldest organization, so signing in lands in the app.
@@ -181,7 +210,7 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null) {
  * Six-digit codes to verify the user's email, entered without leaving the app, and to
  * switch to another email, sent to that one. Each code allows three tries.
  */
-function emailCodes(db: Db, mailer: Mailer) {
+function emailCodes(db: Db, mailer: Mailer, sender: Sender) {
   return emailOTP({
     overrideDefaultEmailVerification: true,
     expiresIn: VERIFICATION_EXPIRES_IN,
@@ -191,11 +220,32 @@ function emailCodes(db: Db, mailer: Mailer) {
     sendVerificationOTP: async ({ email, otp, type }, ctx) => {
       // Changing it, the new email has no user yet: the code goes to whoever is signed in
       const name = ctx?.context.session?.user.name ?? (await nameOf(db, email));
-      if (type === "email-verification") sendInBackground(mailer, verificationCodeEmail({ name, email }, otp));
-      if (type === "change-email") sendInBackground(mailer, emailChangeCodeEmail({ name, email }, otp));
+      if (type === "email-verification") sendInBackground(mailer, verificationCodeEmail({ name, email }, otp, sender));
+      if (type === "change-email")
+        sendInBackground(mailer, emailChangeCodeEmail({ name, email }, otp, originOf(ctx?.headers), sender));
     },
   });
 }
+
+/** The newsletter writes to the user's current email; it may have just changed. */
+async function followEmailChange(db: Db, newsletter: Newsletter, user: { id: string; email: string }) {
+  const [prefs] = await db
+    .select({ data: schema.userSetting.data })
+    .from(schema.userSetting)
+    .where(and(eq(schema.userSetting.userId, user.id), eq(schema.userSetting.section, "notificationPrefs")));
+  if (!(prefs?.data as { promosByEmail?: boolean } | undefined)?.promosByEmail) return;
+  // The change is saved already: a failure here leaves the old email in Brevo, so report it
+  await newsletter.changeEmail(user.id, user.email).catch((error: unknown) => {
+    logError("Couldn't move the newsletter contact to the new email", error);
+    reportError(error);
+  });
+}
+
+/** When and from what browser a sensitive request was made, for the email it sends. */
+const originOf = (headers: Headers | undefined): RequestOrigin => ({
+  at: new Date(),
+  device: describeDevice(headers?.get("user-agent")),
+});
 
 async function nameOf(db: Db, email: string) {
   const [found] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.email, email));

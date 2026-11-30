@@ -609,7 +609,7 @@ Dirección: /configuracion/datos-personales
 
 - Botones de arriba: «Volver a configuración»; «Guardar cambios».
 - Datos personales: «Elegir imagen de perfil», Nombre (obligatorio), Apellidos, Fecha de nacimiento, Teléfono, Género.
-- Notificaciones y avisos: Notificaciones de la aplicación, Deseo recibir las enviadas por correo electrónico, Deseo recibir las enviadas mediante notificación push, Mensajes promocionales, Deseo recibir los enviados por correo electrónico, Deseo recibir los enviados mediante notificación push.
+- Novedades por email: Quiero recibir novedades y ofertas (ayuda: Lo nuevo de cuentalibre y sus ofertas. Te das de baja aquí o con el enlace que trae cada uno de esos emails. Nunca vendemos ni cedemos tu email.).
 
 ## Credenciales de acceso
 

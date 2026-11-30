@@ -11,6 +11,8 @@ const STRIPE_VARIABLES = [
   "STRIPE_PRICE_YEARLY",
 ] as const;
 
+const BREVO_VARIABLES = ["BREVO_API_KEY", "BREVO_NEWS_LIST_ID", "BREVO_WEBHOOK_TOKEN"] as const;
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -131,6 +133,15 @@ const envSchema = z
     STRIPE_PRICE_MONTHLY: z.string().min(1).optional(),
     STRIPE_PRICE_QUARTERLY: z.string().min(1).optional(),
     STRIPE_PRICE_YEARLY: z.string().min(1).optional(),
+    /**
+     * News and offers by email, sent from Brevo's marketing side: all of them, or none and the
+     * profile doesn't offer them. The app keeps each user's consent in the list
+     * `BREVO_NEWS_LIST_ID`; Brevo's marketing webhook, with `BREVO_WEBHOOK_TOKEN` as its bearer
+     * token, tells it about unsubscribes (`POST /v1/newsletter/webhook`).
+     */
+    BREVO_API_KEY: z.string().min(1).optional(),
+    BREVO_NEWS_LIST_ID: z.coerce.number().int().positive().optional(),
+    BREVO_WEBHOOK_TOKEN: z.string().min(32).optional(),
   })
   .refine((env) => env.NODE_ENV !== "production" || env.BETTER_AUTH_SECRET !== devSecret, {
     message: "BETTER_AUTH_SECRET must be set in production",
@@ -164,6 +175,10 @@ const envSchema = z
   .refine((env) => new Set(STRIPE_VARIABLES.map((name) => Boolean(env[name]))).size === 1, {
     message: `Billing needs all of ${STRIPE_VARIABLES.join(", ")}, or none of them`,
     path: ["STRIPE_SECRET_KEY"],
+  })
+  .refine((env) => new Set(BREVO_VARIABLES.map((name) => env[name] !== undefined)).size === 1, {
+    message: `The newsletter needs all of ${BREVO_VARIABLES.join(", ")}, or none of them`,
+    path: ["BREVO_API_KEY"],
   });
 
 export type Env = z.infer<typeof envSchema>;

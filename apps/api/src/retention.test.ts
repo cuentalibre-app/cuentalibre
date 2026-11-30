@@ -91,9 +91,15 @@ describe("trialNoticeDue", () => {
     expect(trialNoticeDue({ createdAt }, ["7d", "1d"], at("2026-01-30T11:00:00Z"))).toBeNull();
   });
 
-  it("skips a missed notice, and sends none once the trial is over", () => {
+  it("skips a missed notice", () => {
     expect(trialNoticeDue({ createdAt }, [], at("2026-01-30T12:00:00Z"))).toBe("1d");
-    expect(trialNoticeDue({ createdAt }, [], at("2026-01-31T10:00:00Z"))).toBeNull();
+  });
+
+  it("says the trial ended once, only in its first three days", () => {
+    expect(trialNoticeDue({ createdAt }, ["7d", "1d"], at("2026-01-31T10:00:00Z"))).toBe("ended");
+    expect(trialNoticeDue({ createdAt }, ["7d", "1d", "ended"], at("2026-01-31T11:00:00Z"))).toBeNull();
+    expect(trialNoticeDue({ createdAt }, [], at("2026-02-03T09:59:00Z"))).toBe("ended");
+    expect(trialNoticeDue({ createdAt }, [], at("2026-02-03T10:00:00Z"))).toBeNull();
   });
 });
 
@@ -152,13 +158,22 @@ describe("runRetention", () => {
 
     await runRetention(deps(), at("2025-12-31T10:00:00Z"));
     await runRetention(deps(), at("2026-01-24T10:00:00Z"));
-    expect(sent.filter((email) => email.to.includes(org.email))).toHaveLength(3);
+    const notices = sent.filter((email) => email.to.includes(org.email));
+    expect(notices).toHaveLength(3);
+    expect(notices.map((email) => email.html)).toEqual([
+      expect.stringContaining("Tu empresa sigue en modo lectura"),
+      expect.stringContaining("Tu empresa se borrará pronto"),
+      expect.stringContaining("Tu empresa se borrará en una semana"),
+    ]);
     expect(await db.select().from(deletionNotice).where(eq(deletionNotice.organizationId, org.id))).toHaveLength(3);
 
     await runRetention(deps(), at("2026-01-31T09:00:00Z"));
     expect(await exists(org.id)).toBe(true);
     await runRetention(deps(), at("2026-01-31T10:00:00Z"));
     expect(await exists(org.id)).toBe(false);
+    expect(sent.filter((email) => email.to.includes(org.email)).at(-1)).toMatchObject({
+      subject: "Hemos borrado «Ana SL»",
+    });
     expect(await db.select().from(membership).where(eq(membership.organizationId, org.id))).toHaveLength(0);
     await expect(storage.get(stored!.key)).resolves.toBeNull();
   });
@@ -222,7 +237,7 @@ describe("runRetention", () => {
     expect(stripe.subscriptions.get(unpaid.id)?.status).toBe("canceled");
   });
 
-  it("warns the owners a week and a day before the trial ends, unless they subscribed", async () => {
+  it("warns the owners a week and a day before the trial ends and when it ended, unless they subscribed", async () => {
     // The trial ends on 2026-01-31 10:00
     const org = await oldOrganization(at("2026-01-01T10:00:00Z"));
     const mine = () => sent.filter((email) => email.to.includes(org.email));
@@ -238,9 +253,13 @@ describe("runRetention", () => {
     await runRetention(deps(), at("2026-01-30T10:00:00Z"));
     expect(mine()).toHaveLength(2);
     expect(mine()[1]!.text).not.toContain("no pierdes los días");
-    await runRetention(deps(), at("2026-02-01T10:00:00Z"));
-    expect(mine()).toHaveLength(2);
-    expect(await db.select().from(trialNotice).where(eq(trialNotice.organizationId, org.id))).toHaveLength(2);
+    expect(mine()[1]!.html).toContain("Tu prueba acaba mañana");
+
+    for (const day of ["01", "02"]) await runRetention(deps(), at(`2026-02-${day}T10:00:00Z`));
+    expect(mine()).toHaveLength(3);
+    expect(mine()[2]).toMatchObject({ subject: "La prueba de «Ana SL» ha terminado" });
+    expect(mine()[2]!.text).toContain("guardaremos los datos hasta el 31 de enero de 2027");
+    expect(await db.select().from(trialNotice).where(eq(trialNotice.organizationId, org.id))).toHaveLength(3);
 
     const paying = await oldOrganization(at("2026-01-01T10:00:00Z"));
     await db.insert(subscription).values({

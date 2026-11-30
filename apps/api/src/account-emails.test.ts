@@ -157,6 +157,7 @@ describe("an instance that can't send email", () => {
       billing: false,
       ai: false,
       chat: false,
+      newsletter: false,
     });
 
     const before = accountEmails.length;

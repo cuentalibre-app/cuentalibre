@@ -13,5 +13,13 @@
     "language": "Language",
     "signOut": "Sign out",
     "exitDemo": "Leave the demo"
+  },
+  "profile": {
+    "news": {
+      "title": "News by email",
+      "promosByEmail": "I want news and offers",
+      "help": "What's new in cuentalibre and its offers. Unsubscribe here or with the link in each of those emails. We never sell or share your email.",
+      "verifyFirst": "Verify your email to get them."
+    }
   }
 }

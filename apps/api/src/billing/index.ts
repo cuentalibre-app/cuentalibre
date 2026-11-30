@@ -85,24 +85,37 @@ function subscriptionIdOf(event: StripeEvent): string | null {
   return typeof reference === "string" ? reference : (reference?.id ?? null);
 }
 
+/** Statuses that charge or will charge. */
+const CHARGING = new Set(["active", "trialing", "past_due"]);
+
+/** A subscription that has just started, for the email that confirms it. */
+export interface StartedSubscription {
+  organizationId: string;
+  period: BillingPeriod | null;
+  /** Its first charge, at the end of a trial, or the next one. */
+  nextCharge: Date | null;
+  trialing: boolean;
+}
+
 /**
  * Handles a webhook event once: reads the subscription it is about fresh from Stripe, so
  * events arriving late or out of order can't leave an old state behind, and stores it.
+ * Returns the subscription when this event is the one that started it.
  */
-export async function handleEvent(db: Db, billing: Billing, event: StripeEvent) {
-  if (!SUBSCRIPTION_EVENTS.has(event.type)) return;
+export async function handleEvent(db: Db, billing: Billing, event: StripeEvent): Promise<StartedSubscription | null> {
+  if (!SUBSCRIPTION_EVENTS.has(event.type)) return null;
   const [seen] = await db.select({ id: stripeEvent.id }).from(stripeEvent).where(eq(stripeEvent.id, event.id));
-  if (seen) return;
+  if (seen) return null;
   const id = subscriptionIdOf(event);
   const current = id ? await billing.stripe.retrieveSubscription(id) : null;
 
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [fresh] = await tx
       .insert(stripeEvent)
       .values({ id: event.id, type: event.type })
       .onConflictDoNothing()
       .returning({ id: stripeEvent.id });
-    if (!fresh || !current) return;
+    if (!fresh || !current) return null;
 
     const [row] = await tx
       .select()
@@ -110,7 +123,7 @@ export async function handleEvent(db: Db, billing: Billing, event: StripeEvent) 
       .where(eq(subscription.stripeCustomerId, current.customer))
       .for("update");
     // A customer we don't know: another instance's, or of an organization already deleted
-    if (!row) return;
+    if (!row) return null;
     if (row.stripeSubscriptionId && row.stripeSubscriptionId !== current.id && isLive(row.status)) {
       // A second subscription while the first still charges, as from two checkouts at once
       if (isLive(current.status)) {
@@ -120,12 +133,19 @@ export async function handleEvent(db: Db, billing: Billing, event: StripeEvent) 
         console.error(error);
         reportError(error, { method: "POST", route: "/v1/billing/webhook" });
       }
-      return;
+      return null;
     }
-    await tx
-      .update(subscription)
-      .set(subscriptionFields(billing, current))
-      .where(eq(subscription.organizationId, row.organizationId));
+    const fields = subscriptionFields(billing, current);
+    await tx.update(subscription).set(fields).where(eq(subscription.organizationId, row.organizationId));
+    // Under the row's lock, only one event sees it go from not charging to charging
+    if (CHARGING.has(row.status ?? "") || !["active", "trialing"].includes(current.status)) return null;
+    const trialing = current.status === "trialing" && Boolean(current.trial_end);
+    return {
+      organizationId: row.organizationId,
+      period: fields.period,
+      nextCharge: trialing ? new Date(current.trial_end! * 1000) : fields.currentPeriodEnd,
+      trialing,
+    };
   });
 }
 
