@@ -4,6 +4,22 @@ What changes in each version of cuentalibre for people who run it on their own s
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.3.8 (2026-11-30)
+
+* Email owners a week and a day before the free trial ends by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/176
+* Let people opt in to news by email, and redesign and complete the account emails by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/185
+* Give the logo's dot the cobalt of income by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/186
+* Make the site easier to find for search engines and AI assistants by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/187
+* Bump the development group with 8 updates by @dependabot[bot] in https://github.com/cuentalibre-app/cuentalibre/pull/182
+* Bump postgres from 3.4.9 to 4.1.1 by @dependabot[bot] in https://github.com/cuentalibre-app/cuentalibre/pull/183
+* Bump glob from 13.0.6 to 13.0.7 by @dependabot[bot] in https://github.com/cuentalibre-app/cuentalibre/pull/189
+* Bump fast-uri from 3.1.8 to 3.1.9 by @dependabot[bot] in https://github.com/cuentalibre-app/cuentalibre/pull/190
+
+### New Contributors
+* @dependabot[bot] made their first contribution in https://github.com/cuentalibre-app/cuentalibre/pull/182
+
+**Full Changelog**: https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.7...v1.3.8
+
 ## 1.3.7 (2026-11-30)
 
 * Keep the demo in 2026 and open it on the whole year by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/178
