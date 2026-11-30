@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { passwordResetEmail, verificationCodeEmail } from "./account-emails";
+import { passwordResetEmail, verificationCodeEmail, welcomeEmail } from "./account-emails";
 
 const origin = { at: new Date("2026-11-30T15:04:00Z"), device: "Chrome en macOS" };
 
@@ -54,5 +54,22 @@ describe("account emails in HTML", () => {
     expect(selfHosted.html).not.toContain("soporte@");
     expect(selfHosted.html).not.toContain("aviso-legal");
     expect(selfHosted.text).not.toContain("soporte@");
+  });
+
+  it("heads the white sheet with what the email is about, like an invoice", () => {
+    const { html } = verificationCodeEmail({ name: "Ana", email: "ana@example.com" }, "123456", { cloud: false });
+    expect(html).toContain("Asunto");
+    expect(html).toContain(">Código<");
+    expect(html).not.toMatch(/background:#f3f3f1/);
+  });
+
+  it("loads the welcome animation from the public site, which no login guards", () => {
+    const { html } = welcomeEmail(
+      { name: "Ana", email: "ana@example.com" },
+      { name: "Ana SL", trialEnd: null },
+      "https://app-staging.example.com",
+      { cloud: false },
+    );
+    expect(html).toContain('src="https://cuentalibre.es/email/bienvenida.gif"');
   });
 });
