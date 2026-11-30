@@ -8,7 +8,6 @@
 /** The app's tokens (`packages/ui/src/styles`), resolved to hex: emails can't read CSS variables. */
 const INK = "#111214"; // --foreground
 const PRIMARY = "#1d2024"; // --primary: the app's ink buttons
-const PRIMARY_TOP = "#42454a"; // --primary-top: the button's lit top edge
 const MARK = "#2d5fb4"; // --brand-mark: the logo's cobalt head
 const MUTED = "#4f5257"; // --muted-foreground
 const PANEL = "#efefec"; // --muted
@@ -99,11 +98,15 @@ export function steps(items: string[]) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 12px">${items.map(row).join("")}</table>`;
 }
 
-/** The main action: the app's ink pill with its lit top edge, flat ink where gradients don't render. */
+/**
+ * The main action: the app's ink pill, flat. A gradient would look closer to the app, but
+ * mail apps that darken emails (Gmail on phones) leave gradients alone and invert only the
+ * plain color, so the button would vanish into the dark background.
+ */
 export function button(url: string, label: string) {
   const href = escapeHtml(url);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>
-<td bgcolor="${PRIMARY}" style="border-radius:999px;background:${PRIMARY};background-image:linear-gradient(180deg, ${PRIMARY_TOP}, ${PRIMARY} 60%)">
+<td bgcolor="${PRIMARY}" style="border-radius:999px;background:${PRIMARY}">
 <a href="${href}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(label)}</a>
 </td></tr></table>`;
 }
@@ -154,11 +157,13 @@ const sentDate = () =>
 /**
  * The top of the sheet, like an invoice's: the logo on the left and, on the right, what the
  * email is about and the day it was sent («BIENVENIDA · 30/11/2026»), closed by an ink rule.
+ * Where the line doesn't fit beside the logo (phone mail apps with wider fonts), the date
+ * drops below the topic instead of crowding the wordmark, whose cell keeps the logo's width.
  */
 function letterhead(topic: string) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px"><tr>
-<td valign="bottom" style="padding:0 0 14px;border-bottom:1.5px solid ${INK}">${logo()}</td>
-<td valign="bottom" align="right" style="padding:0 0 14px;border-bottom:1.5px solid ${INK};font-family:${BRAND};font-size:11px;line-height:15px;letter-spacing:0.06em;color:${MUTED};white-space:nowrap"><span style="color:${INK};font-weight:600;text-transform:uppercase">${escapeHtml(topic)}</span>&nbsp;·&nbsp;${sentDate()}</td>
+<td valign="bottom" width="170" style="width:170px;padding:0 0 14px;border-bottom:1.5px solid ${INK};white-space:nowrap">${logo()}</td>
+<td valign="bottom" align="right" style="padding:0 0 14px 16px;border-bottom:1.5px solid ${INK};font-family:${BRAND};font-size:11px;line-height:15px;letter-spacing:0.06em;color:${MUTED}"><span style="white-space:nowrap"><span style="color:${INK};font-weight:600;text-transform:uppercase">${escapeHtml(topic)}</span>&nbsp;·</span> <span style="white-space:nowrap">${sentDate()}</span></td>
 </tr></table>`;
 }
 
