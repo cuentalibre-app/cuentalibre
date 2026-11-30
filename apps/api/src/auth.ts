@@ -13,7 +13,10 @@ import {
   passwordResetEmail,
   sendInBackground,
   verificationCodeEmail,
+  type RequestOrigin,
+  type Sender,
 } from "./email/account-emails";
+import { describeDevice } from "./email/device";
 import type { Mailer } from "./email/mailer";
 import type { Env } from "./env";
 import { reportError } from "./error-reporting";
@@ -99,6 +102,8 @@ export const AUTH_RATE_LIMITS = {
  * another person's email and keep access after the owner signs in with Google.
  */
 export function createAuth(db: Db, env: Env, mailer: Mailer | null, newsletter: Newsletter | null = null) {
+  // Only Cloud charges, and only its team answers support and owns its legal pages
+  const sender: Sender = { cloud: Boolean(env.STRIPE_SECRET_KEY) };
   return betterAuth({
     appName: "cuentalibre",
     secret: env.BETTER_AUTH_SECRET,
@@ -120,7 +125,8 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null, newsletter: 
       // Whoever reset the password owns the mailbox: anyone else signed in is out
       revokeSessionsOnPasswordReset: true,
       ...(mailer && {
-        sendResetPassword: async ({ user, url }) => sendInBackground(mailer, passwordResetEmail(user, url)),
+        sendResetPassword: async ({ user, url }, request) =>
+          sendInBackground(mailer, passwordResetEmail(user, url, originOf(request?.headers), sender)),
         // The reset link reached the mailbox, which proves it is theirs
         onPasswordReset: async ({ user }) => {
           await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
@@ -142,7 +148,7 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null, newsletter: 
         enableMetadata: true,
         rateLimit: { enabled: true, timeWindow: 60_000, maxRequests: 600 },
       }),
-      ...(mailer ? [emailCodes(db, mailer)] : []),
+      ...(mailer ? [emailCodes(db, mailer, sender)] : []),
     ],
     databaseHooks: {
       ...(newsletter && { user: { update: { after: (user) => followEmailChange(db, newsletter, user) } } }),
@@ -184,7 +190,7 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null, newsletter: 
  * Six-digit codes to verify the user's email, entered without leaving the app, and to
  * switch to another email, sent to that one. Each code allows three tries.
  */
-function emailCodes(db: Db, mailer: Mailer) {
+function emailCodes(db: Db, mailer: Mailer, sender: Sender) {
   return emailOTP({
     overrideDefaultEmailVerification: true,
     expiresIn: VERIFICATION_EXPIRES_IN,
@@ -194,8 +200,9 @@ function emailCodes(db: Db, mailer: Mailer) {
     sendVerificationOTP: async ({ email, otp, type }, ctx) => {
       // Changing it, the new email has no user yet: the code goes to whoever is signed in
       const name = ctx?.context.session?.user.name ?? (await nameOf(db, email));
-      if (type === "email-verification") sendInBackground(mailer, verificationCodeEmail({ name, email }, otp));
-      if (type === "change-email") sendInBackground(mailer, emailChangeCodeEmail({ name, email }, otp));
+      if (type === "email-verification") sendInBackground(mailer, verificationCodeEmail({ name, email }, otp, sender));
+      if (type === "change-email")
+        sendInBackground(mailer, emailChangeCodeEmail({ name, email }, otp, originOf(ctx?.headers), sender));
     },
   });
 }
@@ -213,6 +220,12 @@ async function followEmailChange(db: Db, newsletter: Newsletter, user: { id: str
     reportError(error);
   });
 }
+
+/** When and from what browser a sensitive request was made, for the email it sends. */
+const originOf = (headers: Headers | undefined): RequestOrigin => ({
+  at: new Date(),
+  device: describeDevice(headers?.get("user-agent")),
+});
 
 async function nameOf(db: Db, email: string) {
   const [found] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.email, email));

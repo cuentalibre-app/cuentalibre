@@ -19,6 +19,10 @@ const SERIF = "'Source Serif 4', Georgia, 'Times New Roman', serif";
 const MONO = "'Geist Mono', 'SF Mono', Menlo, Consolas, monospace";
 const BRAND = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace";
 
+/** Where people reach the team behind cuentalibre Cloud. */
+export const SUPPORT_EMAIL = "soporte@cuentalibre.es";
+const SITE = "https://cuentalibre.es";
+
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -37,11 +41,11 @@ function logo() {
       head ? `<tr>${cell(6, 6, MARK, "50%")}</tr>${space(2)}` : ""
     }<tr>${cell(6, height, INK, "2px")}</tr></table></td>`;
   const gap = `<td width="2" style="width:2px;font-size:1px;line-height:1px">&nbsp;</td>`;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+  return `<a href="${SITE}" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 ${column(9)}${gap}${column(14)}${gap}${column(16, true)}
 <td width="10" style="width:10px;font-size:1px;line-height:1px">&nbsp;</td>
 <td valign="bottom" style="font-family:${BRAND};font-size:19px;font-weight:600;letter-spacing:-0.01em;line-height:15px;color:${INK}">cuentalibre</td>
-</tr></table>`;
+</tr></table></a>`;
 }
 
 /** A paragraph of body text; `html` is already escaped. */
@@ -58,9 +62,27 @@ export const link = (url: string, label: string) =>
 
 /** The code to type, large, on the app's muted panel. */
 export function codeBlock(code: string) {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px">
 <tr><td align="center" style="background:${PANEL};border-radius:12px;padding:24px 16px 26px">
 <div style="font-family:${MONO};font-size:38px;font-weight:600;letter-spacing:0.28em;padding-left:0.28em;line-height:1;color:${INK}">${escapeHtml(code)}</div>
+</td></tr></table>`;
+}
+
+/**
+ * The facts the email is about, as label and value rows on the muted panel, so they
+ * read at a glance instead of hiding in sentences. Values are already escaped.
+ */
+export function details(rows: [label: string, valueHtml: string][]) {
+  const row = ([label, value]: [string, string], i: number) => {
+    const rule = i > 0 ? `border-top:1px solid ${BORDER};` : "";
+    return `<tr>
+<td class="dl-label" valign="top" style="${rule}padding:11px 12px 11px 0;font-family:${SANS};font-size:14px;line-height:1.4;color:${MUTED}">${escapeHtml(label)}</td>
+<td class="dl-value" valign="top" align="right" style="${rule}padding:11px 0;font-family:${SANS};font-size:14px;line-height:1.4;font-weight:600;color:${INK}">${value}</td>
+</tr>`;
+  };
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 24px">
+<tr><td style="background:${PANEL};border-radius:12px;padding:5px 18px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.map(row).join("")}</table>
 </td></tr></table>`;
 }
 
@@ -73,18 +95,44 @@ export function button(url: string, label: string) {
 </td></tr></table>`;
 }
 
+/** The same link as a button, for a mail client or filter that breaks it, where nothing else leads there. */
+export const buttonFallback = (url: string) =>
+  `<p style="margin:-12px 0 24px;font-family:${SANS};font-size:13px;line-height:1.5;color:${MUTED}">¿No funciona el botón? Usa <a href="${escapeHtml(url)}" style="color:${MUTED};text-decoration:underline">este enlace</a>.</p>`;
+
 interface Layout {
-  /** The headline, and the page's title. */
+  /** The headline, and the page's title. Short enough for one line on a phone. */
   title: string;
   /** Shown by inboxes next to the subject. */
   preheader: string;
   /** The message, built from the pieces above. */
   body: string;
   /** Why the person got this email. */
-  footer: string;
+  reason: string;
+  /** Sent by cuentalibre Cloud, whose team answers and whose legal pages apply; not a self-hosted server. */
+  cloud: boolean;
 }
 
-export function layout({ title, preheader, body, footer }: Layout) {
+/** The footer's links, quiet and in a row. */
+function footerLinks() {
+  const links: [string, string][] = [
+    ["Ayuda", `${SITE}/docs`],
+    ["Privacidad", `${SITE}/privacidad`],
+    ["Aviso legal", `${SITE}/aviso-legal`],
+    ["Términos", `${SITE}/terminos`],
+  ];
+  return links
+    .map(([label, url]) => `<a href="${url}" style="color:${MUTED};text-decoration:underline">${label}</a>`)
+    .join(`<span style="color:${BORDER}">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`);
+}
+
+export function layout({ title, preheader, body, reason, cloud }: Layout) {
+  const footerText = `font-family:${SANS};font-size:13px;line-height:1.55;color:${MUTED}`;
+  const help = cloud
+    ? `<tr><td style="padding:24px 4px 0;${footerText}">¿Dudas? Responde a este email o escríbenos a <a href="mailto:${SUPPORT_EMAIL}" style="color:${INK};font-weight:600;text-decoration:underline">${SUPPORT_EMAIL}</a>.</td></tr>`
+    : "";
+  const links = cloud
+    ? `<tr><td class="links" style="padding:16px 4px 0;${footerText}">${footerLinks()}</td></tr>`
+    : "";
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -94,18 +142,32 @@ export function layout({ title, preheader, body, footer }: Layout) {
 <meta name="supported-color-schemes" content="light">
 <title>${escapeHtml(title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Geist+Mono:wght@600&family=JetBrains+Mono:wght@600&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
+<style>
+@media (max-width: 480px) {
+  .outer { padding: 20px 10px !important; }
+  .card { padding: 28px 20px 8px !important; }
+  .title { font-size: 25px !important; }
+  .dl-label, .dl-value { display: block !important; width: 100% !important; text-align: left !important; }
+  .dl-label { padding-bottom: 2px !important; }
+  .dl-value { border-top: 0 !important; padding-top: 0 !important; }
+}
+</style>
 </head>
 <body style="margin:0;padding:0;background:${CANVAS}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${CANVAS}">
-<tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
+<tr><td class="outer" align="center" style="padding:36px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px">
 <tr><td style="padding:0 4px 20px">${logo()}</td></tr>
-<tr><td style="background:#ffffff;border:1px solid ${BORDER};border-radius:16px;padding:36px 32px 20px">
-<h1 style="margin:0 0 20px;font-family:${SERIF};font-size:32px;font-weight:700;line-height:1.12;letter-spacing:-0.025em;color:${INK}">${escapeHtml(title)}</h1>
+<tr><td class="card" style="background:#ffffff;border:1px solid ${BORDER};border-top:3px solid ${MARK};border-radius:14px;padding:34px 36px 12px">
+<h1 class="title" style="margin:0 0 22px;font-family:${SERIF};font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-0.02em;color:${INK}">${escapeHtml(title)}</h1>
 ${body}
+<p style="margin:8px 0 22px;font-family:${SANS};font-size:16px;line-height:1.55;color:${INK}">Un saludo,<br>El equipo de cuentalibre</p>
 </td></tr>
-<tr><td style="padding:20px 4px 0;font-family:${SANS};font-size:13px;line-height:1.5;color:${MUTED}">${footer}<br>cuentalibre: facturas e impuestos para autónomos, con código abierto.</td></tr>
+${help}
+<tr><td style="padding:${cloud ? 12 : 24}px 4px 0;${footerText}">${reason}</td></tr>
+${links}
+<tr><td style="padding:16px 4px 0;${footerText}">cuentalibre: facturas e impuestos para autónomos, con código abierto.</td></tr>
 </table>
 </td></tr>
 </table>
