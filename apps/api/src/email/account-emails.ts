@@ -162,6 +162,53 @@ ${exportUrl}
 }
 
 /**
+ * Tells an organization's owners, in one email, when its free trial ends, what read-only
+ * means and how to subscribe. `chargesAtTrialEnd`: subscribing now first charges when the
+ * trial ends, so it loses none of the days left (`firstChargeOf`).
+ */
+export function trialEndingEmail(
+  owners: string[],
+  organization: { name: string; trialEnd: Date; chargesAtTrialEnd: boolean },
+  webOrigin: string,
+): OutgoingEmail {
+  const name = organization.name;
+  const date = spanishDate(organization.trialEnd);
+  const subscribeUrl = `${webOrigin}/configuracion/plan`;
+  const readOnly =
+    "Desde ese día pasará a modo lectura: no perderás nada y podrás ver y exportar tus datos, pero para emitir facturas y registrar gastos tendrás que suscribirte.";
+  const keepDays =
+    "Si te suscribes ahora no pierdes los días que te quedan: el primer cobro llega cuando acaba la prueba.";
+  return {
+    fromName: "cuentalibre",
+    to: owners,
+    cc: [],
+    subject: `La prueba de «${name}» acaba el ${date}`,
+    text: `Hola:
+
+La prueba gratuita de «${name}» en cuentalibre acaba el ${date}.
+
+${readOnly}
+${organization.chargesAtTrialEnd ? `\n${keepDays}\n` : ""}
+Para suscribirte:
+${subscribeUrl}
+`,
+    html: layout({
+      title: `Tu prueba acaba el ${date}`,
+      preheader: `Suscríbete antes del ${date} para seguir usando «${name}» sin cortes.`,
+      body: [
+        paragraph("Hola:"),
+        paragraph(`La prueba gratuita de «${escapeHtml(name)}» en cuentalibre acaba el <strong>${date}</strong>.`),
+        paragraph(readOnly),
+        ...(organization.chargesAtTrialEnd ? [paragraph(keepDays)] : []),
+        button(subscribeUrl, "Suscribirme"),
+      ].join("\n"),
+      footer: `Te llega porque eres propietario de «${escapeHtml(name)}» en cuentalibre.`,
+    }),
+    attachments: [],
+  };
+}
+
+/**
  * Sends an email about the user's account without waiting for it, so how long
  * the request takes doesn't reveal whether the account exists. People can ask
  * for it again if it doesn't arrive.

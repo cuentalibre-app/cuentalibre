@@ -1,14 +1,15 @@
-import { and, eq, lte, sql } from "drizzle-orm";
+import { and, eq, gt, lte, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { deletionNotice, membership, organization, subscription, user } from "../db/schema";
-import { deletionNoticeEmail } from "../email/account-emails";
+import { deletionNotice, membership, organization, subscription, trialNotice, user } from "../db/schema";
+import { deletionNoticeEmail, trialEndingEmail } from "../email/account-emails";
 import type { Mailer } from "../email/mailer";
 import { reportError } from "../error-reporting";
 import { cleanUpDeleted, deleteOrganizations } from "../organization-deletion";
 import type { FileStorage } from "../storage";
 import type { Billing } from ".";
-import { TRIAL_DAYS } from "./plan";
+import { firstChargeOf, TRIAL_DAYS, trialEndOf } from "./plan";
 import { addMonths, READ_ONLY_MONTHS, readOnlySince, retentionStep, type DeletionNotice } from "./retention";
+import { FIRST_TRIAL_NOTICE_MS, trialNoticeDue } from "./trial-notice";
 import { logError } from "../errors";
 
 export interface RetentionDeps {
@@ -23,12 +24,17 @@ export interface RetentionDeps {
 const REQUEST = { method: "JOB", route: "retention" };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Stripe statuses that charge or will charge: Stripe itself warns those owners. */
+const notPaying = sql`coalesce(${subscription.status}, '') not in ('active', 'trialing', 'past_due')`;
+
 /**
- * Sends the notices that are due and deletes the organizations whose time is up. Safe to
- * run often and from several processes: each organization is handled under its own lock,
- * and a notice is stored only once it was sent, so a failure retries it on the next run.
+ * Sends the trial and deletion notices that are due and deletes the organizations whose
+ * time is up. Safe to run often and from several processes: each organization is handled
+ * under its own lock, and a notice is stored only once it was sent, so a failure retries
+ * it on the next run.
  */
 export async function runRetention(deps: RetentionDeps, now = new Date()) {
+  await runTrialNotices(deps, now);
   // Only organizations whose first notice may be due: read-only at least 6 months, which
   // takes at least a trial plus 6 months from their creation
   const cutoff = new Date(addMonths(now, 6 - READ_ONLY_MONTHS).getTime() - TRIAL_DAYS * DAY_MS);
@@ -36,12 +42,7 @@ export async function runRetention(deps: RetentionDeps, now = new Date()) {
     .select({ id: organization.id })
     .from(organization)
     .leftJoin(subscription, eq(subscription.organizationId, organization.id))
-    .where(
-      and(
-        lte(organization.createdAt, cutoff),
-        sql`coalesce(${subscription.status}, '') not in ('active', 'trialing', 'past_due')`,
-      ),
-    );
+    .where(and(lte(organization.createdAt, cutoff), notPaying));
   for (const { id } of candidates) {
     await handle(deps, id, now).catch((error: unknown) => {
       logError(`Retention of organization ${id} failed:`, error);
@@ -81,18 +82,10 @@ async function handle(deps: RetentionDeps, organizationId: string, now: Date) {
 
     if (step.action === "delete") return deleteOrganizations(tx, [organizationId]);
     if (step.action === "notify" && deps.mailer) {
-      const owners = await tx
-        .select({ email: user.email })
-        .from(membership)
-        .innerJoin(user, eq(user.id, membership.userId))
-        .where(and(eq(membership.organizationId, organizationId), eq(membership.role, "owner")));
+      const owners = await ownerEmails(tx, organizationId);
       if (!owners.length) return null;
       await deps.mailer.send(
-        deletionNoticeEmail(
-          owners.map((row) => row.email),
-          { name: org.name, readOnlySince: since, deleteAt: step.deleteAt },
-          deps.webOrigin,
-        ),
+        deletionNoticeEmail(owners, { name: org.name, readOnlySince: since, deleteAt: step.deleteAt }, deps.webOrigin),
       );
       await tx
         .insert(deletionNotice)
@@ -104,6 +97,77 @@ async function handle(deps: RetentionDeps, organizationId: string, now: Date) {
     console.log(`Deleted organization ${organizationId} after ${READ_ONLY_MONTHS} months read-only`);
     await cleanUpDeleted(deleted, deps.storage, deps.billing, REQUEST);
   }
+}
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+const ownerEmails = async (tx: Tx, organizationId: string) =>
+  (
+    await tx
+      .select({ email: user.email })
+      .from(membership)
+      .innerJoin(user, eq(user.id, membership.userId))
+      .where(and(eq(membership.organizationId, organizationId), eq(membership.role, "owner")))
+  ).map((row) => row.email);
+
+/**
+ * Warns the owners of organizations in their last trial week that have not subscribed.
+ * Those that subscribed during the trial get Stripe's own reminder instead.
+ */
+async function runTrialNotices(deps: RetentionDeps, now: Date) {
+  if (!deps.mailer) return;
+  const trialStart = new Date(now.getTime() - TRIAL_DAYS * DAY_MS);
+  const candidates = await deps.db
+    .select({ id: organization.id })
+    .from(organization)
+    .leftJoin(subscription, eq(subscription.organizationId, organization.id))
+    .where(
+      and(
+        gt(organization.createdAt, trialStart),
+        lte(organization.createdAt, new Date(trialStart.getTime() + FIRST_TRIAL_NOTICE_MS)),
+        notPaying,
+      ),
+    );
+  for (const { id } of candidates) {
+    await notifyTrial(deps, deps.mailer, id, now).catch((error: unknown) => {
+      logError(`Trial notice of organization ${id} failed:`, error);
+      reportError(error, REQUEST);
+    });
+  }
+}
+
+async function notifyTrial(deps: RetentionDeps, mailer: Mailer, organizationId: string, now: Date) {
+  await deps.db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${organizationId}, 2))`);
+    // Read again under the lock: the owner may have just subscribed
+    const [org] = await tx
+      .select({ name: organization.name, createdAt: organization.createdAt, status: subscription.status })
+      .from(organization)
+      .leftJoin(subscription, eq(subscription.organizationId, organization.id))
+      .where(eq(organization.id, organizationId));
+    if (!org || ["active", "trialing", "past_due"].includes(org.status ?? "")) return;
+
+    const sent = await tx
+      .select({ notice: trialNotice.notice })
+      .from(trialNotice)
+      .where(eq(trialNotice.organizationId, organizationId));
+    const notice = trialNoticeDue(
+      org,
+      sent.map((row) => row.notice),
+      now,
+    );
+    if (!notice) return;
+    const owners = await ownerEmails(tx, organizationId);
+    if (!owners.length) return;
+    await mailer.send(
+      trialEndingEmail(
+        owners,
+        { name: org.name, trialEnd: trialEndOf(org), chargesAtTrialEnd: firstChargeOf(org, now) !== null },
+        deps.webOrigin,
+      ),
+    );
+    await tx.insert(trialNotice).values({ organizationId, notice, sentAt: now });
+  });
 }
 
 /** Runs `runRetention` every hour in the background. Returns a function that stops it. */
