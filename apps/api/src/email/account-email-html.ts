@@ -8,7 +8,7 @@
 const INK = "#111214"; // --foreground
 const PRIMARY = "#1d2024"; // --primary: the app's ink buttons
 const PRIMARY_TOP = "#42454a"; // --primary-top: the button's lit top edge
-const MARK = "#6f8aa6"; // --brand-mark: the logo's slate head
+const MARK = "#2d5fb4"; // --brand-mark: the logo's cobalt head
 const MUTED = "#4f5257"; // --muted-foreground
 const PANEL = "#efefec"; // --muted
 const CANVAS = "#f3f3f1"; // --canvas
@@ -27,7 +27,7 @@ export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /**
- * `LogoMark` at 24 px beside the wordmark: three ink columns and the slate head over the
+ * `LogoMark` at 24 px beside the wordmark: three ink columns and the cobalt head over the
  * last one, standing on the wordmark's baseline. Drawn with table cells and `bgcolor`,
  * which every client paints, because many block images and Gmail drops empty divs.
  */
