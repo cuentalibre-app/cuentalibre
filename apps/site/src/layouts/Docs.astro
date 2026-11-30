@@ -22,17 +22,20 @@ const groups = docSections
   .map((s) => ({ ...s, pages: pages.filter((page) => page.data.section === s.id) }))
   .filter((group) => group.pages.length > 0);
 const outline = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
-const breadcrumb = breadcrumbNode(Astro.site!, [
-  { name: "Docs", path: "/docs" },
-  ...(entry.id === "index" ? [] : [{ name: entry.data.title, path: docHref(entry) }]),
-]);
+const isIndex = entry.id === "index";
+const breadcrumb = isIndex
+  ? undefined
+  : breadcrumbNode(Astro.site!, [
+      { name: "Docs", path: "/docs" },
+      { name: entry.data.title, path: docHref(entry) },
+    ]);
 const editUrl = `${sourceUrl}/edit/main/apps/site/${entry.filePath}`;
 ---
 
 <Base
-  title={entry.id === "index" ? entry.data.title : `${entry.data.title} · Docs de cuentalibre`}
+  title={isIndex ? entry.data.title : `${entry.data.title} · Docs de cuentalibre`}
   description={entry.data.description}
-  structuredData={[breadcrumb]}
+  structuredData={breadcrumb ? [breadcrumb] : undefined}
 >
   <div
     class="mx-auto grid max-w-[1200px] gap-8 px-4 pt-6 sm:px-6 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-12 lg:pt-10 xl:grid-cols-[208px_minmax(0,1fr)_184px]"

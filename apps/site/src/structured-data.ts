@@ -97,14 +97,14 @@ export function softwareNodes(site: URL, description: string): Node[] {
   ];
 }
 
-/** A page's questions and answers, as the page shows them; answers lose their HTML. */
+/** The page's questions and answers, including links. Base escapes the serialized JSON-LD. */
 export function faqNode(items: { question: string; answer: string }[]): Node {
   return {
     "@type": "FAQPage",
     mainEntity: items.map((item) => ({
       "@type": "Question",
       name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer.replace(/<[^>]+>/g, "") },
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
     })),
   };
 }
