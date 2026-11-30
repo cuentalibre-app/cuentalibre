@@ -25,6 +25,8 @@ export interface AppEnv {
     storage: FileStorage;
     /** Sends email; null when the instance has no mail server. */
     mailer: Mailer | null;
+    /** Sends the emails about people's accounts and plans; null when the instance can't. */
+    accountMailer: Mailer | null;
     /** Reads documents with an AI model; null when the instance has none set up. */
     ai: AiProvider | null;
     /** The help chat: its model, system prompt and daily limit per organization (0 means none); null when off. */

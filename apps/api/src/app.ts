@@ -93,6 +93,7 @@ export function createApp({
     c.set("db", db);
     c.set("storage", storage);
     c.set("mailer", mailer);
+    c.set("accountMailer", accountMailer);
     c.set("billing", billing);
     c.set("newsletter", newsletter);
     c.set("ai", ai);

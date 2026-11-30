@@ -29,6 +29,7 @@ import {
   userSetting,
   verification,
 } from "../db/schema";
+import { accountDeletedEmail, sendInBackground } from "../email/account-emails";
 import { reportError } from "../error-reporting";
 import { ApiError, errorContent, errorResponse, logError } from "../errors";
 import { requireOrganization, requireSession, requireUser } from "../middleware";
@@ -316,7 +317,7 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
   })
   .openapi(deleteAccount, async (c) => {
     const db = c.get("db");
-    const { id: userId, email } = c.get("user")!;
+    const { id: userId, email, name } = c.get("user")!;
     const { password } = c.req.valid("json");
 
     const [credential] = await db
@@ -356,6 +357,11 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
         );
 
       const gone = ids.filter((id) => !shared.has(id));
+      const goneNames = gone.length
+        ? (await tx.select({ name: organization.name }).from(organization).where(inArray(organization.id, gone))).map(
+            (row) => row.name,
+          )
+        : [];
       const plans =
         c.get("billing") && gone.length
           ? await tx
@@ -376,11 +382,21 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
         signedUpAt: deletedUser!.signedUpAt,
         plan: bestPlanOf(plans.map((row) => planOf(row, row).status)),
       });
-      return removed;
+      return { removed, organizations: goneNames };
     });
 
     const request = { method: c.req.method, route: c.req.routePath };
-    await cleanUpDeleted(deleted, c.get("storage"), c.get("billing"), request);
+    await cleanUpDeleted(deleted.removed, c.get("storage"), c.get("billing"), request);
+    const accountMailer = c.get("accountMailer");
+    if (accountMailer)
+      sendInBackground(
+        accountMailer,
+        accountDeletedEmail(
+          { name, email },
+          { organizations: deleted.organizations, subscriptionCancelled: deleted.removed.subscriptionIds.length > 0 },
+          { cloud: Boolean(c.get("billing")) },
+        ),
+      );
     // Whoever deletes the account leaves the newsletter too; a failure must reach someone, who deletes the contact by hand
     await c
       .get("newsletter")

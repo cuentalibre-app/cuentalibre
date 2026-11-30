@@ -56,6 +56,10 @@ export const paragraph = (html: string) =>
 export const note = (html: string) =>
   `<p style="margin:0 0 16px;font-family:${SANS};font-size:14px;line-height:1.5;color:${MUTED}">${html}</p>`;
 
+/** A link inside text: ink, underlined, as on the site. Its label is already escaped with `linkHtml`. */
+export const linkHtml = (url: string, labelHtml: string) =>
+  `<a href="${escapeHtml(url)}" style="color:${INK};font-weight:600;text-decoration:underline;text-underline-offset:3px">${labelHtml}</a>`;
+
 /** A link inside text: ink, underlined, as on the site. */
 export const link = (url: string, label: string) =>
   `<a href="${escapeHtml(url)}" style="color:${INK};font-weight:600;text-decoration:underline;text-underline-offset:3px">${escapeHtml(label)}</a>`;
@@ -119,6 +123,8 @@ interface Layout {
   reason: string;
   /** Sent by cuentalibre Cloud, whose team answers and whose legal pages apply; not a self-hosted server. */
   cloud: boolean;
+  /** An image over the title, at the card's width; clients that block images show nothing. */
+  hero?: { src: string; width: number; height: number };
 }
 
 /** The footer's links, quiet and in a row. */
@@ -134,7 +140,10 @@ function footerLinks() {
     .join(`<span style="color:${BORDER}">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`);
 }
 
-export function layout({ title, preheader, body, reason, cloud }: Layout) {
+export function layout({ title, preheader, body, reason, cloud, hero }: Layout) {
+  const heroImage = hero
+    ? `<img src="${escapeHtml(hero.src)}" width="${hero.width}" alt="" style="display:block;width:100%;max-width:${hero.width}px;height:auto;margin:0 0 26px;border:0;border-radius:12px;background:${PANEL}">`
+    : "";
   const footerText = `font-family:${SANS};font-size:13px;line-height:1.55;color:${MUTED}`;
   const help = cloud
     ? `<tr><td style="padding:24px 4px 0;${footerText}">¿Dudas? Responde a este email o escríbenos a <a href="mailto:${SUPPORT_EMAIL}" style="color:${INK};font-weight:600;text-decoration:underline">${SUPPORT_EMAIL}</a>.</td></tr>`
@@ -169,6 +178,7 @@ export function layout({ title, preheader, body, reason, cloud }: Layout) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px">
 <tr><td style="padding:0 4px 20px">${logo()}</td></tr>
 <tr><td class="card" style="background:#ffffff;border:1px solid ${BORDER};border-top:3px solid ${MARK};border-radius:14px;padding:34px 36px 12px">
+${heroImage}
 <h1 class="title" style="margin:0 0 22px;font-family:${SERIF};font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-0.02em;color:${INK}">${escapeHtml(title)}</h1>
 ${body}
 <p style="margin:8px 0 22px;font-family:${SANS};font-size:16px;line-height:1.55;color:${INK}">Un saludo,<br>El equipo de cuentalibre</p>

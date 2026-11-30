@@ -6,6 +6,7 @@ import {
   escapeHtml,
   layout,
   link,
+  linkHtml,
   note,
   paragraph,
   steps,
@@ -198,37 +199,44 @@ export function welcomeEmail(
 ): OutgoingEmail {
   const name = organization.name;
   const trialEnd = organization.trialEnd && spanishDate(organization.trialEnd);
+  // Each step names, in its words, the screen that does it: «[text](path)»
   const firstSteps = [
-    "Revisa los datos fiscales de tu negocio en Configuración: salen en cada factura.",
-    "Emite tu primera factura o importa tus clientes.",
-    "Registra tus gastos con su ticket o factura para deducirlos.",
+    "Revisa los [datos fiscales de tu negocio](/configuracion/empresa): salen en cada factura.",
+    "Emite tu [primera factura](/ventas/facturas/nueva) o [importa tus clientes](/importar).",
+    "Registra tus [gastos](/compras/gastos/nuevo) con su ticket o factura para deducirlos.",
   ];
+  const linked = /\[([^\]]+)\]\(([^)]+)\)/g;
+  const stepText = (step: string) => step.replace(linked, "$1");
+  const stepHtml = (step: string) =>
+    escapeHtml(step).replace(linked, (_, label: string, path: string) => linkHtml(`${webOrigin}${path}`, label));
   const trial = trialEnd ? `Tienes la prueba gratuita hasta el ${trialEnd}, con todo incluido y sin tarjeta.` : null;
+  const help = "En la ayuda tienes guías paso a paso de cada pantalla.";
   return accountEmail([to.email], sender, {
     subject: `Te damos la bienvenida a cuentalibre`,
     text: `Hola, ${to.name}:
 
 «${name}» ya está lista en cuentalibre. Para empezar:
 
-${firstSteps.map((step, i) => `${i + 1}. ${step}`).join("\n")}
+${firstSteps.map((step, i) => `${i + 1}. ${stepText(step)}`).join("\n")}
 ${trial ? `\n${trial}\n` : ""}
 Abre cuentalibre:
 ${webOrigin}
-${sender.cloud ? `\nSi te atascas, la ayuda está en https://cuentalibre.es/docs.\n` : ""}
+${sender.cloud ? `\n${help}\nhttps://cuentalibre.es/docs\n` : ""}
 ${textEnding(sender)}
 ${ownerReasonText(name)}
 `,
     html: layout({
       title: "Te damos la bienvenida",
       preheader: `«${name}» ya está lista. Tres pasos para empezar con buen pie.`,
+      hero: { src: `${webOrigin}/email/bienvenida.gif`, width: 468, height: 176 },
       body: [
         greeting(to),
         paragraph(`«${escapeHtml(name)}» ya está lista en cuentalibre. Para empezar:`),
-        steps(firstSteps.map(escapeHtml)),
+        steps(firstSteps.map(stepHtml)),
         ...(trial ? [paragraph(trial)] : []),
         button(webOrigin, "Abrir cuentalibre"),
         ...(sender.cloud
-          ? [note(`Si te atascas, en la ${link("https://cuentalibre.es/docs", "ayuda")} está explicado cada paso.`)]
+          ? [note(`En la ${link("https://cuentalibre.es/docs", "ayuda")} tienes guías paso a paso de cada pantalla.`)]
           : []),
       ].join("\n"),
       reason: ownerReason(name),
@@ -503,6 +511,59 @@ Te llega porque eras propietario de «${name}» en cuentalibre.
       ].join("\n"),
       reason: `Te llega porque eras propietario de «${escapeHtml(name)}» en cuentalibre.`,
       cloud: true,
+    }),
+  });
+}
+
+/**
+ * Confirms to a user that their account is gone, with the organizations that went with it
+ * and whether a subscription was cancelled, so someone who didn't do it can say so.
+ */
+export function accountDeletedEmail(
+  to: Recipient,
+  deleted: { organizations: string[]; subscriptionCancelled: boolean },
+  sender: Sender,
+): OutgoingEmail {
+  const organizations = deleted.organizations.map((name) => `«${name}»`).join(", ");
+  const rows: [string, string][] = [
+    ["Cuenta", to.email],
+    ...(organizations ? [["Empresas borradas", organizations] as [string, string]] : []),
+    ...(deleted.subscriptionCancelled ? [["Suscripción", "Cancelada, sin más cobros"] as [string, string]] : []),
+  ];
+  const gone =
+    "Hemos borrado tu cuenta de cuentalibre y, con ella, los datos de las empresas que solo eran tuyas: facturas, gastos y archivos. Ya no podemos recuperarlos.";
+  const again = "Si algún día vuelves, puedes crear una cuenta nueva con este mismo email.";
+  const notYou = sender.cloud
+    ? `Si no has sido tú, escríbenos cuanto antes a ${SUPPORT_EMAIL}.`
+    : "Si no has sido tú, avisa cuanto antes a quien gestiona este servidor de cuentalibre.";
+  return accountEmail([to.email], sender, {
+    subject: "Hemos borrado tu cuenta de cuentalibre",
+    text: `Hola, ${to.name}:
+
+${gone}
+
+${rows.map(([label, value]) => `${label}: ${value}`).join("\n")}
+
+${again}
+
+${notYou}
+
+${SIGN_OFF}
+
+Te llega porque se ha borrado la cuenta de cuentalibre de este email.
+`,
+    html: layout({
+      title: "Hemos borrado tu cuenta",
+      preheader: "Tu cuenta y sus datos se han borrado de cuentalibre.",
+      body: [
+        greeting(to),
+        paragraph(escapeHtml(gone)),
+        details(rows.map(([label, value]) => [label, escapeHtml(value)])),
+        paragraph(escapeHtml(again)),
+        note(escapeHtml(notYou)),
+      ].join("\n"),
+      reason: "Te llega porque se ha borrado la cuenta de cuentalibre de este email.",
+      cloud: sender.cloud,
     }),
   });
 }

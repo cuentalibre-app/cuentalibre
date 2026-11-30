@@ -13,7 +13,17 @@ import {
   user,
   userSetting,
 } from "./db/schema";
-import { addOrganization, app, db, env, signUp, storage, withApiKey, type Client } from "./test/harness";
+import {
+  accountEmails,
+  addOrganization,
+  app,
+  db,
+  env,
+  signUp,
+  storage,
+  withApiKey,
+  type Client,
+} from "./test/harness";
 import { client, errorCode, member, send, workspace } from "./test/sync";
 
 const PASSWORD = "a-long-password";
@@ -70,6 +80,16 @@ describe("deleting an account", () => {
     expect(await storage.get(key)).toBeNull();
     // The old session no longer works
     expect((await ana.request("/v1/me")).status).toBe(401);
+  });
+
+  it("confirms it by email, naming the organizations that went with it", async () => {
+    const ana = await signUp("Ana");
+    await addOrganization(ana, "Estudio Ana");
+    expect((await deleteAccount(ana)).status).toBe(204);
+    const email = accountEmails.findLast((sent) => sent.to.includes(ana.email));
+    expect(email).toMatchObject({ subject: "Hemos borrado tu cuenta de cuentalibre" });
+    expect(email!.text).toContain("Empresas borradas: «Estudio Ana»");
+    expect(email!.text).toContain("avisa cuanto antes a quien gestiona este servidor");
   });
 
   it("leaves an anonymous record of when the user signed up and left", async () => {
