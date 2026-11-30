@@ -64,7 +64,7 @@ vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit)
   return new Response(lines.join("\r\n"), { headers: { "content-type": "text/plain" } });
 });
 
-export const app = createApp({ db, auth: createAuth(db, env, accountMailer), env, storage, mailer });
+export const app = createApp({ db, auth: createAuth(db, env, accountMailer), env, storage, mailer, accountMailer });
 
 afterAll(async () => {
   await db.$client.end();

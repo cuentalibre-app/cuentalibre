@@ -83,6 +83,7 @@ export const billingApp = createApp({
   env: billingEnv,
   storage,
   mailer,
+  accountMailer,
   billing: testBilling,
 });
 

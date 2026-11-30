@@ -1,5 +1,6 @@
 import type { BillingPeriod } from "@cuentalibre/contracts";
 import type { DeletionNotice } from "../../billing/retention";
+import type { TrialNotice } from "../../billing/trial-notice";
 import { boolean, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth";
 import { createdAt, updatedAt } from "./columns";
@@ -47,4 +48,20 @@ export const deletionNotice = pgTable(
     sentAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.organizationId, table.readOnlySince, table.notice] })],
+);
+
+/**
+ * The emails sent to an organization's owners before its free trial ends
+ * (`src/billing/trial-notice.ts`), one per notice: an organization has a single trial.
+ */
+export const trialNotice = pgTable(
+  "trial_notice",
+  {
+    organizationId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    notice: text().$type<TrialNotice>().notNull(),
+    sentAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.notice] })],
 );

@@ -20,8 +20,8 @@
   --popover-foreground: var(--neutral-950);
 
   --primary: var(--ink-900);
-  /* The head on the logo mark: a light slate that stands out from the ink columns */
-  --brand-mark: var(--slate-500);
+  /* The head on the logo mark: the cobalt the charts give income */
+  --brand-mark: var(--chart-income);
   --primary-foreground: var(--neutral-0);
   --primary-hover: var(--ink-700);
   --primary-top: color-mix(in oklab, var(--primary) 84%, white); /* lit top of the primary button */
@@ -30,7 +30,7 @@
   --selection: var(--cobalt-200); /* selected text */
   /* The site's accent: the cobalt the app gives income, in washes behind the hero and the chat */
   --brand-cobalt: var(--cobalt-600);
-  /* Plan cards on the public site: the logo's ink columns into cobalt and its slate head */
+  /* Plan cards on the public site: the logo's ink columns into its cobalt head */
   --brand-gradient: linear-gradient(90deg, var(--primary) 0%, var(--brand-cobalt) 60%, var(--brand-mark) 100%);
   /* The "Cloud" tag beside the wordmark on the hosted service: cobalt into violet, the same in dark */
   --brand-cloud: linear-gradient(120deg, var(--cobalt-600), var(--violet-500));
@@ -106,7 +106,7 @@
   --popover-foreground: #ededeb;
 
   --primary: #ededeb;
-  --brand-mark: #8fa9c4;
+  --brand-mark: var(--chart-income);
   --primary-foreground: #131416;
   --primary-hover: #ffffff;
   --primary-soft: #1a2538;

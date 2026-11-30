@@ -12,9 +12,10 @@ function apiOrigin(apiUrl: string | undefined) {
  * Writes `_headers` next to the built app: Cloudflare sends these with every response,
  * and the API sends the same ones when it serves the app (`WEB_DIR`). Styles stay
  * `unsafe-inline` because React renders `style` attributes; scripts never do.
- * `noindex` keeps search engines off a copy that isn't the real app, such as staging.
+ * Search engines stay off every copy of the app: its pages sit behind a login and the
+ * public site (`apps/site`) is what should rank, so a self-hosted instance stays private too.
  */
-function securityHeaders(apiUrl: string | undefined, noindex: boolean): Plugin {
+function securityHeaders(apiUrl: string | undefined): Plugin {
   const csp = [
     "default-src 'self'",
     "script-src 'self'",
@@ -37,7 +38,7 @@ function securityHeaders(apiUrl: string | undefined, noindex: boolean): Plugin {
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "Cross-Origin-Opener-Policy": "same-origin",
-    ...(noindex && { "X-Robots-Tag": "noindex, nofollow" }),
+    "X-Robots-Tag": "noindex, nofollow",
   };
   return {
     name: "security-headers",
@@ -97,7 +98,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       zodWithoutEval,
-      securityHeaders(env.VITE_API_URL, env.VITE_NOINDEX === "true"),
+      securityHeaders(env.VITE_API_URL),
       revisionMeta(env.VITE_REVISION),
       previewImage(env.VITE_SITE_URL),
     ],

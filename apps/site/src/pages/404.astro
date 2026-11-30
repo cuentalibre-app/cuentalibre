@@ -1,0 +1,18 @@
+---
+import Icon from "../components/Icon.astro";
+import Base from "../layouts/Base.astro";
+import { buttonRow, primaryButton, secondaryButton, sectionTitle } from "../classes";
+---
+
+<Base title="Página no encontrada · cuentalibre" description="Esta página no existe o ha cambiado de dirección." noindex>
+  <main class="mx-auto max-w-[720px] px-4 pt-16 text-center sm:px-6 sm:pt-24">
+    <h1 class:list={[sectionTitle, "m-0"]}>Esta página no existe</h1>
+    <p class="mx-auto mt-4 mb-0 max-w-[480px] text-[17px] text-muted-foreground">
+      Puede que haya cambiado de dirección. Empieza por el inicio o por la documentación.
+    </p>
+    <div class:list={[buttonRow, "mt-8"]}>
+      <a href="/" class={primaryButton}>Ir al inicio<Icon name="arrow-right" class="size-[18px]" /></a>
+      <a href="/docs" class={secondaryButton}>Ver la documentación</a>
+    </div>
+  </main>
+</Base>

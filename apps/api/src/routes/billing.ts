@@ -9,9 +9,12 @@ import type { Context } from "hono";
 import { eq } from "drizzle-orm";
 import { customerOf, handleEvent, type Billing } from "../billing";
 import { firstChargeOf, isLive, planOf } from "../billing/plan";
+import { ownerEmails } from "../billing/retention-job";
 import { verifyWebhook } from "../billing/stripe";
 import type { AppEnv } from "../context";
 import { organization, subscription } from "../db/schema";
+import { sendInBackground, subscriptionStartedEmail } from "../email/account-emails";
+import type { Mailer } from "../email/mailer";
 import { ApiError, errorContent, errorResponse } from "../errors";
 import { requireOrganization, requireSession } from "../middleware";
 
@@ -130,7 +133,7 @@ function requireManager(c: Context<AppEnv>) {
  * Charging for Cloud, mounted only when the instance bills. The webhook stays out of the
  * OpenAPI document: only Stripe calls it, signed with the endpoint's secret.
  */
-export const billingRoutes = (billing: Billing, webOrigin: string) => {
+export const billingRoutes = (billing: Billing, webOrigin: string, accountMailer: Mailer | null) => {
   const returnUrl = `${webOrigin}/configuracion/plan`;
   return new OpenAPIHono<AppEnv>()
     .openapi(current, async (c) => {
@@ -243,7 +246,17 @@ export const billingRoutes = (billing: Billing, webOrigin: string) => {
     .post("/billing/webhook", async (c) => {
       const event = verifyWebhook(await c.req.text(), c.req.header("stripe-signature"), billing.webhookSecret);
       if (!event) return errorResponse(c, 400, "invalid_signature", "The Stripe signature doesn't match.");
-      await handleEvent(c.get("db"), billing, event);
+      const started = await handleEvent(c.get("db"), billing, event);
+      if (started && accountMailer) {
+        const db = c.get("db");
+        const [org] = await db
+          .select({ name: organization.name })
+          .from(organization)
+          .where(eq(organization.id, started.organizationId));
+        const owners = await ownerEmails(db, started.organizationId);
+        if (org && owners.length)
+          sendInBackground(accountMailer, subscriptionStartedEmail(owners, { name: org.name, ...started }, webOrigin));
+      }
       return c.json({ received: true }, 200);
     });
 };

@@ -310,5 +310,13 @@
       "november": "noviembre",
       "december": "diciembre"
     }
+  },
+  "profile": {
+    "news": {
+      "title": "Novedades por email",
+      "promosByEmail": "Quiero recibir novedades y ofertas",
+      "help": "Lo nuevo de cuentalibre y sus ofertas. Te das de baja aquí o con el enlace que trae cada uno de esos emails. Nunca vendemos ni cedemos tu email.",
+      "verifyFirst": "Verifica tu email para poder recibirlas."
+    }
   }
 }

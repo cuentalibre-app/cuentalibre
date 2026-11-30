@@ -2,7 +2,7 @@ import { cn } from "@cuentalibre/ui/lib/cn";
 
 /**
  * The cuentalibre mark: rising columns whose last one is a person, the self-employed
- * standing out over their numbers. Columns take the text colour; the head is a light slate.
+ * standing out over their numbers. Columns take the text colour; the head is the cobalt the charts give income.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
