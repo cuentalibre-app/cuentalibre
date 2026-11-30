@@ -6,6 +6,7 @@ import Phone from "../components/Phone.astro";
 import Base from "../layouts/Base.astro";
 import { buttonRow, euroSign, eyebrow, indicator, primaryButton, secondaryButton, sectionTitle } from "../classes";
 import { appLinkAttrs, appLinks, cloudBilling, demoLinkAttrs } from "../site";
+import { faqNode } from "../structured-data";
 import inicioMovilOscuro from "../assets/screens/inicio-movil-oscuro.jpg";
 import inicioMovil from "../assets/screens/inicio-movil.jpg";
 import inicioOscuro from "../assets/screens/inicio-oscuro.jpg";
@@ -68,7 +69,7 @@ const phoneShot =
   "mx-auto w-[min(260px,72vw)] md:absolute md:right-[-12px] md:bottom-0 md:mx-0 md:w-[21%] md:max-w-[250px]";
 ---
 
-<Base title={title} description={description} launchBanner>
+<Base title={title} description={description} structuredData={[faqNode(faq)]} launchBanner>
   <main>
     <section class="mx-auto max-w-[1200px] px-4 pt-8 text-center sm:px-6 sm:pt-14 md:pt-22">
       <div class:list={[eyebrow, "animate-rise-in"]}>cuentalibre Cloud</div>
