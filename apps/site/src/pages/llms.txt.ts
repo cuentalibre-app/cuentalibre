@@ -17,8 +17,7 @@ export const GET: APIRoute = async ({ site }) => {
       return links.length > 0 ? `## ${section.label}\n\n${links.join("\n")}` : "";
     })
     .filter(Boolean);
-  const monthly = cloudBilling.find((billing) => billing.id === "monthly")!;
-  const yearly = cloudBilling.find((billing) => billing.id === "yearly")!;
+  const cloudPrices = cloudBilling.map((billing) => billing.charged).join(", ");
 
   const body = `# cuentalibre
 
@@ -27,7 +26,7 @@ export const GET: APIRoute = async ({ site }) => {
 - Qué hace: facturas, presupuestos y albaranes; gastos con escáner de tickets; IVA e IRPF de cada trimestre (modelos 303, 130, 111, 115 y 349) y resúmenes anuales (390, 190, 180 y 347); calendario fiscal; cobros, pagos y bancos; API pública para agentes de IA.
 - Para quién: autónomos en estimación directa. No cubre módulos (estimación objetiva), la contabilidad de sociedades ni las nóminas.
 - Presentación: calcula los modelos casilla a casilla, pero no los presenta; el autónomo los revisa y presenta en la sede de la AEAT. Aún no envía facturas con VERI*FACTU.
-- Precio: gratis en tu servidor (Docker), con todas las funciones. cuentalibre Cloud cuesta ${monthly.charged} o ${yearly.perMonth} € al mes en el plan anual (sin IVA), con 30 días de prueba sin tarjeta.
+- Precio: gratis en tu servidor (Docker), con todas las funciones. Tarifas de cuentalibre Cloud (sin IVA): ${cloudPrices}. Incluye 30 días de prueba sin tarjeta.
 - Datos: se exportan cuando quieras; en Cloud se guardan en la Unión Europea.
 - Código fuente: ${sourceUrl}
 - Demo con datos de ejemplo, sin cuenta: ${appLinks.demo}
