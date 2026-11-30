@@ -152,18 +152,13 @@ const sentDate = () =>
   );
 
 /**
- * The top of the sheet, like an invoice's: the logo on the left, what the email is about
- * and the day it was sent on the right, closed by an ink rule.
+ * The top of the sheet, like an invoice's: the logo on the left and, on the right, what the
+ * email is about and the day it was sent («BIENVENIDA · 30/11/2026»), closed by an ink rule.
  */
 function letterhead(topic: string) {
-  const label = `font-family:${BRAND};font-size:11px;line-height:17px;letter-spacing:0.06em;text-transform:uppercase;color:${MUTED};padding-right:10px`;
-  const value = `font-family:${BRAND};font-size:11px;line-height:17px;color:${INK}`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px"><tr>
 <td valign="bottom" style="padding:0 0 14px;border-bottom:1.5px solid ${INK}">${logo()}</td>
-<td valign="bottom" align="right" style="padding:0 0 12px;border-bottom:1.5px solid ${INK}"><table role="presentation" cellpadding="0" cellspacing="0" border="0">
-<tr><td align="right" style="${label}">Asunto</td><td align="right" style="${value}">${escapeHtml(topic)}</td></tr>
-<tr><td align="right" style="${label}">Fecha</td><td align="right" style="${value}">${sentDate()}</td></tr>
-</table></td>
+<td valign="bottom" align="right" style="padding:0 0 14px;border-bottom:1.5px solid ${INK};font-family:${BRAND};font-size:11px;line-height:15px;letter-spacing:0.06em;color:${MUTED};white-space:nowrap"><span style="color:${INK};font-weight:600;text-transform:uppercase">${escapeHtml(topic)}</span>&nbsp;·&nbsp;${sentDate()}</td>
 </tr></table>`;
 }
 

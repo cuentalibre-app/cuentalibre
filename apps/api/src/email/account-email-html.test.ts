@@ -58,8 +58,7 @@ describe("account emails in HTML", () => {
 
   it("heads the white sheet with what the email is about, like an invoice", () => {
     const { html } = verificationCodeEmail({ name: "Ana", email: "ana@example.com" }, "123456", { cloud: false });
-    expect(html).toContain("Asunto");
-    expect(html).toContain(">Código<");
+    expect(html).toMatch(/text-transform:uppercase">Código<\/span>&nbsp;·&nbsp;\d{2}\/\d{2}\/\d{4}/);
     expect(html).not.toMatch(/background:#f3f3f1/);
   });
 
