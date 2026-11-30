@@ -24,7 +24,10 @@ function securityHeaders(apiUrl: string | undefined): Plugin {
     "img-src 'self' data: blob: https://tile.openstreetmap.org",
     // Vite inlines the smallest font files
     "font-src 'self' data:",
-    ["connect-src 'self'", apiOrigin(apiUrl), "https://nominatim.openstreetmap.org"].filter(Boolean).join(" "),
+    // CartoCiudad suggests streets as an address is typed; Nominatim places it on the map
+    ["connect-src 'self'", apiOrigin(apiUrl), "https://www.cartociudad.es", "https://nominatim.openstreetmap.org"]
+      .filter(Boolean)
+      .join(" "),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
