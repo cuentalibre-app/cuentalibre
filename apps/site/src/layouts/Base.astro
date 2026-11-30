@@ -13,10 +13,17 @@ interface Props {
   noindex?: boolean;
   /** Shows the launch offer bar above the header, linking to the page's price section. */
   launchBanner?: boolean;
+  /** Schema.org nodes describing the page, written as one JSON-LD graph. */
+  structuredData?: Record<string, unknown>[];
 }
 
-const { title, description, noindex = false, launchBanner = false } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const { title, description, noindex = false, launchBanner = false, structuredData = [] } = Astro.props;
+// `<` escaped so no value can close the script element early
+const jsonLd =
+  structuredData.length > 0 &&
+  JSON.stringify({ "@context": "https://schema.org", "@graph": structuredData }).replace(/</g, "\\u003c");
+// Pages are built as files (`docs.html`) but served without the extension, at `/docs`
+const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, "") || "/", Astro.site);
 
 const sections = [
   { href: "/#funciones", label: "Funciones" },
@@ -68,6 +75,7 @@ const year = new Date().getFullYear();
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
     <!--
       Lets CSS hide what the page script will animate in; without scripts everything shows.
       Applies the theme the visitor picked, or the system's, before the first paint.

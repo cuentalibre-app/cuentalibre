@@ -52,7 +52,7 @@
 }
 
 /*
- * A soft wash of cobalt and the logo's slate behind the hero headline. It fades in from the
+ * A soft wash of cobalt, the logo's dot, behind the hero headline. It fades in from the
  * top so it never meets the sticky header's edge, and out before the screenshots.
  */
 @utility bg-hero-glow {

@@ -6,6 +6,7 @@ import type { Auth } from "./auth";
 import type { Billing } from "./billing";
 import type { Mailer } from "./email/mailer";
 import type { Db } from "./db/client";
+import type { Newsletter } from "./newsletter";
 import type { FileStorage } from "./storage";
 
 type SessionData = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>;
@@ -24,6 +25,8 @@ export interface AppEnv {
     storage: FileStorage;
     /** Sends email; null when the instance has no mail server. */
     mailer: Mailer | null;
+    /** Sends the emails about people's accounts and plans; null when the instance can't. */
+    accountMailer: Mailer | null;
     /** Reads documents with an AI model; null when the instance has none set up. */
     ai: AiProvider | null;
     /** The help chat: its model, system prompt and daily limit per organization (0 means none); null when off. */
@@ -32,6 +35,8 @@ export interface AppEnv {
     aiLimits: AiLimits;
     /** Charging for Cloud; null when the instance doesn't bill. */
     billing: Billing | null;
+    /** News and offers by email; null when the instance sends none. */
+    newsletter: Newsletter | null;
     /** Whether new passwords are checked against data breaches. */
     checkBreachedPasswords: boolean;
     /** Most recipients an organization's emails reach in a day and in 30 days; 0 means no limit. */

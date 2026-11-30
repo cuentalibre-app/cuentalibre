@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router";
-import { BellRing, ImageUp, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { ImageUp, Trash2 } from "lucide-react";
 import type { Gender, NotificationPrefs, UserProfile } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
@@ -13,7 +14,7 @@ import {
   DialogTitle,
 } from "@cuentalibre/ui/components/dialog";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
-import { authErrorMessage, currentUser, deleteAccount } from "@/features/auth/auth-api";
+import { authErrorMessage, currentUser, deleteAccount, signInMethods } from "@/features/auth/auth-api";
 import { ForgotPasswordLink } from "@/features/auth/forgot-password-link";
 import { SIGN_IN_PATH, reloadAt, sessionState } from "@/features/auth/session";
 import { CheckField, Field, GroupedSelect, Section } from "@/features/sales/form-fields";
@@ -21,7 +22,7 @@ import type { Option } from "@/features/sales/sales-model";
 import { EXPORT_PATH } from "@/features/transfer/transfer-model";
 import { SaveButton, SettingsHeader, useDraft } from "./settings-parts";
 import { initials } from "./settings-model";
-import { userFullName, userStore, useUserSettings } from "./user-store";
+import { useEmailVerified, userFullName, userStore, useUserSettings } from "./user-store";
 import { Page } from "@/components/page";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
 
@@ -37,6 +38,7 @@ const GENDERS: Option<Exclude<Gender, "">>[] = [
 
 export function ProfilePage() {
   const connected = sessionState() === "connected";
+  const offersNews = useOffersNews(connected);
   const settings = useUserSettings();
   const profile = useDraft<UserProfile>(settings.profile);
   const notifications = useDraft<NotificationPrefs>(settings.notifications);
@@ -69,8 +71,7 @@ export function ProfilePage() {
           <SaveButton {...saveProps} />
         </SettingsHeader>
         <PersonalSection draft={profile.draft} set={profile.set} errors={showErrors ? errors : {}} />
-        {/* Nothing sends these notifications yet: only the demo shows them */}
-        {!connected && <NotificationsSection draft={notifications.draft} set={notifications.set} />}
+        {offersNews && <NotificationsSection draft={notifications.draft} set={notifications.set} />}
         <SaveButton {...saveProps} bottom />
         {/* The demo has no account to delete */}
         {connected && <DeleteAccountSection />}
@@ -219,85 +220,34 @@ function AvatarField({
 }
 
 function NotificationsSection({ draft, set }: DraftProps<NotificationPrefs>) {
+  const { t } = useTranslation();
+  const verified = useEmailVerified();
   return (
-    <Section title="Notificaciones y avisos" index={1}>
-      <p className="m-0 max-w-3xl text-muted-foreground">
-        cuentalibre se toma muy en serio tu privacidad: no comercia con los correos electrónicos ni con los datos de sus
-        usuarios. Todas las notificaciones que recibas las envía directamente el equipo de cuentalibre.
-      </p>
-      <div className="grid gap-5 md:grid-cols-2">
-        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-          <legend className="mb-3 p-0 font-semibold">Notificaciones de la aplicación</legend>
-          <CheckField
-            label="Deseo recibir las enviadas por correo electrónico"
-            checked={draft.appByEmail}
-            onChange={(v) => set("appByEmail", v)}
-          />
-          <CheckField
-            label="Deseo recibir las enviadas mediante notificación push"
-            checked={draft.appByPush}
-            onChange={(v) => set("appByPush", v)}
-          />
-        </fieldset>
-        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-          <legend className="mb-3 p-0 font-semibold">Mensajes promocionales</legend>
-          <CheckField
-            label="Deseo recibir los enviados por correo electrónico"
-            checked={draft.promosByEmail}
-            onChange={(v) => set("promosByEmail", v)}
-          />
-          <CheckField
-            label="Deseo recibir los enviados mediante notificación push"
-            checked={draft.promosByPush}
-            onChange={(v) => set("promosByPush", v)}
-          />
-        </fieldset>
-      </div>
-      <BrowserNotifications />
+    <Section title={t("profile.news.title")} index={1}>
+      <CheckField
+        label={t("profile.news.promosByEmail")}
+        help={verified ? t("profile.news.help") : t("profile.news.verifyFirst")}
+        checked={draft.promosByEmail}
+        // Only the mailbox's owner may ask for them; leaving is always possible
+        disabled={!verified && !draft.promosByEmail}
+        onChange={(checked) => set("promosByEmail", checked)}
+      />
     </Section>
   );
 }
 
-/** Permission for push notifications in this browser, through the Notification API. */
-function BrowserNotifications() {
-  const supported = typeof Notification !== "undefined";
-  const [permission, setPermission] = useState<NotificationPermission | "unsupported">(
-    supported ? Notification.permission : "unsupported",
-  );
-
-  // The user may change it from the browser's site settings while the page is open
+/** Whether the instance sends news by email; the demo shows how it looks. */
+function useOffersNews(connected: boolean) {
+  const [offers, setOffers] = useState(!connected);
   useEffect(() => {
-    if (!supported) return;
-    const sync = () => setPermission(Notification.permission);
-    window.addEventListener("focus", sync);
-    return () => window.removeEventListener("focus", sync);
-  }, [supported]);
-
-  const text = {
-    unsupported: "Este navegador no admite notificaciones push.",
-    granted:
-      "Este navegador ya recibe tus notificaciones. Para dejar de recibirlas, bloquéalas en los ajustes del sitio.",
-    denied: "Has bloqueado las notificaciones en este navegador. Puedes permitirlas en los ajustes del sitio.",
-    default: "Recibe notificaciones en este navegador.",
-  }[permission];
-
-  return (
-    <div className="flex flex-col gap-3 rounded-lg bg-muted p-4 sm:flex-row sm:items-center sm:justify-between">
-      <span className="flex items-start gap-3 text-sm">
-        <BellRing className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        {text}
-      </span>
-      {permission === "default" && (
-        <Button
-          variant="secondary"
-          className="self-start sm:self-auto"
-          onClick={() => void Notification.requestPermission().then(setPermission)}
-        >
-          Habilitar notificaciones para este navegador
-        </Button>
-      )}
-    </div>
-  );
+    if (!connected) return;
+    let active = true;
+    void signInMethods().then((methods) => active && setOffers(methods.newsletter));
+    return () => {
+      active = false;
+    };
+  }, [connected]);
+  return offers;
 }
 
 function DeleteAccountSection() {
@@ -317,7 +267,8 @@ function DeleteAccountSection() {
           antes.
         </p>
         <p className="m-0">
-          De las empresas compartidas solo sales tú. Las copias de seguridad con tus datos se borran después, en su ciclo normal.
+          De las empresas compartidas solo sales tú. Las copias de seguridad con tus datos se borran después, en su
+          ciclo normal.
         </p>
       </div>
       <Button variant="destructive" className="self-start" onClick={() => setOpen(true)}>

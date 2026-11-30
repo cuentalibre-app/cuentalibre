@@ -97,7 +97,7 @@
 Use it two ways:
 
 - **Self-hosted**, free forever: run it on your own server ([guide](https://cuentalibre.es/docs/instalar)).
-- **cuentalibre online** at [app.cuentalibre.es](https://app.cuentalibre.es), if you'd rather not run a server.
+- **[cuentalibre Cloud](https://cuentalibre.es/cloud)**, hosted by us, if you'd rather not run a server.
 
 The UI is in Spanish, like the taxes it deals with.
 
@@ -105,7 +105,7 @@ The UI is in Spanish, like the taxes it deals with.
 
 - **🧾 Unlimited invoicing**: invoices, quotes and delivery notes, with gapless numbering, custom series, rectifying invoices and PDFs.
 - **💸 Deductible expenses**: the autónomo fee, tickets and received invoices with their receipts attached, and investment goods with their amortization.
-- **📊 VAT and IRPF, box by box**: forms 303, 130 and 390 computed from your documents, to review and file with the AEAT.
+- **📊 VAT and IRPF, box by box**: forms 303, 130, 111, 115 and 349 each quarter, and 390, 190, 180 and 347 each year, computed from your documents, to review and file with the AEAT.
 - **📅 Filing calendar**: every deadline that applies to you, with the amount before it arrives.
 - **🏦 Collections and payments**: every collection and payment of your invoices and expenses, with the account it went through.
 - **🔒 Quarter closing**: a checklist before filing, after which the quarter's books are frozen.

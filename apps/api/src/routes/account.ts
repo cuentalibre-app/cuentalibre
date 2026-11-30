@@ -1,5 +1,6 @@
 import {
   DEFAULT_LIST_PREFERENCES,
+  DEFAULT_NOTIFICATION_PREFS,
   meSchema,
   membershipSchema,
   organizationMemberSchema,
@@ -28,7 +29,9 @@ import {
   userSetting,
   verification,
 } from "../db/schema";
-import { ApiError, errorContent, errorResponse } from "../errors";
+import { accountDeletedEmail, sendInBackground } from "../email/account-emails";
+import { reportError } from "../error-reporting";
+import { ApiError, errorContent, errorResponse, logError } from "../errors";
 import { requireOrganization, requireSession, requireUser } from "../middleware";
 import { cleanUpDeleted, deleteOrganizations } from "../organization-deletion";
 import { parseOr } from "../sync/records";
@@ -58,7 +61,7 @@ const saveUserSettings = createRoute({
   tags: ["Account"],
   summary: "Replace a section of the signed-in user's own settings",
   description:
-    "The body is the whole section: `userProfile` (first and last names, birth date, phone, gender) `userTour` (whether the first-run tour was finished or skipped) or `listPreferences` (the filters the quote and delivery note lists open with). Saving the profile also renames the user.",
+    "The body is the whole section: `userProfile` (first and last names, birth date, phone, gender) `userTour` (whether the first-run tour was finished or skipped), `listPreferences` (the filters the quote and delivery note lists open with) or `notificationPrefs` (`promosByEmail`: whether the user wants news and offers by email). Saving the profile also renames the user. Opting in to news needs a verified email, and the instance's newsletter service must take the change.",
   middleware: [requireUser] as const,
   request: {
     params: z.object({ section: userSettingsSectionSchema }),
@@ -68,6 +71,8 @@ const saveUserSettings = createRoute({
     204: { description: "The section is saved" },
     400: errorContent("The section doesn't match its schema"),
     401: errorContent("Not signed in"),
+    409: errorContent("Opting in to news with an email that isn't verified"),
+    502: errorContent("The newsletter service didn't take the change; nothing is saved"),
   },
 });
 
@@ -177,6 +182,7 @@ async function readUserSettings(db: Db, user: { id: string; name: string }): Pro
     userProfile: saved.userProfile ?? { firstName: user.name, lastName: "", birthDate: "", phone: "", gender: "" },
     userTour: saved.userTour ?? { status: "pending" },
     listPreferences: saved.listPreferences ?? DEFAULT_LIST_PREFERENCES,
+    notificationPrefs: saved.notificationPrefs ?? DEFAULT_NOTIFICATION_PREFS,
   };
 }
 
@@ -213,9 +219,13 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
     );
   })
   .openapi(saveUserSettings, async (c) => {
-    const { id: userId } = c.get("user")!;
+    const { id: userId, email, emailVerified } = c.get("user")!;
     const { section } = c.req.valid("param");
     const data = parseOr(userSettingsSchema.shape[section], c.req.valid("json"), "invalid_settings");
+    const newsletter = c.get("newsletter");
+    // Only the mailbox's owner may ask for news to it
+    if (section === "notificationPrefs" && (data as UserSettings["notificationPrefs"]).promosByEmail && !emailVerified)
+      return errorResponse(c, 409, "email_not_verified", "Verify your email before asking for news.");
     await c.get("db").transaction(async (tx) => {
       await tx
         .insert(userSetting)
@@ -229,6 +239,20 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
         const { firstName, lastName } = data as UserSettings["userProfile"];
         const name = `${firstName} ${lastName.trim()}`.trim();
         await tx.update(userTable).set({ name }).where(eq(userTable.id, userId));
+      }
+      // Brevo holds the consent the user just gave or withdrew; if it can't, nothing is saved
+      if (section === "notificationPrefs" && newsletter) {
+        const { promosByEmail } = data as UserSettings["notificationPrefs"];
+        await (promosByEmail ? newsletter.subscribe({ id: userId, email }) : newsletter.unsubscribe(userId)).catch(
+          (error: unknown) => {
+            logError("Couldn't update the newsletter contact", error);
+            throw new ApiError(
+              502,
+              "newsletter_unavailable",
+              "The newsletter service is unavailable. Try again later.",
+            );
+          },
+        );
       }
     });
     return c.body(null, 204);
@@ -293,7 +317,7 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
   })
   .openapi(deleteAccount, async (c) => {
     const db = c.get("db");
-    const { id: userId, email } = c.get("user")!;
+    const { id: userId, email, name } = c.get("user")!;
     const { password } = c.req.valid("json");
 
     const [credential] = await db
@@ -333,6 +357,11 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
         );
 
       const gone = ids.filter((id) => !shared.has(id));
+      const goneNames = gone.length
+        ? (await tx.select({ name: organization.name }).from(organization).where(inArray(organization.id, gone))).map(
+            (row) => row.name,
+          )
+        : [];
       const plans =
         c.get("billing") && gone.length
           ? await tx
@@ -353,9 +382,28 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
         signedUpAt: deletedUser!.signedUpAt,
         plan: bestPlanOf(plans.map((row) => planOf(row, row).status)),
       });
-      return removed;
+      return { removed, organizations: goneNames };
     });
 
-    await cleanUpDeleted(deleted, c.get("storage"), c.get("billing"), { method: c.req.method, route: c.req.routePath });
+    const request = { method: c.req.method, route: c.req.routePath };
+    await cleanUpDeleted(deleted.removed, c.get("storage"), c.get("billing"), request);
+    const accountMailer = c.get("accountMailer");
+    if (accountMailer)
+      sendInBackground(
+        accountMailer,
+        accountDeletedEmail(
+          { name, email },
+          { organizations: deleted.organizations, subscriptionCancelled: deleted.removed.subscriptionIds.length > 0 },
+          { cloud: Boolean(c.get("billing")) },
+        ),
+      );
+    // Whoever deletes the account leaves the newsletter too; a failure must reach someone, who deletes the contact by hand
+    await c
+      .get("newsletter")
+      ?.unsubscribe(userId)
+      .catch((error: unknown) => {
+        logError(`Couldn't delete the newsletter contact of user ${userId}`, error);
+        reportError(error, request);
+      });
     return c.body(null, 204);
   });
