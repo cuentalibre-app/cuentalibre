@@ -4,6 +4,13 @@ What changes in each version of cuentalibre for people who run it on their own s
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.3.7 (2026-11-30)
+
+* Keep the demo in 2026 and open it on the whole year by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/178
+* Show server features in the demo, and make each new one a decision by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/179
+
+**Full Changelog**: https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.6...v1.3.7
+
 ## 1.3.6 (2026-11-29)
 
 * Translate the app with i18next, starting with the user menu by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/162

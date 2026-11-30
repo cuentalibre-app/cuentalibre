@@ -24,6 +24,7 @@ Guarda una sección de tus ajustes personales, entera. Te siguen en todas tus em
 - `userProfile`: `{ firstName, lastName, birthDate, phone, gender }`. `firstName` es obligatorio (hasta 100 caracteres); `birthDate`, `"AAAA-MM-DD"` o vacío; `gender`, `""`, `"male"` o `"female"`. Cambia también tu nombre de usuario.
 - `userTour`: `{ status }`, que es `"pending"` (al principio), `"finished"` o `"skipped"`. Mientras está pendiente, la aplicación enseña el recorrido de bienvenida.
 - `listPreferences`: `{ quote, deliveryNote }`, cada uno `{ status, date }`: los filtros con los que se abren esos listados. `status` es `"all"` u `"open"` (oculta los facturados y rechazados); `date`, `"all"` o `"month"` (solo el mes en curso).
+- `notificationPrefs`: `{ promosByEmail }`: si quieres recibir novedades y ofertas de cuentalibre por email (al principio, `false`). Para activarlo hace falta el email verificado (`409 email_not_verified`); si el servicio de envío de novedades no responde, no se guarda nada (`502 newsletter_unavailable`). Solo en las instancias que envían novedades: `GET /v1/sign-in-methods` lo dice en `newsletter`.
 
 ## Claves de API
 

@@ -18,6 +18,10 @@ const demoLinksInNewTab = {
 export default defineConfig({
   // Public URL of the site, used for canonical links. Set SITE_URL when deploying.
   site: process.env.SITE_URL ?? "http://localhost:4321",
+  // Pages are built as `docs.html`, which Cloudflare serves at `/docs`: the URL every link and canonical
+  // uses. Folders (`docs/index.html`) would be served at `/docs/`, with a redirect from each link.
+  build: { format: "file" },
+  trailingSlash: "never",
   markdown: {
     processor: satteri({ hastPlugins: [demoLinksInNewTab] }),
     // Code blocks take their colors from CSS variables (see global.css)

@@ -97,13 +97,13 @@
 Puedes usarlo de dos formas:
 
 - **En tu propio servidor**, gratis para siempre ([guía](https://cuentalibre.es/docs/instalar)).
-- **cuentalibre online**, en [app.cuentalibre.es](https://app.cuentalibre.es), si prefieres no ocuparte de un servidor.
+- **[cuentalibre Cloud](https://cuentalibre.es/cloud)**, alojado por nosotros, si prefieres no ocuparte de un servidor.
 
 ### Funcionalidades
 
 - **🧾 Facturas ilimitadas**: facturas, presupuestos y albaranes, con numeración correlativa, series propias, rectificativas y PDF.
 - **💸 Gastos deducibles**: cuota de autónomos, tickets y facturas recibidas con su justificante, y bienes de inversión con su amortización.
-- **📊 IVA e IRPF casilla a casilla**: los modelos 303, 130 y 390 calculados con tus documentos, para revisarlos y presentarlos en la AEAT.
+- **📊 IVA e IRPF casilla a casilla**: los modelos 303, 130, 111, 115 y 349 de cada trimestre, y 390, 190, 180 y 347 de cada año, calculados con tus documentos, para revisarlos y presentarlos en la AEAT.
 - **📅 Calendario fiscal**: cada plazo que te afecta, con el importe antes de que llegue.
 - **🏦 Cobros y pagos**: cada cobro y pago de tus facturas y gastos, con la cuenta por la que pasó.
 - **🔒 Cierre de trimestre**: una lista de lo pendiente antes de presentar; después, los libros del trimestre quedan congelados.

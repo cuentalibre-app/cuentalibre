@@ -38,7 +38,7 @@ Les llega una invitación por email. Puedes poner una fecha de expiración al ac
 
 Desde el menú de tu cuenta (tu nombre, abajo en el menú) cambias el tema claro u oscuro y cierras sesión. En **Configuración**, bajo **Ajustes de usuario**:
 
-- **Datos personales:** tu nombre, tu foto y las notificaciones que quieres recibir. Al final está **Eliminar mi cuenta**: borra tu usuario y las empresas en las que eres el único usuario, con todos sus datos. Exporta antes lo que quieras conservar.
+- **Datos personales:** tu nombre, tu foto y si quieres recibir novedades y ofertas de cuentalibre por email (en cuentalibre Cloud; hace falta tener el email verificado). También te das de baja con el enlace de cada uno de esos emails. Los emails de tu cuenta, como los códigos o los avisos de la prueba, llegan siempre. Al final está **Eliminar mi cuenta**: borra tu usuario y las empresas en las que eres el único usuario, con todos sus datos. Exporta antes lo que quieras conservar.
 - **Credenciales de acceso:** tu email, tu contraseña, la autenticación por código (un código por email además de la contraseña al entrar) y las cuentas de Google o Apple vinculadas para entrar en un clic.
 
 Si olvidas la contraseña, pulsa **¿La has olvidado?** en la pantalla de entrada y te enviaremos un enlace para elegir otra. Por seguridad, la sesión se cierra tras 8 horas sin actividad.
@@ -47,6 +47,6 @@ Si olvidas la contraseña, pulsa **¿La has olvidado?** en la pantalla de entrad
 
 En cuentalibre Cloud, **Configuración › Plan y facturación** muestra tu plan: los días de prueba que te quedan, tu suscripción, los documentos leídos con IA este mes y las facturas de cuentalibre. **Suscribirte** abre el pago con tarjeta, que pide tu NIF y tu dirección para la factura, y **Gestionar suscripción** te deja cambiar el periodo o la tarjeta, actualizar tus datos de facturación o cancelarla. Solo quien administra la empresa puede cambiar su plan.
 
-Si la prueba acaba o cancelas la suscripción, tu empresa pasa a solo lectura: tus datos siguen ahí y puedes consultarlos y exportarlos, pero para emitir facturas y registrar gastos tienes que suscribirte. Si sigue en solo lectura 12 meses, la borramos con todos sus datos; antes te avisamos por email seis meses, un mes y una semana antes, para que puedas suscribirte o exportarlos.
+Una semana y un día antes de que acabe la prueba te avisamos por email, si aún no te has suscrito. Si la prueba acaba o cancelas la suscripción, tu empresa pasa a solo lectura: tus datos siguen ahí y puedes consultarlos y exportarlos, pero para emitir facturas y registrar gastos tienes que suscribirte. Si sigue en solo lectura 12 meses, la borramos con todos sus datos; antes te avisamos por email seis meses, un mes y una semana antes, para que puedas suscribirte o exportarlos.
 
 Si usas cuentalibre en tu propio servidor, no hay planes de pago: lo usas gratis.

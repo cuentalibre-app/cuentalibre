@@ -6,7 +6,7 @@ import { bestPlanOf, firstChargeOf, planOf } from "./billing/plan";
 import { encodeForm, signWebhook, verifyWebhook } from "./billing/stripe";
 import { accountDeletion, membership, organization, session, subscription, user } from "./db/schema";
 import { loadEnv } from "./env";
-import { addOrganization, app, createOrganization, db, signUp, type Client } from "./test/harness";
+import { accountEmails, addOrganization, app, createOrganization, db, signUp, type Client } from "./test/harness";
 import { billingApp, billingEnv, invoice, prices, sendEvent, stripe, subscribe } from "./test/stripe";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -238,6 +238,21 @@ describe("billing", () => {
     const again = await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "yearly" } });
     expect(again.status).toBe(409);
     expect(await again.json()).toMatchObject({ error: { code: "already_subscribed" } });
+  });
+
+  it("welcomes a new owner with the trial's end, and confirms a subscription once it starts", async () => {
+    const ana = await owner();
+    const mine = () => accountEmails.filter((email) => email.to.includes(ana.email));
+    const welcome = mine().find((email) => email.subject === "Te damos la bienvenida a cuentalibre");
+    expect(welcome!.text).toContain("«Ana SL» ya está lista");
+    expect(welcome!.text).toContain("Tienes la prueba gratuita hasta el");
+
+    const created = await subscribed(ana, "yearly");
+    await sendEvent("customer.subscription.updated", { id: created.id });
+    const confirmations = mine().filter((email) => email.subject === "Tu suscripción a cuentalibre está activa");
+    expect(confirmations).toHaveLength(1);
+    expect(confirmations[0]!.text).toContain("Plan: Anual");
+    expect(confirmations[0]!.replyTo).toBe("soporte@cuentalibre.es");
   });
 
   it("follows changes, failed charges and cancellations, reading the subscription fresh from Stripe", async () => {

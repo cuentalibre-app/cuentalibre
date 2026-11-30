@@ -19,13 +19,17 @@ export const userProfileSchema = z.object({
 });
 export type UserProfile = z.infer<typeof userProfileSchema>;
 
+/**
+ * The emails the user chose to get. Service emails (sign-in codes, trial and deletion
+ * notices) are part of the contract and always arrive; promotional ones need consent.
+ */
 export const notificationPrefsSchema = z.object({
-  appByEmail: z.boolean(),
-  appByPush: z.boolean(),
+  /** News and offers about cuentalibre, sent from the newsletter service; off until the user opts in. */
   promosByEmail: z.boolean(),
-  promosByPush: z.boolean(),
 });
 export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = { promosByEmail: false };
 
 /** How the first-run tour went: it shows by itself while "pending", and never again once finished or skipped. */
 export const tourStatusSchema = z.enum(["pending", "finished", "skipped"]);
@@ -81,6 +85,7 @@ export const userSettingsSchema = z.object({
   }),
   userTour: userTourSchema,
   listPreferences: listPreferencesSchema,
+  notificationPrefs: notificationPrefsSchema,
 });
 export type UserSettings = z.infer<typeof userSettingsSchema>;
 

@@ -11,6 +11,7 @@ import { emailHandler } from "./email/messages";
 import { loadEnv } from "./env";
 import { handleUncaughtErrors, startErrorReporting, stopErrorReporting } from "./error-reporting";
 import { startWorker } from "./outbox/worker";
+import { createNewsletter } from "./newsletter";
 import { createStorage } from "./storage";
 
 const env = loadEnv();
@@ -22,13 +23,16 @@ const mailer = createMailer(env);
 const accountMailer = createAccountMailer(env);
 const billing = createBilling(env);
 const chatProvider = createChatProvider(env);
+const newsletter = createNewsletter(env);
 const app = createApp({
   db,
-  auth: createAuth(db, env, accountMailer),
+  auth: createAuth(db, env, accountMailer, newsletter),
   env,
   storage,
   mailer,
+  accountMailer,
   billing,
+  newsletter,
   ai: createAiProvider(env),
   chat: chatProvider && {
     provider: chatProvider,

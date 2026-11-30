@@ -30,11 +30,10 @@
   --ink-900: #1d2024;
   --ink-700: #3a3e44;
 
-  /* Slate: the head on the logo mark; peach: expenses in charts */
-  --slate-500: #6f8aa6;
+  /* Peach: expenses in charts */
   --peach-400: #e39a6b;
 
-  /* Cobalt: income in charts, and soft highlights (pending, current period, info notes) */
+  /* Cobalt: income in charts, the head on the logo mark, and soft highlights (pending, current period, info notes) */
   --cobalt-50: #e6edf9;
   --cobalt-200: #b3c6ea;
   --cobalt-300: #8da9de;
