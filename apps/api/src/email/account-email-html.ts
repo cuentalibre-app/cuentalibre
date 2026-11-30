@@ -123,8 +123,8 @@ interface Layout {
   reason: string;
   /** Sent by cuentalibre Cloud, whose team answers and whose legal pages apply; not a self-hosted server. */
   cloud: boolean;
-  /** An image over the title, at the card's width; clients that block images show nothing. */
-  hero?: { src: string; width: number; height: number };
+  /** An image over the title, at the card's width, linking to `href`; clients that block images show `label`. */
+  hero?: { src: string; width: number; height: number; href: string; label: string };
 }
 
 /** The footer's links, quiet and in a row. */
@@ -136,13 +136,16 @@ function footerLinks() {
     ["Términos", `${SITE}/terminos`],
   ];
   return links
-    .map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener" style="color:${MUTED};text-decoration:underline">${label}</a>`)
+    .map(
+      ([label, url]) =>
+        `<a href="${url}" target="_blank" rel="noopener" style="color:${MUTED};text-decoration:underline">${label}</a>`,
+    )
     .join(`<span style="color:${BORDER}">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`);
 }
 
 export function layout({ title, preheader, body, reason, cloud, hero }: Layout) {
   const heroImage = hero
-    ? `<img src="${escapeHtml(hero.src)}" width="${hero.width}" alt="" style="display:block;width:100%;max-width:${hero.width}px;height:auto;margin:0 0 26px;border:0;border-radius:12px;background:${PANEL}">`
+    ? `<a href="${escapeHtml(hero.href)}" target="_blank" rel="noopener" style="display:block;margin:0 0 26px;text-decoration:none"><img src="${escapeHtml(hero.src)}" width="${hero.width}" alt="${escapeHtml(hero.label)}" style="display:block;width:100%;max-width:${hero.width}px;height:auto;border:0;border-radius:12px;background:${PANEL};font-family:${SANS};font-size:14px;color:${MUTED}"></a>`
     : "";
   const footerText = `font-family:${SANS};font-size:13px;line-height:1.55;color:${MUTED}`;
   const help = cloud

@@ -228,7 +228,13 @@ ${ownerReasonText(name)}
     html: layout({
       title: "Te damos la bienvenida",
       preheader: `«${name}» ya está lista. Tres pasos para empezar con buen pie.`,
-      hero: { src: `${webOrigin}/email/bienvenida.gif`, width: 468, height: 176 },
+      hero: {
+        src: `${webOrigin}/email/bienvenida.gif`,
+        width: 468,
+        height: 176,
+        href: webOrigin,
+        label: "Abrir cuentalibre",
+      },
       body: [
         greeting(to),
         paragraph(`«${escapeHtml(name)}» ya está lista en cuentalibre. Para empezar:`),
