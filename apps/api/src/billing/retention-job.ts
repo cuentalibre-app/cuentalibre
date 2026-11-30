@@ -1,7 +1,13 @@
 import { and, eq, gt, lte, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { deletionNotice, membership, organization, subscription, trialNotice, user } from "../db/schema";
-import { deletionNoticeEmail, trialEndingEmail } from "../email/account-emails";
+import {
+  deletionNoticeEmail,
+  organizationDeletedEmail,
+  sendInBackground,
+  trialEndedEmail,
+  trialEndingEmail,
+} from "../email/account-emails";
 import type { Mailer } from "../email/mailer";
 import { reportError } from "../error-reporting";
 import { cleanUpDeleted, deleteOrganizations } from "../organization-deletion";
@@ -9,7 +15,7 @@ import type { FileStorage } from "../storage";
 import type { Billing } from ".";
 import { firstChargeOf, TRIAL_DAYS, trialEndOf } from "./plan";
 import { addMonths, READ_ONLY_MONTHS, readOnlySince, retentionStep, type DeletionNotice } from "./retention";
-import { FIRST_TRIAL_NOTICE_MS, trialNoticeDue } from "./trial-notice";
+import { FIRST_TRIAL_NOTICE_MS, TRIAL_ENDED_NOTICE_MS, trialNoticeDue } from "./trial-notice";
 import { logError } from "../errors";
 
 export interface RetentionDeps {
@@ -52,7 +58,7 @@ export async function runRetention(deps: RetentionDeps, now = new Date()) {
 }
 
 async function handle(deps: RetentionDeps, organizationId: string, now: Date) {
-  const deleted = await deps.db.transaction(async (tx) => {
+  const result = await deps.db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${organizationId}, 2))`);
     // Read again under the lock: a webhook may have just renewed it
     const [org] = await tx
@@ -80,12 +86,21 @@ async function handle(deps: RetentionDeps, organizationId: string, now: Date) {
       now,
     );
 
-    if (step.action === "delete") return deleteOrganizations(tx, [organizationId]);
+    if (step.action === "delete") {
+      // Read before the rows go, to tell them once it's done
+      const owners = await ownerEmails(tx, organizationId);
+      return { deleted: await deleteOrganizations(tx, [organizationId]), owners, name: org.name };
+    }
     if (step.action === "notify" && deps.mailer) {
       const owners = await ownerEmails(tx, organizationId);
       if (!owners.length) return null;
       await deps.mailer.send(
-        deletionNoticeEmail(owners, { name: org.name, readOnlySince: since, deleteAt: step.deleteAt }, deps.webOrigin),
+        deletionNoticeEmail(
+          owners,
+          { name: org.name, readOnlySince: since, deleteAt: step.deleteAt },
+          step.notice,
+          deps.webOrigin,
+        ),
       );
       await tx
         .insert(deletionNotice)
@@ -93,15 +108,18 @@ async function handle(deps: RetentionDeps, organizationId: string, now: Date) {
     }
     return null;
   });
-  if (deleted) {
+  if (result) {
     console.log(`Deleted organization ${organizationId} after ${READ_ONLY_MONTHS} months read-only`);
-    await cleanUpDeleted(deleted, deps.storage, deps.billing, REQUEST);
+    if (deps.mailer && result.owners.length)
+      sendInBackground(deps.mailer, organizationDeletedEmail(result.owners, { name: result.name }));
+    await cleanUpDeleted(result.deleted, deps.storage, deps.billing, REQUEST);
   }
 }
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-const ownerEmails = async (tx: Tx, organizationId: string) =>
+/** The emails of an organization's owners. */
+export const ownerEmails = async (tx: Tx | Db, organizationId: string) =>
   (
     await tx
       .select({ email: user.email })
@@ -111,8 +129,9 @@ const ownerEmails = async (tx: Tx, organizationId: string) =>
   ).map((row) => row.email);
 
 /**
- * Warns the owners of organizations in their last trial week that have not subscribed.
- * Those that subscribed during the trial get Stripe's own reminder instead.
+ * Warns the owners of organizations in their last trial week that have not subscribed, and
+ * tells them when it has ended. Those that subscribed during the trial get Stripe's own
+ * reminder instead.
  */
 async function runTrialNotices(deps: RetentionDeps, now: Date) {
   if (!deps.mailer) return;
@@ -123,7 +142,7 @@ async function runTrialNotices(deps: RetentionDeps, now: Date) {
     .leftJoin(subscription, eq(subscription.organizationId, organization.id))
     .where(
       and(
-        gt(organization.createdAt, trialStart),
+        gt(organization.createdAt, new Date(trialStart.getTime() - TRIAL_ENDED_NOTICE_MS)),
         lte(organization.createdAt, new Date(trialStart.getTime() + FIRST_TRIAL_NOTICE_MS)),
         notPaying,
       ),
@@ -141,7 +160,12 @@ async function notifyTrial(deps: RetentionDeps, mailer: Mailer, organizationId: 
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${organizationId}, 2))`);
     // Read again under the lock: the owner may have just subscribed
     const [org] = await tx
-      .select({ name: organization.name, createdAt: organization.createdAt, status: subscription.status })
+      .select({
+        name: organization.name,
+        createdAt: organization.createdAt,
+        status: subscription.status,
+        currentPeriodEnd: subscription.currentPeriodEnd,
+      })
       .from(organization)
       .leftJoin(subscription, eq(subscription.organizationId, organization.id))
       .where(eq(organization.id, organizationId));
@@ -159,13 +183,28 @@ async function notifyTrial(deps: RetentionDeps, mailer: Mailer, organizationId: 
     if (!notice) return;
     const owners = await ownerEmails(tx, organizationId);
     if (!owners.length) return;
-    await mailer.send(
-      trialEndingEmail(
-        owners,
-        { name: org.name, trialEnd: trialEndOf(org), chargesAtTrialEnd: firstChargeOf(org, now) !== null },
-        deps.webOrigin,
-      ),
-    );
+    const trialEnd = trialEndOf(org);
+    if (notice === "ended") {
+      const since = readOnlySince(org, org, now);
+      if (!since) return;
+      await mailer.send(
+        trialEndedEmail(
+          owners,
+          { name: org.name, trialEnd: since, deleteAt: addMonths(since, READ_ONLY_MONTHS) },
+          deps.webOrigin,
+        ),
+      );
+    } else {
+      await mailer.send(
+        trialEndingEmail(
+          owners,
+          { name: org.name, trialEnd, chargesAtTrialEnd: firstChargeOf(org, now) !== null },
+          notice,
+          deps.webOrigin,
+          now,
+        ),
+      );
+    }
     await tx.insert(trialNotice).values({ organizationId, notice, sentAt: now });
   });
 }

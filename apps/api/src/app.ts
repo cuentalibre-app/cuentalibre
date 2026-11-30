@@ -36,6 +36,8 @@ interface Deps {
   storage: FileStorage;
   /** Null when the instance can't send email. */
   mailer: Mailer | null;
+  /** Sends the emails about people's accounts and plans; null when the instance can't. */
+  accountMailer?: Mailer | null;
   /** Null when the instance doesn't bill: self-hosted ones never do. */
   billing?: Billing | null;
   /** Null when the instance has no AI model to read documents with. */
@@ -56,6 +58,7 @@ export function createApp({
   env,
   storage,
   mailer,
+  accountMailer = null,
   billing = null,
   ai = null,
   chat = null,
@@ -150,7 +153,7 @@ export function createApp({
     .route("/v1", emailRoutes)
     .route("/v1", helpChatRoutes)
     .route("/v1", apiKeyRoutes(auth));
-  if (billing) routes.route("/v1", billingRoutes(billing, env.WEB_ORIGIN));
+  if (billing) routes.route("/v1", billingRoutes(billing, env.WEB_ORIGIN, accountMailer));
   if (newsletter) routes.route("/v1", newsletterRoutes(newsletter));
   routes.openAPIRegistry.registerComponent("securitySchemes", "apiKey", {
     type: "http",

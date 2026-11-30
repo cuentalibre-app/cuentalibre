@@ -10,6 +10,8 @@ export interface StripeSubscription {
   status: string;
   cancel_at_period_end: boolean;
   cancel_at: number | null;
+  /** When its trial ends and it first charges; null without a trial. */
+  trial_end?: number | null;
   items: { data: { price: { id: string }; current_period_end?: number }[] };
 }
 

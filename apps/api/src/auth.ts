@@ -13,9 +13,11 @@ import {
   passwordResetEmail,
   sendInBackground,
   verificationCodeEmail,
+  welcomeEmail,
   type RequestOrigin,
   type Sender,
 } from "./email/account-emails";
+import { trialEndOf } from "./billing/plan";
 import { describeDevice } from "./email/device";
 import type { Mailer } from "./email/mailer";
 import type { Env } from "./env";
@@ -141,7 +143,25 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null, newsletter: 
     ...(env.PASSWORD_BREACH_CHECK === "on" && { hooks: { before: rejectBreachedPasswords() } }),
     plugins: [
       // One organization per user until the web app can switch between them (#33)
-      organization({ organizationLimit: 1, schema: { member: { modelName: "membership" } } }),
+      organization({
+        organizationLimit: 1,
+        schema: { member: { modelName: "membership" } },
+        ...(mailer && {
+          organizationHooks: {
+            // Onboarding creates it, so this welcomes each new user once
+            afterCreateOrganization: async ({ organization: created, user }) =>
+              sendInBackground(
+                mailer,
+                welcomeEmail(
+                  user,
+                  { name: created.name, trialEnd: sender.cloud ? trialEndOf(created) : null },
+                  env.WEB_ORIGIN,
+                  sender,
+                ),
+              ),
+          },
+        }),
+      }),
       // Keys are created and checked through our own routes and middleware (`routes/api-keys.ts`)
       apiKey({
         defaultPrefix: API_KEY_PREFIX,

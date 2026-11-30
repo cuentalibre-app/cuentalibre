@@ -86,6 +86,15 @@ export function details(rows: [label: string, valueHtml: string][]) {
 </td></tr></table>`;
 }
 
+/** Steps to follow in order, each with its number in a small ink circle. Items are already escaped. */
+export function steps(items: string[]) {
+  const row = (html: string, i: number) => `<tr>
+<td valign="top" width="34" style="width:34px;padding:0 0 14px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" valign="middle" width="24" height="24" bgcolor="${PRIMARY}" style="width:24px;height:24px;border-radius:999px;background:${PRIMARY};font-family:${SANS};font-size:13px;font-weight:600;line-height:24px;color:#ffffff">${i + 1}</td></tr></table></td>
+<td valign="top" style="padding:2px 0 14px;font-family:${SANS};font-size:16px;line-height:1.45;color:${INK}">${html}</td>
+</tr>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 12px">${items.map(row).join("")}</table>`;
+}
+
 /** The main action: the app's ink pill with its lit top edge, flat ink where gradients don't render. */
 export function button(url: string, label: string) {
   const href = escapeHtml(url);

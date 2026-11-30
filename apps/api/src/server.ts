@@ -30,6 +30,7 @@ const app = createApp({
   env,
   storage,
   mailer,
+  accountMailer,
   billing,
   newsletter,
   ai: createAiProvider(env),
