@@ -1,4 +1,4 @@
-import { DEFAULT_LIST_PREFERENCES, type Me } from "@cuentalibre/contracts";
+import { DEFAULT_LIST_PREFERENCES, DEFAULT_NOTIFICATION_PREFS, type Me } from "@cuentalibre/contracts";
 import { newId } from "@cuentalibre/core";
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -269,6 +269,7 @@ describe("the user's own settings", () => {
       userProfile: { firstName: "Ana Ruiz", lastName: "", birthDate: "", phone: "", gender: "" },
       userTour: { status: "pending" },
       listPreferences: DEFAULT_LIST_PREFERENCES,
+      notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
     });
   });
 
@@ -286,6 +287,7 @@ describe("the user's own settings", () => {
       userProfile: profile,
       userTour: { status: "skipped" },
       listPreferences,
+      notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
     });
     expect((await me(eve)).settings.userProfile.firstName).toBe("Eve");
     expect((await me(eve)).settings.userTour.status).toBe("pending");

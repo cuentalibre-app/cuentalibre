@@ -3,7 +3,7 @@ import { apiKey } from "@better-auth/api-key";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP, organization } from "better-auth/plugins";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { rejectBreachedPasswords } from "./breached-passwords";
 import type { Db } from "./db/client";
 import * as schema from "./db/schema";
@@ -16,7 +16,9 @@ import {
 } from "./email/account-emails";
 import type { Mailer } from "./email/mailer";
 import type { Env } from "./env";
-import { redactError } from "./errors";
+import { reportError } from "./error-reporting";
+import { logError, redactError } from "./errors";
+import type { Newsletter } from "./newsletter";
 import { CLIENT_IP_HEADER } from "./rate-limit";
 
 /** Every API key starts with it, so leaked keys are easy to spot. */
@@ -96,7 +98,7 @@ export const AUTH_RATE_LIMITS = {
  * existing user whose email is verified: otherwise someone could sign up with
  * another person's email and keep access after the owner signs in with Google.
  */
-export function createAuth(db: Db, env: Env, mailer: Mailer | null) {
+export function createAuth(db: Db, env: Env, mailer: Mailer | null, newsletter: Newsletter | null = null) {
   return betterAuth({
     appName: "cuentalibre",
     secret: env.BETTER_AUTH_SECRET,
@@ -143,6 +145,7 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null) {
       ...(mailer ? [emailCodes(db, mailer)] : []),
     ],
     databaseHooks: {
+      ...(newsletter && { user: { update: { after: (user) => followEmailChange(db, newsletter, user) } } }),
       session: {
         create: {
           // A new session starts in the user's oldest organization, so signing in lands in the app.
@@ -194,6 +197,20 @@ function emailCodes(db: Db, mailer: Mailer) {
       if (type === "email-verification") sendInBackground(mailer, verificationCodeEmail({ name, email }, otp));
       if (type === "change-email") sendInBackground(mailer, emailChangeCodeEmail({ name, email }, otp));
     },
+  });
+}
+
+/** The newsletter writes to the user's current email; it may have just changed. */
+async function followEmailChange(db: Db, newsletter: Newsletter, user: { id: string; email: string }) {
+  const [prefs] = await db
+    .select({ data: schema.userSetting.data })
+    .from(schema.userSetting)
+    .where(and(eq(schema.userSetting.userId, user.id), eq(schema.userSetting.section, "notificationPrefs")));
+  if (!(prefs?.data as { promosByEmail?: boolean } | undefined)?.promosByEmail) return;
+  // The change is saved already: a failure here leaves the old email in Brevo, so report it
+  await newsletter.changeEmail(user.id, user.email).catch((error: unknown) => {
+    logError("Couldn't move the newsletter contact to the new email", error);
+    reportError(error);
   });
 }
 

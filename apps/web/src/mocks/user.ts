@@ -12,12 +12,7 @@ export const initialUserProfile: UserProfile = {
   gender: "female",
 };
 
-export const initialNotificationPrefs: NotificationPrefs = {
-  appByEmail: true,
-  appByPush: true,
-  promosByEmail: false,
-  promosByPush: false,
-};
+export const initialNotificationPrefs: NotificationPrefs = { promosByEmail: false };
 
 export const initialUserTour: UserTour = { status: "pending" };
 

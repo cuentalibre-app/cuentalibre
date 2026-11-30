@@ -12,6 +12,7 @@ import type { Env } from "./env";
 import { reportError } from "./error-reporting";
 import { ApiError, describeIssues, errorResponse, redactError } from "./errors";
 import { loadSession } from "./middleware";
+import type { Newsletter } from "./newsletter";
 import { identifyClient, limitBody, rateLimit } from "./rate-limit";
 import { accountRoutes } from "./routes/account";
 import { apiKeyRoutes } from "./routes/api-keys";
@@ -22,6 +23,7 @@ import { fileRoutes } from "./routes/files";
 import { helpChatRoutes } from "./routes/help-chat";
 import { recordRoutes } from "./routes/records";
 import { metaRoutes } from "./routes/meta";
+import { newsletterRoutes } from "./routes/newsletter";
 import { purchaseRoutes } from "./routes/purchases";
 import { syncRoutes } from "./routes/sync";
 import type { FileStorage } from "./storage";
@@ -40,13 +42,25 @@ interface Deps {
   ai?: AiProvider | null;
   /** Null when the instance has no help chat. */
   chat?: HelpChat | null;
+  /** Null when the instance sends no news or offers. */
+  newsletter?: Newsletter | null;
 }
 
 /**
  * Builds the HTTP app. Everything lives under `/v1`, since the API will be public;
  * with `WEB_DIR`, the rest of the paths serve the web app.
  */
-export function createApp({ db, auth, env, storage, mailer, billing = null, ai = null, chat = null }: Deps) {
+export function createApp({
+  db,
+  auth,
+  env,
+  storage,
+  mailer,
+  billing = null,
+  ai = null,
+  chat = null,
+  newsletter = null,
+}: Deps) {
   const app = new OpenAPIHono<AppEnv>({
     defaultHook: (result, c) => {
       if (!result.success)
@@ -77,6 +91,7 @@ export function createApp({ db, auth, env, storage, mailer, billing = null, ai =
     c.set("storage", storage);
     c.set("mailer", mailer);
     c.set("billing", billing);
+    c.set("newsletter", newsletter);
     c.set("ai", ai);
     c.set("chat", chat);
     c.set("aiLimits", {
@@ -121,6 +136,7 @@ export function createApp({ db, auth, env, storage, mailer, billing = null, ai =
           billing: Boolean(billing),
           ai: Boolean(ai),
           chat: Boolean(chat),
+          newsletter: Boolean(newsletter),
         },
         env.SENTRY_RELEASE,
       ),
@@ -135,6 +151,7 @@ export function createApp({ db, auth, env, storage, mailer, billing = null, ai =
     .route("/v1", helpChatRoutes)
     .route("/v1", apiKeyRoutes(auth));
   if (billing) routes.route("/v1", billingRoutes(billing, env.WEB_ORIGIN));
+  if (newsletter) routes.route("/v1", newsletterRoutes(newsletter));
   routes.openAPIRegistry.registerComponent("securitySchemes", "apiKey", {
     type: "http",
     scheme: "bearer",
