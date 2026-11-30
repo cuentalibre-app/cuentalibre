@@ -41,7 +41,7 @@ function logo() {
       head ? `<tr>${cell(6, 6, MARK, "50%")}</tr>${space(2)}` : ""
     }<tr>${cell(6, height, INK, "2px")}</tr></table></td>`;
   const gap = `<td width="2" style="width:2px;font-size:1px;line-height:1px">&nbsp;</td>`;
-  return `<a href="${SITE}" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+  return `<a href="${SITE}" target="_blank" rel="noopener" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 ${column(9)}${gap}${column(14)}${gap}${column(16, true)}
 <td width="10" style="width:10px;font-size:1px;line-height:1px">&nbsp;</td>
 <td valign="bottom" style="font-family:${BRAND};font-size:19px;font-weight:600;letter-spacing:-0.01em;line-height:15px;color:${INK}">cuentalibre</td>
@@ -58,11 +58,11 @@ export const note = (html: string) =>
 
 /** A link inside text: ink, underlined, as on the site. Its label is already escaped with `linkHtml`. */
 export const linkHtml = (url: string, labelHtml: string) =>
-  `<a href="${escapeHtml(url)}" style="color:${INK};font-weight:600;text-decoration:underline;text-underline-offset:3px">${labelHtml}</a>`;
+  `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" style="color:${INK};font-weight:600;text-decoration:underline;text-underline-offset:3px">${labelHtml}</a>`;
 
 /** A link inside text: ink, underlined, as on the site. */
 export const link = (url: string, label: string) =>
-  `<a href="${escapeHtml(url)}" style="color:${INK};font-weight:600;text-decoration:underline;text-underline-offset:3px">${escapeHtml(label)}</a>`;
+  `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" style="color:${INK};font-weight:600;text-decoration:underline;text-underline-offset:3px">${escapeHtml(label)}</a>`;
 
 /** The code to type, large, on the app's muted panel. */
 export function codeBlock(code: string) {
@@ -104,13 +104,13 @@ export function button(url: string, label: string) {
   const href = escapeHtml(url);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>
 <td bgcolor="${PRIMARY}" style="border-radius:999px;background:${PRIMARY};background-image:linear-gradient(180deg, ${PRIMARY_TOP}, ${PRIMARY} 60%)">
-<a href="${href}" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(label)}</a>
+<a href="${href}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(label)}</a>
 </td></tr></table>`;
 }
 
 /** The same link as a button, for a mail client or filter that breaks it, where nothing else leads there. */
 export const buttonFallback = (url: string) =>
-  `<p style="margin:-12px 0 24px;font-family:${SANS};font-size:13px;line-height:1.5;color:${MUTED}">¿No funciona el botón? Usa <a href="${escapeHtml(url)}" style="color:${MUTED};text-decoration:underline">este enlace</a>.</p>`;
+  `<p style="margin:-12px 0 24px;font-family:${SANS};font-size:13px;line-height:1.5;color:${MUTED}">¿No funciona el botón? Usa <a href="${escapeHtml(url)}" target="_blank" rel="noopener" style="color:${MUTED};text-decoration:underline">este enlace</a>.</p>`;
 
 interface Layout {
   /** The headline, and the page's title. Short enough for one line on a phone. */
@@ -136,7 +136,7 @@ function footerLinks() {
     ["Términos", `${SITE}/terminos`],
   ];
   return links
-    .map(([label, url]) => `<a href="${url}" style="color:${MUTED};text-decoration:underline">${label}</a>`)
+    .map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener" style="color:${MUTED};text-decoration:underline">${label}</a>`)
     .join(`<span style="color:${BORDER}">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`);
 }
 

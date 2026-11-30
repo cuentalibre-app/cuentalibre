@@ -23,6 +23,15 @@ describe("account emails in HTML", () => {
     expect(text).toContain(url);
   });
 
+  it("opens every web link in a new tab", () => {
+    const { html } = passwordResetEmail({ name: "Ana", email: "ana@example.com" }, "https://x", origin, {
+      cloud: true,
+    });
+    const links = html!.match(/<a href="https?:[^>]*>/g)!;
+    expect(links.length).toBeGreaterThan(3);
+    for (const link of links) expect(link).toContain('target="_blank" rel="noopener"');
+  });
+
   it("says when and from what a password reset was asked for, in Spain's time", () => {
     const { html, text } = passwordResetEmail({ name: "Ana", email: "ana@example.com" }, "https://x", origin, {
       cloud: false,
