@@ -1,0 +1,14 @@
+---
+import { Content } from "../../../../CHANGELOG.md";
+import Base from "../layouts/Base.astro";
+
+/* The repository's CHANGELOG.md as it is, in English: one list for everyone, written on release. */
+---
+
+<Base title="Changelog · cuentalibre" description="What changes in each version of cuentalibre, newest first.">
+  <main lang="en" class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-6">
+    <article class="legal changelog text-md">
+      <Content />
+    </article>
+  </main>
+</Base>

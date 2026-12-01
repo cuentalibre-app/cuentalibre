@@ -38,6 +38,7 @@ export const TAGS_PATH = "/configuracion/etiquetas";
 export const PREFERENCES_PATH = "/configuracion/filtros-de-listados";
 export const EMAIL_TEMPLATES_PATH = "/configuracion/plantillas-correo";
 export const API_KEYS_PATH = "/configuracion/api";
+export const HELP_PATH = "/configuracion/ayuda";
 export const FILES_PATH = "/configuracion/archivos";
 /** Where Stripe sends people back to, after paying or managing their subscription. */
 export const BILLING_PATH = "/configuracion/plan";

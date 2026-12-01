@@ -60,8 +60,10 @@ BETTER_AUTH_SECRET=otra-clave-larga
 ## 3. Arráncalo
 
 ```sh
-docker compose up -d --build
+CUENTALIBRE_VERSION="$(git describe --tags)" docker compose up -d --build
 ```
+
+`CUENTALIBRE_VERSION` le dice a la aplicación qué versión es, para que la muestre en **Configuración**.
 
 La primera vez tarda unos minutos, porque construye la imagen ([`apps/api/Dockerfile`](https://github.com/cuentalibre-app/cuentalibre/blob/main/apps/api/Dockerfile)) con la aplicación dentro. Cada vez que arranca aplica las migraciones de la base de datos.
 
@@ -122,6 +124,8 @@ El nombre del volumen lleva delante el de la carpeta (`selfhost_files` si no la 
 
 ## Actualizar
 
+Cuando sale una versión nueva, cuentalibre te avisa en la campana de **Inicio** y en **Configuración › Ayuda**, donde también puedes buscarla con **Buscar actualización**. Para saberlo, la app pregunta una vez al día a cuentalibre.es cuál es la última versión, sin enviar nada sobre ti ni tu negocio. Si prefieres que no lo haga, pon `CUENTALIBRE_UPDATE_CHECK=off` en el `.env` y vuelve a construir la imagen; el botón seguirá funcionando.
+
 Las versiones nuevas salen en la [página de versiones](https://github.com/cuentalibre-app/cuentalibre/releases), con lo que cambia en cada una. Lee las notas de todas las que te saltes: si alguna pide hacer algo antes o después de actualizar, lo dice ahí.
 
 Haz una copia de seguridad, pasa a la última versión y vuelve a construir la imagen:
@@ -131,7 +135,7 @@ cd cuentalibre
 git fetch --tags
 git checkout "$(git tag -l 'v*' --sort=-v:refname | head -n1)"
 cd deploy/selfhost
-docker compose up -d --build
+CUENTALIBRE_VERSION="$(git describe --tags)" docker compose up -d --build
 ```
 
 cuentalibre aplica solo los cambios de la base de datos al arrancar. No vuelvas a una versión anterior sin restaurar antes la copia: los cambios de la base de datos no se deshacen.

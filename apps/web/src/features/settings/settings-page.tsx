@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
   ArrowDownWideNarrow,
@@ -12,6 +13,7 @@ import {
   FileUp,
   FolderOpen,
   KeyRound,
+  LifeBuoy,
   Landmark,
   MailPlus,
   Package,
@@ -27,7 +29,6 @@ import { Badge } from "@cuentalibre/ui/components/badge";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { CATALOG_SETTINGS_PATH } from "@/features/catalog/catalog-model";
 import { IMPORT_PATH } from "@/features/transfer/transfer-model";
-import { LegalLinks } from "@/components/legal-links";
 import type { Billing } from "@cuentalibre/contracts";
 import { formatDate } from "@/lib/format";
 import { localDate, periodOf, planHeadline, planState, type PlanState } from "./billing-model";
@@ -43,6 +44,7 @@ import {
   DRAFT_SETTINGS_PATH,
   EMAIL_TEMPLATES_PATH,
   FILES_PATH,
+  HELP_PATH,
   profitTaxLabel,
   INVOICE_SETTINGS_PATH,
   PAYMENT_METHODS_PATH,
@@ -57,6 +59,7 @@ import {
 import { useSettings } from "./settings-store";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { HelpTip, Page, PageHeader } from "@/components/page";
+import { useUpdate } from "@/lib/update-check";
 
 interface Entry {
   title: string;
@@ -131,6 +134,8 @@ function PlanCard({ billing }: { billing: Billing }) {
 }
 
 export function SettingsPage() {
+  const { t } = useTranslation();
+  const update = useUpdate();
   const { profile, tax, paymentMethods } = useSettings();
   const activeMethods = paymentMethods.filter((m) => m.active).length;
   const main = tax.activities[0];
@@ -268,6 +273,13 @@ export function SettingsPage() {
           to: IMPORT_PATH,
           icon: FileUp,
         },
+        {
+          title: t("help.title"),
+          description: t("help.description"),
+          to: HELP_PATH,
+          icon: LifeBuoy,
+          summary: update.available ? t("help.update.available", { version: update.available }) : undefined,
+        },
       ],
     },
   ];
@@ -301,8 +313,6 @@ export function SettingsPage() {
           </div>
         </section>
       ))}
-
-      <LegalLinks className="pt-2" />
     </Page>
   );
 }

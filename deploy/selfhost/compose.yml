@@ -3,13 +3,18 @@
 # (Cloudflare Tunnel, Tailscale, a reverse proxy). See https://cuentalibre.es/docs/instalar
 #
 #   cp .env.example .env    # then fill it in
-#   docker compose up -d --build
+#   CUENTALIBRE_VERSION="$(git describe --tags)" docker compose up -d --build
 
 services:
   cuentalibre:
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
+      # Shown in the app's settings, so you can tell which version you run
+      args:
+        VERSION: ${CUENTALIBRE_VERSION:-}
+        # `off` stops the daily look for a newer version (see .env.example)
+        UPDATE_CHECK: ${CUENTALIBRE_UPDATE_CHECK:-}
     image: cuentalibre
     restart: unless-stopped
     env_file: .env

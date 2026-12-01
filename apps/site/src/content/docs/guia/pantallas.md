@@ -225,7 +225,7 @@ Dirección: /configuracion
 
 - Ajustes de usuario: «Datos personales», «Credenciales de acceso».
 - Ajustes de empresa: «Datos de la empresa», «Facturas», «Facturas borrador», «Presupuestos», «Albaranes», «Impuestos», «Usuarios», «Formas de cobro y pago», «Clientes y proveedores», «Catálogo», «Etiquetas», «Archivos».
-- Otras opciones: «Filtros de listados», «Plantillas de correo», «API y agentes», «Importaciones», «Aviso legal», «Privacidad», «Cookies», «Términos».
+- Otras opciones: «Filtros de listados», «Plantillas de correo», «API y agentes», «Importaciones», «Ayuda».
 
 ## Nueva factura
 
@@ -675,6 +675,13 @@ Dirección: /configuracion/plantillas-correo
 Dirección: /configuracion/api
 
 - Botones de arriba: «Volver a configuración».
+
+## Ayuda
+
+Dirección: /configuracion/ayuda
+
+- Botones de arriba: «Volver a configuración».
+- cuentalibre: «Changelog», «Guía de uso», «Sitio web», «Código fuente», «Copiar email», «Escríbenos», «Informar de un problema», «Aviso legal», «Privacidad», «Cookies», «Términos».
 
 ## Editar cliente
 

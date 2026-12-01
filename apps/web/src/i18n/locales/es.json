@@ -133,7 +133,8 @@
       "out": "Agotado",
       "remaining": "Quedan {{stock}} (mínimo {{minimum}})",
       "readNamed": "Marcar como leído: {{name}}",
-      "read": "Marcar como leído"
+      "read": "Marcar como leído",
+      "updateHeading": "Actualización disponible"
     },
     "counterparties": {
       "other": "Otros",
@@ -320,6 +321,28 @@
       "promosByEmail": "Quiero recibir novedades y ofertas",
       "help": "Lo nuevo de cuentalibre y sus ofertas. Te das de baja aquí o con el enlace que trae cada uno de esos emails. Nunca vendemos ni cedemos tu email.",
       "verifyFirst": "Verifica tu email para poder recibirlas."
+    }
+  },
+  "help": {
+    "title": "Ayuda",
+    "description": "Tu versión, el changelog, la guía de uso y el contacto.",
+    "changelog": "Changelog",
+    "version": "Versión {{version}}",
+    "contact": "Escríbenos",
+    "copyEmail": "Copiar email",
+    "copied": "Copiado",
+    "guide": "Guía de uso",
+    "website": "Sitio web",
+    "source": "Código fuente",
+    "about": "Contabilidad para autónomos: facturas, gastos, IVA e IRPF en una app de código abierto.",
+    "contactPrompt": "¿Tienes una duda o has encontrado un error? Escríbenos a",
+    "reportIssue": "Informar de un problema",
+    "update": {
+      "check": "Buscar actualización",
+      "available": "Hay una versión nueva: {{version}}",
+      "how": "Cómo actualizar",
+      "upToDate": "Tienes la última versión",
+      "failed": "No se ha podido comprobar. Inténtalo más tarde."
     }
   }
 }

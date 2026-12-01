@@ -34,6 +34,16 @@ Les llega una invitación por email. Puedes poner una fecha de expiración al ac
 - **API y agentes:** claves para que tus scripts o un asistente de IA trabajen con tus datos. Lo explica [Conectar un agente](/docs/agentes).
 - **Importaciones:** importar facturas y gastos desde un Excel. Lo explica [Importar desde otro programa](/docs/guia/bancos-e-informes#importar-desde-otro-programa).
 
+## Ayuda
+
+En **Otras opciones › Ayuda**:
+
+- Arriba ves la versión de cuentalibre que estás usando. Si lo tienes en tu servidor, **Buscar actualización** te dice si hay una más nueva y cómo [actualizar](/docs/instalar#actualizar); cuentalibre también lo comprueba solo una vez al día y te avisa en la campana de **Inicio**.
+- **Changelog** abre el [registro de cambios](/changelog) de cada versión, en inglés; **Guía de uso**, esta guía; **Sitio web** y **Código fuente**, la web y el código de cuentalibre.
+- **Escríbenos** (en cuentalibre Cloud) abre tu aplicación de correo con la versión en el mensaje. Si no usas una, copia la dirección con el botón de al lado.
+- **Informar de un problema** abre un aviso nuevo en el repositorio del código.
+- Al final están el aviso legal, la privacidad, las cookies y los términos.
+
 ## Tu cuenta
 
 Desde el menú de tu cuenta (tu nombre, abajo en el menú) cambias el tema claro u oscuro y cierras sesión. En **Configuración**, bajo **Ajustes de usuario**:
