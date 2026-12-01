@@ -124,6 +124,8 @@ El nombre del volumen lleva delante el de la carpeta (`selfhost_files` si no la 
 
 ## Actualizar
 
+Cuando sale una versión nueva, cuentalibre te avisa en la campana de **Inicio** y en **Configuración › Ayuda**, donde también puedes buscarla con **Buscar actualización**. Para saberlo, la app pregunta una vez al día a cuentalibre.es cuál es la última versión, sin enviar nada sobre ti ni tu negocio. Si prefieres que no lo haga, pon `CUENTALIBRE_UPDATE_CHECK=off` en el `.env` y vuelve a construir la imagen; el botón seguirá funcionando.
+
 Las versiones nuevas salen en la [página de versiones](https://github.com/cuentalibre-app/cuentalibre/releases), con lo que cambia en cada una. Lee las notas de todas las que te saltes: si alguna pide hacer algo antes o después de actualizar, lo dice ahí.
 
 Haz una copia de seguridad, pasa a la última versión y vuelve a construir la imagen:

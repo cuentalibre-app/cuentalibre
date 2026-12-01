@@ -38,7 +38,7 @@ Les llega una invitación por email. Puedes poner una fecha de expiración al ac
 
 En **Otras opciones › Ayuda**:
 
-- Arriba ves la versión de cuentalibre que estás usando.
+- Arriba ves la versión de cuentalibre que estás usando. Si lo tienes en tu servidor, **Buscar actualización** te dice si hay una más nueva y cómo [actualizar](/docs/instalar#actualizar); cuentalibre también lo comprueba solo una vez al día y te avisa en la campana de **Inicio**.
 - **Changelog** abre el [registro de cambios](/changelog) de cada versión, en inglés; **Guía de uso**, esta guía; **Sitio web** y **Código fuente**, la web y el código de cuentalibre.
 - **Escríbenos** (en cuentalibre Cloud) abre tu aplicación de correo con la versión en el mensaje. Si no usas una, copia la dirección con el botón de al lado.
 - **Informar de un problema** abre un aviso nuevo en el repositorio del código.

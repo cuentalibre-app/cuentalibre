@@ -133,7 +133,8 @@
       "out": "Agotado",
       "remaining": "Quedan {{stock}} (mínimo {{minimum}})",
       "readNamed": "Marcar como leído: {{name}}",
-      "read": "Marcar como leído"
+      "read": "Marcar como leído",
+      "updateHeading": "Actualización disponible"
     },
     "counterparties": {
       "other": "Otros",
@@ -335,6 +336,13 @@
     "source": "Código fuente",
     "about": "Contabilidad para autónomos: facturas, gastos, IVA e IRPF en una app de código abierto.",
     "contactPrompt": "¿Tienes una duda o has encontrado un error? Escríbenos a",
-    "reportIssue": "Informar de un problema"
+    "reportIssue": "Informar de un problema",
+    "update": {
+      "check": "Buscar actualización",
+      "available": "Hay una versión nueva: {{version}}",
+      "how": "Cómo actualizar",
+      "upToDate": "Tienes la última versión",
+      "failed": "No se ha podido comprobar. Inténtalo más tarde."
+    }
   }
 }
