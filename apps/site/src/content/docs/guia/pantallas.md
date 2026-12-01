@@ -681,7 +681,7 @@ Dirección: /configuracion/api
 Dirección: /configuracion/ayuda
 
 - Botones de arriba: «Volver a configuración».
-- «Escríbenos», «Novedades».
+- «Escríbenos», «Copiar email», «Guía de uso», «Novedades».
 
 ## Editar cliente
 
