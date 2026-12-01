@@ -38,8 +38,9 @@ Les llega una invitación por email. Puedes poner una fecha de expiración al ac
 
 En **Otras opciones › Ayuda**:
 
-- **Novedades:** lo que trae tu versión, que se ve arriba a la derecha. **Ver todas las novedades** abre la lista de [todas las versiones](/docs/novedades).
-- Escríbenos (en cuentalibre Cloud): elige si es una duda, una sugerencia o algo que no funciona, escribe el mensaje y pulsa **Enviar**. Te respondemos a tu email. El mensaje lleva tu versión y tu navegador, para que sepamos dónde mirar.
+- **Escríbenos** (en cuentalibre Cloud) abre tu aplicación de correo con la versión de cuentalibre en el mensaje.
+- **Novedades** abre el [histórico de versiones](/docs/novedades).
+- La versión que estás usando aparece debajo de los enlaces.
 
 ## Tu cuenta
 

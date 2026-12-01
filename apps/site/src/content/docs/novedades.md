@@ -6,7 +6,7 @@ section: start
 order: 3
 ---
 
-Tu versión y sus novedades aparecen en **Configuración › Ayuda**. Si instalas cuentalibre en tu servidor, la lista técnica de cada versión está en el [registro de cambios](https://github.com/cuentalibre-app/cuentalibre/blob/main/CHANGELOG.md).
+Puedes consultar tu versión en **Configuración › Ayuda**. Si instalas cuentalibre en tu servidor, la lista técnica de cada versión está en el [registro de cambios](https://github.com/cuentalibre-app/cuentalibre/blob/main/CHANGELOG.md).
 
 ## 1.3.9 (1 de diciembre de 2026)
 

@@ -324,26 +324,9 @@
   },
   "help": {
     "title": "Ayuda",
-    "description": "Novedades, tu versión y un sitio para escribirnos.",
-    "news": {
-      "title": "Novedades",
-      "yourVersion": "Versión {{version}}",
-      "all": "Ver todas las novedades"
-    },
-    "contact": {
-      "title": "Escríbenos",
-      "kind": "Tipo de mensaje",
-      "kinds": {
-        "question": "Duda",
-        "suggestion": "Sugerencia",
-        "problem": "Algo no funciona"
-      },
-      "message": "Mensaje",
-      "send": "Enviar",
-      "sending": "Enviando…",
-      "sent": "Mensaje enviado. Te responderemos por email.",
-      "another": "Escribir otro",
-      "failed": "No se ha podido enviar. Inténtalo de nuevo en un rato."
-    }
+    "description": "Consulta tu versión y las novedades.",
+    "news": "Novedades",
+    "version": "Versión {{version}}",
+    "contact": "Escríbenos"
   }
 }

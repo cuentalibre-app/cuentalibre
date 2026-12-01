@@ -20,4 +20,3 @@ export * from "./api-keys";
 export * from "./billing";
 export * from "./extraction";
 export * from "./help-chat";
-export * from "./support";

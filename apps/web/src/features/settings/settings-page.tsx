@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
   ArrowDownWideNarrow,
@@ -133,6 +134,7 @@ function PlanCard({ billing }: { billing: Billing }) {
 }
 
 export function SettingsPage() {
+  const { t } = useTranslation();
   const { profile, tax, paymentMethods } = useSettings();
   const activeMethods = paymentMethods.filter((m) => m.active).length;
   const main = tax.activities[0];
@@ -271,8 +273,8 @@ export function SettingsPage() {
           icon: FileUp,
         },
         {
-          title: "Ayuda",
-          description: "Novedades, tu versión y un sitio para escribirnos.",
+          title: t("help.title"),
+          description: t("help.description"),
           to: HELP_PATH,
           icon: LifeBuoy,
         },

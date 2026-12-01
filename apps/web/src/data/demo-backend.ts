@@ -22,7 +22,6 @@ const notInDemo = [
   "extractPurchase",
   "extractionUsage",
   "helpChat",
-  "writeToSupport",
   "members",
 ] as const satisfies readonly (keyof Backend)[];
 
