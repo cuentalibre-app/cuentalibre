@@ -74,7 +74,7 @@ export function softwareNodes(site: URL, description: string): Node[] {
           name: "cuentalibre Cloud",
           price: monthly.perMonth.replace(",", "."),
           priceCurrency: "EUR",
-          url: new URL("/cloud", site).href,
+          url: new URL("/#precio", site).href,
           priceSpecification: {
             "@type": "UnitPriceSpecification",
             price: monthly.perMonth.replace(",", "."),

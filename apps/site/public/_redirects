@@ -1,6 +1,6 @@
 # Former canonical URLs from the directory-format build.
 /aviso-legal/ /aviso-legal 301
-/cloud/ /cloud 301
+/cloud/ /#precio 301
 /cookies/ /cookies 301
 /privacidad/ /privacidad 301
 /terminos/ /terminos 301
@@ -29,3 +29,6 @@
 /docs/api/otros-registros/ /docs/api/otros-registros 301
 /docs/api/ajustes/ /docs/api/ajustes 301
 /docs/api/valores/ /docs/api/valores 301
+
+# Cloud is presented on the home page.
+/cloud /#precio 301

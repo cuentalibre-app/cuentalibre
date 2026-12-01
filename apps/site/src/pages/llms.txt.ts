@@ -34,7 +34,6 @@ export const GET: APIRoute = async ({ site }) => {
 ## Sitio
 
 - [Inicio](${url("/")}): qué es cuentalibre, sus funciones, precio y preguntas frecuentes.
-- [cuentalibre Cloud](${url("/cloud")}): la versión alojada, su precio y sus condiciones.
 - [API en un solo archivo](${url("/docs/api.md")}): la referencia completa de la API, en Markdown.
 
 ${sections.join("\n\n")}
