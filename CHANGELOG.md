@@ -4,6 +4,20 @@ What changes in each version of cuentalibre for people who run it on their own s
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.3.9 (2026-12-01)
+
+* Allow CartoCiudad in the app's content security policy by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/192
+* Head emails like an invoice on a white sheet by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/193
+* Upgrade react-router to 8.5.1 to clear two high advisories by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/196
+* Drop the /cloud page and sharpen the site's search titles by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/195
+* Show only the logo in the account emails' letterhead by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/200
+* Refuse a second subscription before Stripe's webhook arrives by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/199
+* Upgrade astro and Sentry, lift drizzle-kit's esbuild by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/201
+* Stop two import regexes from backtracking quadratically by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/202
+* Limit secrets passed to server settings steps by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/204
+
+**Full Changelog**: https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.8...v1.3.9
+
 ## 1.3.8 (2026-11-30)
 
 * Email owners a week and a day before the free trial ends by @jesuspb2 in https://github.com/cuentalibre-app/cuentalibre/pull/176
