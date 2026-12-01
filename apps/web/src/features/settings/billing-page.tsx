@@ -295,7 +295,7 @@ function SubscribeSection({ plan }: { plan: Plan }) {
     } catch (failure) {
       setError(
         failure instanceof ApiError && failure.code === "already_subscribed"
-          ? t("billing.activationPending")
+          ? t("billing.alreadySubscribed")
           : failureMessage(failure),
       );
       setPending(false);

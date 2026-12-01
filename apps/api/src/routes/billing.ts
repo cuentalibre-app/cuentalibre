@@ -25,8 +25,6 @@ const tenantErrors = {
 const json = <S extends z.ZodType>(schema: S) => ({ "application/json": { schema } });
 const redirect = z.object({ url: z.url() });
 
-/** The Stripe subscription statuses that charge, or will: a second checkout would charge twice. */
-const PAYING = ["active", "trialing", "past_due"];
 const CHECKOUT_STRIPE_TIMEOUT_MS = 8_000;
 
 const current = createRoute({
@@ -201,7 +199,7 @@ export const billingRoutes = (billing: Billing, webOrigin: string, accountMailer
         for (const id of await billing.stripe.listOpenCheckoutSessions(customer, signal))
           await billing.stripe.expireCheckoutSession(id, signal);
         const subscriptions = await billing.stripe.listSubscriptions(customer, signal);
-        if (subscriptions.some((found) => PAYING.includes(found.status))) return null;
+        if (subscriptions.some((found) => isLive(found.status))) return null;
         return billing.stripe.createCheckoutSession(
           {
             mode: "subscription",

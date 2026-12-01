@@ -269,7 +269,7 @@ describe("billing", () => {
     const paid = subscribe(row!.stripeCustomerId, "monthly", "trialing");
     expect((await billingDb(ana.organizationId))[0]!.status).toBeNull();
 
-    for (const status of ["trialing", "active", "past_due"]) {
+    for (const status of ["trialing", "active", "past_due", "incomplete", "unpaid"]) {
       paid.status = status;
       const again = await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "yearly" } });
       expect(again.status).toBe(409);
