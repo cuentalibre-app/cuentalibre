@@ -311,6 +311,9 @@
       "december": "diciembre"
     }
   },
+  "billing": {
+    "alreadySubscribed": "La empresa ya tiene una suscripción. Recarga la página en unos instantes."
+  },
   "profile": {
     "news": {
       "title": "Novedades por email",

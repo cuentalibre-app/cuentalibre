@@ -1,13 +1,14 @@
+import { setTimeout as delay } from "node:timers/promises";
 import type { Billing, BillingInvoice } from "@cuentalibre/contracts";
 import { newId } from "@cuentalibre/core";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bestPlanOf, firstChargeOf, planOf } from "./billing/plan";
 import { encodeForm, signWebhook, verifyWebhook } from "./billing/stripe";
 import { accountDeletion, membership, organization, session, subscription, user } from "./db/schema";
 import { loadEnv } from "./env";
 import { accountEmails, addOrganization, app, createOrganization, db, signUp, type Client } from "./test/harness";
-import { billingApp, billingEnv, invoice, prices, sendEvent, stripe, subscribe } from "./test/stripe";
+import { billingApp, billingEnv, invoice, prices, sendEvent, stripe, subscribe, testBilling } from "./test/stripe";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -36,11 +37,16 @@ async function subscribed(client: Client & { organizationId: string }, period: k
 const billingDb = (organizationId: string) =>
   db.select().from(subscription).where(eq(subscription.organizationId, organizationId));
 
+/** The Checkout sessions the API opened, oldest first. */
+const checkouts = () =>
+  stripe.requests.filter((request) => request.method === "POST" && request.path === "/v1/checkout/sessions");
+
 const retrievals = () => stripe.requests.filter((request) => request.method === "GET").length;
 
 beforeEach(() => {
   stripe.requests.length = 0;
   stripe.down = false;
+  stripe.latency = 0;
 });
 
 describe("bestPlanOf", () => {
@@ -150,7 +156,7 @@ describe("billing", () => {
     expect(customers[0]!.form.get("email")).toBe(ana.email);
     expect(customers[0]!.form.get("metadata[organization_id]")).toBe(ana.organizationId);
 
-    const [checkout] = stripe.requests.filter((request) => request.path === "/v1/checkout/sessions");
+    const [checkout] = checkouts();
     const [row] = await billingDb(ana.organizationId);
     expect(Object.fromEntries(checkout!.form)).toMatchObject({
       mode: "subscription",
@@ -171,7 +177,6 @@ describe("billing", () => {
     await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
     const [org] = await db.select().from(organization).where(eq(organization.id, ana.organizationId));
     const trialEnd = Math.floor((org!.createdAt.getTime() + 30 * DAY) / 1000);
-    const checkouts = () => stripe.requests.filter((request) => request.path === "/v1/checkout/sessions");
     expect(checkouts()[0]!.form.get("subscription_data[trial_end]")).toBe(String(trialEnd));
 
     await db
@@ -189,7 +194,7 @@ describe("billing", () => {
       body: { period: "yearly", returnTo: "app" },
     });
     expect(response.status).toBe(200);
-    const [checkout] = stripe.requests.filter((request) => request.path === "/v1/checkout/sessions");
+    const [checkout] = checkouts();
     expect(checkout!.form.get("success_url")).toBe(`${billingEnv.WEB_ORIGIN}/?suscripcion=ok`);
     expect(checkout!.form.get("cancel_url")).toBe(`${billingEnv.WEB_ORIGIN}/bienvenida`);
   });
@@ -253,6 +258,109 @@ describe("billing", () => {
     expect(confirmations).toHaveLength(1);
     expect(confirmations[0]!.text).toContain("Plan: Anual");
     expect(confirmations[0]!.replyTo).toBe("soporte@cuentalibre.es");
+  });
+
+  it("turns away a checkout while Stripe holds a subscription the webhook hasn't stored yet", async () => {
+    const ana = await owner();
+    expect((await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } })).status).toBe(
+      200,
+    );
+    const [row] = await billingDb(ana.organizationId);
+    const paid = subscribe(row!.stripeCustomerId, "monthly", "trialing");
+    expect((await billingDb(ana.organizationId))[0]!.status).toBeNull();
+
+    for (const status of ["trialing", "active", "past_due", "incomplete", "unpaid"]) {
+      paid.status = status;
+      const again = await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "yearly" } });
+      expect(again.status).toBe(409);
+      expect(await again.json()).toMatchObject({ error: { code: "already_subscribed" } });
+    }
+    expect(checkouts()).toHaveLength(1);
+
+    paid.status = "canceled";
+    expect((await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "yearly" } })).status).toBe(
+      200,
+    );
+  });
+
+  it.each(["before", "after"])(
+    "refuses a second checkout when the first completes %s Stripe lists sessions",
+    async (when) => {
+      const ana = await owner();
+      const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+      const first = await open();
+      expect(first.status).toBe(200);
+      const { url } = (await first.json()) as { url: string };
+      const previous = stripe.sessions.get(url.split("/").at(-1)!)!;
+      const listOpen = testBilling.stripe.listOpenCheckoutSessions;
+      const spy = vi
+        .spyOn(testBilling.stripe, "listOpenCheckoutSessions")
+        .mockImplementationOnce(async (customer, signal) => {
+          const openAtCompletion = when === "after" ? await listOpen(customer, signal) : undefined;
+          previous.status = "complete";
+          subscribe(customer);
+          return openAtCompletion ?? listOpen(customer, signal);
+        });
+      try {
+        const second = await open();
+        expect(second.status).toBe(409);
+        expect(await second.json()).toMatchObject({ error: { code: "already_subscribed" } });
+        expect(checkouts()).toHaveLength(1);
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
+
+  it("keeps one Checkout page open per organization, closing the earlier ones", async () => {
+    const ana = await owner();
+    const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+    const urls = [];
+    for (let tab = 0; tab < 3; tab++) urls.push(((await (await open()).json()) as { url: string }).url);
+
+    const [row] = await billingDb(ana.organizationId);
+    const statuses = urls.map((url) => stripe.sessions.get(url.split("/").at(-1)!));
+    expect(statuses).toEqual([
+      { customer: row!.stripeCustomerId, status: "expired" },
+      { customer: row!.stripeCustomerId, status: "expired" },
+      { customer: row!.stripeCustomerId, status: "open" },
+    ]);
+  });
+
+  it("leaves one Checkout page open when several are asked for at once", async () => {
+    const ana = await owner();
+    // The customer exists, as after a first visit, so the requests only race on the sessions
+    await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+    stripe.latency = 20;
+    const responses = await Promise.all(
+      [1, 2, 3].map(() => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } })),
+    );
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
+    const [row] = await billingDb(ana.organizationId);
+    const theirs = [...stripe.sessions.values()].filter((session) => session.customer === row!.stripeCustomerId);
+    expect(theirs.map((session) => session.status).sort()).toEqual(["expired", "expired", "expired", "open"]);
+  });
+
+  it("stops waiting for a blocked checkout and allows a retry after the lock is released", async () => {
+    const ana = await owner();
+    const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+    expect((await open()).status).toBe(200);
+
+    let blocked!: Promise<Response>;
+    const timer = new AbortController();
+    try {
+      const result = await db.transaction(async (tx) => {
+        await tx.select().from(subscription).where(eq(subscription.organizationId, ana.organizationId)).for("update");
+        blocked = open();
+        return Promise.race([blocked, delay(2_500, null, { signal: timer.signal })]);
+      });
+      expect(result?.status).toBe(500);
+      expect(checkouts()).toHaveLength(1);
+    } finally {
+      timer.abort();
+      await blocked;
+    }
+    expect((await open()).status).toBe(200);
   });
 
   it("follows changes, failed charges and cancellations, reading the subscription fresh from Stripe", async () => {

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { CreditCard, ExternalLink, FileText, Loader2, ScanText } from "lucide-react";
 import type { Billing, BillingInvoice, BillingPeriod, ExtractionUsage, Plan } from "@cuentalibre/contracts";
@@ -38,8 +39,6 @@ const ACTIVATION_TRIES = 15;
 function failureMessage(failure: unknown) {
   if (failure instanceof ApiError && failure.code === "forbidden")
     return "Solo quien administra la empresa puede cambiar su plan.";
-  if (failure instanceof ApiError && failure.code === "already_subscribed")
-    return "La empresa ya tiene una suscripción. Gestiónala desde aquí abajo.";
   return "No se ha podido conectar con el sistema de pago. Inténtalo de nuevo.";
 }
 
@@ -282,6 +281,7 @@ function ReadingUsage() {
 
 /** Choosing a period and paying for it in Stripe Checkout. */
 function SubscribeSection({ plan }: { plan: Plan }) {
+  const { t } = useTranslation();
   const firstCharge = firstChargeOf(plan);
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
   const [pending, setPending] = useState(false);
@@ -293,7 +293,11 @@ function SubscribeSection({ plan }: { plan: Plan }) {
     try {
       window.location.assign(await currentBackend().billing!.checkout(period));
     } catch (failure) {
-      setError(failureMessage(failure));
+      setError(
+        failure instanceof ApiError && failure.code === "already_subscribed"
+          ? t("billing.alreadySubscribed")
+          : failureMessage(failure),
+      );
       setPending(false);
     }
   };
