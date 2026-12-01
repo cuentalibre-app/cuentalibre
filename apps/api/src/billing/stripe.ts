@@ -46,7 +46,7 @@ export interface StripeClient {
   listSubscriptions(customer: string, signal: AbortSignal): Promise<StripeSubscription[]>;
   /** The ids of the customer's Checkout sessions still open to pay, up to 100. */
   listOpenCheckoutSessions(customer: string, signal: AbortSignal): Promise<string[]>;
-  /** Closes a Checkout session, so its page can no longer pay. */
+  /** Ensures a Checkout session is closed, so its page can no longer pay. */
   expireCheckoutSession(id: string, signal: AbortSignal): Promise<void>;
   /** The customer's paid invoices, newest first, up to 100. */
   listPaidInvoices(customer: string): Promise<StripeInvoice[]>;
@@ -106,7 +106,14 @@ export function stripeClient(secretKey: string, fetchImpl: typeof fetch = fetch)
       ).data.map((session) => session.id);
     },
     async expireCheckoutSession(id, signal) {
-      await send("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`, undefined, { signal });
+      const path = `/v1/checkout/sessions/${encodeURIComponent(id)}`;
+      try {
+        await send("POST", `${path}/expire`, undefined, { signal });
+      } catch (error) {
+        // Checkout can complete or expire in Stripe while we are closing it.
+        const { status } = await send<{ status: string }>("GET", path, undefined, { signal });
+        if (status !== "complete" && status !== "expired") throw error;
+      }
     },
     async listPaidInvoices(customer) {
       const query = new URLSearchParams({ customer, status: "paid", limit: "100" });

@@ -283,28 +283,34 @@ describe("billing", () => {
     );
   });
 
-  it("refuses a second checkout when the first completes as Stripe lists the open sessions", async () => {
-    const ana = await owner();
-    const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
-    const first = await open();
-    expect(first.status).toBe(200);
-    const { url } = (await first.json()) as { url: string };
-    const previous = stripe.sessions.get(url.split("/").at(-1)!)!;
-    const listOpen = testBilling.stripe.listOpenCheckoutSessions;
-    const spy = vi.spyOn(testBilling.stripe, "listOpenCheckoutSessions").mockImplementationOnce((customer, signal) => {
-      previous.status = "complete";
-      subscribe(customer);
-      return listOpen(customer, signal);
-    });
-    try {
-      const second = await open();
-      expect(second.status).toBe(409);
-      expect(await second.json()).toMatchObject({ error: { code: "already_subscribed" } });
-      expect(checkouts()).toHaveLength(1);
-    } finally {
-      spy.mockRestore();
-    }
-  });
+  it.each(["before", "after"])(
+    "refuses a second checkout when the first completes %s Stripe lists sessions",
+    async (when) => {
+      const ana = await owner();
+      const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+      const first = await open();
+      expect(first.status).toBe(200);
+      const { url } = (await first.json()) as { url: string };
+      const previous = stripe.sessions.get(url.split("/").at(-1)!)!;
+      const listOpen = testBilling.stripe.listOpenCheckoutSessions;
+      const spy = vi
+        .spyOn(testBilling.stripe, "listOpenCheckoutSessions")
+        .mockImplementationOnce(async (customer, signal) => {
+          const openAtCompletion = when === "after" ? await listOpen(customer, signal) : undefined;
+          previous.status = "complete";
+          subscribe(customer);
+          return openAtCompletion ?? listOpen(customer, signal);
+        });
+      try {
+        const second = await open();
+        expect(second.status).toBe(409);
+        expect(await second.json()).toMatchObject({ error: { code: "already_subscribed" } });
+        expect(checkouts()).toHaveLength(1);
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
 
   it("keeps one Checkout page open per organization, closing the earlier ones", async () => {
     const ana = await owner();

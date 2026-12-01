@@ -311,6 +311,9 @@
       "december": "diciembre"
     }
   },
+  "billing": {
+    "activationPending": "La empresa ya tiene una suscripción. La activación puede tardar unos instantes."
+  },
   "profile": {
     "news": {
       "title": "Novedades por email",

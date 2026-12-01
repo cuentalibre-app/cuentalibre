@@ -72,6 +72,11 @@ async function fakeStripe(input: string | URL | Request, init?: RequestInit) {
     );
     return reply({ object: "list", data: found.map(([sessionId]) => ({ id: sessionId })), has_more: false });
   }
+  const checkout = method === "GET" && url.pathname.match(/^\/v1\/checkout\/sessions\/([^/]+)$/);
+  if (checkout) {
+    const session = stripe.sessions.get(checkout[1]!);
+    return session ? reply(session) : reply({ error: { message: "No such Checkout session" } }, 404);
+  }
   const expiring = method === "POST" && url.pathname.match(/^\/v1\/checkout\/sessions\/([^/]+)\/expire$/);
   if (expiring) {
     const session = stripe.sessions.get(expiring[1]!);
