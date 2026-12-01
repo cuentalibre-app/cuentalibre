@@ -31,6 +31,8 @@ export const stripe = {
   invoices: new Map<string, (StripeInvoice & { status: string })[]>(),
   /** Requests to fail, as Stripe being down. */
   down: false,
+  /** How long each request takes, in milliseconds, so requests at once overlap. */
+  latency: 0,
 };
 
 let counter = 0;
@@ -46,6 +48,7 @@ async function fakeStripe(input: string | URL | Request, init?: RequestInit) {
     idempotencyKey: headers.get("idempotency-key"),
   });
   const reply = (body: unknown, status = 200) => Response.json(body, { status });
+  if (stripe.latency) await new Promise((resolve) => setTimeout(resolve, stripe.latency));
   if (stripe.down) return reply({ error: { message: "Stripe is down" } }, 500);
 
   const [, , resource, id] = url.pathname.split("/");

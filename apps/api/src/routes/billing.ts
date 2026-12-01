@@ -185,36 +185,45 @@ export const billingRoutes = (billing: Billing, webOrigin: string, accountMailer
       const cancel = returnTo === "app" ? `${webOrigin}/bienvenida` : returnUrl;
       const firstCharge = firstChargeOf(org!);
       const customer = await customerOf(db, billing, org!, c.get("user")!.email);
-      // Our row waits for the webhook, so ask Stripe too: a late webhook mustn't let them pay twice
-      const subscriptions = await billing.stripe.listSubscriptions(customer);
-      if (subscriptions.some((found) => PAYING.includes(found.status)))
-        return errorResponse(c, 409, "already_subscribed", "The organization already has a subscription.");
-      // One Checkout page at a time: an older tab, or a double click, can no longer pay
-      for (const id of await billing.stripe.listOpenCheckoutSessions(customer))
-        await billing.stripe.expireCheckoutSession(id);
-      const session = await billing.stripe.createCheckoutSession({
-        mode: "subscription",
-        customer,
-        client_reference_id: organizationId,
-        line_items: [{ price: billing.prices[period], quantity: 1 }],
-        // Stripe Tax picks the VAT from the address: 21 % in Spain, none in Canarias, Ceuta
-        // and Melilla, reverse charge for EU businesses with a VAT number
-        automatic_tax: { enabled: true },
-        subscription_data: {
-          metadata: { organization_id: organizationId },
-          // Subscribing during the trial keeps its remaining days
-          trial_end: firstCharge ? Math.floor(firstCharge.getTime() / 1000) : undefined,
-        },
-        // Our invoices need the customer's address. The tax ID stays optional («Estoy comprando
-        // como empresa»): a required one confused self-employed customers outside the ROI, who
-        // must switch from ES VAT to NIF. They can add it later in the portal.
-        billing_address_collection: "required",
-        tax_id_collection: { enabled: true },
-        customer_update: { name: "auto", address: "auto" },
-        locale: "es",
-        success_url: `${back}?suscripcion=ok`,
-        cancel_url: cancel,
+      // Checkouts of an organization take turns on its row, so two at once can't both
+      // find no open page and each leave one
+      const session = await db.transaction(async (tx) => {
+        await tx
+          .select({ id: subscription.organizationId })
+          .from(subscription)
+          .where(eq(subscription.organizationId, organizationId))
+          .for("update");
+        // Our row waits for the webhook, so ask Stripe too: a late webhook mustn't let them pay twice
+        const subscriptions = await billing.stripe.listSubscriptions(customer);
+        if (subscriptions.some((found) => PAYING.includes(found.status))) return null;
+        // One Checkout page at a time: an older tab, or a double click, can no longer pay
+        for (const id of await billing.stripe.listOpenCheckoutSessions(customer))
+          await billing.stripe.expireCheckoutSession(id);
+        return billing.stripe.createCheckoutSession({
+          mode: "subscription",
+          customer,
+          client_reference_id: organizationId,
+          line_items: [{ price: billing.prices[period], quantity: 1 }],
+          // Stripe Tax picks the VAT from the address: 21 % in Spain, none in Canarias, Ceuta
+          // and Melilla, reverse charge for EU businesses with a VAT number
+          automatic_tax: { enabled: true },
+          subscription_data: {
+            metadata: { organization_id: organizationId },
+            // Subscribing during the trial keeps its remaining days
+            trial_end: firstCharge ? Math.floor(firstCharge.getTime() / 1000) : undefined,
+          },
+          // Our invoices need the customer's address. The tax ID stays optional («Estoy comprando
+          // como empresa»): a required one confused self-employed customers outside the ROI, who
+          // must switch from ES VAT to NIF. They can add it later in the portal.
+          billing_address_collection: "required",
+          tax_id_collection: { enabled: true },
+          customer_update: { name: "auto", address: "auto" },
+          locale: "es",
+          success_url: `${back}?suscripcion=ok`,
+          cancel_url: cancel,
+        });
       });
+      if (!session) return errorResponse(c, 409, "already_subscribed", "The organization already has a subscription.");
       return c.json({ url: session.url }, 200);
     })
     .openapi(invoices, async (c) =>

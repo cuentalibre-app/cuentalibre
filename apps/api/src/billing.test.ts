@@ -45,6 +45,7 @@ const retrievals = () => stripe.requests.filter((request) => request.method === 
 beforeEach(() => {
   stripe.requests.length = 0;
   stripe.down = false;
+  stripe.latency = 0;
 });
 
 describe("bestPlanOf", () => {
@@ -294,6 +295,20 @@ describe("billing", () => {
       { customer: row!.stripeCustomerId, status: "expired" },
       { customer: row!.stripeCustomerId, status: "open" },
     ]);
+  });
+
+  it("leaves one Checkout page open when several are asked for at once", async () => {
+    const ana = await owner();
+    // The customer exists, as after a first visit, so the requests only race on the sessions
+    await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+    stripe.latency = 20;
+    const responses = await Promise.all(
+      [1, 2, 3].map(() => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } })),
+    );
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
+    const [row] = await billingDb(ana.organizationId);
+    const theirs = [...stripe.sessions.values()].filter((session) => session.customer === row!.stripeCustomerId);
+    expect(theirs.map((session) => session.status).sort()).toEqual(["expired", "expired", "expired", "open"]);
   });
 
   it("follows changes, failed charges and cancellations, reading the subscription fresh from Stripe", async () => {
