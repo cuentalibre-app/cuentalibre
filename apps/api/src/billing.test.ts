@@ -36,6 +36,10 @@ async function subscribed(client: Client & { organizationId: string }, period: k
 const billingDb = (organizationId: string) =>
   db.select().from(subscription).where(eq(subscription.organizationId, organizationId));
 
+/** The Checkout sessions the API opened, oldest first. */
+const checkouts = () =>
+  stripe.requests.filter((request) => request.method === "POST" && request.path === "/v1/checkout/sessions");
+
 const retrievals = () => stripe.requests.filter((request) => request.method === "GET").length;
 
 beforeEach(() => {
@@ -150,7 +154,7 @@ describe("billing", () => {
     expect(customers[0]!.form.get("email")).toBe(ana.email);
     expect(customers[0]!.form.get("metadata[organization_id]")).toBe(ana.organizationId);
 
-    const [checkout] = stripe.requests.filter((request) => request.path === "/v1/checkout/sessions");
+    const [checkout] = checkouts();
     const [row] = await billingDb(ana.organizationId);
     expect(Object.fromEntries(checkout!.form)).toMatchObject({
       mode: "subscription",
@@ -171,7 +175,6 @@ describe("billing", () => {
     await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
     const [org] = await db.select().from(organization).where(eq(organization.id, ana.organizationId));
     const trialEnd = Math.floor((org!.createdAt.getTime() + 30 * DAY) / 1000);
-    const checkouts = () => stripe.requests.filter((request) => request.path === "/v1/checkout/sessions");
     expect(checkouts()[0]!.form.get("subscription_data[trial_end]")).toBe(String(trialEnd));
 
     await db
@@ -189,7 +192,7 @@ describe("billing", () => {
       body: { period: "yearly", returnTo: "app" },
     });
     expect(response.status).toBe(200);
-    const [checkout] = stripe.requests.filter((request) => request.path === "/v1/checkout/sessions");
+    const [checkout] = checkouts();
     expect(checkout!.form.get("success_url")).toBe(`${billingEnv.WEB_ORIGIN}/?suscripcion=ok`);
     expect(checkout!.form.get("cancel_url")).toBe(`${billingEnv.WEB_ORIGIN}/bienvenida`);
   });
@@ -253,6 +256,44 @@ describe("billing", () => {
     expect(confirmations).toHaveLength(1);
     expect(confirmations[0]!.text).toContain("Plan: Anual");
     expect(confirmations[0]!.replyTo).toBe("soporte@cuentalibre.es");
+  });
+
+  it("turns away a checkout while Stripe holds a subscription the webhook hasn't stored yet", async () => {
+    const ana = await owner();
+    expect((await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } })).status).toBe(
+      200,
+    );
+    const [row] = await billingDb(ana.organizationId);
+    const paid = subscribe(row!.stripeCustomerId, "monthly", "trialing");
+    expect((await billingDb(ana.organizationId))[0]!.status).toBeNull();
+
+    for (const status of ["trialing", "active", "past_due"]) {
+      paid.status = status;
+      const again = await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "yearly" } });
+      expect(again.status).toBe(409);
+      expect(await again.json()).toMatchObject({ error: { code: "already_subscribed" } });
+    }
+    expect(checkouts()).toHaveLength(1);
+
+    paid.status = "canceled";
+    expect((await ana.request("/v1/billing/checkout", { method: "POST", body: { period: "yearly" } })).status).toBe(
+      200,
+    );
+  });
+
+  it("keeps one Checkout page open per organization, closing the earlier ones", async () => {
+    const ana = await owner();
+    const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+    const urls = [];
+    for (let tab = 0; tab < 3; tab++) urls.push(((await (await open()).json()) as { url: string }).url);
+
+    const [row] = await billingDb(ana.organizationId);
+    const statuses = urls.map((url) => stripe.sessions.get(url.split("/").at(-1)!));
+    expect(statuses).toEqual([
+      { customer: row!.stripeCustomerId, status: "expired" },
+      { customer: row!.stripeCustomerId, status: "expired" },
+      { customer: row!.stripeCustomerId, status: "open" },
+    ]);
   });
 
   it("follows changes, failed charges and cancellations, reading the subscription fresh from Stripe", async () => {

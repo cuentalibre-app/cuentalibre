@@ -25,6 +25,8 @@ export const stripe = {
   requests: [] as { method: string; path: string; form: URLSearchParams; idempotencyKey: string | null }[],
   customers: new Map<string, string>(),
   subscriptions: new Map<string, StripeSubscription>(),
+  /** Checkout sessions by id, `open` until paid or expired. */
+  sessions: new Map<string, { customer: string; status: string }>(),
   /** Invoices by customer, in any status, newest first. */
   invoices: new Map<string, (StripeInvoice & { status: string })[]>(),
   /** Requests to fail, as Stripe being down. */
@@ -52,8 +54,34 @@ async function fakeStripe(input: string | URL | Request, init?: RequestInit) {
     if (!stripe.customers.has(key)) stripe.customers.set(key, `cus_${++counter}`);
     return reply({ id: stripe.customers.get(key) });
   }
-  if (method === "POST" && url.pathname === "/v1/checkout/sessions")
-    return reply({ url: `https://checkout.stripe.com/c/pay/cs_test_${++counter}` });
+  if (method === "POST" && url.pathname === "/v1/checkout/sessions") {
+    const sessionId = `cs_test_${++counter}`;
+    stripe.sessions.set(sessionId, {
+      customer: new URLSearchParams(String(init?.body)).get("customer")!,
+      status: "open",
+    });
+    return reply({ id: sessionId, url: `https://checkout.stripe.com/c/pay/${sessionId}` });
+  }
+  if (method === "GET" && url.pathname === "/v1/checkout/sessions") {
+    const found = [...stripe.sessions].filter(
+      ([, session]) =>
+        session.customer === url.searchParams.get("customer") && session.status === url.searchParams.get("status"),
+    );
+    return reply({ object: "list", data: found.map(([sessionId]) => ({ id: sessionId })), has_more: false });
+  }
+  const expiring = method === "POST" && url.pathname.match(/^\/v1\/checkout\/sessions\/([^/]+)\/expire$/);
+  if (expiring) {
+    const session = stripe.sessions.get(expiring[1]!);
+    if (session?.status !== "open") return reply({ error: { message: "Only open sessions can be expired" } }, 400);
+    session.status = "expired";
+    return reply({ id: expiring[1], status: "expired" });
+  }
+  if (method === "GET" && url.pathname === "/v1/subscriptions") {
+    const found = [...stripe.subscriptions.values()].filter(
+      (subscription) => subscription.customer === url.searchParams.get("customer"),
+    );
+    return reply({ object: "list", data: found.reverse(), has_more: false });
+  }
   if (method === "POST" && url.pathname === "/v1/billing_portal/sessions")
     return reply({ url: `https://billing.stripe.com/p/session/test_${++counter}` });
   if (url.hostname === "pay.stripe.com")

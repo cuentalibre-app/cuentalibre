@@ -25,6 +25,9 @@ const tenantErrors = {
 const json = <S extends z.ZodType>(schema: S) => ({ "application/json": { schema } });
 const redirect = z.object({ url: z.url() });
 
+/** The Stripe subscription statuses that charge, or will: a second checkout would charge twice. */
+const PAYING = ["active", "trialing", "past_due"];
+
 const current = createRoute({
   method: "get",
   path: "/billing",
@@ -45,7 +48,7 @@ const checkout = createRoute({
   tags: ["Billing"],
   summary: "Start paying for the organization: a Stripe Checkout page to open",
   description:
-    "Only owners and administrators, signed in. During the trial the card is taken now and the first charge lands when the trial ends. Back from Stripe, the plan changes once its webhook arrives.",
+    "Only owners and administrators, signed in. During the trial the card is taken now and the first charge lands when the trial ends. Back from Stripe, the plan changes once its webhook arrives. A new page closes any earlier one still open.",
   middleware: [requireSession, requireOrganization] as const,
   request: { body: { required: true, content: json(checkoutRequestSchema) } },
   responses: {
@@ -182,6 +185,13 @@ export const billingRoutes = (billing: Billing, webOrigin: string, accountMailer
       const cancel = returnTo === "app" ? `${webOrigin}/bienvenida` : returnUrl;
       const firstCharge = firstChargeOf(org!);
       const customer = await customerOf(db, billing, org!, c.get("user")!.email);
+      // Our row waits for the webhook, so ask Stripe too: a late webhook mustn't let them pay twice
+      const subscriptions = await billing.stripe.listSubscriptions(customer);
+      if (subscriptions.some((found) => PAYING.includes(found.status)))
+        return errorResponse(c, 409, "already_subscribed", "The organization already has a subscription.");
+      // One Checkout page at a time: an older tab, or a double click, can no longer pay
+      for (const id of await billing.stripe.listOpenCheckoutSessions(customer))
+        await billing.stripe.expireCheckoutSession(id);
       const session = await billing.stripe.createCheckoutSession({
         mode: "subscription",
         customer,

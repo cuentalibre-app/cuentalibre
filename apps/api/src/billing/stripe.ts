@@ -42,6 +42,12 @@ export interface StripeClient {
   createCheckoutSession(params: Params): Promise<{ url: string }>;
   createPortalSession(params: Params): Promise<{ url: string }>;
   retrieveSubscription(id: string): Promise<StripeSubscription>;
+  /** The customer's subscriptions in any status, newest first, up to 100. */
+  listSubscriptions(customer: string): Promise<StripeSubscription[]>;
+  /** The ids of the customer's Checkout sessions still open to pay, up to 100. */
+  listOpenCheckoutSessions(customer: string): Promise<string[]>;
+  /** Closes a Checkout session, so its page can no longer pay. */
+  expireCheckoutSession(id: string): Promise<void>;
   /** The customer's paid invoices, newest first, up to 100. */
   listPaidInvoices(customer: string): Promise<StripeInvoice[]>;
   /** An invoice's PDF, from its `invoice_pdf` link. */
@@ -82,6 +88,19 @@ export function stripeClient(secretKey: string, fetchImpl: typeof fetch = fetch)
     createCheckoutSession: (params) => send("POST", "/v1/checkout/sessions", params),
     createPortalSession: (params) => send("POST", "/v1/billing_portal/sessions", params),
     retrieveSubscription: (id) => send("GET", `/v1/subscriptions/${encodeURIComponent(id)}`),
+    async listSubscriptions(customer) {
+      const query = new URLSearchParams({ customer, status: "all", limit: "100" });
+      return (await send<{ data: StripeSubscription[] }>("GET", `/v1/subscriptions?${query}`)).data;
+    },
+    async listOpenCheckoutSessions(customer) {
+      const query = new URLSearchParams({ customer, status: "open", limit: "100" });
+      return (await send<{ data: { id: string }[] }>("GET", `/v1/checkout/sessions?${query}`)).data.map(
+        (session) => session.id,
+      );
+    },
+    async expireCheckoutSession(id) {
+      await send("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`);
+    },
     async listPaidInvoices(customer) {
       const query = new URLSearchParams({ customer, status: "paid", limit: "100" });
       return (await send<{ data: StripeInvoice[] }>("GET", `/v1/invoices?${query}`)).data;
