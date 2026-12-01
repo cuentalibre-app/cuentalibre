@@ -39,15 +39,15 @@ export interface StripeEvent {
 /** The few Stripe endpoints billing uses. */
 export interface StripeClient {
   createCustomer(params: Params, idempotencyKey: string): Promise<{ id: string }>;
-  createCheckoutSession(params: Params): Promise<{ url: string }>;
+  createCheckoutSession(params: Params, signal: AbortSignal): Promise<{ url: string }>;
   createPortalSession(params: Params): Promise<{ url: string }>;
   retrieveSubscription(id: string): Promise<StripeSubscription>;
   /** The customer's subscriptions in any status, newest first, up to 100. */
-  listSubscriptions(customer: string): Promise<StripeSubscription[]>;
+  listSubscriptions(customer: string, signal: AbortSignal): Promise<StripeSubscription[]>;
   /** The ids of the customer's Checkout sessions still open to pay, up to 100. */
-  listOpenCheckoutSessions(customer: string): Promise<string[]>;
+  listOpenCheckoutSessions(customer: string, signal: AbortSignal): Promise<string[]>;
   /** Closes a Checkout session, so its page can no longer pay. */
-  expireCheckoutSession(id: string): Promise<void>;
+  expireCheckoutSession(id: string, signal: AbortSignal): Promise<void>;
   /** The customer's paid invoices, newest first, up to 100. */
   listPaidInvoices(customer: string): Promise<StripeInvoice[]>;
   /** An invoice's PDF, from its `invoice_pdf` link. */
@@ -66,9 +66,15 @@ interface Params {
  * carry Stripe's message, which names the parameter at fault but never the key.
  */
 export function stripeClient(secretKey: string, fetchImpl: typeof fetch = fetch): StripeClient {
-  async function send<T>(method: string, path: string, params?: Params, idempotencyKey?: string): Promise<T> {
+  async function send<T>(
+    method: string,
+    path: string,
+    params?: Params,
+    { idempotencyKey, signal }: { idempotencyKey?: string; signal?: AbortSignal } = {},
+  ): Promise<T> {
     const response = await fetchImpl(`https://api.stripe.com${path}`, {
       method,
+      signal,
       headers: {
         authorization: `Bearer ${secretKey}`,
         "stripe-version": STRIPE_API_VERSION,
@@ -84,22 +90,23 @@ export function stripeClient(secretKey: string, fetchImpl: typeof fetch = fetch)
   }
 
   return {
-    createCustomer: (params, idempotencyKey) => send("POST", "/v1/customers", params, idempotencyKey),
-    createCheckoutSession: (params) => send("POST", "/v1/checkout/sessions", params),
+    createCustomer: (params, idempotencyKey) => send("POST", "/v1/customers", params, { idempotencyKey }),
+    createCheckoutSession: (params, signal) => send("POST", "/v1/checkout/sessions", params, { signal }),
     createPortalSession: (params) => send("POST", "/v1/billing_portal/sessions", params),
     retrieveSubscription: (id) => send("GET", `/v1/subscriptions/${encodeURIComponent(id)}`),
-    async listSubscriptions(customer) {
+    async listSubscriptions(customer, signal) {
       const query = new URLSearchParams({ customer, status: "all", limit: "100" });
-      return (await send<{ data: StripeSubscription[] }>("GET", `/v1/subscriptions?${query}`)).data;
+      return (await send<{ data: StripeSubscription[] }>("GET", `/v1/subscriptions?${query}`, undefined, { signal }))
+        .data;
     },
-    async listOpenCheckoutSessions(customer) {
+    async listOpenCheckoutSessions(customer, signal) {
       const query = new URLSearchParams({ customer, status: "open", limit: "100" });
-      return (await send<{ data: { id: string }[] }>("GET", `/v1/checkout/sessions?${query}`)).data.map(
-        (session) => session.id,
-      );
+      return (
+        await send<{ data: { id: string }[] }>("GET", `/v1/checkout/sessions?${query}`, undefined, { signal })
+      ).data.map((session) => session.id);
     },
-    async expireCheckoutSession(id) {
-      await send("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`);
+    async expireCheckoutSession(id, signal) {
+      await send("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`, undefined, { signal });
     },
     async listPaidInvoices(customer) {
       const query = new URLSearchParams({ customer, status: "paid", limit: "100" });

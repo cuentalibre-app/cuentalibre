@@ -1,13 +1,14 @@
+import { setTimeout as delay } from "node:timers/promises";
 import type { Billing, BillingInvoice } from "@cuentalibre/contracts";
 import { newId } from "@cuentalibre/core";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bestPlanOf, firstChargeOf, planOf } from "./billing/plan";
 import { encodeForm, signWebhook, verifyWebhook } from "./billing/stripe";
 import { accountDeletion, membership, organization, session, subscription, user } from "./db/schema";
 import { loadEnv } from "./env";
 import { accountEmails, addOrganization, app, createOrganization, db, signUp, type Client } from "./test/harness";
-import { billingApp, billingEnv, invoice, prices, sendEvent, stripe, subscribe } from "./test/stripe";
+import { billingApp, billingEnv, invoice, prices, sendEvent, stripe, subscribe, testBilling } from "./test/stripe";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -282,6 +283,29 @@ describe("billing", () => {
     );
   });
 
+  it("refuses a second checkout when the first completes as Stripe lists the open sessions", async () => {
+    const ana = await owner();
+    const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+    const first = await open();
+    expect(first.status).toBe(200);
+    const { url } = (await first.json()) as { url: string };
+    const previous = stripe.sessions.get(url.split("/").at(-1)!)!;
+    const listOpen = testBilling.stripe.listOpenCheckoutSessions;
+    const spy = vi.spyOn(testBilling.stripe, "listOpenCheckoutSessions").mockImplementationOnce((customer, signal) => {
+      previous.status = "complete";
+      subscribe(customer);
+      return listOpen(customer, signal);
+    });
+    try {
+      const second = await open();
+      expect(second.status).toBe(409);
+      expect(await second.json()).toMatchObject({ error: { code: "already_subscribed" } });
+      expect(checkouts()).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("keeps one Checkout page open per organization, closing the earlier ones", async () => {
     const ana = await owner();
     const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
@@ -309,6 +333,28 @@ describe("billing", () => {
     const [row] = await billingDb(ana.organizationId);
     const theirs = [...stripe.sessions.values()].filter((session) => session.customer === row!.stripeCustomerId);
     expect(theirs.map((session) => session.status).sort()).toEqual(["expired", "expired", "expired", "open"]);
+  });
+
+  it("stops waiting for a blocked checkout and allows a retry after the lock is released", async () => {
+    const ana = await owner();
+    const open = () => ana.request("/v1/billing/checkout", { method: "POST", body: { period: "monthly" } });
+    expect((await open()).status).toBe(200);
+
+    let blocked!: Promise<Response>;
+    const timer = new AbortController();
+    try {
+      const result = await db.transaction(async (tx) => {
+        await tx.select().from(subscription).where(eq(subscription.organizationId, ana.organizationId)).for("update");
+        blocked = open();
+        return Promise.race([blocked, delay(2_500, null, { signal: timer.signal })]);
+      });
+      expect(result?.status).toBe(500);
+      expect(checkouts()).toHaveLength(1);
+    } finally {
+      timer.abort();
+      await blocked;
+    }
+    expect((await open()).status).toBe(200);
   });
 
   it("follows changes, failed charges and cancellations, reading the subscription fresh from Stripe", async () => {
