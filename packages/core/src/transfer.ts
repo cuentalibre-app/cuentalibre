@@ -30,7 +30,7 @@ export function parseAmount(text: string): number | null {
   } else if (lastDot >= 0 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) {
     s = s.replaceAll(".", "");
   }
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
   const value = Number(s);
   return Number.isFinite(value) ? value : null;
 }

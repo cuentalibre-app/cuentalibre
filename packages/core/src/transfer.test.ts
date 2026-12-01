@@ -34,6 +34,10 @@ describe("parseAmount", () => {
     expect(parseAmount("abc")).toBeNull();
     expect(parseAmount("12a")).toBeNull();
   });
+
+  it("stays fast on long cells that aren't numbers", () => {
+    expect(parseAmount(`${"0".repeat(100_000)}x`)).toBeNull();
+  });
 });
 
 describe("parsePercent", () => {
