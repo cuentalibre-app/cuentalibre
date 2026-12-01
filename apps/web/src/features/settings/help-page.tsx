@@ -6,7 +6,7 @@ import { APP_VERSION } from "@/lib/app-version";
 import { SettingsHeader } from "./settings-parts";
 
 const SUPPORT_EMAIL = "soporte@cuentalibre.es";
-const RELEASE_NOTES_URL = "https://cuentalibre.es/docs/novedades";
+const RELEASE_NOTES_URL = `${SITE_URL || "https://cuentalibre.es"}/docs/novedades`;
 const linkClass =
   "flex min-w-0 items-center gap-3 px-4 py-3.5 font-medium text-foreground no-underline hover:bg-accent focus-visible:bg-accent";
 
