@@ -112,7 +112,30 @@ jobs:
       - name: Write the staging settings
         env:
           SETTINGS: ${{ toJSON(vars) }}
-          SECRETS: ${{ toJSON(secrets) }}
+          DEPLOY_SECRET_AI_CHAT_API_KEY: ${{ secrets.AI_CHAT_API_KEY }}
+          DEPLOY_SECRET_AI_CHAT_MODEL: ${{ secrets.AI_CHAT_MODEL }}
+          DEPLOY_SECRET_AI_SCAN_API_KEY: ${{ secrets.AI_SCAN_API_KEY }}
+          DEPLOY_SECRET_AI_SCAN_MODEL: ${{ secrets.AI_SCAN_MODEL }}
+          DEPLOY_SECRET_BACKUP_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
+          DEPLOY_SECRET_BACKUP_FILES_ACCESS_KEY_ID: ${{ secrets.BACKUP_FILES_ACCESS_KEY_ID }}
+          DEPLOY_SECRET_BACKUP_FILES_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_FILES_SECRET_ACCESS_KEY }}
+          DEPLOY_SECRET_BACKUP_HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}
+          DEPLOY_SECRET_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+          DEPLOY_SECRET_BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          DEPLOY_SECRET_BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          DEPLOY_SECRET_BREVO_WEBHOOK_TOKEN: ${{ secrets.BREVO_WEBHOOK_TOKEN }}
+          DEPLOY_SECRET_EMAIL_REDIRECT_TO: ${{ secrets.EMAIL_REDIRECT_TO }}
+          DEPLOY_SECRET_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          DEPLOY_SECRET_POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          DEPLOY_SECRET_S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          DEPLOY_SECRET_S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          DEPLOY_SECRET_SEED_EMAIL: ${{ secrets.SEED_EMAIL }}
+          DEPLOY_SECRET_SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+          DEPLOY_SECRET_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          DEPLOY_SECRET_SMTP_URL: ${{ secrets.SMTP_URL }}
+          DEPLOY_SECRET_STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          DEPLOY_SECRET_STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          DEPLOY_SECRET_TUNNEL_TOKEN: ${{ secrets.TUNNEL_TOKEN }}
         run: deploy/cloud/server-env.sh staging "$RUNNER_TEMP/staging" "$IMAGE"
       # The revision label tells the promote workflow which commit staging runs.
       - name: Build the API image
