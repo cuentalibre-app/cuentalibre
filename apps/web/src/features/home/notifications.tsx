@@ -1,12 +1,14 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Bell, Check, PackageX } from "lucide-react";
+import { Bell, Check, CircleArrowUp, PackageX } from "lucide-react";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@cuentalibre/ui/components/popover";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { PRODUCTS_PATH, formatQuantity, productPath, productStock } from "@/features/catalog/catalog-model";
 import { useCatalog } from "@/features/catalog/catalog-store";
+import { HELP_PATH } from "@/features/settings/settings-model";
+import { useUpdate } from "@/lib/update-check";
 
 const STORAGE_KEY = "cuentalibre:read-notifications";
 
@@ -29,10 +31,12 @@ function readStored(): string[] {
   }
 }
 
-/** Stock alarms of active products, with the ones the user has marked as read. */
+/** Stock alarms of active products and a new self-hosted release, with the ones the user has marked as read. */
 function useNotices() {
   const { products, movements } = useCatalog();
   const [read, setRead] = useState(readStored);
+  const { available } = useUpdate();
+  const updateId = available ? `update:${available}` : undefined;
 
   const notices = useMemo(
     () =>
@@ -58,9 +62,9 @@ function useNotices() {
 
   // Forget reads of alarms that have stopped, so the next time stock runs low it warns again
   useEffect(() => {
-    const active = new Set(notices.map((n) => n.id));
+    const active = new Set([...notices.map((n) => n.id), updateId]);
     if (read.some((id) => !active.has(id))) setRead(read.filter((id) => active.has(id)));
-  }, [notices, read]);
+  }, [notices, updateId, read]);
 
   useEffect(() => {
     try {
@@ -71,15 +75,16 @@ function useNotices() {
   }, [read]);
 
   const unread = notices.filter((n) => !read.includes(n.id));
+  const update = updateId && !read.includes(updateId) ? { id: updateId, version: available! } : undefined;
   const markRead = (ids: string[]) => setRead((r) => [...new Set([...r, ...ids])]);
-  return { unread, markRead };
+  return { unread, update, markRead };
 }
 
 /** Bell that opens the pending notices; each one stays until the user marks it as read. */
 export function Notifications({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const { unread, markRead } = useNotices();
-  const count = unread.length;
+  const { unread, update, markRead } = useNotices();
+  const count = unread.length + (update ? 1 : 0);
 
   return (
     <Popover>
@@ -102,7 +107,11 @@ export function Notifications({ className }: { className?: string }) {
         <div className="flex items-center justify-between gap-3 border-b border-divider px-4 py-3">
           <h2 className="m-0 text-base font-semibold">{t("home.notices.title")}</h2>
           {count > 1 && (
-            <Button variant="link" className="text-sm" onClick={() => markRead(unread.map((n) => n.id))}>
+            <Button
+              variant="link"
+              className="text-sm"
+              onClick={() => markRead([...unread.map((n) => n.id), ...(update ? [update.id] : [])])}
+            >
               {t("home.notices.readAll")}
             </Button>
           )}
@@ -112,6 +121,30 @@ export function Notifications({ className }: { className?: string }) {
           <p className="m-0 px-4 py-8 text-center text-sm text-muted-foreground">{t("home.notices.empty")}</p>
         ) : (
           <ul className="m-0 flex max-h-[60vh] list-none flex-col overflow-y-auto p-1.5">
+            {update && (
+              <li className="flex items-start gap-3 rounded-lg px-2.5 py-2.5 hover:bg-muted">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
+                  <CircleArrowUp className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+                  <span className="text-xs font-medium text-muted-foreground">{t("home.notices.updateHeading")}</span>
+                  <PopoverClose asChild>
+                    <Link to={HELP_PATH} className="font-semibold text-foreground no-underline hover:underline">
+                      {t("help.update.available", { version: update.version })}
+                    </Link>
+                  </PopoverClose>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("home.notices.readNamed", { name: t("home.notices.updateHeading") })}
+                  title={t("home.notices.read")}
+                  onClick={() => markRead([update.id])}
+                >
+                  <Check strokeWidth={2} aria-hidden="true" />
+                </Button>
+              </li>
+            )}
             {unread.map((n) => (
               <li key={n.id} className="flex items-start gap-3 rounded-lg px-2.5 py-2.5 hover:bg-muted">
                 <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning">

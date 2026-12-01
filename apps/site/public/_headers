@@ -8,3 +8,8 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Self-hosted apps, on their own origins, read the latest version from here
+/version.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600

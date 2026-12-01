@@ -20,7 +20,8 @@ const NOT_NAMES = new Set([
 ]);
 
 const sourceText = readdirSync(SRC, { recursive: true, encoding: "utf8" })
-  .filter((file) => /\.tsx?$/.test(file) && !file.includes(".test."))
+  // The Spanish texts too: some screens, like a self-hosted server's, never reach the generated pages
+  .filter((file) => (/\.tsx?$/.test(file) || file.endsWith("locales/es.json")) && !file.includes(".test."))
   .map((file) => readFileSync(`${SRC}${file}`, "utf8"))
   .join("\n");
 const generated = GENERATED.map((file) => readFileSync(`${GUIDE}${file}`, "utf8")).join("\n");

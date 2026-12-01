@@ -59,6 +59,7 @@ import {
 import { useSettings } from "./settings-store";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { HelpTip, Page, PageHeader } from "@/components/page";
+import { useUpdate } from "@/lib/update-check";
 
 interface Entry {
   title: string;
@@ -134,6 +135,7 @@ function PlanCard({ billing }: { billing: Billing }) {
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const update = useUpdate();
   const { profile, tax, paymentMethods } = useSettings();
   const activeMethods = paymentMethods.filter((m) => m.active).length;
   const main = tax.activities[0];
@@ -276,6 +278,7 @@ export function SettingsPage() {
           description: t("help.description"),
           to: HELP_PATH,
           icon: LifeBuoy,
+          summary: update.available ? t("help.update.available", { version: update.available }) : undefined,
         },
       ],
     },

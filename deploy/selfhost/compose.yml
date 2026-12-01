@@ -13,6 +13,8 @@ services:
       # Shown in the app's settings, so you can tell which version you run
       args:
         VERSION: ${CUENTALIBRE_VERSION:-}
+        # `off` stops the daily look for a newer version (see .env.example)
+        UPDATE_CHECK: ${CUENTALIBRE_UPDATE_CHECK:-}
     image: cuentalibre
     restart: unless-stopped
     env_file: .env
