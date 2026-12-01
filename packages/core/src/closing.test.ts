@@ -35,4 +35,12 @@ describe("numberingGaps", () => {
   it("ignores numbers without a numeric suffix", () => {
     expect(numberingGaps(["ABC", "2026-0001"])).toEqual([]);
   });
+
+  it("reads numbers made only of digits", () => {
+    expect(numberingGaps(["0001", "0003"])).toEqual(["0002"]);
+  });
+
+  it("stays fast on long numbers without a numeric suffix", () => {
+    expect(numberingGaps([`${"0".repeat(100_000)}x`])).toEqual([]);
+  });
 });

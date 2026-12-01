@@ -29,9 +29,12 @@ export function lockedQuarter(isoDate: string, closed: ReadonlySet<string>): Per
 export function numberingGaps(numbers: string[]): string[] {
   const series = new Map<string, { width: number; used: Set<number> }>();
   for (const number of numbers) {
-    const match = /^(.*?)(\d+)$/.exec(number);
-    if (!match) continue;
-    const [, head, digits] = match as unknown as [string, string, string];
+    // Scanned by hand: a regex for "head + trailing digits" backtracks quadratically on long numbers
+    let start = number.length;
+    while (start > 0 && number[start - 1]! >= "0" && number[start - 1]! <= "9") start--;
+    if (start === number.length) continue;
+    const head = number.slice(0, start);
+    const digits = number.slice(start);
     const entry = series.get(head) ?? { width: digits.length, used: new Set<number>() };
     entry.used.add(Number(digits));
     entry.width = Math.max(entry.width, digits.length);
