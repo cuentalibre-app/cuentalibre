@@ -36,12 +36,10 @@ Les llega una invitación por email. Puedes poner una fecha de expiración al ac
 
 ## Ayuda
 
-En cuentalibre Cloud, al final de **Configuración**:
+En **Otras opciones › Ayuda**:
 
-- **Escríbenos:** abre un email a soporte para dudas, sugerencias o algo que no funciona. Lleva ya tu versión de cuentalibre, para que sepamos cuál usas.
-- **Novedades:** lo que cambia en cada versión, explicado en [Novedades](/docs/novedades).
-
-Debajo, junto a los enlaces legales, está la versión de cuentalibre que usas. En una instalación propia se ve la versión, pero no estos dos enlaces.
+- **Novedades:** lo que trae tu versión, que se ve arriba a la derecha. **Ver todas las novedades** abre la lista de [todas las versiones](/docs/novedades).
+- Escríbenos (en cuentalibre Cloud): elige si es una duda, una sugerencia o algo que no funciona, escribe el mensaje y pulsa **Enviar**. Te respondemos a tu email. El mensaje lleva tu versión y tu navegador, para que sepamos dónde mirar.
 
 ## Tu cuenta
 

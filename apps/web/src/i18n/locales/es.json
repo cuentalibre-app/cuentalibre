@@ -324,16 +324,26 @@
   },
   "help": {
     "title": "Ayuda",
-    "contact": {
-      "title": "Escríbenos",
-      "description": "Dudas, sugerencias o algo que no funciona como esperas.",
-      "subject": "Mensaje desde cuentalibre",
-      "body": "\n\n\nVersión de cuentalibre: {{version}}"
-    },
+    "description": "Novedades, tu versión y un sitio para escribirnos.",
     "news": {
       "title": "Novedades",
-      "description": "Lo que cambia en cada versión de cuentalibre."
+      "yourVersion": "Versión {{version}}",
+      "all": "Ver todas las novedades"
     },
-    "version": "cuentalibre {{version}}"
+    "contact": {
+      "title": "Escríbenos",
+      "kind": "Tipo de mensaje",
+      "kinds": {
+        "question": "Duda",
+        "suggestion": "Sugerencia",
+        "problem": "Algo no funciona"
+      },
+      "message": "Mensaje",
+      "send": "Enviar",
+      "sending": "Enviando…",
+      "sent": "Mensaje enviado. Te responderemos por email.",
+      "another": "Escribir otro",
+      "failed": "No se ha podido enviar. Inténtalo de nuevo en un rato."
+    }
   }
 }

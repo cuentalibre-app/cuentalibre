@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
   ArrowDownWideNarrow,
@@ -13,13 +12,12 @@ import {
   FileUp,
   FolderOpen,
   KeyRound,
+  LifeBuoy,
   Landmark,
-  Mail,
   MailPlus,
   Package,
   Percent,
   ReceiptText,
-  Sparkles,
   Tags,
   UserRound,
   Users,
@@ -30,8 +28,7 @@ import { Badge } from "@cuentalibre/ui/components/badge";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { CATALOG_SETTINGS_PATH } from "@/features/catalog/catalog-model";
 import { IMPORT_PATH } from "@/features/transfer/transfer-model";
-import { LegalLinks, SITE_URL } from "@/components/legal-links";
-import { APP_VERSION } from "@/lib/app-version";
+import { LegalLinks } from "@/components/legal-links";
 import type { Billing } from "@cuentalibre/contracts";
 import { formatDate } from "@/lib/format";
 import { localDate, periodOf, planHeadline, planState, type PlanState } from "./billing-model";
@@ -47,6 +44,7 @@ import {
   DRAFT_SETTINGS_PATH,
   EMAIL_TEMPLATES_PATH,
   FILES_PATH,
+  HELP_PATH,
   profitTaxLabel,
   INVOICE_SETTINGS_PATH,
   PAYMENT_METHODS_PATH,
@@ -62,27 +60,23 @@ import { useSettings } from "./settings-store";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { HelpTip, Page, PageHeader } from "@/components/page";
 
-/** Where cuentalibre Cloud answers its users; self-hosted instances have no site, so no address either. */
-const SUPPORT_EMAIL = "soporte@cuentalibre.es";
-
 interface Entry {
   title: string;
   description: string;
-  /** A screen of the app, or with `external` a page or address outside it. */
   to: string;
-  external?: boolean;
   icon: LucideIcon;
   /** What's set now, so the hub doubles as a summary. */
   summary?: string;
 }
 
 function EntryCard({ entry, index }: { entry: Entry; index: number }) {
-  const className =
-    "group flex min-w-0 animate-rise-in items-start gap-3.5 surface p-4 text-foreground no-underline transition-[background-color,scale] duration-150 hover:bg-accent active:scale-[0.99]";
-  // Cap the stagger so the last cards of a long hub don't lag
-  const style = { "--i": Math.min(index, 6) } as CSSProperties;
-  const content = (
-    <>
+  return (
+    <Link
+      to={entry.to}
+      className="group flex min-w-0 animate-rise-in items-start gap-3.5 surface p-4 text-foreground no-underline transition-[background-color,scale] duration-150 hover:bg-accent active:scale-[0.99]"
+      // Cap the stagger so the last cards of a long hub don't lag
+      style={{ "--i": Math.min(index, 6) } as CSSProperties}
+    >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
         <entry.icon className="size-5" strokeWidth={1.8} aria-hidden="true" />
       </span>
@@ -95,23 +89,6 @@ function EntryCard({ entry, index }: { entry: Entry; index: number }) {
         className="mt-2.5 size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
         aria-hidden="true"
       />
-    </>
-  );
-  if (entry.external)
-    return (
-      // A mail link hands off to the mail app; only pages open in a new tab
-      <a
-        href={entry.to}
-        {...(!entry.to.startsWith("mailto:") && { target: "_blank", rel: "noreferrer" })}
-        className={className}
-        style={style}
-      >
-        {content}
-      </a>
-    );
-  return (
-    <Link to={entry.to} className={className} style={style}>
-      {content}
     </Link>
   );
 }
@@ -156,7 +133,6 @@ function PlanCard({ billing }: { billing: Billing }) {
 }
 
 export function SettingsPage() {
-  const { t } = useTranslation();
   const { profile, tax, paymentMethods } = useSettings();
   const activeMethods = paymentMethods.filter((m) => m.active).length;
   const main = tax.activities[0];
@@ -294,34 +270,15 @@ export function SettingsPage() {
           to: IMPORT_PATH,
           icon: FileUp,
         },
+        {
+          title: "Ayuda",
+          description: "Novedades, tu versión y un sitio para escribirnos.",
+          to: HELP_PATH,
+          icon: LifeBuoy,
+        },
       ],
     },
   ];
-  if (SITE_URL)
-    groups.push({
-      title: t("help.title"),
-      entries: [
-        {
-          title: t("help.contact.title"),
-          description: t("help.contact.description"),
-          to: `mailto:${SUPPORT_EMAIL}?${new URLSearchParams({
-            subject: t("help.contact.subject"),
-            ...(APP_VERSION && { body: t("help.contact.body", { version: APP_VERSION }) }),
-          })
-            .toString()
-            .replaceAll("+", "%20")}`,
-          external: true,
-          icon: Mail,
-        },
-        {
-          title: t("help.news.title"),
-          description: t("help.news.description"),
-          to: `${SITE_URL}/docs/novedades`,
-          external: true,
-          icon: Sparkles,
-        },
-      ],
-    });
 
   let index = 0;
   return (
@@ -353,12 +310,7 @@ export function SettingsPage() {
         </section>
       ))}
 
-      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2">
-        <LegalLinks />
-        {APP_VERSION && (
-          <span className="text-sm text-muted-foreground">{t("help.version", { version: APP_VERSION })}</span>
-        )}
-      </footer>
+      <LegalLinks className="pt-2" />
     </Page>
   );
 }

@@ -17,6 +17,7 @@ const COSTLY_ROUTES = new Set([
   "POST /v1/emails",
   "POST /v1/purchases/extract",
   "POST /v1/help-chat",
+  "POST /v1/support",
 ]);
 
 /** Largest body any route but uploads reads: 500 sync commands fit with room to spare. */

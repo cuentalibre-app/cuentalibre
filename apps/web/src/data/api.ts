@@ -247,6 +247,8 @@ export function createApiBackend(
       throw new ApiError(502, "ai_failed", "The answer was cut off.");
     },
 
+    writeToSupport: (message) => request("/v1/support", { method: "POST", body: JSON.stringify(message) }),
+
     async members() {
       return (await request<{ members: OrganizationMember[] }>("/v1/organization/members")).members;
     },

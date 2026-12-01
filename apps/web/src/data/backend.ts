@@ -12,6 +12,7 @@ import type {
   OrganizationMember,
   ExtractionUsage,
   HelpChatRequest,
+  SupportMessage,
   PurchaseExtraction,
 } from "@cuentalibre/contracts";
 import type { Command } from "./commands";
@@ -67,6 +68,8 @@ export interface Backend {
    * each piece of the answer to `onText` as it is written. Resolves when the answer ends.
    */
   helpChat?(request: HelpChatRequest, onText: (text: string) => void, signal?: AbortSignal): Promise<void>;
+  /** Emails a question, suggestion or problem to cuentalibre Cloud's support; the reply goes to the user. */
+  writeToSupport?(message: SupportMessage): Promise<void>;
   /** The people in the organization. Without a server, the sample users stand in. */
   members?(): Promise<OrganizationMember[]>;
 }

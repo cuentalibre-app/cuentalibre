@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -94,17 +95,21 @@ function previewImage(siteUrl: string | undefined): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
+  // Builds get the commit from CI; the dev server names the one it runs, for the help page
+  const revision =
+    env.VITE_REVISION || (command === "serve" ? execSync("git rev-parse HEAD").toString().trim() : undefined);
   return {
     plugins: [
       react(),
       tailwindcss(),
       zodWithoutEval,
       securityHeaders(env.VITE_API_URL),
-      revisionMeta(env.VITE_REVISION),
+      revisionMeta(revision),
       previewImage(env.VITE_SITE_URL),
     ],
+    define: revision ? { "import.meta.env.VITE_REVISION": JSON.stringify(revision) } : {},
     // Lets phones on the LAN open the dev server by the Mac's Bonjour name (`<host>.local`)
     server: { allowedHosts: [".local"] },
     resolve: {

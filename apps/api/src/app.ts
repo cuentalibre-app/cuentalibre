@@ -24,6 +24,7 @@ import { helpChatRoutes } from "./routes/help-chat";
 import { recordRoutes } from "./routes/records";
 import { metaRoutes } from "./routes/meta";
 import { newsletterRoutes } from "./routes/newsletter";
+import { supportRoutes } from "./routes/support";
 import { purchaseRoutes } from "./routes/purchases";
 import { syncRoutes } from "./routes/sync";
 import type { FileStorage } from "./storage";
@@ -153,6 +154,7 @@ export function createApp({
     .route("/v1", fileRoutes)
     .route("/v1", emailRoutes)
     .route("/v1", helpChatRoutes)
+    .route("/v1", supportRoutes)
     .route("/v1", apiKeyRoutes(auth));
   if (billing) routes.route("/v1", billingRoutes(billing, env.WEB_ORIGIN, accountMailer));
   if (newsletter) routes.route("/v1", newsletterRoutes(newsletter));

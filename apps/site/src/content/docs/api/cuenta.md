@@ -34,6 +34,12 @@ Solo con la sesión iniciada en la aplicación (una clave no puede gestionar cla
 - `POST /v1/api-keys`: crea una; `{ "name": "Mi agente", "expiresInDays": 90 }`. `name` tiene hasta 32 caracteres; `expiresInDays`, de 1 a 365, y sin él no caduca. La clave (`key`) solo aparece en esta respuesta.
 - `DELETE /v1/api-keys/{id}`: la revoca al momento.
 
+## Escribir a soporte
+
+Solo con la sesión iniciada en la aplicación, y solo en cuentalibre Cloud (en una instalación propia responde `503 support_unavailable`):
+
+- `POST /v1/support`: envía un email a soporte con tu nombre y tu email, para que la respuesta te llegue a ti; `{ "kind": "question", "message": "…" }`. `kind` es `question` (duda), `suggestion` (sugerencia) o `problem` (algo no funciona); `message` tiene hasta 5000 caracteres. Opcionales: `version`, la versión de la aplicación, y `screen`, la pantalla desde la que escribes.
+
 ## Otras rutas
 
 - `GET /v1/health`: estado de la API y de la base de datos. No necesita clave.

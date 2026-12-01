@@ -62,6 +62,7 @@ import { EmailTemplatesPage } from "@/features/settings/email-templates-page";
 import { FilesPage } from "@/features/settings/files-page";
 import { PaymentMethodsPage } from "@/features/settings/payment-methods-page";
 import { PreferencesPage } from "@/features/settings/preferences-page";
+import { HelpPage } from "@/features/settings/help-page";
 import { ProfilePage } from "@/features/settings/profile-page";
 import {
   ACCESS_PATH,
@@ -77,6 +78,7 @@ import {
   OLD_PAYMENT_METHODS_PATHS,
   PAYMENT_METHODS_PATH,
   PREFERENCES_PATH,
+  HELP_PATH,
   PROFILE_PATH,
   QUOTE_SETTINGS_PATH,
   SETTINGS_PATH,
@@ -254,6 +256,7 @@ const settingsRoutes = [
   { path: USERS_PATH.slice(1), element: <UsersPage /> },
   { path: TAGS_PATH.slice(1), element: <TagsPage /> },
   { path: PREFERENCES_PATH.slice(1), element: <PreferencesPage /> },
+  { path: HELP_PATH.slice(1), element: <HelpPage /> },
   { path: EMAIL_TEMPLATES_PATH.slice(1), element: <EmailTemplatesPage /> },
   { path: API_KEYS_PATH.slice(1), element: <ApiKeysPage /> },
   { path: FILES_PATH.slice(1), element: <FilesPage /> },
