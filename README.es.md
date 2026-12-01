@@ -97,7 +97,7 @@
 Puedes usarlo de dos formas:
 
 - **En tu propio servidor**, gratis para siempre ([guía](https://cuentalibre.es/docs/instalar)).
-- **[cuentalibre Cloud](https://cuentalibre.es/cloud)**, alojado por nosotros, si prefieres no ocuparte de un servidor.
+- **[cuentalibre Cloud](https://cuentalibre.es/#precio)**, alojado por nosotros, si prefieres no ocuparte de un servidor.
 
 ### Funcionalidades
 

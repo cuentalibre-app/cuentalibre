@@ -97,7 +97,7 @@
 Use it two ways:
 
 - **Self-hosted**, free forever: run it on your own server ([guide](https://cuentalibre.es/docs/instalar)).
-- **[cuentalibre Cloud](https://cuentalibre.es/cloud)**, hosted by us, if you'd rather not run a server.
+- **[cuentalibre Cloud](https://cuentalibre.es/#precio)**, hosted by us, if you'd rather not run a server.
 
 The UI is in Spanish, like the taxes it deals with.
 

@@ -33,7 +33,7 @@ const editUrl = `${sourceUrl}/edit/main/apps/site/${entry.filePath}`;
 ---
 
 <Base
-  title={isIndex ? entry.data.title : `${entry.data.title} · Docs de cuentalibre`}
+  title={isIndex ? entry.data.title : `${entry.data.title} · ${entry.data.section === "api" ? "API" : "Docs"} de cuentalibre`}
   description={entry.data.description}
   structuredData={breadcrumb ? [breadcrumb] : undefined}
 >
