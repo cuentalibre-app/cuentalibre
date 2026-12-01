@@ -22,8 +22,10 @@ COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile --filter @cuentalibre/web...
 COPY packages/ui packages/ui
 COPY apps/web apps/web
+# The version tag the image is built from (`v1.3.9`), shown in the app's settings; compose passes it.
+ARG VERSION=""
 # The API serves the app, so the app finds it on its own origin. CI typechecks; this only bundles.
-RUN VITE_API_URL=/ pnpm --filter @cuentalibre/web exec vite build
+RUN VITE_VERSION="${VERSION#v}" VITE_API_URL=/ pnpm --filter @cuentalibre/web exec vite build
 
 FROM node:26-alpine AS api
 # The commit, for error reports: CI passes --build-arg SENTRY_RELEASE=<sha>.

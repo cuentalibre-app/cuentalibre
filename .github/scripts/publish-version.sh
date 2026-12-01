@@ -13,18 +13,11 @@ commit=${2:?usage: publish-version.sh <patch|minor|major> <commit>}
 scripts=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 
-git fetch --quiet --tags origin
+version=$("$scripts/next-version.sh" "$bump" "$commit")
 last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
-IFS=. read -r major minor patch <<<"${last#v}"
-case $bump in
-  major) version="$((major + 1)).0.0" ;;
-  minor) version="$major.$((minor + 1)).0" ;;
-  patch) version="$major.$minor.$((patch + 1))" ;;
-  *) echo "Unknown bump: $bump" >&2; exit 1 ;;
-esac
 
 # Promoting again what's already out, e.g. after a failed run, publishes nothing
-if git diff --quiet "$last" "$commit" -- . ':(exclude)CHANGELOG.md'; then
+if [ "v$version" = "$last" ]; then
   echo "$commit has nothing new since $last"
   exit 0
 fi

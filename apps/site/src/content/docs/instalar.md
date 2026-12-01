@@ -60,8 +60,10 @@ BETTER_AUTH_SECRET=otra-clave-larga
 ## 3. Arráncalo
 
 ```sh
-docker compose up -d --build
+CUENTALIBRE_VERSION="$(git describe --tags)" docker compose up -d --build
 ```
+
+`CUENTALIBRE_VERSION` le dice a la aplicación qué versión es, para que la muestre en **Configuración**.
 
 La primera vez tarda unos minutos, porque construye la imagen ([`apps/api/Dockerfile`](https://github.com/cuentalibre-app/cuentalibre/blob/main/apps/api/Dockerfile)) con la aplicación dentro. Cada vez que arranca aplica las migraciones de la base de datos.
 
@@ -131,7 +133,7 @@ cd cuentalibre
 git fetch --tags
 git checkout "$(git tag -l 'v*' --sort=-v:refname | head -n1)"
 cd deploy/selfhost
-docker compose up -d --build
+CUENTALIBRE_VERSION="$(git describe --tags)" docker compose up -d --build
 ```
 
 cuentalibre aplica solo los cambios de la base de datos al arrancar. No vuelvas a una versión anterior sin restaurar antes la copia: los cambios de la base de datos no se deshacen.

@@ -321,5 +321,19 @@
       "help": "Lo nuevo de cuentalibre y sus ofertas. Te das de baja aquí o con el enlace que trae cada uno de esos emails. Nunca vendemos ni cedemos tu email.",
       "verifyFirst": "Verifica tu email para poder recibirlas."
     }
+  },
+  "help": {
+    "title": "Ayuda",
+    "contact": {
+      "title": "Escríbenos",
+      "description": "Dudas, sugerencias o algo que no funciona como esperas.",
+      "subject": "Mensaje desde cuentalibre",
+      "body": "\n\n\nVersión de cuentalibre: {{version}}"
+    },
+    "news": {
+      "title": "Novedades",
+      "description": "Lo que cambia en cada versión de cuentalibre."
+    },
+    "version": "cuentalibre {{version}}"
   }
 }
