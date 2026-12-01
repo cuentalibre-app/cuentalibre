@@ -176,6 +176,31 @@
     color: var(--color-muted-foreground);
     font-weight: 500;
   }
+  /* The changelog brings its own title, and its PR links are long */
+  .changelog h1 {
+    margin: 0;
+    font-size: var(--text-3xl);
+    line-height: var(--text-3xl--line-height);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  .changelog {
+    overflow-wrap: anywhere;
+  }
+  .changelog ul {
+    list-style: disc;
+  }
+  .changelog li::marker {
+    color: var(--color-muted-foreground);
+  }
+  .changelog a {
+    text-decoration: underline;
+    text-decoration-color: var(--color-border);
+    text-underline-offset: 3px;
+  }
+  .changelog a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 /* Long-form text of the documentation, written in Markdown */

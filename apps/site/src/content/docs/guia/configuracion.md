@@ -38,9 +38,11 @@ Les llega una invitación por email. Puedes poner una fecha de expiración al ac
 
 En **Otras opciones › Ayuda**:
 
-- **Escríbenos** (en cuentalibre Cloud) abre tu aplicación de correo con la versión de cuentalibre en el mensaje. Si no usas una, copia la dirección con el botón de al lado.
-- **Guía de uso** abre esta guía.
-- **Novedades** abre el [histórico de versiones](/docs/novedades) y muestra la versión que estás usando.
+- Arriba ves la versión de cuentalibre que estás usando.
+- **Changelog** abre el [registro de cambios](/changelog) de cada versión, en inglés; **Guía de uso**, esta guía; **Sitio web** y **Código fuente**, la web y el código de cuentalibre.
+- **Escríbenos** (en cuentalibre Cloud) abre tu aplicación de correo con la versión en el mensaje. Si no usas una, copia la dirección con el botón de al lado.
+- **Informar de un problema** abre un aviso nuevo en el repositorio del código.
+- Al final están el aviso legal, la privacidad, las cookies y los términos.
 
 ## Tu cuenta
 

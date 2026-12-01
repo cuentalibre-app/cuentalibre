@@ -29,7 +29,6 @@ import { Badge } from "@cuentalibre/ui/components/badge";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { CATALOG_SETTINGS_PATH } from "@/features/catalog/catalog-model";
 import { IMPORT_PATH } from "@/features/transfer/transfer-model";
-import { LegalLinks } from "@/components/legal-links";
 import type { Billing } from "@cuentalibre/contracts";
 import { formatDate } from "@/lib/format";
 import { localDate, periodOf, planHeadline, planState, type PlanState } from "./billing-model";
@@ -311,8 +310,6 @@ export function SettingsPage() {
           </div>
         </section>
       ))}
-
-      <LegalLinks className="pt-2" />
     </Page>
   );
 }

@@ -18,6 +18,13 @@ const notes = readFileSync(notesFile, "utf8")
   .replace(/\n{3,}/g, "\n\n")
   .trim();
 
+// GitHub writes each link as a bare URL; a short link reads better here and on the site's /changelog
+const tidy = (markdown) =>
+  markdown
+    .replace(/ by @\S+ in (https:\/\/github\.com\/\S+\/pull\/(\d+))$/gm, " ([#$2]($1))")
+    .replace(/ made their first contribution in (https:\/\/github\.com\/\S+\/pull\/(\d+))$/gm, " made their first contribution in [#$2]($1)")
+    .replace(/^\*\*Full Changelog\*\*: (https:\/\/github\.com\/\S+\/compare\/(\S+))$/gm, "[Compare $2]($1)");
+
 const text = readFileSync(file, "utf8");
 const lines = text.split("\n");
 const first = lines.findIndex((line) => line.startsWith("## "));
@@ -25,4 +32,4 @@ const head = (first === -1 ? lines : lines.slice(0, first)).join("\n").trimEnd()
 const rest = first === -1 ? "" : lines.slice(first).join("\n").trim();
 
 const section = `## ${version} (${date})\n\n${notes}`;
-writeFileSync(file, [head, section, rest].filter(Boolean).join("\n\n") + "\n");
+writeFileSync(file, tidy([head, section, rest].filter(Boolean).join("\n\n")) + "\n");

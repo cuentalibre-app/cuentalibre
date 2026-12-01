@@ -1,15 +1,17 @@
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowUpRight, BookOpen, Check, Copy, Mail, Sparkles } from "lucide-react";
-import { Button } from "@cuentalibre/ui/components/button";
-import { SITE_URL } from "@/components/legal-links";
+import { BookOpen, Bug, Check, Code, Copy, Globe, Mail, ScrollText } from "lucide-react";
+import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { LegalLinks, SITE_URL } from "@/components/legal-links";
+import { LogoMark } from "@/components/logo";
 import { Page } from "@/components/page";
 import { APP_VERSION } from "@/lib/app-version";
 import { copyText } from "@/lib/clipboard";
 import { SettingsHeader } from "./settings-parts";
 
 const SUPPORT_EMAIL = "soporte@cuentalibre.es";
-const DOCS_URL = `${SITE_URL || "https://cuentalibre.es"}/docs`;
+const WEBSITE_URL = SITE_URL || "https://cuentalibre.es";
+const REPO_URL = "https://github.com/cuentalibre-app/cuentalibre";
 
 export function HelpPage() {
   const { t } = useTranslation();
@@ -21,68 +23,74 @@ export function HelpPage() {
     <Page>
       <SettingsHeader title={t("help.title")} />
 
-      <div className="flex max-w-xl flex-col divide-y divide-divider surface">
+      <section className="flex max-w-2xl flex-col gap-5 surface p-5 sm:p-6">
+        <div className="flex items-center gap-3.5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border bg-card">
+            <LogoMark className="h-6" />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <h2 className="m-0 font-brand text-lg font-semibold tracking-[-0.01em]">cuentalibre</h2>
+            {version && <span className="text-sm text-muted-foreground">{version}</span>}
+          </div>
+        </div>
+
+        <p className="m-0 max-w-prose">{t("help.about")}</p>
+
+        <div className="flex flex-wrap gap-2">
+          <LinkButton icon={ScrollText} href={`${WEBSITE_URL}/changelog`} label={t("help.changelog")} />
+          <LinkButton icon={BookOpen} href={`${WEBSITE_URL}/docs/guia/primeros-pasos`} label={t("help.guide")} />
+          <LinkButton icon={Globe} href={WEBSITE_URL} label={t("help.website")} />
+          <LinkButton icon={Code} href={REPO_URL} label={t("help.source")} />
+        </div>
+
+        <hr className="m-0 border-divider" />
+
+        <div className="flex flex-col gap-3">
+          {SITE_URL && (
+            <p className="m-0 flex flex-wrap items-center gap-x-1.5">
+              {t("help.contactPrompt")}
+              <span className="inline-flex items-center gap-0.5">
+                <span className="font-semibold">{SUPPORT_EMAIL}</span>
+                <CopyButton text={SUPPORT_EMAIL} label={t("help.copyEmail")} copiedLabel={t("help.copied")} />
+              </span>
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {SITE_URL && (
+              <a href={`mailto:${SUPPORT_EMAIL}${body}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
+                <Mail aria-hidden="true" />
+                {t("help.contact")}
+              </a>
+            )}
+            <LinkButton icon={Bug} href={`${REPO_URL}/issues/new`} label={t("help.reportIssue")} />
+          </div>
+        </div>
+
         {SITE_URL && (
-          <Row
-            icon={Mail}
-            title={t("help.contact")}
-            detail={SUPPORT_EMAIL}
-            href={`mailto:${SUPPORT_EMAIL}${body}`}
-            action={<CopyButton text={SUPPORT_EMAIL} label={t("help.copyEmail")} copiedLabel={t("help.copied")} />}
-          />
+          <>
+            <hr className="m-0 border-divider" />
+            <LegalLinks />
+          </>
         )}
-        <Row
-          icon={BookOpen}
-          title={t("help.guide")}
-          detail={t("help.guideDetail")}
-          href={`${DOCS_URL}/guia/primeros-pasos`}
-          external
-        />
-        <Row icon={Sparkles} title={t("help.news")} detail={version} href={`${DOCS_URL}/novedades`} external />
-      </div>
+      </section>
     </Page>
   );
 }
 
-function Row({
+function LinkButton({
   icon: Icon,
-  title,
-  detail,
   href,
-  external,
-  action,
+  label,
 }: {
-  icon: ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
-  title: string;
-  detail?: string;
+  icon: ComponentType<{ "aria-hidden"?: boolean }>;
   href: string;
-  external?: boolean;
-  /** A control beside the link, such as copying what it points to. */
-  action?: ReactNode;
+  label: string;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-1 pr-2 first:rounded-t-[inherit] last:rounded-b-[inherit] has-[a:hover]:bg-accent">
-      <a
-        href={href}
-        {...(external && { target: "_blank", rel: "noreferrer" })}
-        className="group flex min-w-0 flex-1 items-center gap-3.5 rounded-[inherit] py-3.5 pl-4 text-foreground no-underline"
-      >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
-          <Icon className="size-5" strokeWidth={1.8} aria-hidden={true} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="font-semibold">{title}</span>
-          {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
-        </span>
-        {external && (
-          <ArrowUpRight
-            className="mr-2 size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            aria-hidden="true"
-          />
-        )}
-      </a>
-      {action}
-    </div>
+    <a href={href} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+      <Icon aria-hidden={true} />
+      {label}
+    </a>
   );
 }
 
