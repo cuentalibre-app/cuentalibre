@@ -15,3 +15,8 @@ auditConfig:
     # picomatch, through the site's build tooling (astro, vite), only matches our own globs while
     # the site builds. No patched version yet; drop this once one installs (from 2026-11-17).
     - GHSA-fc5q-39xc-vjpf
+
+overrides:
+  # drizzle-kit still loads the abandoned @esbuild-kit loader, pinned to esbuild 0.18 (GHSA-67mh-4wv8-2f99,
+  # dev server only). Lift it to the esbuild drizzle-kit already uses; drop once drizzle-kit stops depending on it.
+  "@esbuild-kit/core-utils>esbuild": "^0.25.12"
