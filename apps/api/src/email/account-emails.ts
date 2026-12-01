@@ -101,7 +101,6 @@ ${textEnding(sender)}
 Te llega porque alguien ha creado una cuenta en cuentalibre con este email. Si no has sido tú, ignóralo.
 `,
     html: layout({
-      topic: "Código",
       title: "Confirma tu email",
       preheader: `Escribe ${code} en cuentalibre para confirmar que este email es tuyo.`,
       body: [
@@ -133,7 +132,6 @@ ${textEnding(sender)}
 Te llega porque alguien quiere usar este email en su cuenta de cuentalibre. Si no has sido tú, ignóralo.
 `,
     html: layout({
-      topic: "Código",
       title: "Confirma tu nuevo email",
       preheader: `Escribe ${code} en cuentalibre para que tu cuenta use este email.`,
       body: [
@@ -165,7 +163,6 @@ ${textEnding(sender)}
 Te llega porque alguien ha pedido cambiar la contraseña de tu cuenta. Si no has sido tú, ignóralo: tu contraseña no cambia.
 `,
     html: layout({
-      topic: "Contraseña",
       title: "Elige una contraseña nueva",
       preheader: "El enlace para cambiar tu contraseña de cuentalibre caduca en una hora.",
       body: [
@@ -230,7 +227,6 @@ ${textEnding(sender)}
 ${ownerReasonText(name)}
 `,
     html: layout({
-      topic: "Bienvenida",
       title: "Te damos la bienvenida",
       preheader: `«${name}» ya está lista. Tres pasos para empezar con buen pie.`,
       hero: {
@@ -297,7 +293,6 @@ ${textEnding(CLOUD)}
 ${ownerReasonText(name)}
 `,
     html: layout({
-      topic: "Prueba",
       title,
       preheader: `Suscríbete antes del ${date} para seguir usando «${name}» sin cortes.`,
       body: [
@@ -359,7 +354,6 @@ ${textEnding(CLOUD)}
 ${ownerReasonText(name)}
 `,
     html: layout({
-      topic: "Prueba",
       title: "Tu prueba ha terminado",
       preheader: `«${name}» está en modo lectura. Suscríbete para seguir facturando.`,
       body: [
@@ -417,7 +411,6 @@ ${textEnding(CLOUD)}
 ${ownerReasonText(name)}
 `,
     html: layout({
-      topic: "Suscripción",
       title: "Tu suscripción está activa",
       preheader: `Gracias por suscribirte. «${name}» ya tiene cuentalibre sin límites.`,
       body: [
@@ -473,7 +466,6 @@ ${textEnding(CLOUD)}
 ${ownerReasonText(name)}
 `,
     html: layout({
-      topic: "Aviso",
       title: DELETION_TITLES[notice],
       preheader: `Suscríbete antes del ${date} para conservar «${name}», o exporta sus datos.`,
       body: [
@@ -516,7 +508,6 @@ ${textEnding(CLOUD)}
 Te llega porque eras propietario de «${name}» en cuentalibre.
 `,
     html: layout({
-      topic: "Borrado",
       title: "Hemos borrado tu empresa",
       preheader: `«${name}» y todos sus datos se han borrado de cuentalibre.`,
       body: [
@@ -569,7 +560,6 @@ ${SIGN_OFF}
 Te llega porque se ha borrado la cuenta de cuentalibre de este email.
 `,
     html: layout({
-      topic: "Borrado",
       title: "Hemos borrado tu cuenta",
       preheader: "Tu cuenta y sus datos se han borrado de cuentalibre.",
       body: [

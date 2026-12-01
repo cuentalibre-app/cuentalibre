@@ -115,8 +115,6 @@ export const buttonFallback = (url: string) =>
   `<p style="margin:-12px 0 24px;font-family:${SANS};font-size:13px;line-height:1.5;color:${MUTED}">¿No funciona el botón? Usa <a href="${escapeHtml(url)}" target="_blank" rel="noopener" style="color:${MUTED};text-decoration:underline">este enlace</a>.</p>`;
 
 interface Layout {
-  /** What the email is about in a word or two, such as «Bienvenida», for the letterhead. */
-  topic: string;
   /** The headline, and the page's title. Short enough for one line on a phone. */
   title: string;
   /** Shown by inboxes next to the subject. */
@@ -147,26 +145,14 @@ function footerLinks() {
     .join(`<span style="color:${BORDER}">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`);
 }
 
-/** The day an email is sent, as on an invoice: «30/11/2026», in Spain's time. */
-const sentDate = () =>
-  new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Madrid" }).format(
-    new Date(),
-  );
-
-/**
- * The top of the sheet, like an invoice's: the logo on the left and, on the right, what the
- * email is about and the day it was sent («BIENVENIDA · 30/11/2026»), closed by an ink rule.
- * Where the line doesn't fit beside the logo (phone mail apps with wider fonts), the date
- * drops below the topic instead of crowding the wordmark, whose cell keeps the logo's width.
- */
-function letterhead(topic: string) {
+/** The top of the sheet, like an invoice's: the logo, closed by an ink rule. */
+function letterhead() {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px"><tr>
-<td valign="bottom" width="170" style="width:170px;padding:0 0 14px;border-bottom:1.5px solid ${INK};white-space:nowrap">${logo()}</td>
-<td valign="bottom" align="right" style="padding:0 0 14px 16px;border-bottom:1.5px solid ${INK};font-family:${BRAND};font-size:11px;line-height:15px;letter-spacing:0.06em;color:${MUTED}"><span style="white-space:nowrap"><span style="color:${INK};font-weight:600;text-transform:uppercase">${escapeHtml(topic)}</span>&nbsp;·</span> <span style="white-space:nowrap">${sentDate()}</span></td>
+<td valign="bottom" style="padding:0 0 14px;border-bottom:1.5px solid ${INK};white-space:nowrap">${logo()}</td>
 </tr></table>`;
 }
 
-export function layout({ topic, title, preheader, body, reason, cloud, hero }: Layout) {
+export function layout({ title, preheader, body, reason, cloud, hero }: Layout) {
   const heroImage = hero
     ? `<a href="${escapeHtml(hero.href)}" target="_blank" rel="noopener" style="display:block;margin:0 0 26px;text-decoration:none"><img src="${escapeHtml(hero.src)}" width="${hero.width}" alt="${escapeHtml(hero.label)}" style="display:block;width:100%;max-width:${hero.width}px;height:auto;border:0;border-radius:12px;background:${PANEL};font-family:${SANS};font-size:14px;color:${MUTED}"></a>`
     : "";
@@ -202,7 +188,7 @@ export function layout({ topic, title, preheader, body, reason, cloud, hero }: L
 <tr><td class="outer" align="center" style="padding:36px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px">
 <tr><td class="sheet" style="padding:0 4px">
-${letterhead(topic)}
+${letterhead()}
 ${heroImage}
 <h1 class="title" style="margin:0 0 22px;font-family:${SERIF};font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-0.02em;color:${INK}">${escapeHtml(title)}</h1>
 ${body}
