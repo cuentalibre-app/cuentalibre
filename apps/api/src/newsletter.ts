@@ -14,7 +14,7 @@ const BREVO_API = "https://api.brevo.com/v3";
 export interface Newsletter {
   /** Adds the user to the list, lifting a block from an earlier unsubscribe. */
   subscribe(user: { id: string; email: string }): Promise<void>;
-  /** Blocks the user's contact from campaigns and takes it off the list; nothing happens if there is none. */
+  /** Blocks the user's contact from campaigns, keeping it on the list as a campaign unsubscribe does; nothing happens if there is none. */
   unsubscribe(userId: string): Promise<void>;
   /** Deletes the user's contact, for an account that is gone; nothing happens if there is none. */
   remove(userId: string): Promise<void>;
@@ -56,8 +56,7 @@ export function createNewsletter(env: Env, fetchImpl: typeof fetch = fetch): New
         emailBlacklisted: false,
         updateEnabled: true,
       }),
-    unsubscribe: (userId) =>
-      call("PUT", contact(userId), { emailBlacklisted: true, unlinkListIds: [listId] }, true),
+    unsubscribe: (userId) => call("PUT", contact(userId), { emailBlacklisted: true }, true),
     remove: (userId) => call("DELETE", contact(userId), undefined, true),
     changeEmail: (userId, email) => call("PUT", contact(userId), { attributes: { EMAIL: email } }, true),
     verifyWebhook(authorization) {
