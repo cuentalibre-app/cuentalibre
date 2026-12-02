@@ -52,4 +52,4 @@ En el móvil, la barra inferior lleva a **Inicio**, **Ventas** e **Impuestos**; 
 
 ## El asistente
 
-El botón **Asistente**, arriba a la derecha de cada pantalla, abre un chat que responde a dudas sobre cómo usar cuentalibre a partir de esta guía. Las respuestas las genera una IA: tómalas como orientación sobre la aplicación, no como asesoría fiscal. El asistente no ve tus datos ni puede hacer cambios por ti.
+La pestaña **Asistente**, en el borde derecho de la pantalla (en el móvil, el icono de robot junto al título), abre un chat que responde a dudas sobre cómo usar cuentalibre a partir de esta guía. Las respuestas las genera una IA: tómalas como orientación sobre la aplicación, no como asesoría fiscal. El asistente no ve tus datos ni puede hacer cambios por ti.

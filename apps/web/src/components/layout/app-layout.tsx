@@ -7,6 +7,7 @@ import { SubscribedNotice } from "@/features/settings/subscribed-notice";
 import { FirstRunTour } from "@/features/tour/first-run-tour";
 import { HelpChatPanel } from "@/features/help-chat/help-chat-panel";
 import { HelpChatSheet } from "@/features/help-chat/help-chat-sheet";
+import { HelpChatTab } from "@/features/help-chat/help-chat-toggle";
 import { useHelpChatAvailable } from "@/features/help-chat/help-chat-store";
 import { BottomNav } from "./bottom-nav";
 import { CommandErrorNotice } from "./command-error-notice";
@@ -69,6 +70,7 @@ export function AppLayout() {
           </div>
         </main>
         {helpChat && <HelpChatPanel className="hidden lg:block" />}
+        {helpChat && <HelpChatTab className="max-lg:hidden" />}
         <BottomNav className="lg:hidden" />
       </div>
       {helpChat && <HelpChatSheet />}

@@ -102,7 +102,6 @@ export function HomePage() {
             <div className="ml-1 flex items-center gap-2 border-l border-divider pl-3">
               <Notifications className="size-8" />
               <UserMenu className="size-8" />
-              <HelpChatToggle className="size-8" />
             </div>
           </>
         }

@@ -4,7 +4,8 @@ import { cn } from "../lib/cn";
 
 /**
  * The one clickable control. Pick a variant for its weight and a size for where it sits:
- * - default (40px) next to inputs and selects, in page headers, toolbars and dialog footers;
+ * - default (40px) next to inputs and selects, in toolbars and dialog footers, and in page headers
+ *   (which shrink their actions to 32px on desktop);
  * - `sm` (32px) inside a card or a row;
  * - `xl` (52px) for the main action at the foot of a phone screen;
  * - `icon` / `icon-sm` for a button that is only an icon (give it an aria-label).
