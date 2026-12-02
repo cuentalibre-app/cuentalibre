@@ -412,7 +412,7 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
     // Whoever deletes the account leaves the newsletter too; a failure must reach someone, who deletes the contact by hand
     await c
       .get("newsletter")
-      ?.unsubscribe(userId)
+      ?.remove(userId)
       .catch((error: unknown) => {
         logError(`Couldn't delete the newsletter contact of user ${userId}`, error);
         reportError(error, request);

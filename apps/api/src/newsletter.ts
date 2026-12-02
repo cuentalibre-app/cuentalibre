@@ -6,14 +6,18 @@ const BREVO_API = "https://api.brevo.com/v3";
 /**
  * News and offers about cuentalibre go out from Brevo's marketing side, which adds the
  * unsubscribe link and the one-click `List-Unsubscribe` headers to every campaign. The
- * app keeps the user's consent and mirrors it to one Brevo list: a user is a contact
- * there (found by their id as `ext_id`) only while they want those emails.
+ * app keeps the user's consent and mirrors it to one Brevo list: a user is a contact there
+ * (found by their id as `ext_id`) from their first opt-in until their account is deleted,
+ * blocked from campaigns while they don't want them. Keeping the blocked contact is what
+ * lets an old email's unsubscribe link still answer with Brevo's unsubscribe page.
  */
 export interface Newsletter {
   /** Adds the user to the list, lifting a block from an earlier unsubscribe. */
   subscribe(user: { id: string; email: string }): Promise<void>;
-  /** Deletes the user's contact; nothing happens if there is none. */
+  /** Blocks the user's contact from campaigns and takes it off the list; nothing happens if there is none. */
   unsubscribe(userId: string): Promise<void>;
+  /** Deletes the user's contact, for an account that is gone; nothing happens if there is none. */
+  remove(userId: string): Promise<void>;
   /** Moves the user's contact to their new email, if they have one. */
   changeEmail(userId: string, email: string): Promise<void>;
   /** Whether a webhook call carries the token its Brevo webhook was set up with. */
@@ -52,7 +56,9 @@ export function createNewsletter(env: Env, fetchImpl: typeof fetch = fetch): New
         emailBlacklisted: false,
         updateEnabled: true,
       }),
-    unsubscribe: (userId) => call("DELETE", contact(userId), undefined, true),
+    unsubscribe: (userId) =>
+      call("PUT", contact(userId), { emailBlacklisted: true, unlinkListIds: [listId] }, true),
+    remove: (userId) => call("DELETE", contact(userId), undefined, true),
     changeEmail: (userId, email) => call("PUT", contact(userId), { attributes: { EMAIL: email } }, true),
     verifyWebhook(authorization) {
       const given = Buffer.from(authorization ?? "");

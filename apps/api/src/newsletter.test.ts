@@ -21,7 +21,7 @@ const newsletterEnv: Env = {
 
 /** Brevo's contacts in memory, by `ext_id`, with the requests they got. */
 const brevo = {
-  contacts: new Map<string, { email: string; listIds: number[] }>(),
+  contacts: new Map<string, { email: string; listIds: number[]; blocked: boolean }>(),
   requests: [] as { method: string; path: string; body: unknown; apiKey: string | null }[],
   down: false,
 };
@@ -33,7 +33,9 @@ async function fakeBrevo(input: string | URL | Request, init?: RequestInit) {
   brevo.requests.push({ method, path: url.pathname, body, apiKey: new Headers(init?.headers).get("api-key") });
   if (brevo.down) return Response.json({ message: "Brevo is down" }, { status: 500 });
   if (method === "POST" && url.pathname === "/v3/contacts") {
-    brevo.contacts.set(body!.ext_id as string, { email: body!.email as string, listIds: body!.listIds as number[] });
+    const id = body!.ext_id as string;
+    const listIds = [...new Set([...(brevo.contacts.get(id)?.listIds ?? []), ...(body!.listIds as number[])])];
+    brevo.contacts.set(id, { email: body!.email as string, listIds, blocked: body!.emailBlacklisted as boolean });
     return Response.json({ id: 1 }, { status: 201 });
   }
   const id = decodeURIComponent(url.pathname.replace("/v3/contacts/", ""));
@@ -41,7 +43,16 @@ async function fakeBrevo(input: string | URL | Request, init?: RequestInit) {
   if (url.searchParams.get("identifierType") !== "ext_id" || !contact)
     return Response.json({ message: "Contact not found" }, { status: 404 });
   if (method === "DELETE") brevo.contacts.delete(id);
-  if (method === "PUT") contact.email = (body!.attributes as { EMAIL: string }).EMAIL;
+  if (method === "PUT") {
+    const { attributes, emailBlacklisted, unlinkListIds } = body as {
+      attributes?: { EMAIL: string };
+      emailBlacklisted?: boolean;
+      unlinkListIds?: number[];
+    };
+    if (attributes) contact.email = attributes.EMAIL;
+    if (emailBlacklisted !== undefined) contact.blocked = emailBlacklisted;
+    if (unlinkListIds) contact.listIds = contact.listIds.filter((listId) => !unlinkListIds.includes(listId));
+  }
   return new Response(null, { status: 204 });
 }
 
@@ -74,21 +85,29 @@ beforeEach(() => {
 });
 
 describe("news by email", () => {
-  it("adds the user to the Brevo list when they opt in, and deletes them when they opt out", async () => {
+  it("adds the user to the Brevo list when they opt in, and blocks them when they opt out", async () => {
     const ana = await verified();
     expect((await save(ana, true)).status).toBe(204);
-    expect(brevo.contacts.get(ana.id)).toEqual({ email: ana.email, listIds: [LIST_ID] });
+    expect(brevo.contacts.get(ana.id)).toEqual({ email: ana.email, listIds: [LIST_ID], blocked: false });
     expect(brevo.requests[0]).toMatchObject({
       apiKey: "xkeysib-test",
       body: { emailBlacklisted: false, updateEnabled: true },
     });
     expect((await me(ana)).settings.notificationPrefs).toEqual({ promosByEmail: true });
 
+    // The contact stays, blocked, so an old email's unsubscribe link still finds it
+    expect((await save(ana, false)).status).toBe(204);
+    expect(brevo.contacts.get(ana.id)).toEqual({ email: ana.email, listIds: [], blocked: true });
+    expect((await me(ana)).settings.notificationPrefs).toEqual({ promosByEmail: false });
+
+    expect((await save(ana, true)).status).toBe(204);
+    expect(brevo.contacts.get(ana.id)).toEqual({ email: ana.email, listIds: [LIST_ID], blocked: false });
+  });
+
+  it("opts out a user Brevo has no contact for", async () => {
+    const ana = await verified();
     expect((await save(ana, false)).status).toBe(204);
     expect(brevo.contacts.has(ana.id)).toBe(false);
-    expect((await me(ana)).settings.notificationPrefs).toEqual({ promosByEmail: false });
-    // Opting out again finds no contact, which is fine
-    expect((await save(ana, false)).status).toBe(204);
   });
 
   it("needs a verified email to opt in", async () => {
@@ -126,9 +145,12 @@ describe("news by email", () => {
   it("withdraws the consent when someone unsubscribes from a campaign", async () => {
     const ana = await verified();
     await save(ana, true);
+    const before = brevo.requests.length;
     expect((await unsubscribed(ana.email.toUpperCase())).status).toBe(200);
     expect((await me(ana)).settings.notificationPrefs).toEqual({ promosByEmail: false });
-    expect(brevo.contacts.has(ana.id)).toBe(false);
+    // Brevo blocked the contact itself and keeps it, for the unsubscribe link to work again
+    expect(brevo.requests.length).toBe(before);
+    expect(brevo.contacts.has(ana.id)).toBe(true);
   });
 
   it("withdraws the consent when the contact is deleted in Brevo", async () => {
