@@ -37,7 +37,7 @@ export function SheetContent({
         aria-describedby={undefined}
         className={cn(
           modalPanelClass,
-          "fixed inset-x-0 bottom-(--keyboard-inset,0px) max-h-[min(85dvh,calc(var(--visible-height,100dvh)-1rem))] rounded-b-none border-x-0 border-b-0 pb-[max(0.75rem,var(--safe-bottom,env(safe-area-inset-bottom)))] data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
+          "fixed inset-x-0 bottom-(--keyboard-inset,0px) max-h-[min(85dvh,calc(var(--visible-height,100dvh)-1rem))] rounded-b-none border-x-0 border-b-0 transition-[bottom,max-height] duration-250 ease-out motion-reduce:transition-none pb-[max(0.75rem,var(--safe-bottom,env(safe-area-inset-bottom)))] data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
           className,
         )}
         onOpenAutoFocus={withClosedKeyboard(onOpenAutoFocus)}
