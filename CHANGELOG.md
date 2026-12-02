@@ -4,6 +4,18 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.4.0 (2026-12-02)
+
+* Link the changelog from the site footer ([#210](https://github.com/cuentalibre-app/cuentalibre/pull/210))
+* Show what the app does on self-hosted sign-in and sign-up ([#211](https://github.com/cuentalibre-app/cuentalibre/pull/211))
+* Store the profile picture on the account ([#213](https://github.com/cuentalibre-app/cuentalibre/pull/213))
+* Open the assistant from a floating button and shrink header buttons on desktop ([#212](https://github.com/cuentalibre-app/cuentalibre/pull/212))
+* Keep the settings menu beside each settings page on wide screens ([#214](https://github.com/cuentalibre-app/cuentalibre/pull/214))
+* Open the desktop assistant as a floating window ([#216](https://github.com/cuentalibre-app/cuentalibre/pull/216))
+* Restyle the plan panel and the settings menu headings ([#217](https://github.com/cuentalibre-app/cuentalibre/pull/217))
+
+[Compare v1.3.10...v1.4.0](https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.10...v1.4.0)
+
 ## 1.3.10 (2026-12-02)
 
 * Tell self-hosters when a newer version is out ([#209](https://github.com/cuentalibre-app/cuentalibre/pull/209))
