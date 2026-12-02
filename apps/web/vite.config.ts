@@ -21,8 +21,8 @@ function securityHeaders(apiUrl: string | undefined, checksUpdates: boolean): Pl
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    // Object URLs show picked files and logos; the tiles draw a contact's map
-    "img-src 'self' data: blob: https://tile.openstreetmap.org",
+    // Object URLs show picked files and logos; maps and Google profile pictures come from their own hosts
+    "img-src 'self' data: blob: https://tile.openstreetmap.org https://lh3.googleusercontent.com",
     // Vite inlines the smallest font files
     "font-src 'self' data:",
     // CartoCiudad suggests streets as an address is typed; Nominatim places it on the map;

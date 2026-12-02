@@ -20,8 +20,8 @@ import { SIGN_IN_PATH, reloadAt, sessionState } from "@/features/auth/session";
 import { CheckField, Field, GroupedSelect, Section } from "@/features/sales/form-fields";
 import type { Option } from "@/features/sales/sales-model";
 import { EXPORT_PATH } from "@/features/transfer/transfer-model";
+import { ProfileAvatar } from "./profile-avatar";
 import { SaveButton, SettingsHeader, useDraft } from "./settings-parts";
-import { initials } from "./settings-model";
 import { useEmailVerified, userFullName, userStore, useUserSettings } from "./user-store";
 import { Page } from "@/components/page";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
@@ -211,16 +211,9 @@ function AvatarField({
     <div className="flex flex-col gap-2">
       <span className="text-sm font-medium text-muted-foreground">Imagen de perfil</span>
       <div className="flex flex-wrap items-center gap-4">
-        {url ? (
-          <img src={url} alt="Imagen de perfil" width={64} height={64} className="size-16 rounded-full object-cover" />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="grid size-16 place-items-center rounded-full bg-muted-strong text-lg font-semibold"
-          >
-            {initials(name)}
-          </span>
-        )}
+        <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-muted-strong text-lg font-semibold">
+          <ProfileAvatar name={name} url={url} alt="Imagen de perfil" />
+        </span>
         <div className="flex flex-wrap gap-2.5">
           <Button variant="secondary" onClick={() => input.current?.click()}>
             <ImageUp aria-hidden="true" />
