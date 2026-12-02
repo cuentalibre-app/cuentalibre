@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, LoaderCircle } from "lucide-react";
+import { LoaderCircle, SendHorizontal } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Textarea } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
@@ -141,9 +141,9 @@ function Composer({ disabled }: { disabled: boolean }) {
           size="icon-sm"
           disabled={!canSend}
           aria-label="Enviar pregunta"
-          className="absolute right-1.25 bottom-1.25 size-8 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+          className="absolute right-1.25 bottom-1.25 size-8 rounded-full bg-brand-mark text-background shadow-sm pointer-coarse:size-8 hover:bg-brand-mark hover:text-background hover:brightness-110 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:opacity-100 [&_svg]:size-4"
         >
-          <ArrowUp strokeWidth={2.2} aria-hidden="true" />
+          <SendHorizontal fill="currentColor" strokeWidth={1.5} className="translate-x-px" aria-hidden="true" />
         </Button>
       </div>
       {/* Required (EU AI Act art. 50): say it is an AI, and that it gives no tax advice */}
