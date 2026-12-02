@@ -220,6 +220,12 @@
     "createAccount": "Crear cuenta"
   },
   "common": {
+    "routeError": {
+      "title": "Algo ha fallado",
+      "description": "No se ha podido mostrar esta pantalla. Vuelve a cargarla; si sigue fallando, prueba más tarde.",
+      "reload": "Volver a cargar",
+      "home": "Ir al inicio"
+    },
     "assistant": "Asistente",
     "moreInformation": "Más información",
     "dismissNotice": "Cerrar el aviso",
