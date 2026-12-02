@@ -35,6 +35,7 @@ import { AddressFields, IdentityFields } from "./contact-fields";
 import { useCustomFieldLabels } from "./contact-settings-store";
 import { ROLES, contactPath } from "./contacts-model";
 import { contactsStore } from "./contacts-store";
+import { scrollPageTo } from "@/lib/page-scroll";
 
 const ERROR_KEYS: Record<DraftErrorKey, true> = { taxId: true, name: true, email: true, discount: true };
 
@@ -126,7 +127,7 @@ function ContactForm({
 
     if (after === "another") {
       navigate(`${config.newPath}?creado=${contact.id}`);
-      window.scrollTo({ top: 0 });
+      scrollPageTo(0);
     } else navigate(contactPath(role, contact.id));
   }
 

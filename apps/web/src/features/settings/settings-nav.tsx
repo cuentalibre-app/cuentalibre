@@ -188,9 +188,9 @@ function SettingsMenu({ className }: { className?: string }) {
     <nav
       aria-label={t("settings.title")}
       className={cn(
-        // Pinned where it starts (below the banners, the main panel's margin and border) and as tall as the
-        // panel's visible box, so it doesn't move while the page scrolls and a long menu scrolls on its own
-        "sticky top-[calc(var(--banners-h,0px)+0.5rem+1px)] flex h-[calc(100dvh-var(--banners-h,0px)-1rem-2px)] w-60 shrink-0 flex-col gap-5 self-start overflow-y-auto overscroll-contain border-r border-divider px-3 pt-5 pb-6",
+        // Pinned to the top of the main panel and as tall as its visible box, so it doesn't move while the
+        // page scrolls and a long menu scrolls on its own
+        "sticky top-0 flex h-[calc(100dvh-var(--banners-h,0px)-1rem-2px)] w-60 shrink-0 flex-col gap-5 self-start overflow-y-auto overscroll-contain border-r border-divider px-3 pt-5 pb-6",
         className,
       )}
     >

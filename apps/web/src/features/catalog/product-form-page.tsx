@@ -34,6 +34,7 @@ import {
 import { catalogStore, useCatalog } from "./catalog-store";
 import { FamilyDialog } from "./family-dialog";
 import { SettingsLink } from "@/features/settings/settings-parts";
+import { scrollPageTo } from "@/lib/page-scroll";
 
 const DEFAULT_HELP = "Valor por defecto en las facturas; se puede cambiar en cada una.";
 
@@ -210,7 +211,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
     else catalogStore.addProduct(product, initial);
     if (another) {
       navigate(`${NEW_PRODUCT_PATH}?creado=${product.id}`);
-      window.scrollTo({ top: 0 });
+      scrollPageTo(0);
     } else navigate(PRODUCTS_PATH);
   };
 

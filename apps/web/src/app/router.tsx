@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from "react-router";
+import { createBrowserRouter, Navigate, Outlet } from "react-router";
 import type { ContactRole, SalesKind } from "@cuentalibre/contracts";
 import { AppLayout } from "@/components/layout/app-layout";
 import { allNavLeaves, createActions } from "@/components/layout/nav";
+import { PageScrollRestoration } from "@/lib/page-scroll";
 import { CatalogExportPage } from "@/features/catalog/catalog-export-page";
 import { CatalogImportPage } from "@/features/catalog/catalog-import-page";
 import { CatalogListPage } from "@/features/catalog/catalog-list-page";
@@ -298,7 +299,7 @@ const placeholders = [
 function Root() {
   return (
     <>
-      <ScrollRestoration />
+      <PageScrollRestoration />
       <Outlet />
     </>
   );

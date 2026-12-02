@@ -51,6 +51,7 @@ import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { EXPENSE_TYPE_GROUPS, NEW_PURCHASE_PATH } from "./purchases-model";
 import { ReadingNotice, useHandoff, useReading, useSendToForm } from "./reading";
 import { betterForm, draftTotal, expenseFlags, isReadable, type ExpenseFlag } from "./reading-model";
+import { scrollPageTo } from "@/lib/page-scroll";
 
 /** Values of the payee select besides the supplier ids. */
 const NO_PAYEE = "none";
@@ -378,7 +379,7 @@ function ExpenseForm({
     if (after === "edit") navigate(`${EXPENSES_PATH}/${doc.id}`);
     else if (after === "another") {
       navigate(`${NEW_EXPENSE_PATH}?registrado=${doc.id}`);
-      window.scrollTo({ top: 0 });
+      scrollPageTo(0);
     } else navigate(`${EXPENSES_PATH}?periodo=${periodKeyOf(doc.date)}`);
   }
 
