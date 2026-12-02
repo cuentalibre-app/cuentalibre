@@ -87,6 +87,7 @@ import {
   USERS_PATH,
 } from "@/features/settings/settings-model";
 import { SettingsPage } from "@/features/settings/settings-page";
+import { SettingsLayout } from "@/features/settings/settings-nav";
 import { TagsPage } from "@/features/settings/tags-page";
 import { TaxSettingsPage } from "@/features/settings/tax-settings-page";
 import { UsersPage } from "@/features/settings/users-page";
@@ -329,7 +330,7 @@ export const router = createBrowserRouter(
             ...treasuryRoutes,
             closingRoute,
             ...reportRoutes,
-            ...settingsRoutes,
+            { element: <SettingsLayout />, children: settingsRoutes },
             ...transferRoutes,
             ...placeholders.map((p) => ({ path: p.to.slice(1), element: <PlaceholderPage title={p.label} /> })),
             { path: "*", element: <PlaceholderPage title="Página no encontrada" /> },

@@ -13,7 +13,8 @@ import { invoiceSeriesList, seriesUsage } from "./sales-model";
 import { useSalesDocuments } from "./sales-store";
 import { SERIES_TYPES, SeriesDialog } from "./series-dialog";
 
-const HEADERS = ["Estado", "Tipo", "Nombre", "Por defecto en normales", "Por defecto en rectificativas", "Máscara"];
+// One "Por defecto" column: the type beside it says which kind of invoice the series is the default for
+const HEADERS = ["Estado", "Tipo", "Nombre", "Por defecto", "Máscara"];
 
 /**
  * The invoice series with their actions. Changes are saved at once. A series
@@ -107,7 +108,7 @@ export function SeriesTable() {
         })}
       </ul>
       <div className="relative overflow-x-auto rounded-lg border border-border max-md:hidden">
-        <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
+        <table className="w-full min-w-[40rem] border-collapse text-left text-sm whitespace-nowrap">
           <thead className="text-xs text-foreground">
             <tr>
               {HEADERS.map((h) => (
@@ -140,10 +141,7 @@ export function SeriesTable() {
                     {s.name}
                   </td>
                   <td className="border-l border-border px-3 py-2.5 first:border-l-0">
-                    {s.type === "normal" && isDefault(s) && <DefaultMark />}
-                  </td>
-                  <td className="border-l border-border px-3 py-2.5 first:border-l-0">
-                    {s.type === "rectifying" && isDefault(s) && <DefaultMark />}
+                    {isDefault(s) && <DefaultMark />}
                   </td>
                   <td className="border-l border-border px-3 py-2.5 tabular-nums first:border-l-0">{s.mask}</td>
                   <td className="border-l border-border px-3 py-1.5 first:border-l-0">{seriesActions(s)}</td>

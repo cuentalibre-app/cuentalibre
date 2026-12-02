@@ -323,9 +323,18 @@
       "verifyFirst": "Verifica tu email para poder recibirlas."
     }
   },
+  "settings": {
+    "title": "Configuración",
+    "groups": {
+      "user": "Tu usuario",
+      "business": "Empresa",
+      "documents": "Documentos",
+      "records": "Fichas y archivos",
+      "other": "Otras opciones"
+    }
+  },
   "help": {
     "title": "Ayuda",
-    "description": "Tu versión, el changelog, la guía de uso y el contacto.",
     "changelog": "Changelog",
     "version": "Versión {{version}}",
     "contact": "Escríbenos",

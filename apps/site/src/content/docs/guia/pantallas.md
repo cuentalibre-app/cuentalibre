@@ -223,9 +223,11 @@ Dirección: /cierre-trimestre
 
 Dirección: /configuracion
 
-- Ajustes de usuario: «Datos personales», «Credenciales de acceso».
-- Ajustes de empresa: «Datos de la empresa», «Facturas», «Facturas borrador», «Presupuestos», «Albaranes», «Impuestos», «Usuarios», «Formas de cobro y pago», «Clientes y proveedores», «Catálogo», «Etiquetas», «Archivos».
-- Otras opciones: «Filtros de listados», «Plantillas de correo», «API y agentes», «Importaciones», «Ayuda».
+- Tu usuario: «Datos personales», «Credenciales de acceso».
+- Empresa: «Datos de la empresa», «Impuestos», «Formas de cobro y pago», «Usuarios».
+- Documentos: «Facturas», «Facturas borrador», «Presupuestos», «Albaranes», «Plantillas de correo».
+- Fichas y archivos: «Clientes y proveedores», «Catálogo», «Etiquetas», «Archivos».
+- Otras opciones: «Filtros de listados», «Importaciones», «API y agentes», «Ayuda».
 
 ## Nueva factura
 
@@ -635,6 +637,12 @@ Dirección: /configuracion/usuarios
 - Botones de arriba: «Volver a configuración»; «Nuevo usuario».
 - Menú de tres puntos de cada fila: «Editar usuario», «Reenviar invitación», «Desactivar acceso», «Quitar acceso».
 
+## Plantillas de correo
+
+Dirección: /configuracion/plantillas-correo
+
+- Botones de arriba: «Volver a configuración»; «Nueva plantilla».
+
 ## Clientes y proveedores
 
 Dirección: /configuracion/clientes-proveedores
@@ -663,12 +671,6 @@ Dirección: /configuracion/etiquetas
 Dirección: /configuracion/archivos
 
 - Botones de arriba: «Volver a configuración».
-
-## Plantillas de correo
-
-Dirección: /configuracion/plantillas-correo
-
-- Botones de arriba: «Volver a configuración»; «Nueva plantilla».
 
 ## API y agentes
 
