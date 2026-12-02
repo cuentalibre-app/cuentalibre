@@ -175,11 +175,18 @@ const organizationColumns = { id: organization.id, name: organization.name, slug
  * Every section: as saved, or its defaults; the profile starts from the name
  * given on sign-up, and the tour is pending until the user finishes or skips it.
  */
-async function readUserSettings(db: Db, user: { id: string; name: string }): Promise<UserSettings> {
+async function readUserSettings(
+  db: Db,
+  user: { id: string; name: string; image?: string | null },
+): Promise<UserSettings> {
   const rows = await db.select().from(userSetting).where(eq(userSetting.userId, user.id));
   const saved = Object.fromEntries(rows.map((row) => [row.section, row.data])) as Partial<UserSettings>;
   return {
-    userProfile: saved.userProfile ?? { firstName: user.name, lastName: "", birthDate: "", phone: "", gender: "" },
+    userProfile: {
+      ...(saved.userProfile ?? { firstName: user.name, lastName: "", birthDate: "", phone: "", gender: "" }),
+      // The picture lives on the account, not in the saved section
+      avatarUrl: user.image ?? null,
+    },
     userTour: saved.userTour ?? { status: "pending" },
     listPreferences: saved.listPreferences ?? DEFAULT_LIST_PREFERENCES,
     notificationPrefs: saved.notificationPrefs ?? DEFAULT_NOTIFICATION_PREFS,
@@ -221,12 +228,22 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
   .openapi(saveUserSettings, async (c) => {
     const { id: userId, email, emailVerified } = c.get("user")!;
     const { section } = c.req.valid("param");
-    const data = parseOr(userSettingsSchema.shape[section], c.req.valid("json"), "invalid_settings");
+    let data = parseOr(userSettingsSchema.shape[section], c.req.valid("json"), "invalid_settings");
     const newsletter = c.get("newsletter");
     // Only the mailbox's owner may ask for news to it
     if (section === "notificationPrefs" && (data as UserSettings["notificationPrefs"]).promosByEmail && !emailVerified)
       return errorResponse(c, 409, "email_not_verified", "Verify your email before asking for news.");
     await c.get("db").transaction(async (tx) => {
+      // The account's name and picture are what emails, menus and other members see
+      if (section === "userProfile") {
+        const { firstName, lastName, avatarUrl, ...rest } = data as UserSettings["userProfile"];
+        const name = `${firstName} ${lastName.trim()}`.trim();
+        await tx
+          .update(userTable)
+          .set(avatarUrl === undefined ? { name } : { name, image: avatarUrl })
+          .where(eq(userTable.id, userId));
+        data = { firstName, lastName, ...rest };
+      }
       await tx
         .insert(userSetting)
         .values({ userId, section, data })
@@ -234,12 +251,6 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
           target: [userSetting.userId, userSetting.section],
           set: { data, updatedAt: new Date() },
         });
-      // The account's name is what emails and other members see
-      if (section === "userProfile") {
-        const { firstName, lastName } = data as UserSettings["userProfile"];
-        const name = `${firstName} ${lastName.trim()}`.trim();
-        await tx.update(userTable).set({ name }).where(eq(userTable.id, userId));
-      }
       // Brevo holds the consent the user just gave or withdrew; if it can't, nothing is saved
       if (section === "notificationPrefs" && newsletter) {
         const { promosByEmail } = data as UserSettings["notificationPrefs"];

@@ -286,7 +286,7 @@ describe("the user's own settings", () => {
     const { user, settings } = await me(ana);
     expect(user.email).toBe(ana.email);
     expect(settings).toEqual({
-      userProfile: { firstName: "Ana Ruiz", lastName: "", birthDate: "", phone: "", gender: "" },
+      userProfile: { firstName: "Ana Ruiz", lastName: "", birthDate: "", phone: "", gender: "", avatarUrl: null },
       userTour: { status: "pending" },
       listPreferences: DEFAULT_LIST_PREFERENCES,
       notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
@@ -304,13 +304,30 @@ describe("the user's own settings", () => {
     const { user, settings } = await me(ana);
     expect(user.name).toBe("Ana Ruiz Gil");
     expect(settings).toEqual({
-      userProfile: profile,
+      userProfile: { ...profile, avatarUrl: null },
       userTour: { status: "skipped" },
       listPreferences,
       notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
     });
     expect((await me(eve)).settings.userProfile.firstName).toBe("Eve");
     expect((await me(eve)).settings.userTour.status).toBe("pending");
+  });
+
+  it("keeps the profile picture on the account until it is changed or removed", async () => {
+    const ana = await signUp();
+    const picture = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    expect((await save(ana, "userProfile", { ...profile, avatarUrl: picture })).status).toBe(204);
+    expect((await me(ana)).settings.userProfile.avatarUrl).toBe(picture);
+    // Left out, it stays
+    expect((await save(ana, "userProfile", profile)).status).toBe(204);
+    expect((await me(ana)).settings.userProfile.avatarUrl).toBe(picture);
+    expect((await save(ana, "userProfile", { ...profile, avatarUrl: null })).status).toBe(204);
+    expect((await me(ana)).settings.userProfile.avatarUrl).toBeNull();
+    // Only small raster pictures, or an https address
+    for (const avatarUrl of ["data:image/svg+xml;base64,PHN2Zz4=", "http://example.com/a.png", "javascript:alert(1)"])
+      expect((await save(ana, "userProfile", { ...profile, avatarUrl })).status).toBe(400);
+    const huge = `data:image/jpeg;base64,${"A".repeat(200_000)}`;
+    expect((await save(ana, "userProfile", { ...profile, avatarUrl: huge })).status).toBe(400);
   });
 
   it("validates the whole section", async () => {

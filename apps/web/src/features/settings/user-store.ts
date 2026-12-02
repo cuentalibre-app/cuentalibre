@@ -33,11 +33,11 @@ const user = createStore<UserSettings>({
 /** Whether the account's email is verified; the demo's is. The API changes it, not commands. */
 const emailVerification = createStore({ verified: true });
 
-// Signed in, the profile, tour, list filters and emails wanted are the account's; the picture stays sample data for now.
+// Signed in, the profile (with its picture), tour, list filters and emails wanted are the account's.
 syncMe(({ user: account, settings }) => {
   user.set({
     ...user.get(),
-    profile: { ...settings.userProfile, email: account.email, avatarUrl: null },
+    profile: { ...settings.userProfile, email: account.email, avatarUrl: settings.userProfile.avatarUrl ?? null },
     tour: settings.userTour,
     lists: settings.listPreferences,
     notifications: settings.notificationPrefs,

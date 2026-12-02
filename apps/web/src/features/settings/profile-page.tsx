@@ -26,7 +26,33 @@ import { useEmailVerified, userFullName, userStore, useUserSettings } from "./us
 import { Page } from "@/components/page";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
 
-const MAX_AVATAR_BYTES = 1.5 * 1024 * 1024;
+/** Side of the square the chosen picture is shrunk to: sharp on a retina avatar, some 20 KB as JPEG. */
+const AVATAR_SIZE = 256;
+
+/** The picture cut to its centred square and shrunk to AVATAR_SIZE, as a JPEG data URL. */
+async function shrinkAvatar(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = Math.min(AVATAR_SIZE, side);
+  const context = canvas.getContext("2d")!;
+  // JPEG has no transparency: a transparent logo stays on white
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(
+    bitmap,
+    (bitmap.width - side) / 2,
+    (bitmap.height - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
 
 /** Radix Select can't hold an empty value: this stands for it. */
 const UNSET = "default";
@@ -97,10 +123,7 @@ function PersonalSection({ draft, set, errors }: DraftProps<UserProfile> & { err
         <span className="text-muted-foreground">Email de contacto: </span>
         <span className="font-medium">{draft.email}</span>
       </p>
-      {/* The picture isn't stored yet: only the demo shows it */}
-      {sessionState() !== "connected" && (
-        <AvatarField name={userFullName(draft)} url={draft.avatarUrl} onChange={(url) => set("avatarUrl", url)} />
-      )}
+      <AvatarField name={userFullName(draft)} url={draft.avatarUrl} onChange={(url) => set("avatarUrl", url)} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nombre" required error={errors.firstName}>
           {(p) => (
@@ -159,7 +182,7 @@ function PersonalSection({ draft, set, errors }: DraftProps<UserProfile> & { err
   );
 }
 
-/** Profile picture, kept in memory as an object URL until there is a backend. */
+/** Profile picture, saved with the rest of the page. */
 function AvatarField({
   name,
   url,
@@ -172,14 +195,16 @@ function AvatarField({
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
 
-  const accept = (e: ChangeEvent<HTMLInputElement>) => {
+  const accept = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) return setError("La imagen debe ser PNG, JPG o SVG.");
-    if (file.size > MAX_AVATAR_BYTES) return setError("La imagen pesa más de 1,5 MB.");
-    setError("");
-    onChange(URL.createObjectURL(file));
+    try {
+      onChange(await shrinkAvatar(file));
+      setError("");
+    } catch {
+      setError("No se puede leer la imagen. Prueba con una PNG o JPG.");
+    }
   };
 
   return (
@@ -208,7 +233,7 @@ function AvatarField({
             </Button>
           )}
         </div>
-        <input ref={input} type="file" accept="image/*" className="hidden" onChange={accept} />
+        <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => void accept(e)} />
       </div>
       {error && (
         <p role="alert" className="m-0 text-sm text-destructive">

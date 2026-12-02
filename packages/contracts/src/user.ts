@@ -5,11 +5,26 @@ import { membershipSchema } from "./organizations";
 export const genderSchema = z.enum(["", "male", "female"]);
 export type Gender = z.infer<typeof genderSchema>;
 
+/** Longest picture the API takes: a 256px square photo as a data URL takes some 20 KB. */
+export const AVATAR_MAX_CHARS = 200_000;
+
+/**
+ * The profile picture: a small JPEG, PNG or WebP as a data URL (the app shrinks the chosen
+ * image to a 256px square), or the https address of the picture Google gave on sign-up.
+ */
+export const avatarUrlSchema = z.union([
+  z
+    .string()
+    .max(AVATAR_MAX_CHARS)
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/),
+  z.url({ protocol: /^https$/ }).max(2048),
+]);
+
 export const userProfileSchema = z.object({
   /** Contact and sign-in email; changed through support, not on the profile page. */
   email: z.email(),
-  /** Object URL of the chosen picture, kept in memory. */
-  avatarUrl: z.string().nullable(),
+  /** The profile picture; null without one. */
+  avatarUrl: avatarUrlSchema.nullable(),
   firstName: z.string(),
   lastName: z.string(),
   /** ISO date (yyyy-mm-dd); empty when not given. */
@@ -72,8 +87,8 @@ export type UserAccess = z.infer<typeof userAccessSchema>;
 
 /**
  * The signed-in user's own settings as the server stores them, one document per
- * section. The profile leaves out the email, which belongs to the account, and
- * the picture, which isn't stored yet.
+ * section. The profile leaves out the email, which belongs to the account; its
+ * picture is the account's too (Better Auth's `image`), so other screens show it.
  */
 export const userSettingsSchema = z.object({
   userProfile: z.object({
@@ -82,6 +97,8 @@ export const userSettingsSchema = z.object({
     birthDate: isoDate.or(z.literal("")),
     phone: z.string().max(40),
     gender: genderSchema,
+    /** Null removes the picture; left out, it stays as it is. */
+    avatarUrl: avatarUrlSchema.nullable().optional(),
   }),
   userTour: userTourSchema,
   listPreferences: listPreferencesSchema,

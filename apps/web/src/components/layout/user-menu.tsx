@@ -18,6 +18,7 @@ import {
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { SETTINGS_PATH, accountName, initials, profitTaxLabel } from "@/features/settings/settings-model";
 import { useSettings } from "@/features/settings/settings-store";
+import { useUserSettings } from "@/features/settings/user-store";
 import { signOut } from "@/features/auth/auth-api";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
 import { SIGN_IN_PATH, canExitDemo, exitDemo, reloadAt, sessionState } from "@/features/auth/session";
@@ -43,6 +44,7 @@ export function UserMenu({ children, side = "bottom", align = "end", className }
   const { t } = useTranslation();
   const { profile, tax } = useSettings();
   const name = accountName(profile);
+  const avatarUrl = useUserSettings().profile.avatarUrl;
 
   return (
     <DropdownMenu>
@@ -52,11 +54,17 @@ export function UserMenu({ children, side = "bottom", align = "end", className }
             type="button"
             aria-label={name ? t("userMenu.accountOf", { name }) : t("userMenu.account")}
             className={cn(
-              "grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-muted-strong text-sm font-semibold text-foreground transition-[scale,opacity] duration-150 hover:opacity-85 active:scale-[0.96]",
+              "grid size-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full bg-muted-strong text-sm font-semibold text-foreground transition-[scale,opacity] duration-150 hover:opacity-85 active:scale-[0.96]",
               className,
             )}
           >
-            {name ? initials(name) : <UserRound className="size-4.5" strokeWidth={1.8} aria-hidden="true" />}
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="" className="size-full object-cover" />
+            ) : name ? (
+              initials(name)
+            ) : (
+              <UserRound className="size-4.5" strokeWidth={1.8} aria-hidden="true" />
+            )}
           </button>
         )}
       </DropdownMenuTrigger>
