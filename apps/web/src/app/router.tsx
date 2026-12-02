@@ -263,13 +263,13 @@ const settingsRoutes = [
   { path: API_KEYS_PATH.slice(1), element: <ApiKeysPage /> },
   { path: FILES_PATH.slice(1), element: <FilesPage /> },
   { path: BILLING_PATH.slice(1), element: <BillingPage /> },
+  { path: IMPORT_PATH.slice(1), element: writable(<ImportPage />) },
 ];
 
 const transferRoutes = [
   { path: EXPORT_PATH.slice(1), element: <ExportPage /> },
   { path: EXPORT_BOOKS_PATH.slice(1), element: <ExportBooksPage /> },
   { path: EXPORT_ADVANCED_PATH.slice(1), element: <ExportAdvancedPage /> },
-  { path: IMPORT_PATH.slice(1), element: writable(<ImportPage />) },
 ];
 
 const builtPaths = new Set(

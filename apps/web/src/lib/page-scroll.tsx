@@ -18,6 +18,15 @@ export function scrollPageTo(top: number) {
   window.scrollTo({ top });
 }
 
+/** A malformed #fragment (`#%`) must not take the page down; it just matches nothing. */
+function decodeHash(hash: string) {
+  try {
+    return decodeURIComponent(hash);
+  } catch {
+    return hash;
+  }
+}
+
 const savedPositions: Record<string, number> = {};
 
 /**
@@ -48,7 +57,7 @@ export function PageScrollRestoration() {
       return;
     }
     if (location.hash) {
-      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const target = document.getElementById(decodeHash(location.hash.slice(1)));
       if (target) {
         target.scrollIntoView();
         return;
