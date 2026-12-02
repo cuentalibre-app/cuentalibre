@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { CreditCard, ExternalLink, FileText, Loader2, ScanText } from "lucide-react";
+import { Cloud, ExternalLink, FileText, Loader2, ScanText } from "lucide-react";
 import type { Billing, BillingInvoice, BillingPeriod, ExtractionUsage, Plan } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
@@ -162,8 +162,8 @@ function PlanPanel({ billing }: { billing: Billing }) {
   const body: Record<PlanState, ReactNode> = {
     cancelled: (
       <>
-        No se renovará: tienes todo cuentalibre hasta el {periodEnd}. Si cambias de idea, reactívala al gestionar tu
-        suscripción.
+        Tienes todo cuentalibre hasta el {periodEnd}. Si cambias de idea, reactívala al{" "}
+        <PortalLink>gestionar tu suscripción</PortalLink>.
       </>
     ),
     pastDue: (
@@ -195,11 +195,11 @@ function PlanPanel({ billing }: { billing: Billing }) {
   return (
     <section
       aria-label="Tu plan"
-      className="flex animate-rise-in flex-col gap-4 rounded-xl border border-primary/30 bg-primary-soft/40 p-5"
+      className="flex animate-rise-in flex-col gap-4 rounded-xl border border-border bg-card p-5"
     >
       <div className="flex items-start gap-4">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <CreditCard className="size-6" strokeWidth={1.8} aria-hidden="true" />
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl tag-cloud">
+          <Cloud className="size-6" strokeWidth={1.8} aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -216,9 +216,9 @@ function PlanPanel({ billing }: { billing: Billing }) {
           aria-valuemin={0}
           aria-valuemax={TRIAL_DAYS}
           aria-valuenow={trialUsed}
-          className="h-1.5 overflow-hidden rounded-full bg-primary/15"
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
         >
-          <div className="h-full rounded-full bg-primary" style={{ width: `${(trialUsed / TRIAL_DAYS) * 100}%` }} />
+          <div className="h-full rounded-full bg-cloud" style={{ width: `${(trialUsed / TRIAL_DAYS) * 100}%` }} />
         </div>
       )}
     </section>
@@ -343,7 +343,8 @@ function ManageSection({ billing }: { billing: Billing }) {
   );
 }
 
-function PortalButton({ variant, label }: { variant: "primary" | "secondary" | "ghost"; label: string }) {
+/** Opens Stripe's customer portal in a new tab. */
+function usePortal() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -364,7 +365,33 @@ function PortalButton({ variant, label }: { variant: "primary" | "secondary" | "
     }
     setPending(false);
   };
+  return { open, pending, error };
+}
 
+/** The portal as a link inside a sentence. */
+function PortalLink({ children }: { children: ReactNode }) {
+  const { open, pending, error } = usePortal();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void open()}
+        disabled={pending}
+        className="cursor-pointer font-semibold text-foreground underline underline-offset-2 disabled:cursor-wait"
+      >
+        {children}
+      </button>
+      {error && (
+        <span role="alert" className="block text-destructive">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
+function PortalButton({ variant, label }: { variant: "primary" | "secondary" | "ghost"; label: string }) {
+  const { open, pending, error } = usePortal();
   return (
     <span className="inline-flex flex-col gap-2">
       <Button variant={variant} onClick={() => void open()} disabled={pending}>

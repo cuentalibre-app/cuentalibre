@@ -116,9 +116,7 @@ function BrandPanel({ ai }: { ai: boolean }) {
             .filter((highlight) => ai || !highlight.ai)
             .map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
-                  <Icon className="size-4" aria-hidden />
-                </span>
+                <Icon className="size-5 shrink-0 text-brand-mark" strokeWidth={1.8} aria-hidden />
                 {text}
               </li>
             ))}

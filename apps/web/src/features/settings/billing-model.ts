@@ -77,19 +77,27 @@ export function planState({ plan, subscription }: Billing): PlanState {
   return subscription ? "subscriptionEnded" : "trialEnded";
 }
 
-/** The plan's title and its badge, for a state. */
-export function planHeadline(billing: Billing, now = new Date()): { title: string; badge: string; tone: PlanTone } {
+/** The plan's title and its badge, for a state; `short` is the badge where space is tight. */
+export function planHeadline(
+  billing: Billing,
+  now = new Date(),
+): { title: string; badge: string; short?: string; tone: PlanTone } {
   const state = planState(billing);
   const left = trialDaysLeft(billing.plan, now);
   switch (state) {
     case "cancelled":
-      return { title: "cuentalibre Cloud", badge: "Cancelada", tone: "neutral" };
+      return { title: "cuentalibre Cloud", badge: "Cancelada", tone: "danger" };
     case "pastDue":
       return { title: "cuentalibre Cloud", badge: "Pago pendiente", tone: "warning" };
     case "active":
       return { title: "cuentalibre Cloud", badge: "Activa", tone: "success" };
     case "trial":
-      return { title: "Prueba gratuita", badge: left === 1 ? "Queda 1 día" : `Quedan ${left} días`, tone: "primary" };
+      return {
+        title: "Prueba gratuita",
+        badge: left === 1 ? "Queda 1 día" : `Quedan ${left} días`,
+        short: left === 1 ? "1 día" : `${left} días`,
+        tone: "primary",
+      };
     case "subscriptionEnded":
       return { title: "Tu suscripción ha terminado", badge: "Solo lectura", tone: "warning" };
     case "trialEnded":
@@ -97,4 +105,4 @@ export function planHeadline(billing: Billing, now = new Date()): { title: strin
   }
 }
 
-type PlanTone = "neutral" | "warning" | "success" | "primary";
+type PlanTone = "danger" | "warning" | "success" | "primary";

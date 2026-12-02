@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
-import { ChevronRight, CreditCard } from "lucide-react";
+import { ChevronRight, Cloud } from "lucide-react";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import type { Billing } from "@cuentalibre/contracts";
 import { formatDate } from "@/lib/format";
@@ -48,8 +48,8 @@ function PlanCard({ billing }: { billing: Billing }) {
       to={BILLING_PATH}
       className="flex min-w-0 items-center gap-3.5 surface p-4 text-foreground no-underline transition-colors hover:bg-muted/60"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <CreditCard className="size-5" strokeWidth={1.8} aria-hidden="true" />
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg tag-cloud">
+        <Cloud className="size-5" strokeWidth={1.8} aria-hidden="true" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-2">
@@ -86,7 +86,7 @@ export function SettingsPage() {
         {billing && <PlanCard billing={billing} />}
         {groups.map((group) => (
           <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
-            <h2 className="m-0 px-1 text-sm font-semibold text-muted-foreground">{group.title}</h2>
+            <h2 className="m-0 px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{group.title}</h2>
             <div className="divide-y divide-divider overflow-hidden surface">
               {group.entries.map((entry) => (
                 <EntryRow key={entry.to} entry={entry} />
