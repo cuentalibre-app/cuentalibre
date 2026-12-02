@@ -10,7 +10,8 @@ export const SheetTrigger = Primitive.Trigger;
 export const SheetClose = Primitive.Close;
 
 /**
- * Panel that slides up from the bottom of a phone screen, with the same look as a dialog:
+ * Panel that slides up from the bottom of a phone screen, docked to its edge so nothing behind shows
+ * under it, with the same look as a dialog:
  * grab handle, title and round close button. Scrolls on its own when its content is taller than the screen,
  * and a finger dragging it down closes it.
  */
@@ -36,7 +37,7 @@ export function SheetContent({
         aria-describedby={undefined}
         className={cn(
           modalPanelClass,
-          "fixed inset-x-2 bottom-[max(8px,env(safe-area-inset-bottom))] max-h-[85dvh] data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
+          "fixed inset-x-0 bottom-0 max-h-[85dvh] rounded-b-none border-x-0 border-b-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
           className,
         )}
         onOpenAutoFocus={withClosedKeyboard(onOpenAutoFocus)}
