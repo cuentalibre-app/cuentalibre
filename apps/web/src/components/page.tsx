@@ -57,7 +57,7 @@ interface PageHeaderProps {
   actions?: ReactNode;
   /** Classes for the actions' row, such as taking a line of its own on phones. */
   actionsClassName?: string;
-  /** The assistant's toggle (far right on desktop, first on phones); off for headers that place it themselves. */
+  /** The assistant's toggle beside the title on phones (desktop opens it from the round button in the bottom-right corner); off for headers that place it themselves. */
   assistant?: boolean;
   className?: string;
 }
@@ -108,17 +108,17 @@ export function PageHeader({
          */}
         {assistant && <HelpChatToggle className="ml-auto lg:hidden" />}
       </div>
-      {(actions || assistant) && (
+      {actions && (
         <div
           className={cn(
             "flex flex-wrap items-center gap-2.5 lg:ml-auto",
-            !actions && "max-lg:hidden",
+            // On desktop a header's buttons and fields are a notch smaller (32px) than the page's, so the title
+            // leads; phones keep 40px for the finger
+            "lg:[&_.h-10]:h-8 lg:[&_.px-4]:px-3 lg:[&_.size-10]:size-8",
             actionsClassName,
           )}
         >
           {actions}
-          {/* Set apart from the page's own actions, as it belongs to the app rather than the page */}
-          {assistant && <HelpChatToggle className={cn("max-lg:hidden", actions && "ml-1")} />}
         </div>
       )}
     </header>
