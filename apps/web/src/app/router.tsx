@@ -4,6 +4,7 @@ import type { ContactRole, SalesKind } from "@cuentalibre/contracts";
 import { AppLayout } from "@/components/layout/app-layout";
 import { allNavLeaves, createActions } from "@/components/layout/nav";
 import { PageScrollRestoration } from "@/lib/page-scroll";
+import { RouteError } from "./route-error";
 import { CatalogExportPage } from "@/features/catalog/catalog-export-page";
 import { CatalogImportPage } from "@/features/catalog/catalog-import-page";
 import { CatalogListPage } from "@/features/catalog/catalog-list-page";
@@ -309,6 +310,8 @@ export const router = createBrowserRouter(
   [
     {
       element: <Root />,
+      // Outside the app shell (sign-in, onboarding…) or when the shell itself fails
+      errorElement: <RouteError />,
       children: [
         {
           element: (
@@ -317,24 +320,30 @@ export const router = createBrowserRouter(
             </RequireSession>
           ),
           children: [
-            { index: true, element: <HomePage /> },
-            { path: "ventas", element: <Navigate to="/ventas/facturas" replace /> },
-            { path: "compras", element: <Navigate to="/compras/facturas" replace /> },
-            { path: "contactos", element: <Navigate to="/contactos/clientes" replace /> },
-            { path: "catalogo", element: <Navigate to={PRODUCTS_PATH} replace /> },
-            { path: "mas", element: <MorePage /> },
-            ...salesRoutes,
-            ...purchaseRoutes,
-            ...contactRoutes,
-            ...catalogRoutes,
-            ...taxRoutes,
-            ...treasuryRoutes,
-            closingRoute,
-            ...reportRoutes,
-            { element: <SettingsLayout />, children: settingsRoutes },
-            ...transferRoutes,
-            ...placeholders.map((p) => ({ path: p.to.slice(1), element: <PlaceholderPage title={p.label} /> })),
-            { path: "*", element: <PlaceholderPage title="Página no encontrada" /> },
+            {
+              // A screen that fails keeps the menus around it, so the user can go elsewhere
+              errorElement: <RouteError />,
+              children: [
+                { index: true, element: <HomePage /> },
+                { path: "ventas", element: <Navigate to="/ventas/facturas" replace /> },
+                { path: "compras", element: <Navigate to="/compras/facturas" replace /> },
+                { path: "contactos", element: <Navigate to="/contactos/clientes" replace /> },
+                { path: "catalogo", element: <Navigate to={PRODUCTS_PATH} replace /> },
+                { path: "mas", element: <MorePage /> },
+                ...salesRoutes,
+                ...purchaseRoutes,
+                ...contactRoutes,
+                ...catalogRoutes,
+                ...taxRoutes,
+                ...treasuryRoutes,
+                closingRoute,
+                ...reportRoutes,
+                { element: <SettingsLayout />, children: settingsRoutes },
+                ...transferRoutes,
+                ...placeholders.map((p) => ({ path: p.to.slice(1), element: <PlaceholderPage title={p.label} /> })),
+                { path: "*", element: <PlaceholderPage title="Página no encontrada" /> },
+              ],
+            },
           ],
         },
         {

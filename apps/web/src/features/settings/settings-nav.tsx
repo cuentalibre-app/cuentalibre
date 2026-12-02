@@ -169,14 +169,16 @@ export function useSettingsMenuShown() {
 function PlanLink() {
   const billing = useBilling();
   if (!billing) return null;
-  const { title, badge, tone } = planHeadline(billing);
+  const { title, badge, short, tone } = planHeadline(billing);
   return (
     <Link
       to={BILLING_PATH}
       className="mx-1 flex min-w-0 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-sm text-foreground no-underline transition-colors hover:bg-muted"
     >
       <span className="truncate font-medium">{title}</span>
-      <Badge tone={tone}>{badge}</Badge>
+      <Badge tone={tone} className="ml-auto" title={badge}>
+        {short ?? badge}
+      </Badge>
     </Link>
   );
 }
@@ -198,7 +200,9 @@ function SettingsMenu({ className }: { className?: string }) {
       <PlanLink />
       {groups.map((group) => (
         <div key={group.title} className="flex flex-col gap-1">
-          <h2 className="m-0 px-2.5 pb-0.5 text-sm font-medium text-muted-foreground">{group.title}</h2>
+          <h2 className="m-0 px-2.5 pb-0.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            {group.title}
+          </h2>
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {group.entries.map((entry) => (
               <li key={entry.to}>

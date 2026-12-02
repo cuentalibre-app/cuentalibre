@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { CreditCard, ExternalLink, FileText, Loader2, ScanText } from "lucide-react";
+import { Cloud, CreditCard, ExternalLink, FileText, Loader2, ScanText } from "lucide-react";
 import type { Billing, BillingInvoice, BillingPeriod, ExtractionUsage, Plan } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { ApiError } from "@/data/api";
@@ -28,7 +29,7 @@ import {
 import { setBilling as setSharedBilling } from "./billing-store";
 import { PeriodPicker } from "./period-picker";
 import { SettingsHeader } from "./settings-parts";
-import { Page } from "@/components/page";
+import { HelpTip, Page } from "@/components/page";
 
 const READ_ONLY =
   "Tus datos están a salvo: puedes consultarlos y exportarlos. Suscríbete para volver a emitir facturas y registrar gastos.";
@@ -107,23 +108,25 @@ export function BillingPage() {
 
   return (
     // One narrow column: the page is short, and the prices read better side by side than stretched
-    <Page className="max-w-4xl">
-      <SettingsHeader title="Plan y facturación" description="Tu suscripción a cuentalibre Cloud y sus pagos." />
+    <TooltipProvider delayDuration={300} skipDelayDuration={300}>
+      <Page className="max-w-4xl">
+        <SettingsHeader title="Plan y facturación" description="Tu suscripción a cuentalibre Cloud y sus pagos." />
 
-      {enabled === false ? (
-        <p className="m-0 rounded-lg bg-muted px-4 py-3 text-sm">
-          Esta instalación de cuentalibre no tiene planes de pago: la usas gratis, en tu propio servidor.
-        </p>
-      ) : error ? (
-        <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
-          {error}
-        </p>
-      ) : !billing ? (
-        <p className="m-0 text-sm text-muted-foreground">Cargando…</p>
-      ) : (
-        <BillingDetails billing={billing} justPaid={justPaid} />
-      )}
-    </Page>
+        {enabled === false ? (
+          <p className="m-0 rounded-lg bg-muted px-4 py-3 text-sm">
+            Esta instalación de cuentalibre no tiene planes de pago: la usas gratis, en tu propio servidor.
+          </p>
+        ) : error ? (
+          <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
+            {error}
+          </p>
+        ) : !billing ? (
+          <p className="m-0 text-sm text-muted-foreground">Cargando…</p>
+        ) : (
+          <BillingDetails billing={billing} justPaid={justPaid} />
+        )}
+      </Page>
+    </TooltipProvider>
   );
 }
 
@@ -158,12 +161,13 @@ function PlanPanel({ billing }: { billing: Billing }) {
   const period = subscription?.period ? periodOf(subscription.period) : null;
   const periodEnd = subscription?.currentPeriodEnd ? formatDate(localDate(subscription.currentPeriodEnd)) : null;
   const { title, badge, tone } = planHeadline(billing);
+  const state = planState(billing);
 
   const body: Record<PlanState, ReactNode> = {
     cancelled: (
       <>
-        No se renovará: tienes todo cuentalibre hasta el {periodEnd}. Si cambias de idea, reactívala al gestionar tu
-        suscripción.
+        Tienes todo cuentalibre hasta el {periodEnd}. Si cambias de idea, reactívala al{" "}
+        <PortalLink>gestionar tu suscripción</PortalLink>.
       </>
     ),
     pastDue: (
@@ -195,18 +199,26 @@ function PlanPanel({ billing }: { billing: Billing }) {
   return (
     <section
       aria-label="Tu plan"
-      className="flex animate-rise-in flex-col gap-4 rounded-xl border border-primary/30 bg-primary-soft/40 p-5"
+      className="flex animate-rise-in flex-col gap-4 rounded-xl border border-border bg-card p-5"
     >
-      <div className="flex items-start gap-4">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <CreditCard className="size-6" strokeWidth={1.8} aria-hidden="true" />
+      <div className={cn("flex items-start gap-4", state === "cancelled" && "max-md:items-center")}>
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl tag-cloud">
+          <Cloud className="size-6" strokeWidth={1.8} aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-2",
+              state === "cancelled" && "max-md:flex-col max-md:items-start max-md:gap-1",
+            )}
+          >
             <h2 className="m-0 text-lg font-semibold tracking-tight">{title}</h2>
             <Badge tone={tone}>{badge}</Badge>
           </div>
-          <p className="m-0 text-sm text-muted-foreground">{body[planState(billing)]}</p>
+          {/* On phones a cancelled plan is told by its badge: the date and the way back are a tap away below */}
+          <p className={cn("m-0 text-sm text-muted-foreground", state === "cancelled" && "max-md:hidden")}>
+            {body[state]}
+          </p>
         </div>
       </div>
       {trialUsed !== null && (
@@ -216,9 +228,9 @@ function PlanPanel({ billing }: { billing: Billing }) {
           aria-valuemin={0}
           aria-valuemax={TRIAL_DAYS}
           aria-valuenow={trialUsed}
-          className="h-1.5 overflow-hidden rounded-full bg-primary/15"
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
         >
-          <div className="h-full rounded-full bg-primary" style={{ width: `${(trialUsed / TRIAL_DAYS) * 100}%` }} />
+          <div className="h-full rounded-full bg-cloud" style={{ width: `${(trialUsed / TRIAL_DAYS) * 100}%` }} />
         </div>
       )}
     </section>
@@ -246,17 +258,20 @@ function ReadingUsage() {
   return (
     <section
       aria-label="Documentos leídos con IA"
-      className="flex flex-col gap-2.5 rounded-xl border border-border p-4"
+      className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-center gap-3">
         <ScanText className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
         <p className="m-0 flex-1 text-sm">
-          <span className="font-medium">Documentos leídos con IA</span>
-          <span className="block text-muted-foreground">
+          <span className="font-medium">
+            Documentos
+            <br className="md:hidden" /> leídos con IA
+          </span>{" "}
+          <HelpTip className="align-middle">
             {full
               ? `Has usado todos los de este mes. Podrás leer más desde el 1 de ${nextMonthName()}.`
               : `Se renuevan el 1 de ${nextMonthName()}.`}
-          </span>
+          </HelpTip>
         </p>
         <span className="shrink-0 amount text-sm font-semibold">
           {Math.min(used, limit)} de {limit} este mes
@@ -305,45 +320,49 @@ function SubscribeSection({ plan }: { plan: Plan }) {
   return (
     <Section title="Suscribirte" index={1}>
       <PeriodPicker value={period} onChange={setPeriod} />
-      <p className="m-0 text-sm text-muted-foreground">
-        {firstCharge &&
-          `Conservas tus días gratis: te pedimos la tarjeta ahora y el primer cobro llega el ${formatDate(localDate(firstCharge))}, cuando acaba la prueba. `}
-        Precios sin IVA: al pagar se añade el 21 %. Cambia de periodo o cancela cuando quieras; si cancelas, sigues
-        teniendo acceso hasta el final de lo que has pagado.
-      </p>
+
       {error && (
         <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
           {error}
         </p>
       )}
-      <div>
+      <div className="flex items-center gap-2">
         <Button onClick={() => void subscribe()} disabled={pending}>
           {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
           Continuar al pago
         </Button>
+        <HelpTip className="align-middle">
+          {firstCharge &&
+            `Conservas tus días gratis: te pedimos la tarjeta ahora y el primer cobro llega el ${formatDate(localDate(firstCharge))}, cuando acaba la prueba. `}
+          Precios sin IVA: al pagar se añade el 21 %. Cambia de periodo o cancela cuando quieras; si cancelas, sigues
+          teniendo acceso hasta el final de lo que has pagado.
+        </HelpTip>
       </div>
     </Section>
   );
 }
 
+/** The way into Stripe's portal: period, card, billing details and cancelling. */
 function ManageSection({ billing }: { billing: Billing }) {
   return (
-    <Section title="Tu suscripción" index={1}>
-      <p className="m-0 text-sm text-muted-foreground">
-        Cambia el periodo o la tarjeta, actualiza los datos de facturación o cancela la suscripción. Se abre en otra
-        pestaña la página de pagos de Stripe.
+    <section
+      aria-label="Tu suscripción"
+      className="flex items-center gap-3 rounded-xl border border-border bg-card p-4"
+    >
+      <CreditCard className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+      <p className="m-0 flex-1 text-sm">
+        <span className="font-medium">Tu suscripción</span>{" "}
+        <HelpTip className="align-middle">
+          Cambia el periodo o la tarjeta, actualiza tus datos de facturación o cancélala. Se abre en otra pestaña.
+        </HelpTip>
       </p>
-      <div>
-        <PortalButton
-          variant={billing.plan.status === "pastDue" ? "primary" : "secondary"}
-          label="Gestionar suscripción"
-        />
-      </div>
-    </Section>
+      <PortalButton variant={billing.plan.status === "pastDue" ? "primary" : "secondary"} label="Gestionar" />
+    </section>
   );
 }
 
-function PortalButton({ variant, label }: { variant: "primary" | "secondary" | "ghost"; label: string }) {
+/** Opens Stripe's customer portal in a new tab. */
+function usePortal() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -364,7 +383,33 @@ function PortalButton({ variant, label }: { variant: "primary" | "secondary" | "
     }
     setPending(false);
   };
+  return { open, pending, error };
+}
 
+/** The portal as a link inside a sentence. */
+function PortalLink({ children }: { children: ReactNode }) {
+  const { open, pending, error } = usePortal();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void open()}
+        disabled={pending}
+        className="cursor-pointer font-semibold text-foreground underline underline-offset-2 disabled:cursor-wait"
+      >
+        {children}
+      </button>
+      {error && (
+        <span role="alert" className="block text-destructive">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
+function PortalButton({ variant, label }: { variant: "primary" | "secondary" | "ghost"; label: string }) {
+  const { open, pending, error } = usePortal();
   return (
     <span className="inline-flex flex-col gap-2">
       <Button variant={variant} onClick={() => void open()} disabled={pending}>

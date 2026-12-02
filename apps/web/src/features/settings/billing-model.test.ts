@@ -69,6 +69,7 @@ describe("billing model", () => {
     expect(planHeadline({ plan: plan("trial"), subscription: null }, now)).toEqual({
       title: "Prueba gratuita",
       badge: "Quedan 6 días",
+      short: "6 días",
       tone: "primary",
     });
     expect(planState({ plan: plan("readOnly"), subscription: null })).toBe("trialEnded");

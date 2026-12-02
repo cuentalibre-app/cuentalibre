@@ -223,11 +223,11 @@ Dirección: /cierre-trimestre
 
 Dirección: /configuracion
 
-- Tu usuario: «Datos personales», «Credenciales de acceso».
-- Empresa: «Datos de la empresa», «Impuestos», «Formas de cobro y pago», «Usuarios».
-- Documentos: «Facturas», «Facturas borrador», «Presupuestos», «Albaranes», «Plantillas de correo».
-- Fichas y archivos: «Clientes y proveedores», «Catálogo», «Etiquetas», «Archivos».
-- Otras opciones: «Filtros de listados», «Importaciones», «API y agentes», «Ayuda».
+- TU USUARIO: «Datos personales», «Credenciales de acceso».
+- EMPRESA: «Datos de la empresa», «Impuestos», «Formas de cobro y pago», «Usuarios».
+- DOCUMENTOS: «Facturas», «Facturas borrador», «Presupuestos», «Albaranes», «Plantillas de correo».
+- FICHAS Y ARCHIVOS: «Clientes y proveedores», «Catálogo», «Etiquetas», «Archivos».
+- OTRAS OPCIONES: «Filtros de listados», «Importaciones», «API y agentes», «Ayuda».
 
 ## Nueva factura
 
