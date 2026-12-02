@@ -7,6 +7,7 @@ import {
   organizationSchema,
   userSettingsSchema,
   userSettingsSectionSchema,
+  type Me,
   type MembershipRole,
   type UserSettings,
 } from "@cuentalibre/contracts";
@@ -178,7 +179,7 @@ const organizationColumns = { id: organization.id, name: organization.name, slug
 async function readUserSettings(
   db: Db,
   user: { id: string; name: string; image?: string | null },
-): Promise<UserSettings> {
+): Promise<Me["settings"]> {
   const rows = await db.select().from(userSetting).where(eq(userSetting.userId, user.id));
   const saved = Object.fromEntries(rows.map((row) => [row.section, row.data])) as Partial<UserSettings>;
   return {

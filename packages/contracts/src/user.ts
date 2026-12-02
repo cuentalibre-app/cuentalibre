@@ -9,22 +9,19 @@ export type Gender = z.infer<typeof genderSchema>;
 export const AVATAR_MAX_CHARS = 200_000;
 
 /**
- * The profile picture: a small JPEG, PNG or WebP as a data URL (the app shrinks the chosen
- * image to a 256px square), or the https address of the picture Google gave on sign-up.
+ * A profile picture as saved: a small JPEG, PNG or WebP as a data URL (the app shrinks the
+ * chosen image to a 256px square). Nothing loads from elsewhere, so it always shows.
  */
-export const avatarUrlSchema = z.union([
-  z
-    .string()
-    .max(AVATAR_MAX_CHARS)
-    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/),
-  z.url({ protocol: /^https$/ }).max(2048),
-]);
+export const avatarUploadSchema = z
+  .string()
+  .max(AVATAR_MAX_CHARS)
+  .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/);
 
 export const userProfileSchema = z.object({
   /** Contact and sign-in email; changed through support, not on the profile page. */
   email: z.email(),
-  /** The profile picture; null without one. */
-  avatarUrl: avatarUrlSchema.nullable(),
+  /** The account's picture as stored (a saved data URL, or Google's address); null without one. */
+  avatarUrl: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   /** ISO date (yyyy-mm-dd); empty when not given. */
@@ -98,7 +95,7 @@ export const userSettingsSchema = z.object({
     phone: z.string().max(40),
     gender: genderSchema,
     /** Null removes the picture; left out, it stays as it is. */
-    avatarUrl: avatarUrlSchema.nullable().optional(),
+    avatarUrl: avatarUploadSchema.nullable().optional(),
   }),
   userTour: userTourSchema,
   listPreferences: listPreferencesSchema,
@@ -124,6 +121,9 @@ export const meSchema = z.object({
   }),
   activeOrganizationId: z.uuid().nullable(),
   memberships: z.array(membershipSchema),
-  settings: userSettingsSchema,
+  settings: userSettingsSchema.extend({
+    /** The picture is whatever the account holds: Google's address, or one saved before the rules changed. */
+    userProfile: userSettingsSchema.shape.userProfile.extend({ avatarUrl: z.string().nullable() }),
+  }),
 });
 export type Me = z.infer<typeof meSchema>;

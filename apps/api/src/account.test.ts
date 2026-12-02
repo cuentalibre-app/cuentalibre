@@ -323,11 +323,27 @@ describe("the user's own settings", () => {
     expect((await me(ana)).settings.userProfile.avatarUrl).toBe(picture);
     expect((await save(ana, "userProfile", { ...profile, avatarUrl: null })).status).toBe(204);
     expect((await me(ana)).settings.userProfile.avatarUrl).toBeNull();
-    // Only small raster pictures, or an https address
-    for (const avatarUrl of ["data:image/svg+xml;base64,PHN2Zz4=", "http://example.com/a.png", "javascript:alert(1)"])
+    // Only small raster pictures, sent as data, so the app can always show them
+    for (const avatarUrl of [
+      "data:image/svg+xml;base64,PHN2Zz4=",
+      "https://example.com/a.png",
+      "http://example.com/a.png",
+      "javascript:alert(1)",
+    ])
       expect((await save(ana, "userProfile", { ...profile, avatarUrl })).status).toBe(400);
     const huge = `data:image/jpeg;base64,${"A".repeat(200_000)}`;
     expect((await save(ana, "userProfile", { ...profile, avatarUrl: huge })).status).toBe(400);
+  });
+
+  it("shows a picture the account already had and keeps it while the rest of the profile changes", async () => {
+    const ana = await signUp();
+    // Google's picture, or one stored before pictures were checked
+    const legacy = "http://example.com/old.png";
+    await db.update(user).set({ image: legacy }).where(eq(user.id, await userIdOf(ana)));
+    expect((await me(ana)).settings.userProfile.avatarUrl).toBe(legacy);
+    expect((await save(ana, "userProfile", { ...profile, phone: "600000000" })).status).toBe(204);
+    const { userProfile } = (await me(ana)).settings;
+    expect(userProfile).toMatchObject({ phone: "600000000", avatarUrl: legacy });
   });
 
   it("validates the whole section", async () => {
