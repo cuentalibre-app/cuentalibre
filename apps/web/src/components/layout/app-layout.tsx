@@ -7,7 +7,7 @@ import { SubscribedNotice } from "@/features/settings/subscribed-notice";
 import { FirstRunTour } from "@/features/tour/first-run-tour";
 import { HelpChatPanel } from "@/features/help-chat/help-chat-panel";
 import { HelpChatSheet } from "@/features/help-chat/help-chat-sheet";
-import { HelpChatTab } from "@/features/help-chat/help-chat-toggle";
+import { HelpChatFab } from "@/features/help-chat/help-chat-toggle";
 import { useHelpChatAvailable } from "@/features/help-chat/help-chat-store";
 import { BottomNav } from "./bottom-nav";
 import { CommandErrorNotice } from "./command-error-notice";
@@ -62,7 +62,7 @@ export function AppLayout() {
         <Sidebar className="hidden lg:flex" collapsed={collapsed} onToggle={canExpand ? toggle : undefined} />
         <main
           id="main"
-          className="@container min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:my-2 lg:mr-2 lg:min-h-[calc(100dvh-1rem)] lg:rounded-xl lg:border lg:border-border lg:bg-background lg:pb-0"
+          className="@container min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:my-2 lg:mr-2 lg:min-h-[calc(100dvh-1rem)] lg:rounded-xl lg:border lg:border-border lg:bg-background lg:pb-20"
         >
           {/* Keyed by path so each page plays its entrance; query changes (e.g. ?periodo) don't */}
           <div key={pathname} className="animate-page-in">
@@ -70,7 +70,7 @@ export function AppLayout() {
           </div>
         </main>
         {helpChat && <HelpChatPanel className="hidden lg:block" />}
-        {helpChat && <HelpChatTab className="max-lg:hidden" />}
+        {helpChat && <HelpChatFab className="max-lg:hidden" />}
         <BottomNav className="lg:hidden" />
       </div>
       {helpChat && <HelpChatSheet />}

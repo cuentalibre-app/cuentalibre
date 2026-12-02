@@ -57,7 +57,7 @@ interface PageHeaderProps {
   actions?: ReactNode;
   /** Classes for the actions' row, such as taking a line of its own on phones. */
   actionsClassName?: string;
-  /** The assistant's toggle beside the title on phones (desktop opens it from the tab on the edge); off for headers that place it themselves. */
+  /** The assistant's toggle beside the title on phones (desktop opens it from the round button in the bottom-right corner); off for headers that place it themselves. */
   assistant?: boolean;
   className?: string;
 }

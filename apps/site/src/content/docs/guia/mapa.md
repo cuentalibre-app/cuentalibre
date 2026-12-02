@@ -61,6 +61,6 @@ Tu cuenta (**Configuración**, el tema y **Cerrar sesión**) se abre con el bot�
 ## En todas las pantallas
 
 - Arriba de cada pantalla está su título y, al lado, sus acciones. En el ordenador, la principal es un botón con texto, como **Nueva factura**; en el móvil es un botón **+** arriba a la derecha.
-- **Asistente** abre este chat de ayuda: en el ordenador, desde la pestaña del borde derecho de la pantalla; en el móvil, desde el icono de robot junto al título, como una hoja.
+- **Asistente** abre este chat de ayuda: en el ordenador, desde el botón redondo de abajo a la derecha; en el móvil, desde el icono de robot junto al título, como una hoja.
 - En los listados, cada fila tiene un botón de tres puntos con sus acciones (descargar el PDF, enviar, cobrar, rectificar, eliminar…). En el móvil, las filas solo muestran ese botón.
 - El periodo (un trimestre o el año) se elige en el selector de la parte de arriba de los listados, los impuestos y los informes.
