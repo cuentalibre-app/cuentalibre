@@ -5,6 +5,7 @@ import { Cloud, CreditCard, ExternalLink, FileText, Loader2, ScanText } from "lu
 import type { Billing, BillingInvoice, BillingPeriod, ExtractionUsage, Plan } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { ApiError } from "@/data/api";
@@ -28,7 +29,7 @@ import {
 import { setBilling as setSharedBilling } from "./billing-store";
 import { PeriodPicker } from "./period-picker";
 import { SettingsHeader } from "./settings-parts";
-import { Page } from "@/components/page";
+import { HelpTip, Page } from "@/components/page";
 
 const READ_ONLY =
   "Tus datos están a salvo: puedes consultarlos y exportarlos. Suscríbete para volver a emitir facturas y registrar gastos.";
@@ -107,23 +108,25 @@ export function BillingPage() {
 
   return (
     // One narrow column: the page is short, and the prices read better side by side than stretched
-    <Page className="max-w-4xl">
-      <SettingsHeader title="Plan y facturación" description="Tu suscripción a cuentalibre Cloud y sus pagos." />
+    <TooltipProvider delayDuration={300} skipDelayDuration={300}>
+      <Page className="max-w-4xl">
+        <SettingsHeader title="Plan y facturación" description="Tu suscripción a cuentalibre Cloud y sus pagos." />
 
-      {enabled === false ? (
-        <p className="m-0 rounded-lg bg-muted px-4 py-3 text-sm">
-          Esta instalación de cuentalibre no tiene planes de pago: la usas gratis, en tu propio servidor.
-        </p>
-      ) : error ? (
-        <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
-          {error}
-        </p>
-      ) : !billing ? (
-        <p className="m-0 text-sm text-muted-foreground">Cargando…</p>
-      ) : (
-        <BillingDetails billing={billing} justPaid={justPaid} />
-      )}
-    </Page>
+        {enabled === false ? (
+          <p className="m-0 rounded-lg bg-muted px-4 py-3 text-sm">
+            Esta instalación de cuentalibre no tiene planes de pago: la usas gratis, en tu propio servidor.
+          </p>
+        ) : error ? (
+          <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
+            {error}
+          </p>
+        ) : !billing ? (
+          <p className="m-0 text-sm text-muted-foreground">Cargando…</p>
+        ) : (
+          <BillingDetails billing={billing} justPaid={justPaid} />
+        )}
+      </Page>
+    </TooltipProvider>
   );
 }
 
@@ -260,12 +263,15 @@ function ReadingUsage() {
       <div className="flex items-center gap-3">
         <ScanText className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
         <p className="m-0 flex-1 text-sm">
-          <span className="font-medium">Documentos leídos con IA</span>
-          <span className="block text-muted-foreground">
+          <span className="font-medium">
+            Documentos
+            <br className="md:hidden" /> leídos con IA
+          </span>{" "}
+          <HelpTip className="align-middle">
             {full
               ? `Has usado todos los de este mes. Podrás leer más desde el 1 de ${nextMonthName()}.`
               : `Se renuevan el 1 de ${nextMonthName()}.`}
-          </span>
+          </HelpTip>
         </p>
         <span className="shrink-0 amount text-sm font-semibold">
           {Math.min(used, limit)} de {limit} este mes
@@ -314,22 +320,23 @@ function SubscribeSection({ plan }: { plan: Plan }) {
   return (
     <Section title="Suscribirte" index={1}>
       <PeriodPicker value={period} onChange={setPeriod} />
-      <p className="m-0 text-sm text-muted-foreground">
-        {firstCharge &&
-          `Conservas tus días gratis: te pedimos la tarjeta ahora y el primer cobro llega el ${formatDate(localDate(firstCharge))}, cuando acaba la prueba. `}
-        Precios sin IVA: al pagar se añade el 21 %. Cambia de periodo o cancela cuando quieras; si cancelas, sigues
-        teniendo acceso hasta el final de lo que has pagado.
-      </p>
+
       {error && (
         <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
           {error}
         </p>
       )}
-      <div>
+      <div className="flex items-center gap-2">
         <Button onClick={() => void subscribe()} disabled={pending}>
           {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
           Continuar al pago
         </Button>
+        <HelpTip className="align-middle">
+          {firstCharge &&
+            `Conservas tus días gratis: te pedimos la tarjeta ahora y el primer cobro llega el ${formatDate(localDate(firstCharge))}, cuando acaba la prueba. `}
+          Precios sin IVA: al pagar se añade el 21 %. Cambia de periodo o cancela cuando quieras; si cancelas, sigues
+          teniendo acceso hasta el final de lo que has pagado.
+        </HelpTip>
       </div>
     </Section>
   );
@@ -344,8 +351,10 @@ function ManageSection({ billing }: { billing: Billing }) {
     >
       <CreditCard className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
       <p className="m-0 flex-1 text-sm">
-        <span className="font-medium">Tu suscripción</span>
-        <span className="block text-muted-foreground">Periodo, tarjeta y facturación</span>
+        <span className="font-medium">Tu suscripción</span>{" "}
+        <HelpTip className="align-middle">
+          Cambia el periodo o la tarjeta, actualiza tus datos de facturación o cancélala. Se abre en otra pestaña.
+        </HelpTip>
       </p>
       <PortalButton variant={billing.plan.status === "pastDue" ? "primary" : "secondary"} label="Gestionar" />
     </section>
