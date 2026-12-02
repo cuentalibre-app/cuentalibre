@@ -310,7 +310,7 @@ function ContactsTable({
   const th = cn(table.th, "px-2.5");
   const td = cn(table.td, "px-2.5");
   const { wideOnly } = table;
-  // Columns marked `wide` only show when the page is wide, so the table fits beside the docked assistant
+  // Columns marked `wide` only show when the page is wide, so the table fits on small laptops
   const columns: { key: SortKey; label: string; numeric?: boolean; wide?: boolean }[] = [
     { key: "name", label: "Nombre" },
     { key: "taxId", label: "NIF" },

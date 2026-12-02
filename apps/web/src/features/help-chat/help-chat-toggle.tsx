@@ -3,7 +3,7 @@ import { BotMessageSquare } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { HELP_CHAT_PANEL_ID } from "./help-chat-panel";
+import { HELP_CHAT_FAB_ID, HELP_CHAT_PANEL_ID } from "./help-chat-panel";
 import { toggleHelpChat, useHelpChat, useHelpChatAvailable } from "./help-chat-store";
 
 /** Opens the assistant on phones, from beside each page's title, as a sheet over the page. */
@@ -29,8 +29,8 @@ export function HelpChatToggle({ className }: { className?: string }) {
 }
 
 /**
- * Opens the assistant on desktop: a round button in the bottom-right corner, on the side the panel docks,
- * that hides while the panel is open (the panel closes from its own header).
+ * Opens the assistant on desktop: a round button in the bottom-right corner that the floating window
+ * grows out of, hidden while the window is open (it closes from its own header).
  */
 export function HelpChatFab({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -43,6 +43,7 @@ export function HelpChatFab({ className }: { className?: string }) {
       <Tooltip>
         <TooltipTrigger asChild>
           <button
+            id={HELP_CHAT_FAB_ID}
             type="button"
             aria-label={t("common.assistant")}
             aria-expanded={open}

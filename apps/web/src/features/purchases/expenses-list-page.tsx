@@ -475,7 +475,7 @@ interface Sort {
   dir: SortDir;
 }
 
-/** Columns marked `wide` only show when the page is wide, so the table fits beside the docked assistant. */
+/** Columns marked `wide` only show when the page is wide, so the table fits on small laptops. */
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean; wide?: boolean }[] = [
   { key: "date", label: "Fecha" },
   { key: "concept", label: "Concepto" },

@@ -19,7 +19,7 @@ export interface HelpMessage {
 }
 
 interface HelpChatState {
-  /** The panel docked on the right, on desktop; remembered across visits. */
+  /** The floating window, on desktop; never reopens by itself, so it doesn't cover a page on arrival. */
   open: boolean;
   /** The sheet over the page, on phones; never reopens by itself. */
   sheetOpen: boolean;
@@ -30,16 +30,7 @@ interface HelpChatState {
   error: string | null;
 }
 
-const STORAGE_KEY = "cuentalibre:help-chat-open";
 const MESSAGES_KEY = "cuentalibre:help-chat-messages";
-
-function readOpen(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 function readMessages(): HelpMessage[] {
   try {
@@ -50,7 +41,7 @@ function readMessages(): HelpMessage[] {
 }
 
 let state: HelpChatState = {
-  open: readOpen(),
+  open: false,
   sheetOpen: false,
   messages: readMessages(),
   pending: false,
@@ -79,21 +70,14 @@ const subscribe = (listener: () => void) => {
 
 export const useHelpChat = () => useSyncExternalStore(subscribe, () => state);
 
-export function setHelpChatOpen(open: boolean) {
-  set({ open });
-  try {
-    localStorage.setItem(STORAGE_KEY, open ? "1" : "0");
-  } catch {
-    // Storage can be unavailable (private mode, blocked site data); the panel still opens
-  }
-}
+export const setHelpChatOpen = (open: boolean) => set({ open });
 
 export const setHelpChatSheetOpen = (sheetOpen: boolean) => set({ sheetOpen });
 
-/** The `lg` breakpoint in index.css, where the docked panel takes over from the sheet. */
+/** The `lg` breakpoint in index.css, where the floating window takes over from the sheet. */
 const DESKTOP = "(min-width: 48rem)";
 
-/** Docks or undocks the panel on desktop; opens the sheet on phones. */
+/** Opens or closes the floating window on desktop; opens the sheet on phones. */
 export function toggleHelpChat() {
   if (window.matchMedia(DESKTOP).matches) setHelpChatOpen(!state.open);
   else setHelpChatSheetOpen(true);

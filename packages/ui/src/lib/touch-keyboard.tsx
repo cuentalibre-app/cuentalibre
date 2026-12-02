@@ -54,3 +54,43 @@ export function ClosedKeyboardGuard() {
   }, []);
   return <span ref={ref} hidden />;
 }
+
+/**
+ * Callback ref that keeps a panel docked to the bottom of the screen sitting on top of the
+ * keyboard. iOS doesn't shrink the layout viewport when the keyboard opens, and while it's open
+ * it scrolls the page to the field and drags fixed elements along, so no formula over the
+ * viewport sizes holds. Instead this measures where the panel's bottom landed against where the
+ * visible area ends (both in layout-viewport coordinates) and moves it by the difference, on
+ * every viewport resize or scroll. The panel reads `--keyboard-inset` (its bottom) and
+ * `--visible-height` (its height limit). Over the keyboard there's no home indicator to clear,
+ * so `--safe-bottom` drops the safe-area inset meanwhile.
+ */
+export function keepAboveKeyboard(el: HTMLElement | null) {
+  const viewport = window.visualViewport;
+  if (!el || !viewport) return;
+  let inset = 0;
+  const update = () => {
+    // Where the panel rests: without the slide-in or drag transform, and as if the eased move
+    // to the last inset were over
+    const style = getComputedStyle(el);
+    const shift = style.transform === "none" ? 0 : new DOMMatrixReadOnly(style.transform).m42;
+    const easing = inset - (parseFloat(style.bottom) || 0);
+    const bottom = el.getBoundingClientRect().bottom - shift - easing;
+    const next = Math.max(0, Math.round(inset + bottom - (viewport.offsetTop + viewport.height)));
+    el.style.setProperty("--visible-height", `${viewport.height}px`);
+    if (next === inset) return;
+    inset = next;
+    el.style.setProperty("--keyboard-inset", `${inset}px`);
+    if (inset > 0) el.style.setProperty("--safe-bottom", "0px");
+    else el.style.removeProperty("--safe-bottom");
+  };
+  update();
+  viewport.addEventListener("resize", update);
+  viewport.addEventListener("scroll", update);
+  window.addEventListener("scroll", update);
+  return () => {
+    viewport.removeEventListener("resize", update);
+    viewport.removeEventListener("scroll", update);
+    window.removeEventListener("scroll", update);
+  };
+}
