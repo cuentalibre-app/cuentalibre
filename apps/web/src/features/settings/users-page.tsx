@@ -38,10 +38,10 @@ const KINDS: { value: UserKind; label: string }[] = [
 // Fixed widths so the users and advisors tables line up
 const COLUMNS = [
   { label: "Usuario", width: undefined },
-  { label: "Acceso a la empresa", width: "w-48" },
-  { label: "Último acceso", width: "w-44", demoOnly: true },
-  { label: "Fecha expiración", width: "w-40" },
-  { label: "Rol", width: "w-40" },
+  { label: "Acceso a la empresa", width: "w-40" },
+  { label: "Último acceso", width: "w-36", demoOnly: true },
+  { label: "Fecha expiración", width: "w-36" },
+  { label: "Rol", width: "w-36" },
 ];
 
 function accessStatus(user: CompanyUser): { label: string; tone: BadgeProps["tone"] } {
@@ -290,14 +290,14 @@ function UsersTable({
                   return (
                     <tr key={u.id} className={cn(table.row, "animate-row-in")} style={{ "--i": i } as CSSProperties}>
                       <td className={table.td}>
-                        <span className="flex flex-col">
-                          <span className="flex items-center gap-2 font-medium">
-                            {u.name}
+                        <span className="flex min-w-0 flex-col">
+                          <span className="flex min-w-0 items-center gap-2 font-medium">
+                            <span className="truncate">{u.name}</span>
                             {u.email.toLowerCase() === you && (
-                              <span className="text-xs font-normal text-muted-foreground">(tú)</span>
+                              <span className="shrink-0 text-xs font-normal text-muted-foreground">(tú)</span>
                             )}
                           </span>
-                          <span className="text-sm text-muted-foreground">{u.email}</span>
+                          <span className="truncate text-sm text-muted-foreground">{u.email}</span>
                         </span>
                       </td>
                       <td className={table.td}>

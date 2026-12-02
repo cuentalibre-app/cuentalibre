@@ -55,7 +55,14 @@ export function SettingsHeader({
           </TooltipProvider>
         )
       }
-      back={<BackLink to={origin?.path ?? back} label={`Volver a ${origin?.label ?? "configuración"}`} />}
+      back={
+        <BackLink
+          to={origin?.path ?? back}
+          label={`Volver a ${origin?.label ?? "configuración"}`}
+          // Wide screens list the settings in a menu beside the page; a link from elsewhere still leads back there
+          className={cn(!origin && back === SETTINGS_PATH && "min-[90rem]:hidden")}
+        />
+      }
       actions={children}
     />
   );

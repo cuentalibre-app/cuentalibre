@@ -264,7 +264,9 @@ const browser = await chromium.launch();
 
 try {
   const page = await browser.newPage({
-    viewport: { width: 1440, height: 1000 },
+    // Desktop, but under the width where settings keeps its menu beside each page: the settings index
+    // is then a screen of its own, and its pages' links aren't read again on every one of them
+    viewport: { width: 1280, height: 1000 },
     locale: "es-ES",
     timezoneId: "Europe/Madrid",
   });

@@ -56,6 +56,7 @@ import {
   type Setup,
 } from "./onboarding-model";
 import { ONBOARDING_PATH, reloadAt, sessionState } from "./session";
+import { scrollPageTo } from "@/lib/page-scroll";
 
 type SetProfile = <K extends keyof BusinessProfile>(key: K, value: BusinessProfile[K]) => void;
 type SetTax = <K extends keyof TaxSetup>(key: K, value: TaxSetup[K]) => void;
@@ -414,7 +415,7 @@ export function OnboardingPage() {
     setStep(next);
     setShowErrors(false);
     setError(null);
-    window.scrollTo({ top: 0 });
+    scrollPageTo(0);
   };
 
   const finish = (done: Setup) =>

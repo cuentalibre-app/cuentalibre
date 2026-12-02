@@ -9,6 +9,7 @@ import { HelpChatPanel } from "@/features/help-chat/help-chat-panel";
 import { HelpChatSheet } from "@/features/help-chat/help-chat-sheet";
 import { HelpChatFab } from "@/features/help-chat/help-chat-toggle";
 import { useHelpChatAvailable } from "@/features/help-chat/help-chat-store";
+import { SETTINGS_PATH } from "@/features/settings/settings-model";
 import { BottomNav } from "./bottom-nav";
 import { CommandErrorNotice } from "./command-error-notice";
 import { Sidebar } from "./sidebar";
@@ -52,7 +53,8 @@ export function AppLayout() {
   return (
     <>
       <Banners />
-      <div className="relative isolate flex min-h-dvh bg-canvas">
+      {/* On wide screens the row fills the window and the main panel scrolls inside it, keeping its corners */}
+      <div className="relative isolate flex min-h-[calc(100dvh-var(--banners-h,0px))] bg-canvas lg:h-[calc(100dvh-var(--banners-h,0px))]">
         <a
           href="#main"
           className="sr-only z-20 rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -62,10 +64,13 @@ export function AppLayout() {
         <Sidebar className="hidden lg:flex" collapsed={collapsed} onToggle={canExpand ? toggle : undefined} />
         <main
           id="main"
-          className="@container min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:my-2 lg:mr-2 lg:min-h-[calc(100dvh-1rem)] lg:rounded-xl lg:border lg:border-border lg:bg-background lg:pb-20"
+          className="@container min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:my-2 lg:mr-2 lg:overflow-y-auto lg:rounded-xl lg:border lg:border-border lg:bg-background lg:pb-20"
         >
-          {/* Keyed by path so each page plays its entrance; query changes (e.g. ?periodo) don't */}
-          <div key={pathname} className="animate-page-in">
+          {/*
+           * Keyed by path so each page plays its entrance; query changes (e.g. ?periodo) don't. Settings pages
+           * share one key, so their menu stays put while the settings layout animates the open page
+           */}
+          <div key={pathname.startsWith(`${SETTINGS_PATH}/`) ? SETTINGS_PATH : pathname} className="animate-page-in">
             <Outlet />
           </div>
         </main>

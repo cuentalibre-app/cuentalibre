@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from "react-router";
+import { createBrowserRouter, Navigate, Outlet } from "react-router";
 import type { ContactRole, SalesKind } from "@cuentalibre/contracts";
 import { AppLayout } from "@/components/layout/app-layout";
 import { allNavLeaves, createActions } from "@/components/layout/nav";
+import { PageScrollRestoration } from "@/lib/page-scroll";
 import { CatalogExportPage } from "@/features/catalog/catalog-export-page";
 import { CatalogImportPage } from "@/features/catalog/catalog-import-page";
 import { CatalogListPage } from "@/features/catalog/catalog-list-page";
@@ -87,6 +88,7 @@ import {
   USERS_PATH,
 } from "@/features/settings/settings-model";
 import { SettingsPage } from "@/features/settings/settings-page";
+import { SettingsLayout } from "@/features/settings/settings-nav";
 import { TagsPage } from "@/features/settings/tags-page";
 import { TaxSettingsPage } from "@/features/settings/tax-settings-page";
 import { UsersPage } from "@/features/settings/users-page";
@@ -261,13 +263,13 @@ const settingsRoutes = [
   { path: API_KEYS_PATH.slice(1), element: <ApiKeysPage /> },
   { path: FILES_PATH.slice(1), element: <FilesPage /> },
   { path: BILLING_PATH.slice(1), element: <BillingPage /> },
+  { path: IMPORT_PATH.slice(1), element: writable(<ImportPage />) },
 ];
 
 const transferRoutes = [
   { path: EXPORT_PATH.slice(1), element: <ExportPage /> },
   { path: EXPORT_BOOKS_PATH.slice(1), element: <ExportBooksPage /> },
   { path: EXPORT_ADVANCED_PATH.slice(1), element: <ExportAdvancedPage /> },
-  { path: IMPORT_PATH.slice(1), element: writable(<ImportPage />) },
 ];
 
 const builtPaths = new Set(
@@ -297,7 +299,7 @@ const placeholders = [
 function Root() {
   return (
     <>
-      <ScrollRestoration />
+      <PageScrollRestoration />
       <Outlet />
     </>
   );
@@ -329,7 +331,7 @@ export const router = createBrowserRouter(
             ...treasuryRoutes,
             closingRoute,
             ...reportRoutes,
-            ...settingsRoutes,
+            { element: <SettingsLayout />, children: settingsRoutes },
             ...transferRoutes,
             ...placeholders.map((p) => ({ path: p.to.slice(1), element: <PlaceholderPage title={p.label} /> })),
             { path: "*", element: <PlaceholderPage title="Página no encontrada" /> },

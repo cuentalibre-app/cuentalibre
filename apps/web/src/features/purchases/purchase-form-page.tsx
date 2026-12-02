@@ -96,6 +96,7 @@ import {
   type InvoiceFlag,
 } from "./reading-model";
 import { purchasesStore } from "./purchases-store";
+import { scrollPageTo } from "@/lib/page-scroll";
 
 const DUE_TERMS = [30, 60, 90] as const;
 /** Default expense account when the supplier has no previous invoices. */
@@ -586,7 +587,7 @@ function PurchaseForm({
     if (after === "edit") navigate(`${copy.listPath}/${doc.id}`);
     else if (after === "another") {
       navigate(`${copy.newPath}?registrada=${doc.id}`);
-      window.scrollTo({ top: 0 });
+      scrollPageTo(0);
     } else navigate(`${copy.listPath}?periodo=${periodKeyOf(doc.bookedOn)}`);
   }
 
