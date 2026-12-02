@@ -134,7 +134,9 @@ function Composer({ disabled }: { disabled: boolean }) {
           onKeyDown={onKeyDown}
           placeholder="Escribe tu pregunta"
           aria-label="Tu pregunta"
-          className="block max-h-40 [overflow-y:auto] pr-12"
+          // Over a phone keyboard the sheet can be left with little height: the field gives way
+          // (it scrolls sooner) so the send button and the notice below it stay in view
+          className="block max-h-[min(10rem,calc(var(--visible-height,100dvh)/4))] [overflow-y:auto] pr-12"
         />
         <Button
           type="submit"
