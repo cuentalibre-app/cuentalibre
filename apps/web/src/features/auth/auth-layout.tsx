@@ -25,7 +25,7 @@ interface AuthLayoutProps {
  * a sans headline and the form on a card.
  */
 export function AuthLayout({ title, description, children, footer, eyebrow, wide = false }: AuthLayoutProps) {
-  const cloud = useCloud();
+  const { billing: cloud, ai } = useInstance();
   return (
     <div className="relative isolate grid min-h-dvh bg-canvas lg:grid-cols-2 lg:bg-background">
       <main className="flex flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-10 sm:py-8">
@@ -52,22 +52,22 @@ export function AuthLayout({ title, description, children, footer, eyebrow, wide
         {/* Phones reach these from the consent line and from the app's menu */}
         <LegalLinks className="hidden lg:flex" />
       </main>
-      <BrandPanel cloud={cloud} />
+      <BrandPanel ai={ai} />
     </div>
   );
 }
 
-/** Whether this instance is cuentalibre Cloud: the one that charges for a plan. */
-function useCloud() {
-  const [cloud, setCloud] = useState(false);
+/** Whether this instance is cuentalibre Cloud (it charges for a plan) and whether it reads documents with AI. */
+function useInstance() {
+  const [instance, setInstance] = useState({ billing: false, ai: false });
   useEffect(() => {
     let active = true;
-    void signInMethods().then(({ billing }) => active && setCloud(billing));
+    void signInMethods().then(({ billing, ai }) => active && setInstance({ billing, ai }));
     return () => {
       active = false;
     };
   }, []);
-  return cloud;
+  return instance;
 }
 
 /** Logo and name: back to the public site, or to the app's start on instances without one. */
@@ -91,9 +91,9 @@ function Brand({ cloud }: { cloud: boolean }) {
 }
 
 /** What the app does for whoever signs up, in the site's own claims. */
-const highlights: { icon: LucideIcon; text: string }[] = [
+const highlights: { icon: LucideIcon; text: string; ai?: boolean }[] = [
   { icon: FileText, text: "Facturas, presupuestos y albaranes ilimitados" },
-  { icon: ScanText, text: "Escáner de tickets y facturas recibidas" },
+  { icon: ScanText, text: "Escáner de tickets y facturas recibidas", ai: true },
   { icon: Percent, text: "IVA e IRPF de cada trimestre, ya calculados" },
   { icon: Bot, text: "API para conectar tus agentes de IA" },
   { icon: CalendarCheck, text: "Calendario fiscal y cierre de trimestre" },
@@ -101,19 +101,20 @@ const highlights: { icon: LucideIcon; text: string }[] = [
 ];
 
 /**
- * A glimpse of the app beside the form; on Cloud, under what the app does, to sell the plan people
- * are signing up for. Only on wide screens.
+ * What the app does, over a glimpse of it, beside the form. The scanner is listed only where the
+ * instance reads documents with AI. Only on wide screens.
  */
-function BrandPanel({ cloud }: { cloud: boolean }) {
+function BrandPanel({ ai }: { ai: boolean }) {
   return (
     <aside className="relative m-3 hidden flex-col overflow-hidden rounded-[24px] border border-border bg-canvas lg:flex">
-      {cloud && (
-        <div className="flex animate-rise-in flex-col gap-7 px-12 pt-12 xl:px-16 xl:pt-16">
-          <p className="m-0 font-display text-[clamp(32px,3.2vw,46px)] leading-[1.06] font-semibold tracking-[-0.025em] text-balance">
-            Todo tu negocio, en una sola app.
-          </p>
-          <ul className="m-0 grid list-none gap-y-3 p-0 text-md">
-            {highlights.map(({ icon: Icon, text }) => (
+      <div className="flex flex-col gap-7 px-12 pt-12 xl:px-16 xl:pt-16">
+        <p className="m-0 font-display text-[clamp(32px,3.2vw,46px)] leading-[1.06] font-semibold tracking-[-0.025em] text-balance">
+          Todo tu negocio, en una sola app.
+        </p>
+        <ul className="m-0 grid list-none gap-y-3 p-0 text-md">
+          {highlights
+            .filter((highlight) => ai || !highlight.ai)
+            .map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
                   <Icon className="size-4" aria-hidden />
@@ -121,11 +122,10 @@ function BrandPanel({ cloud }: { cloud: boolean }) {
                 {text}
               </li>
             ))}
-          </ul>
-        </div>
-      )}
+        </ul>
+      </div>
       {/* Decorative: the app's home screen, peeking in from the bottom-right corner */}
-      <div className={cn("relative flex-1", cloud ? "mt-12 min-h-[280px]" : "mt-[18vh]")}>
+      <div className="relative mt-12 min-h-[280px] flex-1">
         <img
           src={appScreen}
           alt=""
