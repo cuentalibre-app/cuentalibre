@@ -15,7 +15,8 @@ const eventSchema = z.object({ event: z.string(), email: z.string() });
  * Brevo's marketing webhook, mounted only when the instance has a newsletter. It stays out
  * of the OpenAPI document: only Brevo calls it, with the bearer token it was set up with.
  * Someone who unsubscribes from a campaign, or is deleted in Brevo, gets their consent
- * withdrawn here too, so the profile shows it and nothing adds them back by itself.
+ * withdrawn here too, so the profile shows it and nothing adds them back by itself. Brevo
+ * has already blocked an unsubscribed contact, so there is nothing to tell it back.
  */
 export const newsletterRoutes = (newsletter: Newsletter) =>
   new OpenAPIHono<AppEnv>().post("/newsletter/webhook", async (c) => {
@@ -39,7 +40,5 @@ export const newsletterRoutes = (newsletter: Newsletter) =>
         target: [userSetting.userId, userSetting.section],
         set: { data: DEFAULT_NOTIFICATION_PREFS, updatedAt: new Date() },
       });
-    // Unsubscribed from a campaign, Brevo keeps the contact blocked; without consent it shouldn't keep it at all
-    if (event === "unsubscribe") await newsletter.unsubscribe(found.id);
     return c.json({ received: true }, 200);
   });
