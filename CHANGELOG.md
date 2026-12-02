@@ -4,6 +4,13 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.3.10 (2026-12-02)
+
+* Tell self-hosters when a newer version is out ([#209](https://github.com/cuentalibre-app/cuentalibre/pull/209))
+* Add a Help page to Settings with contact, release notes, and the version ([#207](https://github.com/cuentalibre-app/cuentalibre/pull/207))
+
+[Compare v1.3.9...v1.3.10](https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.9...v1.3.10)
+
 ## 1.3.9 (2026-12-01)
 
 * Allow CartoCiudad in the app's content security policy ([#192](https://github.com/cuentalibre-app/cuentalibre/pull/192))
