@@ -33,14 +33,15 @@ function PlanCard({ billing }: { billing: Billing }) {
   const { subscription } = billing;
   const period = subscription?.period ? periodOf(subscription.period) : null;
   const periodEnd = subscription?.currentPeriodEnd ? formatDate(localDate(subscription.currentPeriodEnd)) : "";
-  const summary: Record<PlanState, string> = {
+  const summary: Record<PlanState, string | null> = {
     trial: "Suscríbete cuando quieras: no perderás nada de lo que hayas hecho.",
     trialEnded: "Tus datos están a salvo. Suscríbete para volver a emitir facturas y registrar gastos.",
     subscriptionEnded: "Tus datos están a salvo. Suscríbete para volver a emitir facturas y registrar gastos.",
     active: period
       ? `Plan ${period.label.toLowerCase()}. Próximo cobro el ${periodEnd}.`
       : `Próximo cobro el ${periodEnd}.`,
-    cancelled: `No se renovará: tienes todo cuentalibre hasta el ${periodEnd}.`,
+    // The badge says it all; the date and how to reactivate are on the plan page
+    cancelled: null,
     pastDue: "No hemos podido cobrar el último pago. Revisa tu tarjeta.",
   };
   return (
@@ -56,7 +57,9 @@ function PlanCard({ billing }: { billing: Billing }) {
           <span className="font-semibold">{title}</span>
           <Badge tone={tone}>{badge}</Badge>
         </span>
-        <span className="text-sm text-muted-foreground">{summary[planState(billing)]}</span>
+        {summary[planState(billing)] && (
+          <span className="text-sm text-muted-foreground">{summary[planState(billing)]}</span>
+        )}
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Link>

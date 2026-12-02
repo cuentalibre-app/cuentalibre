@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { Cloud, ExternalLink, FileText, Loader2, ScanText } from "lucide-react";
+import { Cloud, CreditCard, ExternalLink, FileText, Loader2, ScanText } from "lucide-react";
 import type { Billing, BillingInvoice, BillingPeriod, ExtractionUsage, Plan } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
@@ -158,6 +158,7 @@ function PlanPanel({ billing }: { billing: Billing }) {
   const period = subscription?.period ? periodOf(subscription.period) : null;
   const periodEnd = subscription?.currentPeriodEnd ? formatDate(localDate(subscription.currentPeriodEnd)) : null;
   const { title, badge, tone } = planHeadline(billing);
+  const state = planState(billing);
 
   const body: Record<PlanState, ReactNode> = {
     cancelled: (
@@ -197,7 +198,7 @@ function PlanPanel({ billing }: { billing: Billing }) {
       aria-label="Tu plan"
       className="flex animate-rise-in flex-col gap-4 rounded-xl border border-border bg-card p-5"
     >
-      <div className="flex items-start gap-4">
+      <div className={cn("flex items-start gap-4", state === "cancelled" && "max-md:items-center")}>
         <span className="flex size-12 shrink-0 items-center justify-center rounded-xl tag-cloud">
           <Cloud className="size-6" strokeWidth={1.8} aria-hidden="true" />
         </span>
@@ -206,7 +207,10 @@ function PlanPanel({ billing }: { billing: Billing }) {
             <h2 className="m-0 text-lg font-semibold tracking-tight">{title}</h2>
             <Badge tone={tone}>{badge}</Badge>
           </div>
-          <p className="m-0 text-sm text-muted-foreground">{body[planState(billing)]}</p>
+          {/* On phones a cancelled plan is told by its badge: the date and the way back are a tap away below */}
+          <p className={cn("m-0 text-sm text-muted-foreground", state === "cancelled" && "max-md:hidden")}>
+            {body[state]}
+          </p>
         </div>
       </div>
       {trialUsed !== null && (
@@ -246,7 +250,7 @@ function ReadingUsage() {
   return (
     <section
       aria-label="Documentos leídos con IA"
-      className="flex flex-col gap-2.5 rounded-xl border border-border p-4"
+      className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-center gap-3">
         <ScanText className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
@@ -326,20 +330,17 @@ function SubscribeSection({ plan }: { plan: Plan }) {
   );
 }
 
+/** The way into Stripe's portal: period, card, billing details and cancelling. */
 function ManageSection({ billing }: { billing: Billing }) {
   return (
-    <Section title="Tu suscripción" index={1}>
-      <p className="m-0 text-sm text-muted-foreground">
-        Cambia el periodo o la tarjeta, actualiza los datos de facturación o cancela la suscripción. Se abre en otra
-        pestaña la página de pagos de Stripe.
+    <section aria-label="Tu suscripción" className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+      <CreditCard className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+      <p className="m-0 flex-1 text-sm">
+        <span className="font-medium">Tu suscripción</span>
+        <span className="block text-muted-foreground">Periodo, tarjeta y facturación</span>
       </p>
-      <div>
-        <PortalButton
-          variant={billing.plan.status === "pastDue" ? "primary" : "secondary"}
-          label="Gestionar suscripción"
-        />
-      </div>
-    </Section>
+      <PortalButton variant={billing.plan.status === "pastDue" ? "primary" : "secondary"} label="Gestionar" />
+    </section>
   );
 }
 
