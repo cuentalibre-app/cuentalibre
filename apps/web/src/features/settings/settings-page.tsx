@@ -89,7 +89,9 @@ export function SettingsPage() {
         {billing && <PlanCard billing={billing} />}
         {groups.map((group) => (
           <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
-            <h2 className="m-0 px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{group.title}</h2>
+            <h2 className="m-0 px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              {group.title}
+            </h2>
             <div className="divide-y divide-divider overflow-hidden surface">
               {group.entries.map((entry) => (
                 <EntryRow key={entry.to} entry={entry} />

@@ -203,7 +203,12 @@ function PlanPanel({ billing }: { billing: Billing }) {
           <Cloud className="size-6" strokeWidth={1.8} aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-2",
+              state === "cancelled" && "max-md:flex-col max-md:items-start max-md:gap-1",
+            )}
+          >
             <h2 className="m-0 text-lg font-semibold tracking-tight">{title}</h2>
             <Badge tone={tone}>{badge}</Badge>
           </div>
@@ -333,7 +338,10 @@ function SubscribeSection({ plan }: { plan: Plan }) {
 /** The way into Stripe's portal: period, card, billing details and cancelling. */
 function ManageSection({ billing }: { billing: Billing }) {
   return (
-    <section aria-label="Tu suscripción" className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+    <section
+      aria-label="Tu suscripción"
+      className="flex items-center gap-3 rounded-xl border border-border bg-card p-4"
+    >
       <CreditCard className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
       <p className="m-0 flex-1 text-sm">
         <span className="font-medium">Tu suscripción</span>
