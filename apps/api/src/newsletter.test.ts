@@ -97,7 +97,7 @@ describe("news by email", () => {
 
     // The contact stays, blocked, so an old email's unsubscribe link still finds it
     expect((await save(ana, false)).status).toBe(204);
-    expect(brevo.contacts.get(ana.id)).toEqual({ email: ana.email, listIds: [], blocked: true });
+    expect(brevo.contacts.get(ana.id)).toEqual({ email: ana.email, listIds: [LIST_ID], blocked: true });
     expect((await me(ana)).settings.notificationPrefs).toEqual({ promosByEmail: false });
 
     expect((await save(ana, true)).status).toBe(204);
