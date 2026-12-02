@@ -33,11 +33,11 @@ const user = createStore<UserSettings>({
 /** Whether the account's email is verified; the demo's is. The API changes it, not commands. */
 const emailVerification = createStore({ verified: true });
 
-// Signed in, the profile, tour, list filters and emails wanted are the account's; the picture stays sample data for now.
+// Signed in, the profile (with its picture), tour, list filters and emails wanted are the account's.
 syncMe(({ user: account, settings }) => {
   user.set({
     ...user.get(),
-    profile: { ...settings.userProfile, email: account.email, avatarUrl: null },
+    profile: { ...settings.userProfile, email: account.email, avatarUrl: settings.userProfile.avatarUrl ?? null },
     tour: settings.userTour,
     lists: settings.listPreferences,
     notifications: settings.notificationPrefs,
@@ -63,7 +63,15 @@ function save<K extends keyof UserSettings>(key: K, value: UserSettings[K]) {
 
 export const userStore = {
   get: user.get,
-  updateProfile: (profile: UserProfile) => save("profile", profile),
+  /**
+   * Sends the picture only when it changed: the API keeps it otherwise, so a page opened
+   * before the picture changed elsewhere doesn't bring the old one back.
+   */
+  updateProfile: (profile: UserProfile) => {
+    const { avatarUrl, ...rest } = profile;
+    const data = avatarUrl === user.get().profile.avatarUrl ? rest : profile;
+    return user.write({ ...user.get(), profile }, [{ type: "saveSettings", section: "userProfile", data }]);
+  },
   updateNotifications: (notifications: NotificationPrefs) => save("notifications", notifications),
   updateAccess: (changes: Partial<UserAccess>) => save("access", { ...user.get().access, ...changes }),
   setTourStatus: (status: TourStatus) => save("tour", { status }),

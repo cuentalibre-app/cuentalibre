@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Languages, LogOut, Monitor, Moon, Settings, Sun, UserRound, type LucideIcon } from "lucide-react";
+import { Languages, LogOut, Monitor, Moon, Settings, Sun, type LucideIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,8 +16,10 @@ import {
   DropdownMenuTrigger,
 } from "@cuentalibre/ui/components/dropdown-menu";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { SETTINGS_PATH, accountName, initials, profitTaxLabel } from "@/features/settings/settings-model";
+import { ProfileAvatar } from "@/features/settings/profile-avatar";
+import { SETTINGS_PATH, accountName, profitTaxLabel } from "@/features/settings/settings-model";
 import { useSettings } from "@/features/settings/settings-store";
+import { useUserSettings } from "@/features/settings/user-store";
 import { signOut } from "@/features/auth/auth-api";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
 import { SIGN_IN_PATH, canExitDemo, exitDemo, reloadAt, sessionState } from "@/features/auth/session";
@@ -43,6 +45,7 @@ export function UserMenu({ children, side = "bottom", align = "end", className }
   const { t } = useTranslation();
   const { profile, tax } = useSettings();
   const name = accountName(profile);
+  const avatarUrl = useUserSettings().profile.avatarUrl;
 
   return (
     <DropdownMenu>
@@ -52,11 +55,11 @@ export function UserMenu({ children, side = "bottom", align = "end", className }
             type="button"
             aria-label={name ? t("userMenu.accountOf", { name }) : t("userMenu.account")}
             className={cn(
-              "grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-muted-strong text-sm font-semibold text-foreground transition-[scale,opacity] duration-150 hover:opacity-85 active:scale-[0.96]",
+              "grid size-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full bg-muted-strong text-sm font-semibold text-foreground transition-[scale,opacity] duration-150 hover:opacity-85 active:scale-[0.96]",
               className,
             )}
           >
-            {name ? initials(name) : <UserRound className="size-4.5" strokeWidth={1.8} aria-hidden="true" />}
+            <ProfileAvatar name={name} url={avatarUrl} />
           </button>
         )}
       </DropdownMenuTrigger>

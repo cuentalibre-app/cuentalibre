@@ -74,7 +74,7 @@ Body: `{ "error": { "code": "…", "message": "…" } }`. Program against `code`
 - `GET /organization/members` → people of the organization, oldest first: `userId`, `name`, `email`, `role`, `joinedAt`.
 - `GET /me` → `{ user: { id, name, email, emailVerified, hasPassword, passwordChangedAt }, activeOrganizationId, memberships: [{ organization, role }], settings }`.
 - `PUT /me/settings/{section}` saves one section of the user's own settings, whole:
-  - `userProfile`: `{ firstName (1–100), lastName, birthDate ("YYYY-MM-DD" or ""), phone, gender ("", "male", "female") }`. Also renames the user.
+  - `userProfile`: `{ firstName (1–100), lastName, birthDate ("YYYY-MM-DD" or ""), phone, gender ("", "male", "female"), avatarUrl? }`. Also renames the user. `avatarUrl` is the profile picture: a JPEG, PNG or WebP data URL (up to 200,000 characters); `null` removes it, leaving it out keeps it. `GET /me` returns whatever the account holds, which may be the `https://` address of the Google picture: send it back only to change it.
   - `userTour`: `{ status }`, `"pending"` (the default), `"finished"` or `"skipped"`: whether the app shows its first-run tour.
 - API keys (`GET`/`POST /api-keys`, `DELETE /api-keys/{id}`) and deleting the account need a signed-in session: a key can't manage keys.
 

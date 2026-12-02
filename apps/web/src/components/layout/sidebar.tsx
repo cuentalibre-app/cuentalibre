@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Fragment, type ComponentProps, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router";
-import { ChevronRight, PanelLeftClose, PanelLeftOpen, Plus, UserRound } from "lucide-react";
+import { ChevronRight, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
 import {
   DropdownMenu,
@@ -12,8 +12,10 @@ import {
 } from "@cuentalibre/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { accountName, initials, profitTaxLabel } from "@/features/settings/settings-model";
+import { ProfileAvatar } from "@/features/settings/profile-avatar";
+import { accountName, profitTaxLabel } from "@/features/settings/settings-model";
 import { useSettings } from "@/features/settings/settings-store";
+import { useUserSettings } from "@/features/settings/user-store";
 import { LogoMark } from "@/components/logo";
 import { CreateMenu } from "./create-menu";
 import { mainNavFor, secondaryNav, type NavItem, type NavLeaf } from "./nav";
@@ -201,6 +203,7 @@ export function Sidebar({ className, collapsed, onToggle }: SidebarProps) {
   const badges = useNavBadges();
   const { profile, tax } = useSettings();
   const name = accountName(profile);
+  const avatarUrl = useUserSettings().profile.avatarUrl;
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
@@ -329,10 +332,10 @@ export function Sidebar({ className, collapsed, onToggle }: SidebarProps) {
                 className="flex w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg p-1.5 text-left transition-[background-color,scale] duration-150 hover:bg-sidebar-accent active:scale-[0.98] data-[state=open]:bg-sidebar-accent"
               >
                 <div
-                  className="grid size-8 shrink-0 place-items-center rounded-md bg-muted-strong text-xs font-semibold"
+                  className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-muted-strong text-xs font-semibold"
                   aria-hidden="true"
                 >
-                  {name ? initials(name) : <UserRound className="size-4" strokeWidth={1.8} />}
+                  <ProfileAvatar name={name} url={avatarUrl} iconClassName="size-4" />
                 </div>
                 <div className={cn("flex min-w-0 flex-col gap-0.5 whitespace-nowrap", labelClass(collapsed))}>
                   <span className="truncate font-semibold">{name || t("userMenu.account")}</span>

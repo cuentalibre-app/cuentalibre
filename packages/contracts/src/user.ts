@@ -5,10 +5,22 @@ import { membershipSchema } from "./organizations";
 export const genderSchema = z.enum(["", "male", "female"]);
 export type Gender = z.infer<typeof genderSchema>;
 
+/** Longest picture the API takes: a 256px square photo as a data URL takes some 20 KB. */
+export const AVATAR_MAX_CHARS = 200_000;
+
+/**
+ * A profile picture as saved: a small JPEG, PNG or WebP as a data URL (the app shrinks the
+ * chosen image to a 256px square). Nothing loads from elsewhere, so it always shows.
+ */
+export const avatarUploadSchema = z
+  .string()
+  .max(AVATAR_MAX_CHARS)
+  .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/);
+
 export const userProfileSchema = z.object({
   /** Contact and sign-in email; changed through support, not on the profile page. */
   email: z.email(),
-  /** Object URL of the chosen picture, kept in memory. */
+  /** The account's picture as stored (a saved data URL, or Google's address); null without one. */
   avatarUrl: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
@@ -72,8 +84,8 @@ export type UserAccess = z.infer<typeof userAccessSchema>;
 
 /**
  * The signed-in user's own settings as the server stores them, one document per
- * section. The profile leaves out the email, which belongs to the account, and
- * the picture, which isn't stored yet.
+ * section. The profile leaves out the email, which belongs to the account; its
+ * picture is the account's too (Better Auth's `image`), so other screens show it.
  */
 export const userSettingsSchema = z.object({
   userProfile: z.object({
@@ -82,6 +94,8 @@ export const userSettingsSchema = z.object({
     birthDate: isoDate.or(z.literal("")),
     phone: z.string().max(40),
     gender: genderSchema,
+    /** Null removes the picture; left out, it stays as it is. */
+    avatarUrl: avatarUploadSchema.nullable().optional(),
   }),
   userTour: userTourSchema,
   listPreferences: listPreferencesSchema,
@@ -107,6 +121,9 @@ export const meSchema = z.object({
   }),
   activeOrganizationId: z.uuid().nullable(),
   memberships: z.array(membershipSchema),
-  settings: userSettingsSchema,
+  settings: userSettingsSchema.extend({
+    /** The picture is whatever the account holds: Google's address, or one saved before the rules changed. */
+    userProfile: userSettingsSchema.shape.userProfile.extend({ avatarUrl: z.string().nullable() }),
+  }),
 });
 export type Me = z.infer<typeof meSchema>;
