@@ -74,7 +74,7 @@ export function AppLayout() {
             <Outlet />
           </div>
         </main>
-        {helpChat && <HelpChatPanel className="hidden lg:block" />}
+        {helpChat && <HelpChatPanel className="max-lg:hidden" />}
         {helpChat && <HelpChatFab className="max-lg:hidden" />}
         <BottomNav className="lg:hidden" />
       </div>

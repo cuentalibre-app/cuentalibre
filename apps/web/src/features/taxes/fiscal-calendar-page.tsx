@@ -338,7 +338,7 @@ function CalendarGrid({
       <table className="w-full table-fixed border-collapse @5xl:min-w-[920px]">
         <thead>
           <tr className="text-xs text-muted-foreground">
-            {/* Narrower beside the docked assistant, so the twelve months still fit without scrolling */}
+            {/* Narrower on small laptops, so the twelve months still fit without scrolling */}
             <th scope="col" className="sticky left-0 z-10 w-56 bg-muted px-4 py-2 text-left font-medium @5xl:w-96">
               Modelo
             </th>

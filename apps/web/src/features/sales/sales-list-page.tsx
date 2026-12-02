@@ -576,7 +576,7 @@ interface Sort {
   dir: SortDir;
 }
 
-/** Columns marked `wide` only show when the page is wide; beside the docked assistant the total is enough. */
+/** Columns marked `wide` only show when the page is wide; on small laptops the total is enough. */
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean; wide?: boolean }[] = [
   { key: "number", label: "Nº" },
   { key: "date", label: "Fecha" },

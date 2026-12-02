@@ -180,7 +180,7 @@ export function MoreActionsTrigger({ label, tooltip = false }: { label: string; 
   );
 }
 
-/** Says on hover what a toolbar button does: beside the docked assistant some show only their icon. */
+/** Says on hover what a toolbar button does: on narrow pages some show only their icon. */
 export function ToolbarTip({ label, children }: { label: string; children: ReactElement }) {
   return (
     <TooltipProvider delayDuration={300}>
@@ -194,7 +194,7 @@ export function ToolbarTip({ label, children }: { label: string; children: React
 
 /**
  * A list toolbar's secondary action, such as an export: an icon and a short text that shrinks to
- * the icon wherever the page is narrow (phones, and beside the docked assistant). `to` makes it a link.
+ * the icon wherever the page is narrow (phones and small laptops). `to` makes it a link.
  */
 export function ToolbarButton({
   label,
@@ -267,7 +267,7 @@ export function FiltersButton({
         aria-expanded={open}
         aria-controls={controls}
         onClick={onToggle}
-        // Just the funnel wherever the page is narrow: on phones, and beside the docked assistant
+        // Just the funnel wherever the page is narrow: on phones and small laptops
         className="@max-5xl:min-w-10 @max-5xl:px-2.5"
       >
         <Filter strokeWidth={1.8} aria-hidden="true" />
