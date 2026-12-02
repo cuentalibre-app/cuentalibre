@@ -80,7 +80,7 @@ export function HelpPage() {
             <p className="m-0 flex flex-wrap items-center gap-x-1.5">
               {t("help.contactPrompt")}
               <span className="inline-flex items-center gap-0.5">
-                <span className="font-semibold">{SUPPORT_EMAIL}</span>
+                <span className="font-semibold text-brand-mark">{SUPPORT_EMAIL}</span>
                 <CopyButton text={SUPPORT_EMAIL} label={t("help.copyEmail")} copiedLabel={t("help.copied")} />
               </span>
             </p>
