@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { Dialog as Primitive } from "radix-ui";
 import { cn } from "../lib/cn";
 import { useDragToDismiss, useMergedRefs } from "../lib/drag-to-dismiss";
-import { ClosedKeyboardGuard, withClosedKeyboard } from "../lib/touch-keyboard";
+import { ClosedKeyboardGuard, keepAboveKeyboard, withClosedKeyboard } from "../lib/touch-keyboard";
 import { ModalCloseButton, ModalHandle, modalOverlayClass, modalPanelClass, modalTitleClass } from "./dialog";
 
 export const Sheet = Primitive.Root;
@@ -28,7 +28,7 @@ export function SheetContent({
   /** Classes for the scrolling body, such as handing the scroll to content that scrolls on its own. */
   bodyClassName?: string;
 }) {
-  const panelRef = useMergedRefs(ref, useDragToDismiss<HTMLDivElement>());
+  const panelRef = useMergedRefs(ref, useDragToDismiss<HTMLDivElement>(), keepAboveKeyboard);
   return (
     <Primitive.Portal>
       <Primitive.Overlay className={modalOverlayClass} />
@@ -37,7 +37,7 @@ export function SheetContent({
         aria-describedby={undefined}
         className={cn(
           modalPanelClass,
-          "fixed inset-x-0 bottom-0 max-h-[85dvh] rounded-b-none border-x-0 border-b-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
+          "fixed inset-x-0 bottom-(--keyboard-inset,0px) max-h-[min(85dvh,calc(var(--visible-height,100dvh)-1rem))] rounded-b-none border-x-0 border-b-0 pb-[max(0.75rem,var(--safe-bottom,env(safe-area-inset-bottom)))] data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
           className,
         )}
         onOpenAutoFocus={withClosedKeyboard(onOpenAutoFocus)}

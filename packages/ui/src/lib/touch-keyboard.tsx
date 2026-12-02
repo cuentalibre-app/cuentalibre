@@ -54,3 +54,30 @@ export function ClosedKeyboardGuard() {
   }, []);
   return <span ref={ref} hidden />;
 }
+
+/**
+ * Callback ref that keeps a panel docked to the bottom of the screen sitting on top of the
+ * keyboard. iOS doesn't shrink the layout viewport when the keyboard opens: a fixed `bottom-0`
+ * panel stays behind it while Safari scrolls the page to the field, leaving the page showing
+ * under the panel. The visual viewport says where the keyboard begins; the panel reads it from
+ * `--keyboard-inset` (its bottom) and `--visible-height` (its height limit). Over the keyboard
+ * there's no home indicator to clear, so `--safe-bottom` drops the safe-area inset meanwhile.
+ */
+export function keepAboveKeyboard(el: HTMLElement | null) {
+  const viewport = window.visualViewport;
+  if (!el || !viewport) return;
+  const update = () => {
+    const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    el.style.setProperty("--keyboard-inset", `${inset}px`);
+    el.style.setProperty("--visible-height", `${viewport.height}px`);
+    if (inset > 0) el.style.setProperty("--safe-bottom", "0px");
+    else el.style.removeProperty("--safe-bottom");
+  };
+  update();
+  viewport.addEventListener("resize", update);
+  viewport.addEventListener("scroll", update);
+  return () => {
+    viewport.removeEventListener("resize", update);
+    viewport.removeEventListener("scroll", update);
+  };
+}
