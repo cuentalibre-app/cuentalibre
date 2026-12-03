@@ -4,6 +4,15 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.4.1 (2026-12-03)
+
+* Block newsletter contacts on opt-out instead of deleting them ([#218](https://github.com/cuentalibre-app/cuentalibre/pull/218))
+* Keep newsletter contacts on the list when they opt out ([#220](https://github.com/cuentalibre-app/cuentalibre/pull/220))
+* Give template thumbnail elements unique keys ([#221](https://github.com/cuentalibre-app/cuentalibre/pull/221))
+* Pass the app URL and owner details to the promoted site build ([#222](https://github.com/cuentalibre-app/cuentalibre/pull/222))
+
+[Compare v1.4.0...v1.4.1](https://github.com/cuentalibre-app/cuentalibre/compare/v1.4.0...v1.4.1)
+
 ## 1.4.0 (2026-12-02)
 
 * Link the changelog from the site footer ([#210](https://github.com/cuentalibre-app/cuentalibre/pull/210))
