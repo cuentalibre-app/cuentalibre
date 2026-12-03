@@ -17,8 +17,6 @@
   "navigation": {
     "labels": {
       "home": "Inicio",
-      "export": "Exportar",
-      "import": "Importar",
       "sales": "Ventas",
       "issuedInvoices": "Facturas emitidas",
       "drafts": "Borradores",

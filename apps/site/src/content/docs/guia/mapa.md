@@ -20,7 +20,7 @@ El menú de la izquierda tiene todas las secciones. Las que tienen varias pantal
 - **Impuestos**: Resumen, Calendario fiscal, IVA (303, 390), IRPF (130, 100) (solo autónomos), Retenciones (111, 190), Alquileres (115, 180), Terceras personas (347) e Intracomunitarias (349).
 - **Bancos**
 - **Contactos**: Clientes y Proveedores.
-- **Catálogo**: Productos, Regularizar stock, Importar (solo en el ordenador) y Exportar (solo en el ordenador).
+- **Catálogo**: Productos y Regularizar stock.
 - **Informes**: Resumen y Pérdidas y ganancias.
 - **Cierre de trimestres**
 - **Configuración**
@@ -54,9 +54,7 @@ La hoja **Más** reúne, de arriba abajo:
 - **Cierre de trimestres**
 - **Configuración**
 
-Importar y Exportar no están en el móvil: se usan desde el ordenador.
-
-Las exportaciones de toda la cuenta sí se descargan en el móvil, desde **Más › Configuración › Exportaciones**.
+Las importaciones y exportaciones están en **Más › Configuración**.
 
 Tu cuenta (**Configuración**, el tema y **Cerrar sesión**) se abre con el botón de tus iniciales, arriba en **Inicio**.
 

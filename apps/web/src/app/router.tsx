@@ -5,17 +5,8 @@ import { AppLayout } from "@/components/layout/app-layout";
 import { allNavLeaves, createActions } from "@/components/layout/nav";
 import { PageScrollRestoration } from "@/lib/page-scroll";
 import { RouteError } from "./route-error";
-import { CatalogExportPage } from "@/features/catalog/catalog-export-page";
-import { CatalogImportPage } from "@/features/catalog/catalog-import-page";
 import { CatalogListPage } from "@/features/catalog/catalog-list-page";
-import {
-  CATALOG_EXPORT_PATH,
-  CATALOG_IMPORT_PATH,
-  CATALOG_SETTINGS_PATH,
-  NEW_PRODUCT_PATH,
-  PRODUCTS_PATH,
-  STOCK_PATH,
-} from "@/features/catalog/catalog-model";
+import { CATALOG_SETTINGS_PATH, NEW_PRODUCT_PATH, PRODUCTS_PATH, STOCK_PATH } from "@/features/catalog/catalog-model";
 import { CatalogSettingsPage } from "@/features/catalog/catalog-settings-page";
 import { ProductFormPage } from "@/features/catalog/product-form-page";
 import { StockPage } from "@/features/catalog/stock-page";
@@ -117,7 +108,7 @@ import { PaymentsPage } from "@/features/treasury/payments-page";
 import { OLD_PAYMENTS_PATH, TREASURY_PATH } from "@/features/treasury/treasury-model";
 import { ExportPage } from "@/features/transfer/export-page";
 import { ImportPage } from "@/features/transfer/import-page";
-import { EXPORT_PATH, IMPORT_PATH } from "@/features/transfer/transfer-model";
+import { CATALOG_IMPORT_PATH, EXPORT_PATH, IMPORT_PATH } from "@/features/transfer/transfer-model";
 import { DesignSystemPage } from "@/pages/design-system";
 import { MorePage } from "@/pages/more-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
@@ -161,8 +152,6 @@ const catalogRoutes = [
   { path: NEW_PRODUCT_PATH.slice(1), element: writable(<ProductFormPage />) },
   { path: `${PRODUCTS_PATH.slice(1)}/:id`, element: <ProductFormPage /> },
   { path: STOCK_PATH.slice(1), element: <StockPage /> },
-  { path: CATALOG_IMPORT_PATH.slice(1), element: writable(<CatalogImportPage />) },
-  { path: CATALOG_EXPORT_PATH.slice(1), element: <CatalogExportPage /> },
 ];
 
 const taxRoutes = [
@@ -328,9 +317,11 @@ export const router = createBrowserRouter(
                 { path: "contactos", element: <Navigate to="/contactos/clientes" replace /> },
                 { path: "catalogo", element: <Navigate to={PRODUCTS_PATH} replace /> },
                 { path: "mas", element: <MorePage /> },
-                // Old addresses, still in emails already sent
+                // Old addresses, still in emails already sent and in bookmarks
                 { path: "exportar/*", element: <MovedTo path={EXPORT_PATH} /> },
                 { path: "importar", element: <MovedTo path={IMPORT_PATH} /> },
+                { path: "catalogo/importar", element: <Navigate to={CATALOG_IMPORT_PATH} replace /> },
+                { path: "catalogo/exportar", element: <Navigate to={EXPORT_PATH} replace /> },
                 ...salesRoutes,
                 ...purchaseRoutes,
                 ...contactRoutes,

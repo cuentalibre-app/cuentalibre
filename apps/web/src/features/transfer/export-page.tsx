@@ -1,9 +1,11 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { periodMonths, type Period } from "@cuentalibre/core";
+import { periodMonths, toIsoDate, type Period } from "@cuentalibre/core";
 import { Input } from "@cuentalibre/ui/components/input";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { Page } from "@/components/page";
 import { PeriodSelect } from "@/components/period-select";
+import { useCatalog } from "@/features/catalog/catalog-store";
+import { catalogSheet } from "@/features/catalog/catalog-transfer";
 import { useContacts } from "@/features/contacts/contacts-store";
 import { useExpenses } from "@/features/purchases/expenses-store";
 import { usePurchaseInvoices } from "@/features/purchases/purchases-store";
@@ -25,7 +27,7 @@ import {
 import { ExportButton, RadioOption } from "./transfer-parts";
 import { FORMAT_OPTIONS } from "./transfer-model";
 
-/** Register books and the advanced export: one settings page, a section each. */
+/** Register books, the advanced export and the catalog: one settings page, a section each. */
 export function ExportPage() {
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
@@ -36,6 +38,7 @@ export function ExportPage() {
         />
         <BooksSection />
         <AdvancedSection />
+        <CatalogSection />
       </Page>
     </TooltipProvider>
   );
@@ -262,6 +265,29 @@ function AdvancedSection() {
         <ExportButton onClick={run} disabled={invalid} />
         {nothing && <span className="text-sm text-muted-foreground">Marca al menos un listado.</span>}
       </div>
+    </Section>
+  );
+}
+
+function CatalogSection() {
+  const state = useCatalog();
+  const [format, setFormat] = useState<SpreadsheetFormat>("xlsx");
+  const count = state.products.length;
+
+  return (
+    <Section title="Catálogo" index={2}>
+      <p className="m-0 text-sm text-muted-foreground">
+        {count === 0
+          ? "Tu catálogo está vacío."
+          : `${count === 1 ? "1 producto" : `${count} productos`} con sus familias, precios, costes, campos personalizados y stock. Puedes editarlo y volver a importarlo.`}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2 md:max-w-2xl">
+        <FormatField value={format} onChange={setFormat} />
+      </div>
+      <ExportButton
+        disabled={count === 0}
+        onClick={() => downloadSheets([catalogSheet(state)], format, `catalogo-${toIsoDate(new Date())}`)}
+      />
     </Section>
   );
 }

@@ -108,8 +108,6 @@ export const mainNav: NavItem[] = [
     children: [
       { ...navLabel("products"), to: "/catalogo/productos" },
       { ...navLabel("adjustStock"), to: "/catalogo/regularizar-stock" },
-      { ...navLabel("import"), to: "/catalogo/importar", separator: true, desktopOnly: true },
-      { ...navLabel("export"), to: "/catalogo/exportar", desktopOnly: true },
     ],
   },
   {
