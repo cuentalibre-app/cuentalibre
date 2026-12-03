@@ -281,18 +281,22 @@ export function LinesEditor({
   const label = "field-label @5xl:sr-only";
   const readOnlyBox =
     "flex h-10 items-center justify-end rounded-lg bg-muted px-3 text-md text-muted-foreground amount";
+  const header = (
+    <div aria-hidden="true" className={cn(lineGrid(advanced), "hidden @5xl:grid")}>
+      <span className={head}>Concepto</span>
+      <span className={cn(head, "text-right")}>Base</span>
+      <span className={cn(head, "text-right")}>Cantidad</span>
+      <span className={cn(head, "text-right")}>Dto. %</span>
+      {advanced && <span className={cn(head, "text-right")}>Total B.I.</span>}
+      <span className={cn(head, "text-right")}>IVA</span>
+      <span className={cn(head, "text-right")}>Cuota IVA</span>
+      <span />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-3">
-      <div aria-hidden="true" className={cn(lineGrid(advanced), "hidden @5xl:grid")}>
-        <span className={head}>Concepto</span>
-        <span className={cn(head, "text-right")}>Base</span>
-        <span className={cn(head, "text-right")}>Cantidad</span>
-        <span className={cn(head, "text-right")}>Dto. %</span>
-        {advanced && <span className={cn(head, "text-right")}>Total B.I.</span>}
-        <span className={cn(head, "text-right")}>IVA</span>
-        <span className={cn(head, "text-right")}>Cuota IVA</span>
-        <span />
-      </div>
+      {/* Advanced lines are tall blocks: each repeats the headers so its columns stay named */}
+      {!advanced && header}
       <ul className="m-0 flex list-none flex-col gap-4 p-0 @5xl:gap-3">
         {lines.map((line, i) => {
           const value = parsed[i] ?? null;
@@ -307,6 +311,7 @@ export function LinesEditor({
                 advanced && "@5xl:border-b @5xl:border-divider @5xl:pb-3",
               )}
             >
+              {advanced && header}
               <div className={lineGrid(advanced)}>
                 <div className="col-span-2 flex flex-col gap-1 @5xl:col-span-1">
                   <span className={label}>
@@ -633,7 +638,7 @@ function QuantityCell({
       </label>
       <div
         className={cn(
-          "flex h-10 items-center rounded-lg border border-input bg-background px-0.5 focus-within:border-ring focus-within:outline-solid focus-within:outline-1 focus-within:outline-offset-0 focus-within:outline-ring",
+          "flex h-10 items-center rounded-lg border border-input bg-background px-0.5 focus-within:border-ring focus-within:outline-1 focus-within:outline-offset-0 focus-within:outline-ring focus-within:outline-solid",
           invalid && "border-destructive",
         )}
       >

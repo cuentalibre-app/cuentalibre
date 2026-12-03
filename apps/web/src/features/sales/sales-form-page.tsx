@@ -1099,11 +1099,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   value={form.publicNotes}
                   onChange={(v) => set("publicNotes", v)}
                 />
+                {/* Stretches to the public notes beside it, template picker included, so both end level */}
                 <Field label="Notas privadas" help="Solo las ves tú: no aparecen en el documento.">
                   {(p) => (
                     <Textarea
                       {...p}
                       rows={2}
+                      className="flex-1"
                       value={form.privateNotes}
                       onChange={(e) => set("privateNotes", e.target.value)}
                     />
