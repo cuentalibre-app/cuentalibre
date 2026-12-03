@@ -17,7 +17,7 @@ const variants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary font-semibold text-primary-foreground hover:bg-primary-hover",
+        primary: "bg-primary-fill font-semibold text-primary-foreground hover:bg-primary-fill-hover",
         secondary: "border border-border bg-secondary text-secondary-foreground hover:border-input hover:bg-muted",
         ghost: "text-foreground hover:bg-accent",
         destructive: "bg-destructive font-semibold text-destructive-foreground hover:opacity-90",

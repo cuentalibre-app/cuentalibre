@@ -25,7 +25,10 @@
   --brand-mark: var(--chart-income);
   --primary-foreground: var(--neutral-0);
   --primary-hover: var(--cobalt-700);
-  --primary-top: color-mix(in oklab, var(--primary) 84%, white); /* lit top of the primary button */
+  /* Filled surfaces with white text (main buttons, badges): the same blue in light, deeper in dark */
+  --primary-fill: var(--primary);
+  --primary-fill-hover: var(--primary-hover);
+  --primary-top: color-mix(in oklab, var(--primary-fill) 84%, white); /* lit top of the primary button */
   --primary-soft: var(--cobalt-50); /* highlighted period, pending status, info notes */
   --primary-soft-foreground: var(--cobalt-700); /* icons and labels on primary-soft */
   --selection: var(--cobalt-200); /* selected text */
@@ -110,10 +113,12 @@
   --popover: #232429;
   --popover-foreground: #ededeb;
 
-  --primary: #4070cc;
+  --primary: #6f9ae6;
   --brand-mark: var(--chart-income);
   --primary-foreground: #ffffff;
-  --primary-hover: #4d7cd6;
+  --primary-hover: #8db0ee;
+  --primary-fill: #4070cc;
+  --primary-fill-hover: #4d7cd6;
   --primary-soft: #1a2538;
   --primary-soft-foreground: #9fbbef;
   --selection: #2c4470;

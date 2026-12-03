@@ -12,12 +12,12 @@
 }
 
 /*
- * Main call to action: the app's solid ink with a lit top edge, so the site's
+ * Main call to action: the app's solid blue with a lit top edge, so the site's
  * button is the one people meet inside the app.
  */
 @utility button-brand {
   color: var(--primary-foreground);
-  background: linear-gradient(180deg, var(--primary-top), var(--primary) 60%);
+  background: linear-gradient(180deg, var(--primary-top), var(--primary-fill) 60%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14),
     0 8px 20px -12px rgb(17 18 20 / 0.5);
@@ -27,7 +27,7 @@
     transform 150ms var(--ease-out);
   &:hover {
     color: var(--primary-foreground);
-    background: var(--primary-hover);
+    background: var(--primary-fill-hover);
   }
   &:active {
     transform: scale(0.98);

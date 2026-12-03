@@ -25,6 +25,8 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-fill: var(--primary-fill);
+  --color-primary-fill-hover: var(--primary-fill-hover);
   --color-primary-top: var(--primary-top);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-foreground: var(--primary-soft-foreground);
@@ -127,7 +129,7 @@
   --shadow-control: 0 1px 2px rgb(0 0 0 / 0.05), inset 0 -1px 0 rgb(0 0 0 / 0.03);
   --shadow-primary:
     inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(0 0 0 / 0.12),
-    0 6px 14px -8px color-mix(in oklab, var(--primary) 70%, transparent);
+    0 6px 14px -8px color-mix(in oklab, var(--primary-fill) 70%, transparent);
 }
 
 /*

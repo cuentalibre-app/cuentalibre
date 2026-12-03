@@ -57,7 +57,7 @@ export function AppLayout() {
       <div className="relative isolate flex min-h-[calc(100dvh-var(--banners-h,0px))] bg-canvas lg:h-[calc(100dvh-var(--banners-h,0px))]">
         <a
           href="#main"
-          className="sr-only z-20 rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          className="sr-only z-20 rounded-lg bg-primary-fill px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
           Saltar al contenido
         </a>
