@@ -56,6 +56,8 @@ La hoja **Más** reúne, de arriba abajo:
 
 Importar y Exportar no están en el móvil: se usan desde el ordenador.
 
+Las exportaciones de toda la cuenta sí se descargan en el móvil, desde **Más › Configuración › Exportaciones**.
+
 Tu cuenta (**Configuración**, el tema y **Cerrar sesión**) se abre con el botón de tus iniciales, arriba en **Inicio**.
 
 ## En todas las pantallas

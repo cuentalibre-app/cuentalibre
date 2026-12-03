@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router";
 import type { ContactRole, SalesKind } from "@cuentalibre/contracts";
 import { AppLayout } from "@/components/layout/app-layout";
 import { allNavLeaves, createActions } from "@/components/layout/nav";
@@ -285,6 +285,12 @@ const placeholders = [
   ...createActions.flat().map((action) => ({ label: `Crear ${action.label.toLowerCase()}`, to: action.to })),
 ].filter((p) => !builtPaths.has(p.to));
 
+/** Redirects an old address, keeping its query (?periodo=…) so the link opens the same period. */
+function MovedTo({ path }: { path: string }) {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: path, search }} replace />;
+}
+
 /**
  * Above every route: a new page opens at the top, and back/forward return to where the reader
  * was. Updates that only change the query (period, tab) pass `preventScrollReset` to stay put.
@@ -323,8 +329,8 @@ export const router = createBrowserRouter(
                 { path: "catalogo", element: <Navigate to={PRODUCTS_PATH} replace /> },
                 { path: "mas", element: <MorePage /> },
                 // Old addresses, still in emails already sent
-                { path: "exportar/*", element: <Navigate to={EXPORT_PATH} replace /> },
-                { path: "importar", element: <Navigate to={IMPORT_PATH} replace /> },
+                { path: "exportar/*", element: <MovedTo path={EXPORT_PATH} /> },
+                { path: "importar", element: <MovedTo path={IMPORT_PATH} /> },
                 ...salesRoutes,
                 ...purchaseRoutes,
                 ...contactRoutes,
