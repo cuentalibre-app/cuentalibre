@@ -266,6 +266,10 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) fi
 
 If cuentalibre is useful to you, a ⭐ on GitHub helps other autónomos find it.
 
+## Support the project
+
+cuentalibre is free and open source. If you want to help it keep growing, you can [sponsor it on GitHub](https://github.com/sponsors/jesuspb2), once or every month.
+
 ## License
 
 [AGPL-3.0](LICENSE). cuentalibre is provided as is, without any warranty, and is not tax advice: check the figures before you file.

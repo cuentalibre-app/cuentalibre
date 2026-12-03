@@ -262,6 +262,10 @@ Los nombres siguen las convenciones de shadcn/ui. Ojo: `accent` es la superficie
 
 Los issues y los pull requests son bienvenidos. Lee antes [CONTRIBUTING.es.md](CONTRIBUTING.es.md): cómo avisar de errores y de reglas fiscales mal aplicadas, preparar el entorno y abrir un pull request.
 
+## Apoyar el proyecto
+
+cuentalibre es libre y gratuito. Si quieres ayudar a que siga creciendo, puedes [patrocinarlo en GitHub](https://github.com/sponsors/jesuspb2), con una aportación única o mensual.
+
 ## Licencia
 
 [AGPL-3.0](LICENSE). cuentalibre se ofrece tal cual, sin ninguna garantía, y no es asesoramiento fiscal: revisa las cifras antes de presentar.
