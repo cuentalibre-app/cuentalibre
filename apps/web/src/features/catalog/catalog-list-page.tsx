@@ -51,7 +51,7 @@ import {
   productPath,
   productStock,
 } from "./catalog-model";
-import { CATALOG_IMPORT_PATH, EXPORT_PATH } from "@/features/transfer/transfer-model";
+import { CATALOG_EXPORT_PATH, CATALOG_IMPORT_PATH } from "@/features/transfer/transfer-model";
 import { catalogStore, useCatalog } from "./catalog-store";
 
 const ALL = "all";
@@ -182,7 +182,7 @@ export function CatalogListPage() {
   const options: Action[][] = [
     [
       { label: "Importar productos", icon: FileUp, run: () => navigate(CATALOG_IMPORT_PATH) },
-      { label: "Exportar catálogo", icon: FileDown, run: () => navigate(EXPORT_PATH) },
+      { label: "Exportar catálogo", icon: FileDown, run: () => navigate(CATALOG_EXPORT_PATH) },
     ],
     [
       { label: "Configuración del catálogo", icon: Settings, run: () => navigate(CATALOG_SETTINGS_PATH) },
@@ -244,7 +244,7 @@ export function CatalogListPage() {
               onToggle={() => setShowFilters((s) => !s)}
             />
             <ToolbarButton
-              to={EXPORT_PATH}
+              to={CATALOG_EXPORT_PATH}
               icon={Download}
               text="Exportar"
               label="Exportar el catálogo"

@@ -38,7 +38,9 @@ export function ExportPage() {
         />
         <BooksSection />
         <AdvancedSection />
-        <CatalogSection />
+        <div id="catalogo" className="scroll-mt-4">
+          <CatalogSection />
+        </div>
       </Page>
     </TooltipProvider>
   );

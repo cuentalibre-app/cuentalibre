@@ -552,14 +552,6 @@ Dirección: /contactos/proveedores/:id
 - Información básica, Documentos, Informes de facturación, Documentos adjuntos.
 - Dirección: «Ver en el mapa».
 
-## Exportaciones
-
-Dirección: /configuracion/exportaciones
-
-- Botones de arriba: «Volver a configuración».
-- Libros registro: Libros registro de IVA e IRPF (ayuda: Los libros oficiales que pide Hacienda si te inspecciona: ingresos, gastos (facturas recibidas y gastos sin factura) y bienes de inversión con su amortización.), Libros de IVA en formato antiguo (ayuda: Facturas emitidas, facturas recibidas y bienes de inversión, en libros separados como se llevaban antes del formato único.), Libro de ingresos y gastos en formato antiguo (ayuda: El libro del IRPF como se llevaba antes del formato único.), Ejercicio, Formato (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.), «Exportar».
-- Exportación avanzada: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas (ayuda: Una hoja con cada concepto de cada factura.), Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Desde, Hasta, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Periodo (ayuda: Las facturas, amortizaciones y gastos que se exportan.) (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.).
-
 ## Catálogo de productos y servicios › Detalle
 
 Dirección: /catalogo/productos/:id
@@ -637,6 +629,14 @@ Dirección: /configuracion/etiquetas
 Dirección: /configuracion/archivos
 
 - Botones de arriba: «Volver a configuración».
+
+## Exportaciones
+
+Dirección: /configuracion/exportaciones
+
+- Botones de arriba: «Volver a configuración».
+- Libros registro: Libros registro de IVA e IRPF (ayuda: Los libros oficiales que pide Hacienda si te inspecciona: ingresos, gastos (facturas recibidas y gastos sin factura) y bienes de inversión con su amortización.), Libros de IVA en formato antiguo (ayuda: Facturas emitidas, facturas recibidas y bienes de inversión, en libros separados como se llevaban antes del formato único.), Libro de ingresos y gastos en formato antiguo (ayuda: El libro del IRPF como se llevaba antes del formato único.), Ejercicio, Formato (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.), «Exportar».
+- Exportación avanzada: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas (ayuda: Una hoja con cada concepto de cada factura.), Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Desde, Hasta, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Periodo (ayuda: Las facturas, amortizaciones y gastos que se exportan.) (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.).
 
 ## Importaciones
 

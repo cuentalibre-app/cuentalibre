@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import type { ContactRole, SalesKind } from "@cuentalibre/contracts";
 import { AppLayout } from "@/components/layout/app-layout";
 import { allNavLeaves, createActions } from "@/components/layout/nav";
@@ -108,7 +108,13 @@ import { PaymentsPage } from "@/features/treasury/payments-page";
 import { OLD_PAYMENTS_PATH, TREASURY_PATH } from "@/features/treasury/treasury-model";
 import { ExportPage } from "@/features/transfer/export-page";
 import { ImportPage } from "@/features/transfer/import-page";
-import { CATALOG_IMPORT_PATH, EXPORT_PATH, IMPORT_PATH } from "@/features/transfer/transfer-model";
+import {
+  CATALOG_EXPORT_PATH,
+  CATALOG_IMPORT_PATH,
+  CATALOG_STOCK_IMPORT_PATH,
+  EXPORT_PATH,
+  IMPORT_PATH,
+} from "@/features/transfer/transfer-model";
 import { DesignSystemPage } from "@/pages/design-system";
 import { MorePage } from "@/pages/more-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
@@ -280,6 +286,12 @@ function MovedTo({ path }: { path: string }) {
   return <Navigate to={{ pathname: path, search }} replace />;
 }
 
+/** The old catalog import page took `?tipo=stock` for the stock template. */
+function CatalogImportMoved() {
+  const [params] = useSearchParams();
+  return <Navigate to={params.get("tipo") === "stock" ? CATALOG_STOCK_IMPORT_PATH : CATALOG_IMPORT_PATH} replace />;
+}
+
 /**
  * Above every route: a new page opens at the top, and back/forward return to where the reader
  * was. Updates that only change the query (period, tab) pass `preventScrollReset` to stay put.
@@ -320,8 +332,8 @@ export const router = createBrowserRouter(
                 // Old addresses, still in emails already sent and in bookmarks
                 { path: "exportar/*", element: <MovedTo path={EXPORT_PATH} /> },
                 { path: "importar", element: <MovedTo path={IMPORT_PATH} /> },
-                { path: "catalogo/importar", element: <Navigate to={CATALOG_IMPORT_PATH} replace /> },
-                { path: "catalogo/exportar", element: <Navigate to={EXPORT_PATH} replace /> },
+                { path: "catalogo/importar", element: <CatalogImportMoved /> },
+                { path: "catalogo/exportar", element: <Navigate to={CATALOG_EXPORT_PATH} replace /> },
                 ...salesRoutes,
                 ...purchaseRoutes,
                 ...contactRoutes,

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert } from "lucide-react";
 import { sumBy } from "@cuentalibre/core";
@@ -36,20 +36,30 @@ const KINDS: { value: Kind; label: string; param: string }[] = [
 export function ImportPage() {
   const [params, setParams] = useSearchParams();
   const kind = KINDS.find((k) => k.param === params.get("tipo"))?.value ?? "sales";
+  // Switching between the catalog and invoices remounts the form, select included: keep its focus
+  const picked = useRef(false);
+  const keepFocus = (el: HTMLElement | null) => {
+    if (!el || !picked.current) return;
+    picked.current = false;
+    el.querySelector("button")?.focus();
+  };
 
   const kindField = (
-    <Field label="Elige el tipo de datos a importar" className="w-full max-w-md">
-      {(p) => (
-        <GroupedSelect
-          {...p}
-          value={kind}
-          onChange={(v) =>
-            setParams({ tipo: KINDS.find((k) => k.value === v)!.param }, { replace: true, preventScrollReset: true })
-          }
-          groups={[{ options: KINDS }]}
-        />
-      )}
-    </Field>
+    <div ref={keepFocus} className="contents">
+      <Field label="Elige el tipo de datos a importar" className="w-full max-w-md">
+        {(p) => (
+          <GroupedSelect
+            {...p}
+            value={kind}
+            onChange={(v) => {
+              picked.current = true;
+              setParams({ tipo: KINDS.find((k) => k.value === v)!.param }, { replace: true, preventScrollReset: true });
+            }}
+            groups={[{ options: KINDS }]}
+          />
+        )}
+      </Field>
+    </div>
   );
 
   return (
