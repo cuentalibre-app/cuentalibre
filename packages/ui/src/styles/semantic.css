@@ -55,6 +55,8 @@
   --input: var(--neutral-300);
   --divider: var(--neutral-100);
   --ring: var(--cobalt-600);
+  /* Focus outline, on top of the field's 1px border: dark blue on white reads thinner, so light mode doubles it */
+  --focus-width: 2px;
 
   --success: var(--green-700);
   --success-foreground: var(--neutral-0);
@@ -132,6 +134,7 @@
   --input: #46494f;
   --divider: #2d2f34;
   --ring: #6f9ae6;
+  --focus-width: 1px;
 
   --success: #5bc08a;
   --success-foreground: #0b1a12;

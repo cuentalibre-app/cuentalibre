@@ -1093,25 +1093,27 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             />
 
             <Section title="Notas" index={3}>
-              <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
+              {/* Two columns that end level: the public notes box grows to match private notes plus tags */}
+              <div className="grid gap-4 sm:grid-cols-2">
                 <InvoiceNotes
                   label={`Notas en ${config.noun}`}
                   value={form.publicNotes}
                   onChange={(v) => set("publicNotes", v)}
                 />
-                {/* Stretches to the public notes beside it, template picker included, so both end level */}
-                <Field label="Notas privadas" help="Solo las ves tú: no aparecen en el documento.">
-                  {(p) => (
-                    <Textarea
-                      {...p}
-                      rows={2}
-                      className="flex-1"
-                      value={form.privateNotes}
-                      onChange={(e) => set("privateNotes", e.target.value)}
-                    />
-                  )}
-                </Field>
-                <TagsField tags={form.tags} onChange={(tags) => set("tags", tags)} />
+                <div className="flex flex-col gap-4">
+                  <Field label="Notas privadas" help="Solo las ves tú: no aparecen en el documento." className="flex-1">
+                    {(p) => (
+                      <Textarea
+                        {...p}
+                        rows={2}
+                        className="flex-1"
+                        value={form.privateNotes}
+                        onChange={(e) => set("privateNotes", e.target.value)}
+                      />
+                    )}
+                  </Field>
+                  <TagsField tags={form.tags} onChange={(tags) => set("tags", tags)} />
+                </div>
               </div>
             </Section>
 
@@ -1356,7 +1358,7 @@ function InvoiceNotes({ label, value, onChange }: { label: string; value: string
   return (
     <Field label={label} help="Se imprimen en el documento. Guarda las que repites como notas predefinidas.">
       {(p) => (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-1 flex-col gap-2">
           <div className="flex gap-2">
             <Select
               value={templateId}
@@ -1419,7 +1421,7 @@ function InvoiceNotes({ label, value, onChange }: { label: string; value: string
               </div>
             </div>
           )}
-          <Textarea {...p} rows={2} value={value} onChange={(e) => onChange(e.target.value)} />
+          <Textarea {...p} rows={2} className="flex-1" value={value} onChange={(e) => onChange(e.target.value)} />
         </div>
       )}
     </Field>
