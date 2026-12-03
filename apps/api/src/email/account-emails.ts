@@ -203,7 +203,7 @@ export function welcomeEmail(
   // Each step names, in its words, the screen that does it: «[text](path)»
   const firstSteps = [
     "Revisa los [datos fiscales de tu negocio](/configuracion/empresa): salen en cada factura.",
-    "Emite tu [primera factura](/ventas/facturas/nueva) o [importa tus clientes](/importar).",
+    "Emite tu [primera factura](/ventas/facturas/nueva) o [importa tus clientes](/configuracion/importaciones).",
     "Registra tus [gastos](/compras/gastos/nuevo) con su ticket o factura para deducirlos.",
   ];
   const linked = /\[([^\]]+)\]\(([^)]+)\)/g;
@@ -330,7 +330,7 @@ export function trialEndedEmail(
   const since = spanishDate(organization.trialEnd);
   const deleteAt = spanishDate(organization.deleteAt);
   const subscribeUrl = `${webOrigin}/configuracion/plan`;
-  const exportUrl = `${webOrigin}/exportar`;
+  const exportUrl = `${webOrigin}/configuracion/exportaciones`;
   const readOnly =
     "No has perdido nada: puedes entrar, ver y exportar tus datos. Para volver a emitir facturas y registrar gastos, suscríbete.";
   const kept = `Si no te suscribes, guardaremos los datos hasta el ${deleteAt} y te avisaremos antes de borrarlos.`;
@@ -447,7 +447,7 @@ export function deletionNoticeEmail(
   const since = spanishDate(organization.readOnlySince);
   const date = spanishDate(organization.deleteAt);
   const subscribeUrl = `${webOrigin}/configuracion/plan`;
-  const exportUrl = `${webOrigin}/exportar`;
+  const exportUrl = `${webOrigin}/configuracion/exportaciones`;
   return accountEmail(owners, CLOUD, {
     subject: `«${name}» se borrará el ${date}`,
     text: `Hola:

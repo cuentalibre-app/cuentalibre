@@ -4,7 +4,7 @@ const appUrl = (env.PUBLIC_APP_URL ?? "http://localhost:5173").replace(/\/$/, ""
 export const appLinks = {
   signUp: `${appUrl}/registro`,
   demo: `${appUrl}/demo`,
-  export: `${appUrl}/exportar`,
+  export: `${appUrl}/configuracion/exportaciones`,
   profile: `${appUrl}/configuracion/datos-personales`,
 };
 

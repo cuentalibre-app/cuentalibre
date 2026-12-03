@@ -54,7 +54,7 @@ export interface NavItem extends NavLeaf {
 
 /** Import covers sales and purchases alike, so both groups list it. */
 const transferLeaves: NavLeaf[] = [
-  { ...navLabel("import"), to: "/importar", separator: true, desktopOnly: true },
+  { ...navLabel("import"), to: "/configuracion/importaciones", separator: true, desktopOnly: true },
 ];
 
 export const mainNav: NavItem[] = [

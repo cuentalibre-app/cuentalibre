@@ -154,7 +154,7 @@ describe("runRetention", () => {
     expect(first[0]).toMatchObject({ to: [org.email], subject: "«Ana SL» se borrará el 31 de enero de 2026" });
     expect(first[0]!.text).toContain("no tiene suscripción desde el 31 de enero de 2025");
     expect(first[0]!.text).toContain("https://app.cuentalibre.test/configuracion/plan");
-    expect(first[0]!.text).toContain("https://app.cuentalibre.test/exportar");
+    expect(first[0]!.text).toContain("https://app.cuentalibre.test/configuracion/exportaciones");
 
     await runRetention(deps(), at("2025-12-31T10:00:00Z"));
     await runRetention(deps(), at("2026-01-24T10:00:00Z"));

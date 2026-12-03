@@ -326,6 +326,9 @@ export const router = createBrowserRouter(
                 { path: "contactos", element: <Navigate to="/contactos/clientes" replace /> },
                 { path: "catalogo", element: <Navigate to={PRODUCTS_PATH} replace /> },
                 { path: "mas", element: <MorePage /> },
+                // Old addresses, still in emails already sent
+                { path: "exportar/*", element: <Navigate to={EXPORT_PATH} replace /> },
+                { path: "importar", element: <Navigate to={IMPORT_PATH} replace /> },
                 ...salesRoutes,
                 ...purchaseRoutes,
                 ...contactRoutes,

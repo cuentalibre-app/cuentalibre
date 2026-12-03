@@ -55,7 +55,7 @@ Dirección: /ventas/presupuestos
 
 ## Importación de facturas y gastos
 
-Dirección: /importar
+Dirección: /configuracion/importaciones
 
 - Elige el tipo de datos a importar, «Descargar Excel de ejemplo», «haz clic para buscarlo», «Continuar».
 
@@ -506,7 +506,7 @@ Dirección: /configuracion/archivos
 
 ## Exportaciones
 
-Dirección: /exportar
+Dirección: /configuracion/exportaciones
 
 - «Exportación de libros de registro», «Exportación avanzada».
 
@@ -671,7 +671,7 @@ Dirección: /catalogo/productos/:id
 
 ## Exportación de libros de registro
 
-Dirección: /exportar/libros-registro
+Dirección: /configuracion/exportaciones/libros-registro
 
 - Botones de arriba: «Volver a exportaciones».
 - Ejercicio.
@@ -680,7 +680,7 @@ Dirección: /exportar/libros-registro
 
 ## Exportación avanzada
 
-Dirección: /exportar/avanzada
+Dirección: /configuracion/exportaciones/avanzada
 
 - Botones de arriba: «Volver a exportaciones».
 - Selecciona la información a exportar: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas, Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Formato de exportación, «Exportar».
