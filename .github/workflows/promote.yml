@@ -247,9 +247,16 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Same values as the site build in ci.yml
       - run: pnpm exec turbo run build --filter=@cuentalibre/site
         env:
           SITE_URL: https://cuentalibre.es
+          PUBLIC_APP_URL: https://app.cuentalibre.es
+          # The owner shown on the legal pages, kept out of the repository
+          PUBLIC_OWNER_NAME: ${{ secrets.OWNER_NAME }}
+          PUBLIC_OWNER_TAX_ID: ${{ secrets.OWNER_TAX_ID }}
+          PUBLIC_OWNER_ADDRESS: ${{ secrets.OWNER_ADDRESS }}
+          PUBLIC_OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
       - name: Deploy the site to Cloudflare
         working-directory: apps/site
         env:
