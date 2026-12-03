@@ -638,7 +638,7 @@ function QuantityCell({
       </label>
       <div
         className={cn(
-          "flex h-10 items-center rounded-lg border border-input bg-background px-0.5 focus-within:border-ring focus-within:outline-(length:--focus-width) focus-within:outline-offset-0 focus-within:outline-ring focus-within:outline-solid",
+          "flex h-10 items-center rounded-lg border border-input bg-background px-0.5 focus-within:border-ring focus-within:outline-(length:--focus-width) focus-within:outline-offset-(--focus-offset) focus-within:outline-ring focus-within:outline-solid",
           invalid && "border-destructive",
         )}
       >
