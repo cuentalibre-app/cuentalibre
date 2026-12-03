@@ -115,11 +115,9 @@ import { VatPage } from "@/features/taxes/vat-page";
 import { WithholdingsPage } from "@/features/taxes/withholdings-page";
 import { PaymentsPage } from "@/features/treasury/payments-page";
 import { OLD_PAYMENTS_PATH, TREASURY_PATH } from "@/features/treasury/treasury-model";
-import { ExportAdvancedPage } from "@/features/transfer/export-advanced-page";
-import { ExportBooksPage } from "@/features/transfer/export-books-page";
 import { ExportPage } from "@/features/transfer/export-page";
 import { ImportPage } from "@/features/transfer/import-page";
-import { EXPORT_ADVANCED_PATH, EXPORT_BOOKS_PATH, EXPORT_PATH, IMPORT_PATH } from "@/features/transfer/transfer-model";
+import { EXPORT_PATH, IMPORT_PATH } from "@/features/transfer/transfer-model";
 import { DesignSystemPage } from "@/pages/design-system";
 import { MorePage } from "@/pages/more-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
@@ -265,8 +263,6 @@ const settingsRoutes = [
   { path: FILES_PATH.slice(1), element: <FilesPage /> },
   { path: BILLING_PATH.slice(1), element: <BillingPage /> },
   { path: EXPORT_PATH.slice(1), element: <ExportPage /> },
-  { path: EXPORT_BOOKS_PATH.slice(1), element: <ExportBooksPage /> },
-  { path: EXPORT_ADVANCED_PATH.slice(1), element: <ExportAdvancedPage /> },
   { path: IMPORT_PATH.slice(1), element: writable(<ImportPage />) },
 ];
 

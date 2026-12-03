@@ -508,7 +508,9 @@ Dirección: /configuracion/archivos
 
 Dirección: /configuracion/exportaciones
 
-- «Exportación de libros de registro», «Exportación avanzada».
+- Botones de arriba: «Volver a configuración».
+- Libros registro: Libros registro de IVA e IRPF (ayuda: Los libros oficiales que pide Hacienda si te inspecciona: ingresos, gastos (facturas recibidas y gastos sin factura) y bienes de inversión con su amortización.), Libros de IVA en formato antiguo (ayuda: Facturas emitidas, facturas recibidas y bienes de inversión, en libros separados como se llevaban antes del formato único.), Libro de ingresos y gastos en formato antiguo (ayuda: El libro del IRPF como se llevaba antes del formato único.), Ejercicio, Formato (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.), «Exportar».
+- Exportación avanzada: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas (ayuda: Una hoja con cada concepto de cada factura.), Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Desde, Hasta, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Periodo (ayuda: Las facturas, amortizaciones y gastos que se exportan.) (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.).
 
 ## API y agentes
 
@@ -668,22 +670,6 @@ Dirección: /catalogo/productos/:id
 - Precio de venta: «Mostrar edición avanzada», Precio unitario (base imponible) (obligatorio), Porcentaje de descuento, Porcentaje de IVA (obligatorio).
 - Coste de adquisición: Coste unitario (base imponible).
 - Control de stock: Habilitar control de stock, «configuración del catálogo», «Regularizar stock», Permitir vender sin stock, Activar alarma de stock (ayuda: Cuando el stock baja de las unidades que indiques, el producto aparece en los avisos del inicio hasta que lo marques como leído.), Avisar cuando queden menos de (obligatorio).
-
-## Exportación de libros de registro
-
-Dirección: /configuracion/exportaciones/libros-registro
-
-- Botones de arriba: «Volver a exportaciones».
-- Ejercicio.
-- Libros de registro de IVA e IRPF: Formato de exportación, «Exportar».
-- Libros de registro en formato antiguo: Libro de facturas emitidas, facturas recibidas y bienes de inversión (para el IVA), Libro de ingresos y gastos (para el IRPF).
-
-## Exportación avanzada
-
-Dirección: /configuracion/exportaciones/avanzada
-
-- Botones de arriba: «Volver a exportaciones».
-- Selecciona la información a exportar: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas, Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Formato de exportación, «Exportar».
 
 ## Editar cliente
 

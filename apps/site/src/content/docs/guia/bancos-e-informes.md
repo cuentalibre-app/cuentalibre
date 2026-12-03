@@ -31,10 +31,10 @@ Las cuentas, tarjetas y demás formas de pago se gestionan en **Configuración �
 
 Cada listado de facturas y gastos tiene **Descargar en CSV** (y las facturas emitidas, **Descargar los PDF en un .zip**). Para el resto, ve a **Configuración › Exportaciones**:
 
-- **Exportación de libros de registro:** los libros registro oficiales de IVA e IRPF de un ejercicio, listos para entregar si Hacienda te los pide, en Excel o CSV.
+- **Libros registro:** los libros oficiales de IVA e IRPF de un ejercicio, listos para entregar si Hacienda te los pide, en el formato único o en el antiguo.
 - **Exportación avanzada:** elige qué listados descargar del periodo: facturas con su detalle y sus cobros y pagos, amortizaciones, gastos, presupuestos, albaranes y contactos.
 
-El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets.
+Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets.
 
 ## Importar desde otro programa
 
