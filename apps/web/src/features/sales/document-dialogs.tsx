@@ -244,7 +244,7 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
               </Notice>
             )}
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-sm font-medium text-muted-foreground">De</span>
+              <span className="field-label">De</span>
               <p className="m-0 min-w-0 truncate text-sm">
                 {sender?.name ?? businessName(profile)}
                 {sender && <span className="text-muted-foreground"> &lt;{sender.address}&gt;</span>}
@@ -303,7 +303,7 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
               {(p) => <Textarea {...p} rows={6} value={body} onChange={(e) => setBody(e.target.value)} />}
             </Field>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-sm font-medium text-muted-foreground">Adjunto</span>
+              <span className="field-label">Adjunto</span>
               <button
                 type="button"
                 title="Ver el PDF"

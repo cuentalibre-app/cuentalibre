@@ -4,7 +4,7 @@ import { cn } from "../lib/cn";
 import { isTouchScreen } from "../lib/touch-keyboard";
 
 const fieldClass =
-  "w-full min-w-0 rounded-lg border border-input bg-background px-3 text-foreground transition-colors duration-150 outline-none placeholder:text-muted-foreground hover:border-muted-strong focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive";
+  "w-full min-w-0 rounded-lg border border-input bg-background px-3 text-md text-foreground transition-colors duration-150 outline-none placeholder:text-muted-foreground hover:border-muted-strong focus-visible:border-ring focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive";
 
 /**
  * `autoFocus` only where a keyboard is already at hand: on a phone it would raise the on-screen
@@ -33,7 +33,7 @@ export function SearchField({ className, autoFocus, ...props }: Omit<ComponentPr
   return (
     <label
       className={cn(
-        "flex h-10 min-w-0 cursor-text items-center gap-2 rounded-lg border border-input bg-background px-3 text-muted-foreground transition-colors duration-150 focus-within:border-ring focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:border-muted-strong",
+        "flex h-10 min-w-0 cursor-text items-center gap-2 rounded-lg border border-input bg-background px-3 text-md text-muted-foreground transition-colors duration-150 focus-within:border-ring focus-within:outline-solid focus-within:outline-1 focus-within:outline-offset-0 focus-within:outline-ring hover:border-muted-strong",
         className,
       )}
     >

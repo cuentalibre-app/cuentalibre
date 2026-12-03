@@ -277,8 +277,8 @@ export function LinesEditor({
       ...(settings.copyDescription && p.description ? { detail: p.description } : {}),
     };
   };
-  const head = "text-xs font-medium text-muted-foreground";
-  const label = "text-xs font-medium text-muted-foreground @5xl:sr-only";
+  const head = "field-label";
+  const label = "field-label @5xl:sr-only";
   const readOnlyBox =
     "flex h-10 items-center justify-end rounded-lg bg-muted px-3 text-sm text-muted-foreground amount";
   return (
@@ -323,7 +323,7 @@ export function LinesEditor({
                       rows={1}
                       value={line.concept}
                       onChange={(e) => onChange(line.id, { concept: e.target.value })}
-                      placeholder="Descripción del servicio o producto"
+                      placeholder="Servicio o producto"
                       aria-label={`Concepto ${n}`}
                       aria-invalid={lineInvalid && !line.concept.trim() ? true : undefined}
                       className="min-h-10 py-2"
@@ -442,7 +442,7 @@ export function LinesEditor({
               {advanced && (
                 <div className="grid gap-2.5 sm:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_auto_auto] @5xl:items-end @5xl:gap-3">
                   <label className="col-span-full flex flex-col gap-1 @5xl:col-span-1">
-                    <span className="text-xs font-medium text-muted-foreground">Descripción detallada</span>
+                    <span className="field-label">Descripción detallada</span>
                     <Textarea
                       autoGrow
                       rows={1}
@@ -453,7 +453,7 @@ export function LinesEditor({
                     />
                   </label>
                   <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-                    <legend className="mb-1 p-0 text-xs font-medium text-muted-foreground">
+                    <legend className="mb-1 p-0 field-label">
                       Periodo de prestación del servicio
                     </legend>
                     <div className="flex items-center gap-2">
@@ -476,7 +476,7 @@ export function LinesEditor({
                     </div>
                   </fieldset>
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-muted-foreground" id={`${line.id}-re`}>
+                    <span className="field-label" id={`${line.id}-re`}>
                       Recargo de equivalencia
                     </span>
                     <div className="flex gap-2">
@@ -635,7 +635,7 @@ function QuantityCell({
       </label>
       <div
         className={cn(
-          "flex h-10 items-center rounded-lg border border-input bg-background px-0.5 focus-within:border-ring focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
+          "flex h-10 items-center rounded-lg border border-input bg-background px-0.5 focus-within:border-ring focus-within:outline-solid focus-within:outline-1 focus-within:outline-offset-0 focus-within:outline-ring",
           invalid && "border-destructive",
         )}
       >
@@ -684,7 +684,7 @@ export function Totals({
 }) {
   const rate = WITHHOLDING_RATES[withholding];
   const item = "flex min-w-0 flex-col gap-1 lg:flex-1";
-  const caption = "text-sm text-muted-foreground";
+  const caption = "field-label font-normal";
   const amount = "m-0 amount text-lg font-semibold";
   const vatRates = totals.vatBreakdown.filter((v) => v.vat !== 0).map((v) => ratePercent(v.rate));
   return (

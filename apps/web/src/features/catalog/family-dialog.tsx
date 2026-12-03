@@ -174,7 +174,7 @@ function FamilyPicker({
 
       {editing && (
         <form onSubmit={save} className="flex flex-col gap-1.5 rounded-lg bg-muted p-3">
-          <label htmlFor="family-name" className="text-sm font-medium text-muted-foreground">
+          <label htmlFor="family-name" className="field-label">
             {editing.mode === "rename"
               ? "Nuevo nombre"
               : editing.parentId

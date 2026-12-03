@@ -133,7 +133,7 @@ export function Field({ label, required, error, warning, hint, help, action, cla
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {/* Fixed height so a small action button doesn't push the input below the ones beside it */}
       <div className="flex h-5 items-center gap-1.5">
-        <label htmlFor={id} className="text-sm font-medium text-muted-foreground">
+        <label htmlFor={id} className="field-label">
           {label}
           {required && (
             <span className="text-destructive" aria-hidden="true">
@@ -319,7 +319,8 @@ export function LocaleFields({
           )}
         </Field>
       </div>
-      <div className="flex flex-col gap-1.5 self-start rounded-lg bg-muted p-4 text-sm">
+      {/* Lined up with the first select, below its label row (h-5 + gap-1.5) */}
+      <div className="flex flex-col gap-1.5 self-start rounded-lg bg-muted p-4 text-sm sm:mt-6.5">
         <span className="font-semibold">Ejemplo de formato</span>
         {sample ? (
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

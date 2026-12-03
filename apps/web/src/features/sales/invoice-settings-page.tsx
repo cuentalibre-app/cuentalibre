@@ -177,7 +177,7 @@ function LogoField({ logo, onChange }: { logo: string | undefined; onChange: (lo
           }}
         />
         <div className="flex flex-col gap-3 rounded-xl bg-muted p-4">
-          <span className="text-sm font-medium text-muted-foreground">Logo actual</span>
+          <span className="field-label">Logo actual</span>
           {logo ? (
             <>
               <img src={logo} alt="Logotipo actual" className="max-h-24 max-w-full self-start object-contain" />

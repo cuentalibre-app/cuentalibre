@@ -169,7 +169,7 @@ export function StockPage() {
           <FiltersSheet open={showFilters} onOpenChange={setShowFilters} results={rows.length}>
             <div
               id="stock-filters"
-              className="grid gap-3 sm:grid-cols-2 lg:animate-fade-in lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3 @5xl:grid-cols-4"
+              className="grid gap-3 sm:grid-cols-2 lg:animate-fade-in lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3 lg:[&_:is(input,button)]:text-base @5xl:grid-cols-4"
             >
               <FilterBox label="Por familia de producto">
                 <GroupedSelect
@@ -413,7 +413,7 @@ export function StockPage() {
 function FilterBox({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="field-label">{label}</span>
       {children}
     </div>
   );

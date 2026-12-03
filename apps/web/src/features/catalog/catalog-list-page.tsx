@@ -256,7 +256,7 @@ export function CatalogListPage() {
           <FiltersSheet open={showFilters} onOpenChange={setShowFilters} results={rows.length}>
             <div
               id="catalog-filters"
-              className="grid gap-3 sm:grid-cols-2 lg:animate-fade-in lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3 @5xl:grid-cols-4"
+              className="grid gap-3 sm:grid-cols-2 lg:animate-fade-in lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3 lg:[&_:is(input,button)]:text-base @5xl:grid-cols-4"
             >
               <FilterField label="Por estado">
                 <GroupedSelect
@@ -392,7 +392,7 @@ export function CatalogListPage() {
 function FilterField({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+      <span className="flex items-center gap-1.5 field-label">
         {label}
         {help && <Help text={help} />}
       </span>

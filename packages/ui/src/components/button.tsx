@@ -26,7 +26,7 @@ const variants = cva(
       },
       size: {
         sm: "h-8 px-3 text-base",
-        lg: "h-10 px-4 text-base", // default (40px), the height of inputs and selects
+        lg: "h-10 px-4 text-md", // default (40px), the height of inputs and selects
         xl: "h-13 rounded-xl px-5 text-md", // primary mobile actions (52px)
         icon: "size-10 px-0",
         "icon-sm": "size-8 px-0 text-muted-foreground hover:text-foreground pointer-coarse:size-10 [&_svg]:size-4",

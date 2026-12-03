@@ -209,7 +209,7 @@ function AvatarField({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-muted-foreground">Imagen de perfil</span>
+      <span className="field-label">Imagen de perfil</span>
       <div className="flex flex-wrap items-center gap-4">
         <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-muted-strong text-lg font-semibold">
           <ProfileAvatar name={name} url={url} alt="Imagen de perfil" />
