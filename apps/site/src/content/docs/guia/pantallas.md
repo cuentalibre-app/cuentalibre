@@ -53,12 +53,6 @@ Dirección: /ventas/presupuestos
 - Menú de tres puntos de cada fila: «Ver presupuesto», «Editar presupuesto», «Crear por copia», «Convertir en factura», «Cambiar estado», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar presupuesto», «Eliminar presupuesto».
 - «Filtrar por estado», «Filtros por defecto», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
 
-## Importación de facturas y gastos
-
-Dirección: /configuracion/importaciones
-
-- Elige el tipo de datos a importar, «Descargar Excel de ejemplo», «haz clic para buscarlo», «Continuar».
-
 ## Facturas recibidas
 
 Dirección: /compras/facturas
@@ -419,112 +413,6 @@ Dirección: /ventas/presupuestos/:id
 - Notas: lo mismo que en Nuevo presupuesto.
 - Otros: Idioma, Formato numérico.
 
-## Datos personales
-
-Dirección: /configuracion/datos-personales
-
-- Botones de arriba: «Volver a configuración»; «Guardar cambios».
-- Datos personales: «Elegir imagen de perfil», Nombre (obligatorio), Apellidos, Fecha de nacimiento, Teléfono, Género.
-- Novedades por email: Quiero recibir novedades y ofertas (ayuda: Lo nuevo de cuentalibre y sus ofertas. Te das de baja aquí o con el enlace que trae cada uno de esos emails. Nunca vendemos ni cedemos tu email.).
-
-## Credenciales de acceso
-
-Dirección: /configuracion/credenciales
-
-- Botones de arriba: «Volver a configuración».
-- Datos de acceso: «Cambiar contraseña», «Activar».
-- Cuentas vinculadas: «Desvincular», «Vincular».
-
-## Datos de la empresa
-
-Dirección: /configuracion/empresa
-
-- Botones de arriba: «Volver a configuración»; «Guardar cambios».
-- Datos fiscales: «Autónomo», «Sociedad», NIF (obligatorio) (ayuda: Se comprueba la letra o el dígito de control. Es el que figura en tu alta censal (modelo 036 o 037).), Nombre (obligatorio), Primer apellido (obligatorio), Segundo apellido, Nombre a mostrar en las facturas.
-- Dirección fiscal: Dirección, Código postal, Población, Provincia, «Ver en el mapa».
-- Contacto: Email, Teléfono, Web, «Configuración de facturas».
-
-## Configuración › Impuestos
-
-Dirección: /configuracion/impuestos
-
-- Botones de arriba: «Volver a configuración»; «Guardar cambios».
-- Régimen fiscal: «Cambiar el tipo de empresa», Región fiscal, Método de estimación de IRPF (ayuda: Decide cómo se calcula el rendimiento de tu actividad en los modelos 130 y 100.), Régimen de IVA.
-- Actividades económicas: «Añadir actividad».
-- Valores por defecto en facturas: IVA de las líneas nuevas, Retención de IRPF (ayuda: Si el cliente tiene una retención en su ficha, se usa la suya.).
-- Cuota de autónomos: Cuota mensual (RETA) (ayuda: Se propone al registrar la cuota como gasto y se muestra en el calendario fiscal. Al año: 3.528,00 €.).
-- Facturas a clientes sin identificar: Cliente «Clientes varios, «Crear cliente «Clientes varios»».
-
-## Formas de cobro y pago
-
-Dirección: /configuracion/formas-de-cobro-y-pago
-
-- Botones de arriba: «Volver a configuración»; «Nueva forma de pago».
-- «Todas», «Activas», «Inactivas», «Editar», «Más opciones de Ingreso/Transferencia», «Más opciones de Cuenta principal», «Más opciones de Tarjeta de empresa», «Más opciones de PayPal», «Más opciones de Efectivo».
-
-## Gestión de usuarios
-
-Dirección: /configuracion/usuarios
-
-- Botones de arriba: «Volver a configuración»; «Nuevo usuario».
-- Menú de tres puntos de cada fila: «Editar usuario», «Reenviar invitación», «Desactivar acceso», «Quitar acceso».
-
-## Plantillas de correo
-
-Dirección: /configuracion/plantillas-correo
-
-- Botones de arriba: «Volver a configuración»; «Nueva plantilla».
-
-## Clientes y proveedores
-
-Dirección: /configuracion/clientes-proveedores
-
-- Botones de arriba: «Volver a configuración»; «Guardar cambios».
-- Campos personalizados: Nombre del campo personalizado 1, Nombre del campo personalizado 2.
-
-## Configuración del catálogo
-
-Dirección: /configuracion/catalogo
-
-- Botones de arriba: «Volver a configuración»; «Guardar cambios».
-- Campos personalizados: Nombre del campo personalizado 1, Nombre del campo personalizado 2, Nombre del campo personalizado 3, Nombre del campo personalizado 4.
-- Productos en facturas, presupuestos y albaranes: Copiar el nombre del producto, Copiar el código y el nombre del producto (ayuda: Por ejemplo: «WEB-LAND - Landing page».), Copiar la descripción del producto en la descripción detallada del concepto.
-- Control de stock: Descontar stock en facturas, Descontar stock en albaranes; Valores por defecto: Activar control de stock.
-- Borrar catálogo: Borrar también todas las familias y subfamilias, «Borrar elementos».
-
-## Gestión de etiquetas
-
-Dirección: /configuracion/etiquetas
-
-- Botones de arriba: «Volver a configuración»; «Nueva etiqueta».
-
-## Archivos
-
-Dirección: /configuracion/archivos
-
-- Botones de arriba: «Volver a configuración».
-
-## Exportaciones
-
-Dirección: /configuracion/exportaciones
-
-- Botones de arriba: «Volver a configuración».
-- Libros registro: Libros registro de IVA e IRPF (ayuda: Los libros oficiales que pide Hacienda si te inspecciona: ingresos, gastos (facturas recibidas y gastos sin factura) y bienes de inversión con su amortización.), Libros de IVA en formato antiguo (ayuda: Facturas emitidas, facturas recibidas y bienes de inversión, en libros separados como se llevaban antes del formato único.), Libro de ingresos y gastos en formato antiguo (ayuda: El libro del IRPF como se llevaba antes del formato único.), Ejercicio, Formato (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.), «Exportar».
-- Exportación avanzada: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas (ayuda: Una hoja con cada concepto de cada factura.), Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Desde, Hasta, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Periodo (ayuda: Las facturas, amortizaciones y gastos que se exportan.) (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.).
-
-## API y agentes
-
-Dirección: /configuracion/api
-
-- Botones de arriba: «Volver a configuración».
-
-## Ayuda
-
-Dirección: /configuracion/ayuda
-
-- Botones de arriba: «Volver a configuración».
-- cuentalibre: «Changelog», «Guía de uso», «Sitio web», «Código fuente», «Copiar email», «Escríbenos», «Informar de un problema», «Aviso legal», «Privacidad», «Cookies», «Términos».
-
 ## Facturas recibidas › Detalle
 
 Dirección: /compras/facturas/:id
@@ -559,6 +447,17 @@ Dirección: /compras/gastos/:id
 - Proveedor: Pagado a, «Nuevo proveedor», Nombre o razón social (obligatorio), NIF, Número, «Regístrala como factura recibida».
 - Pago: Pagado.
 - Notas: Notas privadas, Etiquetas, «Añadir etiqueta», «Quitar etiqueta».
+
+## Configuración › Impuestos
+
+Dirección: /configuracion/impuestos
+
+- Botones de arriba: «Volver a configuración»; «Guardar cambios».
+- Régimen fiscal: «Cambiar el tipo de empresa», Región fiscal, Método de estimación de IRPF (ayuda: Decide cómo se calcula el rendimiento de tu actividad en los modelos 130 y 100.), Régimen de IVA.
+- Actividades económicas: «Añadir actividad».
+- Valores por defecto en facturas: IVA de las líneas nuevas, Retención de IRPF (ayuda: Si el cliente tiene una retención en su ficha, se usa la suya.).
+- Cuota de autónomos: Cuota mensual (RETA) (ayuda: Se propone al registrar la cuota como gasto y se muestra en el calendario fiscal. Al año: 3.528,00 €.).
+- Facturas a clientes sin identificar: Cliente «Clientes varios, «Crear cliente «Clientes varios»».
 
 ## Retenciones de alquileres (un trimestre)
 
@@ -644,6 +543,13 @@ Dirección: /impuestos/terceras-personas?periodo=año
 - «Cumplimentar el 347».
 - Declarados: «Configuración › Impuestos», «Cl@ve PIN», «Calendario del Contribuyente de la Agencia Tributaria».
 
+## Formas de cobro y pago
+
+Dirección: /configuracion/formas-de-cobro-y-pago
+
+- Botones de arriba: «Volver a configuración»; «Nueva forma de pago».
+- «Todas», «Activas», «Inactivas», «Editar», «Más opciones de Ingreso/Transferencia», «Más opciones de Cuenta principal», «Más opciones de Tarjeta de empresa», «Más opciones de PayPal», «Más opciones de Efectivo».
+
 ## Clientes › Detalle
 
 Dirección: /contactos/clientes/:id
@@ -670,6 +576,100 @@ Dirección: /catalogo/productos/:id
 - Precio de venta: «Mostrar edición avanzada», Precio unitario (base imponible) (obligatorio), Porcentaje de descuento, Porcentaje de IVA (obligatorio).
 - Coste de adquisición: Coste unitario (base imponible).
 - Control de stock: Habilitar control de stock, «configuración del catálogo», «Regularizar stock», Permitir vender sin stock, Activar alarma de stock (ayuda: Cuando el stock baja de las unidades que indiques, el producto aparece en los avisos del inicio hasta que lo marques como leído.), Avisar cuando queden menos de (obligatorio).
+
+## Datos personales
+
+Dirección: /configuracion/datos-personales
+
+- Botones de arriba: «Volver a configuración»; «Guardar cambios».
+- Datos personales: «Elegir imagen de perfil», Nombre (obligatorio), Apellidos, Fecha de nacimiento, Teléfono, Género.
+- Novedades por email: Quiero recibir novedades y ofertas (ayuda: Lo nuevo de cuentalibre y sus ofertas. Te das de baja aquí o con el enlace que trae cada uno de esos emails. Nunca vendemos ni cedemos tu email.).
+
+## Credenciales de acceso
+
+Dirección: /configuracion/credenciales
+
+- Botones de arriba: «Volver a configuración».
+- Datos de acceso: «Cambiar contraseña», «Activar».
+- Cuentas vinculadas: «Desvincular», «Vincular».
+
+## Datos de la empresa
+
+Dirección: /configuracion/empresa
+
+- Botones de arriba: «Volver a configuración»; «Guardar cambios».
+- Datos fiscales: «Autónomo», «Sociedad», NIF (obligatorio) (ayuda: Se comprueba la letra o el dígito de control. Es el que figura en tu alta censal (modelo 036 o 037).), Nombre (obligatorio), Primer apellido (obligatorio), Segundo apellido, Nombre a mostrar en las facturas.
+- Dirección fiscal: Dirección, Código postal, Población, Provincia, «Ver en el mapa».
+- Contacto: Email, Teléfono, Web, «Configuración de facturas».
+
+## Gestión de usuarios
+
+Dirección: /configuracion/usuarios
+
+- Botones de arriba: «Volver a configuración»; «Nuevo usuario».
+- Menú de tres puntos de cada fila: «Editar usuario», «Reenviar invitación», «Desactivar acceso», «Quitar acceso».
+
+## Plantillas de correo
+
+Dirección: /configuracion/plantillas-correo
+
+- Botones de arriba: «Volver a configuración»; «Nueva plantilla».
+
+## Clientes y proveedores
+
+Dirección: /configuracion/clientes-proveedores
+
+- Botones de arriba: «Volver a configuración»; «Guardar cambios».
+- Campos personalizados: Nombre del campo personalizado 1, Nombre del campo personalizado 2.
+
+## Configuración del catálogo
+
+Dirección: /configuracion/catalogo
+
+- Botones de arriba: «Volver a configuración»; «Guardar cambios».
+- Campos personalizados: Nombre del campo personalizado 1, Nombre del campo personalizado 2, Nombre del campo personalizado 3, Nombre del campo personalizado 4.
+- Productos en facturas, presupuestos y albaranes: Copiar el nombre del producto, Copiar el código y el nombre del producto (ayuda: Por ejemplo: «WEB-LAND - Landing page».), Copiar la descripción del producto en la descripción detallada del concepto.
+- Control de stock: Descontar stock en facturas, Descontar stock en albaranes; Valores por defecto: Activar control de stock.
+- Borrar catálogo: Borrar también todas las familias y subfamilias, «Borrar elementos».
+
+## Gestión de etiquetas
+
+Dirección: /configuracion/etiquetas
+
+- Botones de arriba: «Volver a configuración»; «Nueva etiqueta».
+
+## Archivos
+
+Dirección: /configuracion/archivos
+
+- Botones de arriba: «Volver a configuración».
+
+## Exportaciones
+
+Dirección: /configuracion/exportaciones
+
+- Botones de arriba: «Volver a configuración».
+- Libros registro: Libros registro de IVA e IRPF (ayuda: Los libros oficiales que pide Hacienda si te inspecciona: ingresos, gastos (facturas recibidas y gastos sin factura) y bienes de inversión con su amortización.), Libros de IVA en formato antiguo (ayuda: Facturas emitidas, facturas recibidas y bienes de inversión, en libros separados como se llevaban antes del formato único.), Libro de ingresos y gastos en formato antiguo (ayuda: El libro del IRPF como se llevaba antes del formato único.), Ejercicio, Formato (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.), «Exportar».
+- Exportación avanzada: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas (ayuda: Una hoja con cada concepto de cada factura.), Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Desde, Hasta, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Periodo (ayuda: Las facturas, amortizaciones y gastos que se exportan.) (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.).
+
+## Importación de facturas y gastos
+
+Dirección: /configuracion/importaciones
+
+- Elige el tipo de datos a importar, «Descargar Excel de ejemplo», «haz clic para buscarlo», «Continuar».
+
+## API y agentes
+
+Dirección: /configuracion/api
+
+- Botones de arriba: «Volver a configuración».
+
+## Ayuda
+
+Dirección: /configuracion/ayuda
+
+- Botones de arriba: «Volver a configuración».
+- cuentalibre: «Changelog», «Guía de uso», «Sitio web», «Código fuente», «Copiar email», «Escríbenos», «Informar de un problema», «Aviso legal», «Privacidad», «Cookies», «Términos».
 
 ## Editar cliente
 

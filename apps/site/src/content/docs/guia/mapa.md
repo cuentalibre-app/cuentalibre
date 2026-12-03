@@ -15,8 +15,8 @@ cuentalibre tiene las mismas funciones en el ordenador y en el móvil, pero las 
 El menú de la izquierda tiene todas las secciones. Las que tienen varias pantallas se despliegan al pulsarlas. De arriba abajo:
 
 - **Inicio**
-- **Ventas**: Facturas emitidas, Borradores, Albaranes, Presupuestos e Importar (solo en el ordenador).
-- **Compras**: Facturas recibidas, Bienes de inversión, Gastos e Importar (solo en el ordenador).
+- **Ventas**: Facturas emitidas, Borradores, Albaranes y Presupuestos.
+- **Compras**: Facturas recibidas, Bienes de inversión y Gastos.
 - **Impuestos**: Resumen, Calendario fiscal, IVA (303, 390), IRPF (130, 100) (solo autónomos), Retenciones (111, 190), Alquileres (115, 180), Terceras personas (347) e Intracomunitarias (349).
 - **Bancos**
 - **Contactos**: Clientes y Proveedores.

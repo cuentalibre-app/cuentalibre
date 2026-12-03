@@ -38,7 +38,7 @@ Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc,
 
 ## Importar desde otro programa
 
-Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Ventas › Importar** (o **Configuración › Importaciones**), desde el ordenador:
+Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**, desde el ordenador:
 
 1. Elige qué importar: **Facturas emitidas**, **Facturas recibidas** o **Gastos**.
 2. Pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
