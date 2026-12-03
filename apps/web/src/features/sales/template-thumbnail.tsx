@@ -298,8 +298,8 @@ function footTotals(out: ReactNode[], family: TemplateFamily) {
     out.push(
       <Frame key="bf" x={x} y={top} w={RIGHT - x} h={y - top} />,
       <Rule key="bhr" x1={x} y1={top + 7} x2={RIGHT} y2={top + 7} />,
-      <Rule key="bv1" x1={x + third} y1={top} x2={x + third} y2={y} />,
-      <Rule key="bv2" x1={x + third * 2} y1={top} x2={x + third * 2} y2={y} />,
+      <Rule key="bvr1" x1={x + third} y1={top} x2={x + third} y2={y} />,
+      <Rule key="bvr2" x1={x + third * 2} y1={top} x2={x + third * 2} y2={y} />,
     );
     const boxTop = y;
     const boxX = x + third;
@@ -375,7 +375,7 @@ function footTotals(out: ReactNode[], family: TemplateFamily) {
     );
 
   cells.push(
-    <Band key="th" x={115} y={top} w={RIGHT - 115} h={row} />,
+    <Band key="tth" x={115} y={top} w={RIGHT - 115} h={row} />,
     <Text key="tt" x={117} y={top + 4.7} w={18} h={3} color={PAPER} bold />,
   );
   [0, 1, 2].forEach((i) => {
