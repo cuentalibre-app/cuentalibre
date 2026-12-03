@@ -280,16 +280,16 @@ export function LinesEditor({
   const head = "field-label";
   const label = "field-label @5xl:sr-only";
   const readOnlyBox =
-    "flex h-10 items-center justify-end rounded-lg bg-muted px-3 text-sm text-muted-foreground amount";
+    "flex h-10 items-center justify-end rounded-lg bg-muted px-3 text-md text-muted-foreground amount";
   return (
     <div className="flex flex-col gap-3">
       <div aria-hidden="true" className={cn(lineGrid(advanced), "hidden @5xl:grid")}>
         <span className={head}>Concepto</span>
         <span className={cn(head, "text-right")}>Base</span>
-        <span className={cn(head, "text-center")}>Cantidad</span>
+        <span className={cn(head, "text-right")}>Cantidad</span>
         <span className={cn(head, "text-right")}>Dto. %</span>
         {advanced && <span className={cn(head, "text-right")}>Total B.I.</span>}
-        <span className={head}>IVA</span>
+        <span className={cn(head, "text-right")}>IVA</span>
         <span className={cn(head, "text-right")}>Cuota IVA</span>
         <span />
       </div>
@@ -440,7 +440,7 @@ export function LinesEditor({
               </div>
 
               {advanced && (
-                <div className="grid gap-2.5 sm:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_auto_auto] @5xl:items-end @5xl:gap-3">
+                <div className="grid grid-cols-2 gap-2.5 @5xl:grid-cols-[minmax(0,1fr)_auto_auto_auto] @5xl:items-end @5xl:gap-3">
                   <label className="col-span-full flex flex-col gap-1 @5xl:col-span-1">
                     <span className="field-label">Descripción detallada</span>
                     <Textarea
@@ -452,30 +452,28 @@ export function LinesEditor({
                       className="min-h-10 py-2"
                     />
                   </label>
-                  <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-                    <legend className="mb-1 p-0 field-label">
-                      Periodo de prestación del servicio
-                    </legend>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="date"
-                        aria-label={`Desde, concepto ${n}`}
-                        value={line.serviceFrom}
-                        onChange={(e) => onChange(line.id, { serviceFrom: e.target.value })}
-                        className="w-40"
-                      />
-                      <span className="text-sm text-muted-foreground">hasta</span>
-                      <Input
-                        type="date"
-                        aria-label={`Hasta, concepto ${n}`}
-                        value={line.serviceTo}
-                        min={line.serviceFrom || undefined}
-                        onChange={(e) => onChange(line.id, { serviceTo: e.target.value })}
-                        className="w-40"
-                      />
-                    </div>
-                  </fieldset>
-                  <div className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1">
+                    <span className="field-label">Servicio desde</span>
+                    <Input
+                      type="date"
+                      aria-label={`Servicio desde, concepto ${n}`}
+                      value={line.serviceFrom}
+                      onChange={(e) => onChange(line.id, { serviceFrom: e.target.value })}
+                      className="@5xl:w-40"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="field-label">Servicio hasta</span>
+                    <Input
+                      type="date"
+                      aria-label={`Servicio hasta, concepto ${n}`}
+                      value={line.serviceTo}
+                      min={line.serviceFrom || undefined}
+                      onChange={(e) => onChange(line.id, { serviceTo: e.target.value })}
+                      className="@5xl:w-40"
+                    />
+                  </label>
+                  <div className="col-span-full flex flex-col gap-1 @5xl:col-span-1">
                     <span className="field-label" id={`${line.id}-re`}>
                       Recargo de equivalencia
                     </span>
