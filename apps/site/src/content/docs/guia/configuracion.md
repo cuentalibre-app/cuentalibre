@@ -32,6 +32,7 @@ Les llega una invitación por email. Puedes poner una fecha de expiración al ac
 
 - **Filtros de listados:** con qué filtros se abren tus presupuestos y albaranes.
 - **API y agentes:** claves para que tus scripts o un asistente de IA trabajen con tus datos. Lo explica [Conectar un agente](/docs/agentes).
+- **Exportaciones:** descargar los libros registro y otros listados. Lo explica [Exportar tus datos](/docs/guia/bancos-e-informes#exportar-tus-datos).
 - **Importaciones:** importar facturas y gastos desde un Excel. Lo explica [Importar desde otro programa](/docs/guia/bancos-e-informes#importar-desde-otro-programa).
 
 ## Ayuda

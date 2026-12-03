@@ -53,12 +53,6 @@ Dirección: /ventas/presupuestos
 - Menú de tres puntos de cada fila: «Ver presupuesto», «Editar presupuesto», «Crear por copia», «Convertir en factura», «Cambiar estado», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar presupuesto», «Eliminar presupuesto».
 - «Filtrar por estado», «Filtros por defecto», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
 
-## Exportaciones
-
-Dirección: /exportar
-
-- «Exportación de libros de registro», «Exportación avanzada».
-
 ## Importación de facturas y gastos
 
 Dirección: /importar
@@ -227,7 +221,7 @@ Dirección: /configuracion
 - EMPRESA: «Datos de la empresa», «Impuestos», «Formas de cobro y pago», «Usuarios».
 - DOCUMENTOS: «Facturas», «Facturas borrador», «Presupuestos», «Albaranes», «Plantillas de correo».
 - FICHAS Y ARCHIVOS: «Clientes y proveedores», «Catálogo», «Etiquetas», «Archivos».
-- OTRAS OPCIONES: «Filtros de listados», «Importaciones», «API y agentes», «Ayuda».
+- OTRAS OPCIONES: «Filtros de listados», «Exportaciones», «Importaciones», «API y agentes», «Ayuda».
 
 ## Nueva factura
 
@@ -425,22 +419,6 @@ Dirección: /ventas/presupuestos/:id
 - Notas: lo mismo que en Nuevo presupuesto.
 - Otros: Idioma, Formato numérico.
 
-## Exportación de libros de registro
-
-Dirección: /exportar/libros-registro
-
-- Botones de arriba: «Volver a exportaciones».
-- Ejercicio.
-- Libros de registro de IVA e IRPF: Formato de exportación, «Exportar».
-- Libros de registro en formato antiguo: Libro de facturas emitidas, facturas recibidas y bienes de inversión (para el IVA), Libro de ingresos y gastos (para el IRPF).
-
-## Exportación avanzada
-
-Dirección: /exportar/avanzada
-
-- Botones de arriba: «Volver a exportaciones».
-- Selecciona la información a exportar: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas, Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Formato de exportación, «Exportar».
-
 ## Datos personales
 
 Dirección: /configuracion/datos-personales
@@ -525,6 +503,12 @@ Dirección: /configuracion/etiquetas
 Dirección: /configuracion/archivos
 
 - Botones de arriba: «Volver a configuración».
+
+## Exportaciones
+
+Dirección: /exportar
+
+- «Exportación de libros de registro», «Exportación avanzada».
 
 ## API y agentes
 
@@ -684,6 +668,22 @@ Dirección: /catalogo/productos/:id
 - Precio de venta: «Mostrar edición avanzada», Precio unitario (base imponible) (obligatorio), Porcentaje de descuento, Porcentaje de IVA (obligatorio).
 - Coste de adquisición: Coste unitario (base imponible).
 - Control de stock: Habilitar control de stock, «configuración del catálogo», «Regularizar stock», Permitir vender sin stock, Activar alarma de stock (ayuda: Cuando el stock baja de las unidades que indiques, el producto aparece en los avisos del inicio hasta que lo marques como leído.), Avisar cuando queden menos de (obligatorio).
+
+## Exportación de libros de registro
+
+Dirección: /exportar/libros-registro
+
+- Botones de arriba: «Volver a exportaciones».
+- Ejercicio.
+- Libros de registro de IVA e IRPF: Formato de exportación, «Exportar».
+- Libros de registro en formato antiguo: Libro de facturas emitidas, facturas recibidas y bienes de inversión (para el IVA), Libro de ingresos y gastos (para el IRPF).
+
+## Exportación avanzada
+
+Dirección: /exportar/avanzada
+
+- Botones de arriba: «Volver a exportaciones».
+- Selecciona la información a exportar: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas, Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Formato de exportación, «Exportar».
 
 ## Editar cliente
 

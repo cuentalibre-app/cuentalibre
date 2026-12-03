@@ -29,7 +29,7 @@ Las cuentas, tarjetas y demás formas de pago se gestionan en **Configuración �
 
 ## Exportar tus datos
 
-En **Ventas › Exportar** (o **Compras › Exportar**), desde el ordenador:
+Cada listado de facturas y gastos tiene **Descargar en CSV** (y las facturas emitidas, **Descargar los PDF en un .zip**). Para el resto, ve a **Configuración › Exportaciones**:
 
 - **Exportación de libros de registro:** los libros registro oficiales de IVA e IRPF de un ejercicio, listos para entregar si Hacienda te los pide, en Excel o CSV.
 - **Exportación avanzada:** elige qué listados descargar del periodo: facturas con su detalle y sus cobros y pagos, amortizaciones, gastos, presupuestos, albaranes y contactos.
