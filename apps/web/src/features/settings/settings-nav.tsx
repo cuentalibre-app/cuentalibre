@@ -7,6 +7,7 @@ import {
   Building2,
   ClipboardList,
   FilePen,
+  FileDown,
   FileText,
   FileUp,
   FolderOpen,
@@ -26,7 +27,7 @@ import {
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { CATALOG_SETTINGS_PATH } from "@/features/catalog/catalog-model";
-import { IMPORT_PATH } from "@/features/transfer/transfer-model";
+import { EXPORT_PATH, IMPORT_PATH } from "@/features/transfer/transfer-model";
 import { useUpdate } from "@/lib/update-check";
 import { planHeadline } from "./billing-model";
 import { useBilling } from "./billing-store";
@@ -133,6 +134,7 @@ export function useSettingsGroups(): SettingsGroup[] {
       title: t("settings.groups.other"),
       entries: [
         { title: "Filtros de listados", to: PREFERENCES_PATH, icon: ArrowDownWideNarrow },
+        { title: "Exportaciones", to: EXPORT_PATH, icon: FileDown },
         { title: "Importaciones", to: IMPORT_PATH, icon: FileUp },
         { title: "API y agentes", to: API_KEYS_PATH, icon: Bot },
         {

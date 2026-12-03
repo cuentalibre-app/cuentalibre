@@ -53,15 +53,9 @@ Dirección: /ventas/presupuestos
 - Menú de tres puntos de cada fila: «Ver presupuesto», «Editar presupuesto», «Crear por copia», «Convertir en factura», «Cambiar estado», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar presupuesto», «Eliminar presupuesto».
 - «Filtrar por estado», «Filtros por defecto», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
 
-## Exportaciones
-
-Dirección: /exportar
-
-- «Exportación de libros de registro», «Exportación avanzada».
-
 ## Importación de facturas y gastos
 
-Dirección: /importar
+Dirección: /configuracion/importaciones
 
 - Elige el tipo de datos a importar, «Descargar Excel de ejemplo», «haz clic para buscarlo», «Continuar».
 
@@ -227,7 +221,7 @@ Dirección: /configuracion
 - EMPRESA: «Datos de la empresa», «Impuestos», «Formas de cobro y pago», «Usuarios».
 - DOCUMENTOS: «Facturas», «Facturas borrador», «Presupuestos», «Albaranes», «Plantillas de correo».
 - FICHAS Y ARCHIVOS: «Clientes y proveedores», «Catálogo», «Etiquetas», «Archivos».
-- OTRAS OPCIONES: «Filtros de listados», «Importaciones», «API y agentes», «Ayuda».
+- OTRAS OPCIONES: «Filtros de listados», «Exportaciones», «Importaciones», «API y agentes», «Ayuda».
 
 ## Nueva factura
 
@@ -425,22 +419,6 @@ Dirección: /ventas/presupuestos/:id
 - Notas: lo mismo que en Nuevo presupuesto.
 - Otros: Idioma, Formato numérico.
 
-## Exportación de libros de registro
-
-Dirección: /exportar/libros-registro
-
-- Botones de arriba: «Volver a exportaciones».
-- Ejercicio.
-- Libros de registro de IVA e IRPF: Formato de exportación, «Exportar».
-- Libros de registro en formato antiguo: Libro de facturas emitidas, facturas recibidas y bienes de inversión (para el IVA), Libro de ingresos y gastos (para el IRPF).
-
-## Exportación avanzada
-
-Dirección: /exportar/avanzada
-
-- Botones de arriba: «Volver a exportaciones».
-- Selecciona la información a exportar: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas, Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Formato de exportación, «Exportar».
-
 ## Datos personales
 
 Dirección: /configuracion/datos-personales
@@ -525,6 +503,14 @@ Dirección: /configuracion/etiquetas
 Dirección: /configuracion/archivos
 
 - Botones de arriba: «Volver a configuración».
+
+## Exportaciones
+
+Dirección: /configuracion/exportaciones
+
+- Botones de arriba: «Volver a configuración».
+- Libros registro: Libros registro de IVA e IRPF (ayuda: Los libros oficiales que pide Hacienda si te inspecciona: ingresos, gastos (facturas recibidas y gastos sin factura) y bienes de inversión con su amortización.), Libros de IVA en formato antiguo (ayuda: Facturas emitidas, facturas recibidas y bienes de inversión, en libros separados como se llevaban antes del formato único.), Libro de ingresos y gastos en formato antiguo (ayuda: El libro del IRPF como se llevaba antes del formato único.), Ejercicio, Formato (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.), «Exportar».
+- Exportación avanzada: Listado de facturas (emitidas, recibidas y bienes de inversión), Incluir el detalle de las facturas (ayuda: Una hoja con cada concepto de cada factura.), Incluir el detalle de los pagos y cobros, Listado de amortizaciones de bienes de inversión, Listado de gastos, Presupuestos entre las fechas, Desde, Hasta, Incluir el detalle de los presupuestos, Albaranes entre las fechas, Incluir el detalle de los albaranes, Listado de clientes y proveedores, Periodo (ayuda: Las facturas, amortizaciones y gastos que se exportan.) (ayuda: El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal.).
 
 ## API y agentes
 

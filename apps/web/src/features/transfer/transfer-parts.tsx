@@ -124,9 +124,7 @@ export function RadioOption({
         aria-label={label}
         className="mt-0.5 size-[18px] shrink-0 cursor-pointer accent-primary"
       />
-      <span className="font-medium">
-        {help ? <WithHelpTip text={label} help={help} label={help} /> : label}
-      </span>
+      <span className="font-medium">{help ? <WithHelpTip text={label} help={help} label={help} /> : label}</span>
     </label>
   );
 }

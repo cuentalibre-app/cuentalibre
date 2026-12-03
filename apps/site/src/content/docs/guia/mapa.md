@@ -15,8 +15,8 @@ cuentalibre tiene las mismas funciones en el ordenador y en el móvil, pero las 
 El menú de la izquierda tiene todas las secciones. Las que tienen varias pantallas se despliegan al pulsarlas. De arriba abajo:
 
 - **Inicio**
-- **Ventas**: Facturas emitidas, Borradores, Albaranes, Presupuestos, Exportar (solo en el ordenador) e Importar (solo en el ordenador).
-- **Compras**: Facturas recibidas, Bienes de inversión, Gastos, Exportar (solo en el ordenador) e Importar (solo en el ordenador).
+- **Ventas**: Facturas emitidas, Borradores, Albaranes, Presupuestos e Importar (solo en el ordenador).
+- **Compras**: Facturas recibidas, Bienes de inversión, Gastos e Importar (solo en el ordenador).
 - **Impuestos**: Resumen, Calendario fiscal, IVA (303, 390), IRPF (130, 100) (solo autónomos), Retenciones (111, 190), Alquileres (115, 180), Terceras personas (347) e Intracomunitarias (349).
 - **Bancos**
 - **Contactos**: Clientes y Proveedores.
@@ -54,7 +54,9 @@ La hoja **Más** reúne, de arriba abajo:
 - **Cierre de trimestres**
 - **Configuración**
 
-Exportar e Importar no están en el móvil: se usan desde el ordenador.
+Importar y Exportar no están en el móvil: se usan desde el ordenador.
+
+Las exportaciones de toda la cuenta sí se descargan en el móvil, desde **Más › Configuración › Exportaciones**.
 
 Tu cuenta (**Configuración**, el tema y **Cerrar sesión**) se abre con el botón de tus iniciales, arriba en **Inicio**.
 

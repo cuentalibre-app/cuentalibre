@@ -48,7 +48,7 @@ El botón **Crear** del menú abre un atajo para crear una factura emitida o rec
 
 Los listados, los impuestos y los informes muestran un periodo, un trimestre o el año entero, que eliges en el selector de la parte de arriba.
 
-En el móvil, la barra inferior lleva a **Inicio**, **Ventas** e **Impuestos**; el botón del centro abre los listados que más se usan (facturas recibidas, gastos y clientes), y **Más** reúne el resto de secciones. Exportar e importar datos solo están disponibles en el ordenador.
+En el móvil, la barra inferior lleva a **Inicio**, **Ventas** e **Impuestos**; el botón del centro abre los listados que más se usan (facturas recibidas, gastos y clientes), y **Más** reúne el resto de secciones. Importar datos solo está disponible en el ordenador.
 
 ## El asistente
 
