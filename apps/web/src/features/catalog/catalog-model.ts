@@ -17,8 +17,6 @@ export const CATALOG_PATH = "/catalogo";
 export const PRODUCTS_PATH = "/catalogo/productos";
 export const NEW_PRODUCT_PATH = "/catalogo/productos/nuevo";
 export const STOCK_PATH = "/catalogo/regularizar-stock";
-export const CATALOG_IMPORT_PATH = "/catalogo/importar";
-export const CATALOG_EXPORT_PATH = "/catalogo/exportar";
 export const CATALOG_SETTINGS_PATH = "/configuracion/catalogo";
 
 export const productPath = (id: string) => `${PRODUCTS_PATH}/${id}`;

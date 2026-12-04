@@ -57,8 +57,8 @@ export const STOCK_COLUMNS = [
 export type CatalogImportKind = "products" | "productsStock";
 
 export const IMPORT_KIND_OPTIONS: { value: CatalogImportKind; label: string }[] = [
-  { value: "products", label: "Productos o servicios de catálogo" },
-  { value: "productsStock", label: "Productos o servicios de catálogo con control de stock" },
+  { value: "products", label: "Productos sin stock" },
+  { value: "productsStock", label: "Productos con stock" },
 ];
 
 const SAMPLE: Cell[] = [

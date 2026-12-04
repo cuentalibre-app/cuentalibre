@@ -33,19 +33,18 @@ Cada listado de facturas y gastos tiene **Descargar en CSV** (y las facturas emi
 
 - **Libros registro:** los libros oficiales de IVA e IRPF de un ejercicio, listos para entregar si Hacienda te los pide, en el formato único o en el antiguo.
 - **Exportación avanzada:** elige qué listados descargar del periodo: facturas con su detalle y sus cobros y pagos, amortizaciones, gastos, presupuestos, albaranes y contactos.
+- **Catálogo:** todos los productos con sus familias, precios, costes y stock, para editarlo y volver a importarlo.
 
 Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets.
 
 ## Importar desde otro programa
 
-Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Ventas › Importar** (o **Configuración › Importaciones**), desde el ordenador:
+Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**, desde el ordenador:
 
-1. Elige qué importar: **Facturas emitidas**, **Facturas recibidas** o **Gastos**.
+1. Elige qué importar: **Facturas emitidas**, **Facturas recibidas**, **Gastos** o los productos y servicios del catálogo.
 2. Pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
 3. Prepara tu archivo con esas columnas y súbelo (Excel .xlsx o CSV).
 4. Revisa la vista previa: te dice qué filas tienen errores y qué clientes o proveedores se crearán. Corrige el archivo si hace falta y vuelve a subirlo.
 5. Confirma la importación.
 
 Las facturas emitidas conservan su número, que tiene que seguir la máscara de su serie. No se puede importar en un trimestre cerrado.
-
-Los productos se importan aparte, en **Catálogo › Importar**.

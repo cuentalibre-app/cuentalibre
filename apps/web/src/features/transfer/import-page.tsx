@@ -1,6 +1,6 @@
-import { useRef, useState, type CSSProperties, type DragEvent } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert, Upload, X } from "lucide-react";
+import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert } from "lucide-react";
 import { sumBy } from "@cuentalibre/core";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
@@ -8,23 +8,82 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuent
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { table } from "@cuentalibre/ui/lib/table";
+import { Page } from "@/components/page";
+import { CatalogImport } from "@/features/catalog/catalog-import";
+import { IMPORT_KIND_OPTIONS, type CatalogImportKind } from "@/features/catalog/catalog-transfer";
 import { useLockedQuarter } from "@/features/closing/closing-store";
 import { Field, GroupedSelect } from "@/features/sales/form-fields";
+import { SettingsHeader } from "@/features/settings/settings-parts";
 import { formatDate } from "@/lib/format";
 import { SpreadsheetError, downloadBlob, readSpreadsheet, xlsxBlob } from "@/lib/xlsx";
 import { IMPORT_KINDS, commitImport, previewImport, type ImportKind, type ImportPreview } from "./import-model";
-import { PageShell } from "./transfer-parts";
+import { DropZone } from "./transfer-parts";
+import { CATALOG_IMPORT_PARAMS } from "./transfer-model";
 
-const KIND_ORDER: ImportKind[] = ["sales", "purchases", "expenses"];
-const ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
+const DOCUMENT_KINDS: ImportKind[] = ["sales", "purchases", "expenses"];
 
-function kindFromParam(param: string | null): ImportKind {
-  return KIND_ORDER.find((k) => IMPORT_KINDS[k].param === param) ?? "sales";
-}
+type Kind = ImportKind | CatalogImportKind;
 
+const isCatalogKind = (kind: Kind): kind is CatalogImportKind => kind in CATALOG_IMPORT_PARAMS;
+
+/** Every kind of data, in the order of the selector, with its value in the `tipo` query. */
+const KINDS: { value: Kind; label: string; param: string }[] = [
+  ...DOCUMENT_KINDS.map((k) => ({ value: k, label: IMPORT_KINDS[k].label, param: IMPORT_KINDS[k].param })),
+  ...IMPORT_KIND_OPTIONS.map((o) => ({ ...o, param: CATALOG_IMPORT_PARAMS[o.value] })),
+];
+
+/** Invoices, expenses and the catalog: one settings page, the kind of data picked at the top. */
 export function ImportPage() {
   const [params, setParams] = useSearchParams();
-  const kind = kindFromParam(params.get("tipo"));
+  const kind = KINDS.find((k) => k.param === params.get("tipo"))?.value ?? "sales";
+  // Switching between the catalog and invoices remounts the form, select included: keep its focus
+  const picked = useRef(false);
+  const keepFocus = (el: HTMLElement | null) => {
+    if (!el || !picked.current) return;
+    picked.current = false;
+    el.querySelector("button")?.focus();
+  };
+
+  const kindField = (
+    <div ref={keepFocus} className="contents">
+      <Field label="Elige el tipo de datos a importar" className="w-full max-w-md">
+        {(p) => (
+          <GroupedSelect
+            {...p}
+            value={kind}
+            onChange={(v) => {
+              picked.current = true;
+              setParams({ tipo: KINDS.find((k) => k.value === v)!.param }, { replace: true, preventScrollReset: true });
+            }}
+            groups={[{ options: KINDS }]}
+          />
+        )}
+      </Field>
+    </div>
+  );
+
+  return (
+    <TooltipProvider delayDuration={300} skipDelayDuration={300}>
+      <Page>
+        <SettingsHeader
+          title="Importaciones"
+          description={
+            isCatalogKind(kind)
+              ? "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Si el código de un producto ya existe, se actualiza."
+              : "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número."
+          }
+        />
+        {isCatalogKind(kind) ? (
+          <CatalogImport kind={kind} kindField={kindField} />
+        ) : (
+          <DocumentImport kind={kind} kindField={kindField} />
+        )}
+      </Page>
+    </TooltipProvider>
+  );
+}
+
+function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: ReactNode }) {
   const config = IMPORT_KINDS[kind];
   const isLocked = useLockedQuarter();
   const [file, setFile] = useState<File | null>(null);
@@ -33,11 +92,13 @@ export function ImportPage() {
   const [reading, setReading] = useState(false);
   const [imported, setImported] = useState<{ kind: ImportKind; count: number; contacts: number } | null>(null);
 
-  const setKind = (next: ImportKind) => {
-    setParams({ tipo: IMPORT_KINDS[next].param }, { replace: true, preventScrollReset: true });
+  // A preview of another kind no longer applies
+  const [shownKind, setShownKind] = useState(kind);
+  if (shownKind !== kind) {
+    setShownKind(kind);
     setPreview(null);
     setError(null);
-  };
+  }
 
   const pick = (picked: File | null) => {
     setFile(picked);
@@ -82,138 +143,56 @@ export function ImportPage() {
     );
 
   return (
-    <TooltipProvider delayDuration={300} skipDelayDuration={300}>
-      <PageShell
-        title="Importación de facturas y gastos"
-        help={
-          <>
-            Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo.
-            Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
-          </>
-        }
-      >
-        {imported && (
-          <div
-            role="status"
-            className="flex animate-rise-in flex-wrap gap-2 rounded-xl bg-success-soft px-3.5 py-3 text-sm"
-          >
-            <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={1.8} aria-hidden="true" />
-            <span className="flex-1">
-              {imported.count === 1
-                ? `Se ha importado 1 ${IMPORT_KINDS[imported.kind].noun[0]}`
-                : `Se han importado ${imported.count} ${IMPORT_KINDS[imported.kind].noun[1]}`}
-              {imported.contacts > 0 &&
-                ` y ${imported.contacts === 1 ? "1 contacto nuevo" : `${imported.contacts} contactos nuevos`}`}
-              .
-            </span>
-            <Link to={IMPORT_KINDS[imported.kind].listPath} className={buttonVariants({ variant: "link" })}>
-              Ver {IMPORT_KINDS[imported.kind].listLabel}
-            </Link>
-          </div>
-        )}
-
-        <section
-          className="flex animate-rise-in flex-col gap-5 surface p-5 text-card-foreground"
-          style={{ "--i": 1 } as CSSProperties}
+    <>
+      {imported && (
+        <div
+          role="status"
+          className="flex animate-rise-in flex-wrap gap-2 rounded-xl bg-success-soft px-3.5 py-3 text-sm"
         >
-          <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-            <Field label="Elige el tipo de datos a importar" className="w-full max-w-sm">
-              {(p) => (
-                <GroupedSelect
-                  {...p}
-                  value={kind}
-                  onChange={(v) => setKind(v as ImportKind)}
-                  groups={[{ options: KIND_ORDER.map((k) => ({ value: k, label: IMPORT_KINDS[k].label })) }]}
-                />
-              )}
-            </Field>
-            <Button variant="secondary" onClick={downloadSample}>
-              <FileSpreadsheet strokeWidth={1.8} aria-hidden="true" />
-              Descargar Excel de ejemplo
-            </Button>
-          </div>
-
-          <DropZone file={file} onPick={pick} />
-
-          {error && (
-            <p role="alert" className="m-0 flex items-center gap-2 text-sm text-destructive">
-              <CircleAlert className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              {error}
-            </p>
-          )}
-
-          <Button className="self-center" onClick={read} disabled={reading}>
-            <CircleCheck strokeWidth={1.8} aria-hidden="true" />
-            {reading ? "Leyendo…" : "Continuar"}
-          </Button>
-        </section>
-
-        {preview && <Preview preview={preview} onConfirm={confirm} onCancel={() => setPreview(null)} />}
-      </PageShell>
-    </TooltipProvider>
-  );
-}
-
-export function DropZone({ file, onPick }: { file: File | null; onPick: (file: File | null) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  const drop = (e: DragEvent) => {
-    e.preventDefault();
-    setOver(false);
-    const picked = e.dataTransfer.files[0];
-    if (picked) onPick(picked);
-  };
-  return (
-    <div
-      onDragOver={(e) => {
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={drop}
-      className={cn(
-        "flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors duration-150",
-        over ? "border-primary bg-primary-soft" : "border-border",
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={1.8} aria-hidden="true" />
+          <span className="flex-1">
+            {imported.count === 1
+              ? `Se ha importado 1 ${IMPORT_KINDS[imported.kind].noun[0]}`
+              : `Se han importado ${imported.count} ${IMPORT_KINDS[imported.kind].noun[1]}`}
+            {imported.contacts > 0 &&
+              ` y ${imported.contacts === 1 ? "1 contacto nuevo" : `${imported.contacts} contactos nuevos`}`}
+            .
+          </span>
+          <Link to={IMPORT_KINDS[imported.kind].listPath} className={buttonVariants({ variant: "link" })}>
+            Ver {IMPORT_KINDS[imported.kind].listLabel}
+          </Link>
+        </div>
       )}
-    >
-      <input
-        ref={input}
-        type="file"
-        accept={ACCEPT}
-        className="sr-only"
-        tabIndex={-1}
-        onChange={(e) => {
-          onPick(e.target.files?.[0] ?? null);
-          e.target.value = "";
-        }}
-      />
-      {file ? (
-        <div className="flex items-center gap-2.5">
-          <FileSpreadsheet className="size-5 text-primary" strokeWidth={1.8} aria-hidden="true" />
-          <span className="font-medium">{file.name}</span>
-          <span className="text-sm text-muted-foreground">{Math.max(1, Math.round(file.size / 1024))} KB</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Quitar archivo" onClick={() => onPick(null)}>
-            <X strokeWidth={1.8} aria-hidden="true" />
+
+      <section
+        className="flex animate-rise-in flex-col gap-5 surface p-5 text-card-foreground"
+        style={{ "--i": 1 } as CSSProperties}
+      >
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+          {kindField}
+          <Button variant="secondary" onClick={downloadSample}>
+            <FileSpreadsheet strokeWidth={1.8} aria-hidden="true" />
+            Descargar Excel de ejemplo
           </Button>
         </div>
-      ) : (
-        <>
-          <Upload className="size-6 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-          {/* Phones have nothing to drag from: just the button to pick the file */}
-          <p className="m-0">
-            <span className="max-lg:hidden">Arrastra aquí el archivo a importar o </span>
-            <Button variant="link" onClick={() => input.current?.click()}>
-              <span className="max-lg:hidden">haz clic para buscarlo</span>
-              <span className="lg:hidden">Elige el archivo a importar</span>
-            </Button>
-            <span className="max-lg:hidden">.</span>
+
+        <DropZone file={file} onPick={pick} />
+
+        {error && (
+          <p role="alert" className="m-0 flex items-center gap-2 text-sm text-destructive">
+            <CircleAlert className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            {error}
           </p>
-          <p className="m-0 text-xs text-muted-foreground">
-            Excel (.xlsx) o CSV. Los .xls antiguos hay que guardarlos antes como .xlsx.
-          </p>
-        </>
-      )}
-    </div>
+        )}
+
+        <Button className="self-center" onClick={read} disabled={reading}>
+          <CircleCheck strokeWidth={1.8} aria-hidden="true" />
+          {reading ? "Leyendo…" : "Continuar"}
+        </Button>
+      </section>
+
+      {preview && <Preview preview={preview} onConfirm={confirm} onCancel={() => setPreview(null)} />}
+    </>
   );
 }
 

@@ -1,21 +1,18 @@
-import { useState, type CSSProperties } from "react";
-import { Link, useSearchParams } from "react-router";
-import { CircleAlert, CircleCheck, FileSpreadsheet, List, TriangleAlert } from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Link } from "react-router";
+import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert } from "lucide-react";
 import { eurosToCents } from "@cuentalibre/core";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { table } from "@cuentalibre/ui/lib/table";
 import { Notice } from "@/components/page";
-import { Field, GroupedSelect } from "@/features/sales/form-fields";
-import { DropZone } from "@/features/transfer/import-page";
-import { PageShell } from "@/features/transfer/transfer-parts";
+import { DropZone } from "@/features/transfer/transfer-parts";
 import { SpreadsheetError, downloadSheets, readSpreadsheet } from "@/lib/xlsx";
 import { PRODUCTS_PATH, formatQuantity } from "./catalog-model";
 import {
-  IMPORT_KIND_OPTIONS,
   commitCatalogImport,
   previewCatalogImport,
   sampleSheets,
@@ -23,20 +20,21 @@ import {
   type CatalogImportPreview,
 } from "./catalog-transfer";
 
-export function CatalogImportPage() {
-  const [params, setParams] = useSearchParams();
-  const kind: CatalogImportKind = params.get("tipo") === "stock" ? "productsStock" : "products";
+/** The catalog's part of the import page: products, with or without their stock. */
+export function CatalogImport({ kind, kindField }: { kind: CatalogImportKind; kindField: ReactNode }) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<CatalogImportPreview | null>(null);
   const [reading, setReading] = useState(false);
   const [done, setDone] = useState<{ created: number; updated: number } | null>(null);
 
-  const setKind = (next: CatalogImportKind) => {
-    setParams(next === "productsStock" ? { tipo: "stock" } : {}, { replace: true, preventScrollReset: true });
+  // A preview of another kind no longer applies
+  const [shownKind, setShownKind] = useState(kind);
+  if (shownKind !== kind) {
+    setShownKind(kind);
     setPreview(null);
     setError(null);
-  };
+  }
 
   const pick = (picked: File | null) => {
     setFile(picked);
@@ -70,83 +68,62 @@ export function CatalogImportPage() {
   };
 
   return (
-    <TooltipProvider delayDuration={300} skipDelayDuration={300}>
-      <PageShell
-        title="Importar productos o servicios"
-        help="Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Si el código de un producto ya existe, se actualiza."
-        back={{ to: PRODUCTS_PATH, label: "productos" }}
-        actions={
-          <Link to={PRODUCTS_PATH} className={buttonVariants({ variant: "secondary" })}>
-            <List strokeWidth={1.8} aria-hidden="true" />
-            Listar elementos del catálogo
+    <>
+      {done && (
+        <Notice role="status" tone="success" className="animate-rise-in">
+          <span>
+            {[
+              done.created && (done.created === 1 ? "1 producto nuevo" : `${done.created} productos nuevos`),
+              done.updated && (done.updated === 1 ? "1 actualizado" : `${done.updated} actualizados`),
+            ]
+              .filter(Boolean)
+              .join(" y ")}
+            .
+          </span>{" "}
+          <Link to={PRODUCTS_PATH} className={buttonVariants({ variant: "link" })}>
+            Ver el catálogo
           </Link>
-        }
+        </Notice>
+      )}
+
+      <section
+        className="flex animate-rise-in flex-col gap-5 surface p-5 text-card-foreground"
+        style={{ "--i": 1 } as CSSProperties}
       >
-        {done && (
-          <Notice role="status" tone="success" className="animate-rise-in">
-            <span>
-              {[
-                done.created && (done.created === 1 ? "1 producto nuevo" : `${done.created} productos nuevos`),
-                done.updated && (done.updated === 1 ? "1 actualizado" : `${done.updated} actualizados`),
-              ]
-                .filter(Boolean)
-                .join(" y ")}
-              .
-            </span>{" "}
-            <Link to={PRODUCTS_PATH} className={buttonVariants({ variant: "link" })}>
-              Ver el catálogo
-            </Link>
-          </Notice>
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+          {kindField}
+          <Button
+            variant="secondary"
+            onClick={() =>
+              downloadSheets(
+                sampleSheets(kind),
+                "xlsx",
+                kind === "productsStock" ? "plantilla-catalogo-con-stock" : "plantilla-catalogo",
+              )
+            }
+          >
+            <FileSpreadsheet strokeWidth={1.8} aria-hidden="true" />
+            Descargar Excel de ejemplo
+          </Button>
+        </div>
+
+        <DropZone file={file} onPick={pick} />
+
+        {error && (
+          <p role="alert" className="m-0 flex items-center gap-2 text-sm text-destructive">
+            <CircleAlert className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            {error}
+          </p>
         )}
 
-        <section
-          className="flex animate-rise-in flex-col gap-5 surface p-5 text-card-foreground"
-          style={{ "--i": 1 } as CSSProperties}
-        >
-          <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-            <Field label="Elige el tipo de datos a importar" className="w-full max-w-md">
-              {(p) => (
-                <GroupedSelect
-                  {...p}
-                  value={kind}
-                  onChange={(v) => setKind(v as CatalogImportKind)}
-                  groups={[{ options: IMPORT_KIND_OPTIONS }]}
-                />
-              )}
-            </Field>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                downloadSheets(
-                  sampleSheets(kind),
-                  "xlsx",
-                  kind === "productsStock" ? "plantilla-catalogo-con-stock" : "plantilla-catalogo",
-                )
-              }
-            >
-              <FileSpreadsheet strokeWidth={1.8} aria-hidden="true" />
-              Descargar Excel de ejemplo
-            </Button>
-          </div>
+        <Button className="self-center" onClick={read} disabled={reading}>
+          <CircleCheck strokeWidth={1.8} aria-hidden="true" />
+          {reading ? "Leyendo…" : "Continuar"}
+        </Button>
+      </section>
 
-          <DropZone file={file} onPick={pick} />
-
-          {error && (
-            <p role="alert" className="m-0 flex items-center gap-2 text-sm text-destructive">
-              <CircleAlert className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              {error}
-            </p>
-          )}
-
-          <Button className="self-center" onClick={read} disabled={reading}>
-            <CircleCheck strokeWidth={1.8} aria-hidden="true" />
-            {reading ? "Leyendo…" : "Continuar"}
-          </Button>
-        </section>
-
-        {preview && <Preview preview={preview} onConfirm={confirm} onCancel={() => setPreview(null)} />}
-      </PageShell>
-    </TooltipProvider>
+      {preview && <Preview preview={preview} onConfirm={confirm} onCancel={() => setPreview(null)} />}
+    </>
   );
 }
 

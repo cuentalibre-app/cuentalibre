@@ -1,93 +1,12 @@
-import type { CSSProperties, ReactNode } from "react";
-import { Download } from "lucide-react";
+import { useRef, useState, type DragEvent } from "react";
+import { Download, FileSpreadsheet, Upload, X } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
-import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
-import { BackLink, HelpTip, Page, PageHeader, WithHelpTip } from "@/components/page";
-import { Field, GroupedSelect } from "@/features/sales/form-fields";
-import type { SpreadsheetFormat } from "@/lib/xlsx";
-import { FORMAT_OPTIONS } from "./transfer-model";
+import { cn } from "@cuentalibre/ui/lib/cn";
+import { WithHelpTip } from "@/components/page";
 
 /* Building blocks shared by the export and import pages. */
 
-export function PageShell({
-  title,
-  help,
-  back,
-  actions,
-  children,
-}: {
-  title: string;
-  /** Explanation shown behind the help icon beside the title. */
-  help?: ReactNode;
-  /** Link to the page one level up, with its name for the back button. */
-  back?: { to: string; label: string };
-  actions?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Page>
-      <PageHeader
-        title={title}
-        inline={
-          help && (
-            <TooltipProvider delayDuration={300}>
-              <HelpTip side="bottom">{help}</HelpTip>
-            </TooltipProvider>
-          )
-        }
-        back={back && <BackLink to={back.to} label={`Volver a ${back.label}`} />}
-        actions={actions}
-      />
-      {children}
-    </Page>
-  );
-}
-
-export function Panel({
-  title,
-  description,
-  index = 0,
-  children,
-}: {
-  title: string;
-  description?: ReactNode;
-  index?: number;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      className="flex animate-rise-in flex-col gap-4 surface p-5 text-card-foreground"
-      style={{ "--i": index } as CSSProperties}
-    >
-      <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">{title}</h2>
-        {description && <div className="m-0 text-sm text-muted-foreground">{description}</div>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-export function FormatField({
-  value,
-  onChange,
-}: {
-  value: SpreadsheetFormat;
-  onChange: (format: SpreadsheetFormat) => void;
-}) {
-  return (
-    <Field label="Formato de exportación" className="max-w-md">
-      {(p) => (
-        <GroupedSelect
-          {...p}
-          value={value}
-          onChange={(v) => onChange(v as SpreadsheetFormat)}
-          groups={[{ options: FORMAT_OPTIONS }]}
-        />
-      )}
-    </Field>
-  );
-}
+const ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
 
 export function ExportButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return (
@@ -126,5 +45,68 @@ export function RadioOption({
       />
       <span className="font-medium">{help ? <WithHelpTip text={label} help={help} label={help} /> : label}</span>
     </label>
+  );
+}
+
+export function DropZone({ file, onPick }: { file: File | null; onPick: (file: File | null) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const drop = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    const picked = e.dataTransfer.files[0];
+    if (picked) onPick(picked);
+  };
+  return (
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={drop}
+      className={cn(
+        "flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors duration-150",
+        over ? "border-primary bg-primary-soft" : "border-border",
+      )}
+    >
+      <input
+        ref={input}
+        type="file"
+        accept={ACCEPT}
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e) => {
+          onPick(e.target.files?.[0] ?? null);
+          e.target.value = "";
+        }}
+      />
+      {file ? (
+        <div className="flex items-center gap-2.5">
+          <FileSpreadsheet className="size-5 text-primary" strokeWidth={1.8} aria-hidden="true" />
+          <span className="font-medium">{file.name}</span>
+          <span className="text-sm text-muted-foreground">{Math.max(1, Math.round(file.size / 1024))} KB</span>
+          <Button variant="ghost" size="icon-sm" aria-label="Quitar archivo" onClick={() => onPick(null)}>
+            <X strokeWidth={1.8} aria-hidden="true" />
+          </Button>
+        </div>
+      ) : (
+        <>
+          <Upload className="size-6 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+          {/* Phones have nothing to drag from: just the button to pick the file */}
+          <p className="m-0">
+            <span className="max-lg:hidden">Arrastra aquí el archivo a importar o </span>
+            <Button variant="link" onClick={() => input.current?.click()}>
+              <span className="max-lg:hidden">haz clic para buscarlo</span>
+              <span className="lg:hidden">Elige el archivo a importar</span>
+            </Button>
+            <span className="max-lg:hidden">.</span>
+          </p>
+          <p className="m-0 text-xs text-muted-foreground">
+            Excel (.xlsx) o CSV. Los .xls antiguos hay que guardarlos antes como .xlsx.
+          </p>
+        </>
+      )}
+    </div>
   );
 }

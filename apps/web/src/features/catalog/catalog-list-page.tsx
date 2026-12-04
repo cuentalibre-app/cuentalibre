@@ -43,8 +43,6 @@ import { VAT_RATE_OPTIONS, ratePercent } from "@/features/sales/sales-model";
 import { TagChips } from "@/features/settings/tag-chip";
 import { parseDecimal } from "@/lib/format";
 import {
-  CATALOG_EXPORT_PATH,
-  CATALOG_IMPORT_PATH,
   CATALOG_SETTINGS_PATH,
   NEW_PRODUCT_PATH,
   STOCK_PATH,
@@ -53,6 +51,7 @@ import {
   productPath,
   productStock,
 } from "./catalog-model";
+import { CATALOG_EXPORT_PATH, CATALOG_IMPORT_PATH } from "@/features/transfer/transfer-model";
 import { catalogStore, useCatalog } from "./catalog-store";
 
 const ALL = "all";

@@ -52,11 +52,6 @@ export interface NavItem extends NavLeaf {
   children?: NavLeaf[];
 }
 
-/** Import covers sales and purchases alike, so both groups list it. */
-const transferLeaves: NavLeaf[] = [
-  { ...navLabel("import"), to: "/configuracion/importaciones", separator: true, desktopOnly: true },
-];
-
 export const mainNav: NavItem[] = [
   { ...navLabel("home"), to: "/", icon: LayoutGrid },
   {
@@ -68,7 +63,6 @@ export const mainNav: NavItem[] = [
       { ...navLabel("drafts"), to: "/ventas/borradores", badge: "drafts" },
       { ...navLabel("deliveryNotes"), to: "/ventas/albaranes" },
       { ...navLabel("quotes"), to: "/ventas/presupuestos" },
-      ...transferLeaves,
     ],
   },
   {
@@ -79,7 +73,6 @@ export const mainNav: NavItem[] = [
       { ...navLabel("receivedInvoices"), to: "/compras/facturas" },
       { ...navLabel("assets"), to: "/compras/bienes-de-inversion" },
       { ...navLabel("expenses"), to: "/compras/gastos" },
-      ...transferLeaves,
     ],
   },
   {
@@ -115,8 +108,6 @@ export const mainNav: NavItem[] = [
     children: [
       { ...navLabel("products"), to: "/catalogo/productos" },
       { ...navLabel("adjustStock"), to: "/catalogo/regularizar-stock" },
-      { ...navLabel("import"), to: "/catalogo/importar", separator: true, desktopOnly: true },
-      { ...navLabel("export"), to: "/catalogo/exportar", desktopOnly: true },
     ],
   },
   {
