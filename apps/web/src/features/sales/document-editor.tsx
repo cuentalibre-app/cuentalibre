@@ -295,6 +295,7 @@ export function LinesEditor({
       <span />
     </div>
   );
+  const noneFilled = lines.every(isBlank);
   return (
     <div className="flex flex-col gap-3">
       {/* Advanced lines are tall blocks: each repeats the headers so its columns stay named */}
@@ -303,7 +304,9 @@ export function LinesEditor({
         {lines.map((line, i) => {
           const value = parsed[i] ?? null;
           const n = i + 1;
-          const lineInvalid = invalid && !isBlank(line) && (!line.concept.trim() || value === null);
+          // With no line filled in, the first one is where the missing concept goes
+          const checked = noneFilled ? i === 0 : !isBlank(line);
+          const lineInvalid = invalid && checked && (!line.concept.trim() || value === null);
           return (
             <li
               key={line.id}
