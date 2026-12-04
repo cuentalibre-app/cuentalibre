@@ -335,18 +335,6 @@ function PurchaseForm({
   useDiscardOnLeave(form.attachments);
   const [errors, setErrors] = useState<Errors>({});
   const { t } = useTranslation();
-  const errorSummary = useErrorSummary(errors, {
-    supplierId: t("formErrors.fields.supplier"),
-    number: t("formErrors.fields.number"),
-    issuedOn: t("formErrors.fields.issuedOn"),
-    bookedOn: t("formErrors.fields.bookedOn"),
-    imputation: t("formErrors.fields.imputation"),
-    lines: t("formErrors.fields.lines"),
-    asset: t("formErrors.fields.asset"),
-    payments: t("formErrors.fields.payments"),
-    vatImputation: t("formErrors.fields.vatImputation"),
-    customsDocument: t("formErrors.fields.customsDocument"),
-  });
   const lockedQuarterOf = useLockedQuarter();
   // The booking date decides the quarter, so it's the one a closed quarter locks
   const locked = existing ? lockedQuarterOf(existing.bookedOn) : null;
@@ -392,10 +380,9 @@ function PurchaseForm({
   };
   const setLine = (lineId: string, changes: Partial<LineDraft>) =>
     setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, ...changes } : l)));
-  const setPayments = (update: (payments: PaymentDraft[]) => PaymentDraft[]) => {
+  // Their error isn't cleared on edit: it follows the payments until they're right (see shownErrors)
+  const setPayments = (update: (payments: PaymentDraft[]) => PaymentDraft[]) =>
     setForm((f) => ({ ...f, payments: update(f.payments) }));
-    clearError("payments");
-  };
 
   const carriesVat = purchaseCarriesVat(form.operationType);
   const parsedLines = form.lines.map(parseLine);
@@ -408,6 +395,28 @@ function PurchaseForm({
   const deductible = deductibleAmounts(totals, imputation ?? 0, vatImputation);
   const paymentAmounts = form.payments.map((p) => parseEuros(p.amount) ?? cents(0));
   const pending = amountOutstanding(totals.total, paymentAmounts);
+  const incompletePayment = form.payments.some(
+    (p) => !p.date || parseEuros(p.amount) === null || parseEuros(p.amount) === 0 || !p.paymentMethodId,
+  );
+  const paymentsError = incompletePayment
+    ? "Cada pago necesita fecha, importe y método de pago."
+    : Math.abs(sumCents(paymentAmounts)) > Math.abs(totals.total)
+      ? `Los pagos suman más que el total de la factura (${formatEUR(totals.total)}).`
+      : undefined;
+  // Once a save has flagged the payments, their error follows each edit and stays until they're right
+  const shownErrors = { ...errors, payments: errors.payments && paymentsError };
+  const errorSummary = useErrorSummary(shownErrors, {
+    supplierId: t("formErrors.fields.supplier"),
+    number: t("formErrors.fields.number"),
+    issuedOn: t("formErrors.fields.issuedOn"),
+    bookedOn: t("formErrors.fields.bookedOn"),
+    imputation: t("formErrors.fields.imputation"),
+    lines: t("formErrors.fields.lines"),
+    asset: t("formErrors.fields.asset"),
+    payments: t("formErrors.fields.payments"),
+    vatImputation: t("formErrors.fields.vatImputation"),
+    customsDocument: t("formErrors.fields.customsDocument"),
+  });
   const assetError = isAssetForm ? assetDraftError(form.asset) : undefined;
   const amortized =
     isAssetForm && !assetError && imputation !== null && form.issuedOn
@@ -546,14 +555,7 @@ function PurchaseForm({
       next.customsDocument = "Las importaciones con IVA necesitan el número del DUA o H7.";
     next.lines = linesError(form.lines);
     if (isAssetForm) next.asset = assetError;
-    if (
-      form.payments.some(
-        (p) => !p.date || parseEuros(p.amount) === null || parseEuros(p.amount) === 0 || !p.paymentMethodId,
-      )
-    )
-      next.payments = "Cada pago necesita fecha, importe y método de pago.";
-    else if (Math.abs(sumCents(paymentAmounts)) > Math.abs(totals.total))
-      next.payments = `Los pagos suman más que el total de la factura (${formatEUR(totals.total)}).`;
+    next.payments = paymentsError;
     return next;
   }
 
@@ -1063,7 +1065,8 @@ function PurchaseForm({
                   total={totals.total}
                   pending={pending}
                   status={paymentStatus(totals.total, paymentAmounts)}
-                  error={errors.payments}
+                  error={shownErrors.payments}
+                  overpaid={Boolean(shownErrors.payments) && !incompletePayment}
                   issuedOn={form.issuedOn}
                   onChange={setPayments}
                 />
@@ -1333,6 +1336,7 @@ function Payments({
   pending,
   status,
   error,
+  overpaid,
   issuedOn,
   onChange,
 }: {
@@ -1341,6 +1345,8 @@ function Payments({
   pending: Cents;
   status: ReturnType<typeof paymentStatus>;
   error?: string;
+  /** The payments add up to more than the total: every amount is marked, so a folded section opens. */
+  overpaid: boolean;
   issuedOn: string;
   onChange: (update: (payments: PaymentDraft[]) => PaymentDraft[]) => void;
 }) {
@@ -1391,7 +1397,7 @@ function Payments({
                   <Input
                     inputMode="decimal"
                     value={p.amount}
-                    aria-invalid={error && !parseEuros(p.amount) ? true : undefined}
+                    aria-invalid={overpaid || (error && !parseEuros(p.amount)) ? true : undefined}
                     onChange={(e) => update(p.id, { amount: e.target.value })}
                     className="pr-7 text-right amount"
                   />
