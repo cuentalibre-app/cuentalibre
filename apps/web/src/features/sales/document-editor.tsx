@@ -1,4 +1,5 @@
 import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ArrowUpDown, Copy, EllipsisVertical, Minus, Package, Plus, Trash2, X } from "lucide-react";
 import {
   newId,
@@ -263,6 +264,7 @@ export function LinesEditor({
   onReorder,
   pricing = "sale",
 }: LinesEditorProps) {
+  const { t } = useTranslation();
   const { settings } = useCatalog();
   const fromProduct = (p: Product): Partial<LineDraft> => {
     const sale = pricing === "sale";
@@ -328,7 +330,7 @@ export function LinesEditor({
                       rows={1}
                       value={line.concept}
                       onChange={(e) => onChange(line.id, { concept: e.target.value })}
-                      placeholder="Servicio o producto"
+                      placeholder={t("linesEditor.conceptPlaceholder")}
                       aria-label={`Concepto ${n}`}
                       aria-invalid={lineInvalid && !line.concept.trim() ? true : undefined}
                       className="min-h-10 py-2"
@@ -458,20 +460,20 @@ export function LinesEditor({
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="field-label">Servicio desde</span>
+                    <span className="field-label">{t("linesEditor.serviceFrom")}</span>
                     <Input
                       type="date"
-                      aria-label={`Servicio desde, concepto ${n}`}
+                      aria-label={t("linesEditor.serviceFromLine", { n })}
                       value={line.serviceFrom}
                       onChange={(e) => onChange(line.id, { serviceFrom: e.target.value })}
                       className="@5xl:w-40"
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="field-label">Servicio hasta</span>
+                    <span className="field-label">{t("linesEditor.serviceTo")}</span>
                     <Input
                       type="date"
-                      aria-label={`Servicio hasta, concepto ${n}`}
+                      aria-label={t("linesEditor.serviceToLine", { n })}
                       value={line.serviceTo}
                       min={line.serviceFrom || undefined}
                       onChange={(e) => onChange(line.id, { serviceTo: e.target.value })}
