@@ -56,7 +56,7 @@ function FilterChoices({
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-        <legend className="mb-3 p-0 text-sm font-medium text-muted-foreground">Por estado</legend>
+        <legend className="mb-3 p-0 field-label">Por estado</legend>
         <RadioOption
           name={`${name}-status`}
           checked={value.status === "all"}
@@ -73,7 +73,7 @@ function FilterChoices({
         />
       </fieldset>
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-        <legend className="mb-3 p-0 text-sm font-medium text-muted-foreground">Por fecha</legend>
+        <legend className="mb-3 p-0 field-label">Por fecha</legend>
         <RadioOption
           name={`${name}-date`}
           checked={value.date === "all"}

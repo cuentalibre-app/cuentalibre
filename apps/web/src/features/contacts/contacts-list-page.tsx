@@ -192,7 +192,7 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
           <FiltersSheet open={showFilters} onOpenChange={setShowFilters} results={rows.length}>
             <div
               id="contact-filters"
-              className="grid gap-3 sm:grid-cols-3 lg:animate-fade-in lg:grid-cols-[repeat(3,minmax(0,16rem))_auto] lg:items-end lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3"
+              className="grid gap-3 sm:grid-cols-3 lg:animate-fade-in lg:grid-cols-[repeat(3,minmax(0,16rem))_auto] lg:items-end lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3 lg:[&_:is(input,button)]:text-base"
             >
               {(
                 [
@@ -202,7 +202,7 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
                 ] as const
               ).map(([key, label, values, allLabel]) => (
                 <label key={key} className="flex min-w-0 flex-col gap-1">
-                  <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                  <span className="field-label">{label}</span>
                   <GroupedSelect
                     id={`filter-${key}`}
                     value={filters[key]}

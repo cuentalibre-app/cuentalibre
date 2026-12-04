@@ -295,7 +295,7 @@ function CategoryDialog({
         </Field>
 
         <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
-          <legend className="mb-1.5 p-0 text-sm font-medium text-muted-foreground">
+          <legend className="mb-1.5 p-0 field-label">
             2. Tipo de bien que amortizas
           </legend>
           <div className="overflow-x-auto rounded-lg border border-border">

@@ -19,19 +19,23 @@
   --popover: var(--neutral-0);
   --popover-foreground: var(--neutral-950);
 
-  --primary: var(--ink-900);
+  /* The brand blue of the logo's head: main buttons, links, focus */
+  --primary: var(--cobalt-600);
   /* The head on the logo mark: the cobalt the charts give income */
   --brand-mark: var(--chart-income);
   --primary-foreground: var(--neutral-0);
-  --primary-hover: var(--ink-700);
-  --primary-top: color-mix(in oklab, var(--primary) 84%, white); /* lit top of the primary button */
+  --primary-hover: var(--cobalt-700);
+  /* Filled surfaces with white text (main buttons, badges): the same blue in light, deeper in dark */
+  --primary-fill: var(--primary);
+  --primary-fill-hover: var(--primary-hover);
+  --primary-top: color-mix(in oklab, var(--primary-fill) 84%, white); /* lit top of the primary button */
   --primary-soft: var(--cobalt-50); /* highlighted period, pending status, info notes */
   --primary-soft-foreground: var(--cobalt-700); /* icons and labels on primary-soft */
   --selection: var(--cobalt-200); /* selected text */
   /* The site's accent: the cobalt the app gives income, in washes behind the hero and the chat */
   --brand-cobalt: var(--cobalt-600);
   /* Plan cards on the public site: the logo's ink columns into its cobalt head */
-  --brand-gradient: linear-gradient(90deg, var(--primary) 0%, var(--brand-cobalt) 60%, var(--brand-mark) 100%);
+  --brand-gradient: linear-gradient(90deg, var(--foreground) 0%, var(--brand-cobalt) 60%, var(--brand-mark) 100%);
   /* The "Cloud" tag beside the wordmark on the hosted service: cobalt into violet, the same in dark */
   --brand-cloud: linear-gradient(120deg, var(--cobalt-600), var(--violet-500));
   /* Frosted surfaces floating over the page: the tab bar and its sheets */
@@ -53,7 +57,11 @@
   --border: var(--neutral-200);
   --input: var(--neutral-300);
   --divider: var(--neutral-100);
-  --ring: var(--ink-900);
+  --ring: var(--cobalt-600);
+  /* Focus outline, drawn inside the field over its border so the field doesn't grow;
+     dark blue on white reads thinner, so light mode draws it a pixel thicker */
+  --focus-width: 3px;
+  --focus-offset: calc(-1 * var(--focus-width));
 
   --success: var(--green-700);
   --success-foreground: var(--neutral-0);
@@ -105,10 +113,12 @@
   --popover: #232429;
   --popover-foreground: #ededeb;
 
-  --primary: #ededeb;
+  --primary: #6f9ae6;
   --brand-mark: var(--chart-income);
-  --primary-foreground: #131416;
-  --primary-hover: #ffffff;
+  --primary-foreground: #ffffff;
+  --primary-hover: #8db0ee;
+  --primary-fill: #4070cc;
+  --primary-fill-hover: #3563bd;
   --primary-soft: #1a2538;
   --primary-soft-foreground: #9fbbef;
   --selection: #2c4470;
@@ -130,7 +140,8 @@
   --border: #3a3c42;
   --input: #46494f;
   --divider: #2d2f34;
-  --ring: #ededeb;
+  --ring: #6f9ae6;
+  --focus-width: 2px;
 
   --success: #5bc08a;
   --success-foreground: #0b1a12;

@@ -37,6 +37,7 @@
     font-family: var(--font-sans);
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
+    font-weight: var(--font-weight-normal);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -141,4 +142,12 @@
     text-transform: inherit;
     letter-spacing: inherit;
   }
+}
+
+/* The name above a form field, filter or total: one size everywhere so forms read alike */
+@utility field-label {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-muted-foreground);
 }

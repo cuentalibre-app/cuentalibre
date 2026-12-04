@@ -332,7 +332,7 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
             <FiltersPanel
               lead={
                 <div className="flex min-w-0 flex-col gap-1 lg:hidden">
-                  <span className="text-xs font-medium text-muted-foreground">Estado</span>
+                  <span className="field-label">Estado</span>
                   {statusFilter}
                 </div>
               }
@@ -498,12 +498,12 @@ function FiltersPanel({
   onChange: <K extends keyof Filters>(key: K, value: Filters[K]) => void;
   onClear: () => void;
 }) {
-  const label = "text-xs font-medium text-muted-foreground";
+  const label = "field-label";
   const all = (text: string) => ({ value: ALL, label: text });
   return (
     <div
       id="purchase-filters"
-      className="grid gap-3 sm:grid-cols-2 lg:animate-fade-in lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3"
+      className="grid gap-3 sm:grid-cols-2 lg:animate-fade-in lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3 lg:[&_:is(input,button)]:text-base"
     >
       {lead}
       <label className="flex min-w-0 flex-col gap-1">
@@ -562,7 +562,7 @@ function FiltersPanel({
             value={filters.totalFrom}
             onChange={(e) => onChange("totalFrom", e.target.value)}
             aria-invalid={filters.totalFrom && parseEuros(filters.totalFrom) === null ? true : undefined}
-            className="text-right amount"
+            className="px-2.5 text-right amount"
           />
           <span className="text-muted-foreground">–</span>
           <Input
@@ -572,7 +572,7 @@ function FiltersPanel({
             value={filters.totalTo}
             onChange={(e) => onChange("totalTo", e.target.value)}
             aria-invalid={filters.totalTo && parseEuros(filters.totalTo) === null ? true : undefined}
-            className="text-right amount"
+            className="px-2.5 text-right amount"
           />
         </div>
       </fieldset>

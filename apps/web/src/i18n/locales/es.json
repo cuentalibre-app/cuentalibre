@@ -359,5 +359,12 @@
       "upToDate": "Tienes la última versión",
       "failed": "No se ha podido comprobar. Inténtalo más tarde."
     }
+  },
+  "linesEditor": {
+    "conceptPlaceholder": "Servicio o producto",
+    "serviceFrom": "Servicio desde",
+    "serviceFromLine": "Servicio desde, concepto {{n}}",
+    "serviceTo": "Servicio hasta",
+    "serviceToLine": "Servicio hasta, concepto {{n}}"
   }
 }

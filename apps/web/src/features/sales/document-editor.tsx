@@ -1,4 +1,5 @@
 import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ArrowUpDown, Copy, EllipsisVertical, Minus, Package, Plus, Trash2, X } from "lucide-react";
 import {
   newId,
@@ -263,6 +264,7 @@ export function LinesEditor({
   onReorder,
   pricing = "sale",
 }: LinesEditorProps) {
+  const { t } = useTranslation();
   const { settings } = useCatalog();
   const fromProduct = (p: Product): Partial<LineDraft> => {
     const sale = pricing === "sale";
@@ -277,27 +279,34 @@ export function LinesEditor({
       ...(settings.copyDescription && p.description ? { detail: p.description } : {}),
     };
   };
-  const head = "text-xs font-medium text-muted-foreground";
-  const label = "text-xs font-medium text-muted-foreground @5xl:sr-only";
+  const head = "field-label";
+  const label = "field-label @5xl:sr-only";
   const readOnlyBox =
-    "flex h-10 items-center justify-end rounded-lg bg-muted px-3 text-sm text-muted-foreground amount";
+    "flex h-10 items-center justify-end rounded-lg bg-muted px-3 text-md text-muted-foreground amount";
+  const header = (
+    <div aria-hidden="true" className={cn(lineGrid(advanced), "hidden @5xl:grid")}>
+      <span className={head}>Concepto</span>
+      <span className={cn(head, "text-right")}>Base</span>
+      <span className={cn(head, "text-right")}>Cantidad</span>
+      <span className={cn(head, "text-right")}>Dto. %</span>
+      {advanced && <span className={cn(head, "text-right")}>Total B.I.</span>}
+      <span className={cn(head, "text-right")}>IVA</span>
+      <span className={cn(head, "text-right")}>Cuota IVA</span>
+      <span />
+    </div>
+  );
+  const noneFilled = lines.every(isBlank);
   return (
     <div className="flex flex-col gap-3">
-      <div aria-hidden="true" className={cn(lineGrid(advanced), "hidden @5xl:grid")}>
-        <span className={head}>Concepto</span>
-        <span className={cn(head, "text-right")}>Base</span>
-        <span className={cn(head, "text-center")}>Cantidad</span>
-        <span className={cn(head, "text-right")}>Dto. %</span>
-        {advanced && <span className={cn(head, "text-right")}>Total B.I.</span>}
-        <span className={head}>IVA</span>
-        <span className={cn(head, "text-right")}>Cuota IVA</span>
-        <span />
-      </div>
+      {/* Advanced lines are tall blocks: each repeats the headers so its columns stay named */}
+      {!advanced && header}
       <ul className="m-0 flex list-none flex-col gap-4 p-0 @5xl:gap-3">
         {lines.map((line, i) => {
           const value = parsed[i] ?? null;
           const n = i + 1;
-          const lineInvalid = invalid && !isBlank(line) && (!line.concept.trim() || value === null);
+          // With no line filled in, the first one is where the missing concept goes
+          const checked = noneFilled ? i === 0 : !isBlank(line);
+          const lineInvalid = invalid && checked && (!line.concept.trim() || value === null);
           return (
             <li
               key={line.id}
@@ -307,6 +316,7 @@ export function LinesEditor({
                 advanced && "@5xl:border-b @5xl:border-divider @5xl:pb-3",
               )}
             >
+              {advanced && header}
               <div className={lineGrid(advanced)}>
                 <div className="col-span-2 flex flex-col gap-1 @5xl:col-span-1">
                   <span className={label}>
@@ -323,7 +333,7 @@ export function LinesEditor({
                       rows={1}
                       value={line.concept}
                       onChange={(e) => onChange(line.id, { concept: e.target.value })}
-                      placeholder="Descripción del servicio o producto"
+                      placeholder={t("linesEditor.conceptPlaceholder")}
                       aria-label={`Concepto ${n}`}
                       aria-invalid={lineInvalid && !line.concept.trim() ? true : undefined}
                       className="min-h-10 py-2"
@@ -440,9 +450,9 @@ export function LinesEditor({
               </div>
 
               {advanced && (
-                <div className="grid gap-2.5 sm:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_auto_auto] @5xl:items-end @5xl:gap-3">
+                <div className="grid grid-cols-2 gap-2.5 @5xl:grid-cols-[minmax(0,1fr)_auto_auto_auto] @5xl:items-end @5xl:gap-3">
                   <label className="col-span-full flex flex-col gap-1 @5xl:col-span-1">
-                    <span className="text-xs font-medium text-muted-foreground">Descripción detallada</span>
+                    <span className="field-label">Descripción detallada</span>
                     <Textarea
                       autoGrow
                       rows={1}
@@ -452,31 +462,29 @@ export function LinesEditor({
                       className="min-h-10 py-2"
                     />
                   </label>
-                  <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-                    <legend className="mb-1 p-0 text-xs font-medium text-muted-foreground">
-                      Periodo de prestación del servicio
-                    </legend>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="date"
-                        aria-label={`Desde, concepto ${n}`}
-                        value={line.serviceFrom}
-                        onChange={(e) => onChange(line.id, { serviceFrom: e.target.value })}
-                        className="w-40"
-                      />
-                      <span className="text-sm text-muted-foreground">hasta</span>
-                      <Input
-                        type="date"
-                        aria-label={`Hasta, concepto ${n}`}
-                        value={line.serviceTo}
-                        min={line.serviceFrom || undefined}
-                        onChange={(e) => onChange(line.id, { serviceTo: e.target.value })}
-                        className="w-40"
-                      />
-                    </div>
-                  </fieldset>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-muted-foreground" id={`${line.id}-re`}>
+                  <label className="flex flex-col gap-1">
+                    <span className="field-label">{t("linesEditor.serviceFrom")}</span>
+                    <Input
+                      type="date"
+                      aria-label={t("linesEditor.serviceFromLine", { n })}
+                      value={line.serviceFrom}
+                      onChange={(e) => onChange(line.id, { serviceFrom: e.target.value })}
+                      className="@5xl:w-40"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="field-label">{t("linesEditor.serviceTo")}</span>
+                    <Input
+                      type="date"
+                      aria-label={t("linesEditor.serviceToLine", { n })}
+                      value={line.serviceTo}
+                      min={line.serviceFrom || undefined}
+                      onChange={(e) => onChange(line.id, { serviceTo: e.target.value })}
+                      className="@5xl:w-40"
+                    />
+                  </label>
+                  <div className="col-span-full flex flex-col gap-1 @5xl:col-span-1">
+                    <span className="field-label" id={`${line.id}-re`}>
                       Recargo de equivalencia
                     </span>
                     <div className="flex gap-2">
@@ -635,7 +643,7 @@ function QuantityCell({
       </label>
       <div
         className={cn(
-          "flex h-10 items-center rounded-lg border border-input bg-background px-0.5 focus-within:border-ring focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
+          "flex h-10 items-center rounded-lg border border-input bg-background px-0.5 focus-within:border-ring focus-within:outline-(length:--focus-width) focus-within:outline-offset-(--focus-offset) focus-within:outline-ring focus-within:outline-solid",
           invalid && "border-destructive",
         )}
       >
@@ -684,7 +692,7 @@ export function Totals({
 }) {
   const rate = WITHHOLDING_RATES[withholding];
   const item = "flex min-w-0 flex-col gap-1 lg:flex-1";
-  const caption = "text-sm text-muted-foreground";
+  const caption = "field-label font-normal";
   const amount = "m-0 amount text-lg font-semibold";
   const vatRates = totals.vatBreakdown.filter((v) => v.vat !== 0).map((v) => ratePercent(v.rate));
   return (

@@ -4,6 +4,10 @@ packages:
 
 # Don't install versions published less than 14 days ago (mitigates supply-chain attacks)
 minimumReleaseAge: 20160
+# Security fixes too new for the wait above. dompurify 3.5 patches GHSA-hrxw-jjj6-2g2j (via jspdf);
+# drop the entry once 3.5.0 is 14 days old (2026-12-06).
+minimumReleaseAgeExclude:
+  - dompurify
 
 # Skip install scripts we don't need: esbuild ships its binary as an optional dependency, core-js only prints a banner
 allowBuilds:

@@ -1341,7 +1341,7 @@ function Payments({
               className="grid grid-cols-2 items-end gap-2 rounded-lg border border-border p-3 sm:grid-cols-[10rem_9rem_minmax(0,14rem)_auto] sm:border-0 sm:p-0"
             >
               <label className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-muted-foreground">Fecha de pago</span>
+                <span className="field-label">Fecha de pago</span>
                 <Input
                   type="date"
                   value={p.date}
@@ -1350,7 +1350,7 @@ function Payments({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-muted-foreground">Importe</span>
+                <span className="field-label">Importe</span>
                 <span className="relative flex items-center">
                   <Input
                     inputMode="decimal"
@@ -1368,7 +1368,7 @@ function Payments({
                 </span>
               </label>
               <label className="col-span-2 flex flex-col gap-1 sm:col-span-1">
-                <span className="text-xs font-medium text-muted-foreground" id={`${p.id}-method`}>
+                <span className="field-label" id={`${p.id}-method`}>
                   Método de pago
                 </span>
                 <GroupedSelect

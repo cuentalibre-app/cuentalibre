@@ -84,7 +84,7 @@ export function LookFields({
 
 export function DefaultMark() {
   return (
-    <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+    <span className="flex size-5 items-center justify-center rounded-full bg-primary-fill text-primary-foreground">
       <Check className="size-3.5" strokeWidth={2.5} aria-label="Sí" />
     </span>
   );

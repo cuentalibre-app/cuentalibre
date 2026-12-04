@@ -17,7 +17,7 @@ const variants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary font-semibold text-primary-foreground hover:bg-primary-hover",
+        primary: "bg-primary-fill font-semibold text-primary-foreground hover:bg-primary-fill-hover",
         secondary: "border border-border bg-secondary text-secondary-foreground hover:border-input hover:bg-muted",
         ghost: "text-foreground hover:bg-accent",
         destructive: "bg-destructive font-semibold text-destructive-foreground hover:opacity-90",
@@ -26,7 +26,7 @@ const variants = cva(
       },
       size: {
         sm: "h-8 px-3 text-base",
-        lg: "h-10 px-4 text-base", // default (40px), the height of inputs and selects
+        lg: "h-10 px-4 text-md", // default (40px), the height of inputs and selects
         xl: "h-13 rounded-xl px-5 text-md", // primary mobile actions (52px)
         icon: "size-10 px-0",
         "icon-sm": "size-8 px-0 text-muted-foreground hover:text-foreground pointer-coarse:size-10 [&_svg]:size-4",

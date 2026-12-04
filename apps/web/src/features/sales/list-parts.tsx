@@ -259,7 +259,7 @@ export function FiltersButton({
   onToggle: () => void;
 }) {
   const badge =
-    "flex size-5 items-center justify-center rounded-sm bg-primary text-2xs font-semibold text-primary-foreground";
+    "flex size-5 items-center justify-center rounded-sm bg-primary-fill text-2xs font-semibold text-primary-foreground";
   return (
     <ToolbarTip label="Filtros">
       <Button
@@ -341,7 +341,7 @@ export function IconAction({ action, badge }: { action: Action; badge?: number }
         >
           <action.icon strokeWidth={1.8} aria-hidden="true" />
           {!!badge && (
-            <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-sm bg-primary text-2xs font-semibold text-primary-foreground">
+            <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-sm bg-primary-fill text-2xs font-semibold text-primary-foreground">
               {badge}
             </span>
           )}

@@ -298,7 +298,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
           <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
             <Section title="Información del producto" index={1}>
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-muted-foreground">Familia/Subfamilia</span>
+                <span className="field-label">Familia/Subfamilia</span>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   {family ? (
                     <span className="flex items-center gap-1 rounded-full bg-accent py-1 pr-1 pl-3 text-sm font-medium">
@@ -595,7 +595,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                     </Field>
                   ) : (
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-sm font-medium text-muted-foreground">Stock actual</span>
+                      <span className="field-label">Stock actual</span>
                       <span className="amount text-lg font-semibold">
                         {formatQuantity(stockOf(movements, existing!.id))}
                       </span>

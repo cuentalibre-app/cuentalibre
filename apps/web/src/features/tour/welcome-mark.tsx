@@ -23,7 +23,7 @@ export function WelcomeMark({ onLand }: { onLand: (point: { x: number; y: number
       type="button"
       aria-label={t("tour.replay")}
       onClick={() => setPlays((count) => count + 1)}
-      className="mx-auto grid size-24 cursor-pointer place-items-center rounded-full bg-muted text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform motion-safe:active:scale-95"
+      className="mx-auto grid size-24 cursor-pointer place-items-center rounded-full bg-muted text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform motion-safe:active:scale-95"
     >
       {/* A new key remounts it, so its animations start over */}
       <svg key={plays} viewBox="0 0 192 208" className="size-12 overflow-visible" aria-hidden="true">
@@ -50,7 +50,7 @@ export function WelcomeMark({ onLand }: { onLand: (point: { x: number; y: number
           cx="166"
           cy="26"
           r="26"
-          className="origin-bottom fill-chart-income [transform-box:fill-box] motion-safe:animate-head-drop"
+          className="origin-bottom fill-brand-mark [transform-box:fill-box] motion-safe:animate-head-drop"
           // Without motion it doesn't animate, and there's no confetti either
           onAnimationStart={() => {
             // A replay restarts the drop: only its own touchdown bursts
