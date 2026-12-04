@@ -249,7 +249,11 @@ function ExpenseForm({
   };
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key in ERROR_KEYS) clearError(key as ErrorKey);
+    // An amount that's still wrong keeps its error, with the message for the new value
+    if (key === "amount") {
+      setErrors((e) => (e.amount ? { ...e, amount: amountError(value as string) } : e));
+      clearFlag(key);
+    } else if (key in ERROR_KEYS) clearError(key as ErrorKey);
     if (key === "otherTaxId" || key === "otherName") clearFlag("payee");
   };
 
@@ -359,8 +363,7 @@ function ExpenseForm({
     else if (!isSupportedDate(form.date)) next.date = "Fecha no válida: revisa el año.";
     else if (lockedQuarterOf(form.date)) next.date = lockedMessage(lockedQuarterOf(form.date)!);
     if (!form.concept.trim()) next.concept = "Describe brevemente el gasto.";
-    if (amount === null) next.amount = "Indica el importe pagado.";
-    else if (amount <= 0) next.amount = "El importe tiene que ser mayor que cero.";
+    next.amount = amountError(form.amount);
     if (imputation === null) next.imputation = "Un número entero entre 0 y 100.";
     if (form.payee === OTHER_PAYEE && !form.otherName.trim()) next.otherName = "Indica a quién has pagado.";
     if (form.paid && !form.paidOn) next.paidOn = "Indica cuándo lo pagaste.";
@@ -818,6 +821,13 @@ function ExpenseForm({
       </form>
     </TooltipProvider>
   );
+}
+
+function amountError(text: string): string | undefined {
+  const amount = parseEuros(text);
+  if (amount === null) return "Indica el importe pagado.";
+  if (amount <= 0) return "El importe tiene que ser mayor que cero.";
+  return undefined;
 }
 
 const ERROR_KEYS: Record<ErrorKey, true> = {

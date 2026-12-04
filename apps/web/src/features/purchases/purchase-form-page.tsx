@@ -1016,7 +1016,7 @@ function PurchaseForm({
             <Button
               variant="secondary"
               className="self-start"
-              onClick={() => set("lines", [...form.lines, emptyLine(carriesVat ? 0.21 : 0, lineDiscount)])}
+              onClick={() => setLines((lines) => [...lines, emptyLine(carriesVat ? 0.21 : 0, lineDiscount)])}
             >
               <Plus strokeWidth={2} aria-hidden="true" />
               Añadir otro concepto
@@ -1236,7 +1236,8 @@ function PurchaseForm({
   );
 }
 
-const ERROR_KEYS: Record<ErrorKey, true> = {
+/** Fields whose error an edit clears; the lines' and payments' follow them instead (see shownErrors). */
+const ERROR_KEYS: Record<Exclude<ErrorKey, "lines" | "payments">, true> = {
   supplierId: true,
   number: true,
   issuedOn: true,
@@ -1244,8 +1245,6 @@ const ERROR_KEYS: Record<ErrorKey, true> = {
   imputation: true,
   vatImputation: true,
   customsDocument: true,
-  lines: true,
-  payments: true,
   asset: true,
 };
 
