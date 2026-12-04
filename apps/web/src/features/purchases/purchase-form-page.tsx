@@ -87,7 +87,7 @@ import {
 import { AssetSection, assetDraftError, toAsset, toAssetDraft, type AssetDraft } from "./asset-fields";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { NEW_EXPENSE_PATH } from "./expenses-model";
-import { BULK_PATHS, BatchProblem, batchOf } from "./bulk-reading";
+import { BULK_PATHS, batchOf, problemWarnings } from "./bulk-reading";
 import { ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import {
   betterForm,
@@ -368,7 +368,7 @@ function PurchaseForm({
   }, [location.hash]);
 
   // Fields a reading with AI flagged, until they are changed
-  const [flags, setFlags] = useState<Partial<Record<InvoiceFlag, string>>>({});
+  const [flags, setFlags] = useState<Partial<Record<InvoiceFlag | "bookedOn" | "operationType", string>>>({});
   // The total printed on the document read, to compare with the form's
   const [readTotal, setReadTotal] = useState<Cents | null>(null);
   // The supplier read, when it isn't one of the user's yet
@@ -457,6 +457,7 @@ function PurchaseForm({
 
   const changeOperationType = (operationType: PurchaseOperationType) => {
     const vat = purchaseCarriesVat(operationType);
+    clearFlag("operationType");
     setForm((f) => ({
       ...f,
       operationType,
@@ -469,7 +470,7 @@ function PurchaseForm({
   };
 
   /** Fills the form with what was read; the document wins over the supplier's usual terms. */
-  const applyReading = ({ draft, supplierId, issues }: PurchaseExtraction) => {
+  const applyReading = ({ draft, supplierId, issues }: PurchaseExtraction, attachment: Attachment) => {
     const lines = linesFromDraft(draft);
     const proposedType =
       prefill && !isAssetForm && !(supplierId && lastExpenseType(supplierId, purchasesStore.all()))
@@ -496,7 +497,11 @@ function PurchaseForm({
     if (draft.dueOn) setDueTerm("custom");
     if (lines.some((l) => l.surchargeRate)) setAdvanced(true);
     formErrors.reset();
-    setFlags(invoiceFlags(issues, Boolean(supplierId)));
+    // Sent from the import page to fix something: that field is marked too
+    setFlags({
+      ...invoiceFlags(issues, Boolean(supplierId)),
+      ...problemWarnings(t, handedOff(attachment.id)?.problem, "invoice"),
+    });
     setReadTotal(draft.total);
     setReadSupplier(!supplierId && draft.supplier.name.trim() ? draft.supplier : null);
     setReadType(proposedType);
@@ -507,8 +512,6 @@ function PurchaseForm({
   const [searchParams] = useSearchParams();
   const batch = handoffId ? batchOf(searchParams.get("lote")) : null;
   useHandoff(handoffId, (a) => setForm((f) => ({ ...f, attachments: [...f.attachments, a] })), reading);
-  // What the import page sent it here to fix, read once: the handoff is replaced by the next one
-  const [batchProblem] = useState(() => (batch ? handedOff(handoffId)?.problem : undefined));
   // A new invoice reads the first PDF or photo attached to it
   const autoRead = reading.available && !existing && !source && reading.state.status === "idle";
   const changeAttachments = (attachments: Attachment[]) => {
@@ -704,11 +707,10 @@ function PurchaseForm({
           <ReadingNotice
             state={reading.state}
             onRetry={() => reading.state.status === "failed" && void reading.read(reading.state.attachment)}
-            tone={batchProblem || Object.values(flags).some(Boolean) || totalDiffers || readCurrency !== "EUR" ? "warning" : "success"}
+            tone={Object.values(flags).some(Boolean) || totalDiffers || readCurrency !== "EUR" ? "warning" : "success"}
           >
             {readDone && (
               <div className="flex flex-col gap-1">
-                {batchProblem && <BatchProblem problem={batchProblem} kind="invoice" />}
                 <p className="m-0">
                   Datos leídos de {readDone.attachment.name}.{" "}
                   {Object.values(flags).some(Boolean) || totalDiffers
@@ -839,6 +841,7 @@ function PurchaseForm({
                 required
                 name="bookedOn"
                 error={errors.bookedOn}
+                warning={flags.bookedOn}
                 help="Decide el trimestre en el que se deduce. Si una factura te llega tarde, puedes contabilizarla en un trimestre posterior."
                 hint={
                   form.issuedOn && form.bookedOn && !errors.bookedOn && isBookedLate(form.issuedOn, form.bookedOn)
@@ -1103,6 +1106,7 @@ function PurchaseForm({
               <Field
                 label="Tipo de operación"
                 name="operationType"
+                warning={flags.operationType}
                 help="Decide cómo se trata el IVA y en qué casillas de los modelos 303, 349 y 390 aparece."
               >
                 {(p) => (

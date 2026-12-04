@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { CircleAlert, CircleCheck, Clock, Loader2, Plus, ScanText, TriangleAlert, Upload, X } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
-import { focusField } from "@cuentalibre/ui/components/error-summary";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
@@ -410,27 +410,8 @@ function Status({ icon: Icon, tone, children }: { icon: typeof CircleCheck; tone
   );
 }
 
-/** What the import page sent a reading to the form to fix, with a link to the field. */
-export function BatchProblem({ problem, kind }: { problem: BulkProblem; kind: BulkKind }) {
-  const { t } = useTranslation();
-  const field = problemField(problem, kind);
-  return (
-    <p className="m-0">
-      <strong className="font-semibold">{t("bulkReading.toCheck")}</strong> <ProblemText problem={problem} kind={kind} />
-      {field && (
-        <>
-          {" "}
-          <Button variant="link" onClick={() => focusField(field)}>
-            {t("bulkReading.goToField")}
-          </Button>
-        </>
-      )}
-    </p>
-  );
-}
-
-export function ProblemText({ problem, kind }: { problem: BulkProblem; kind: BulkKind }) {
-  const { t } = useTranslation();
+/** Why a reading can't be saved as it is, in words. */
+export function problemMessage(t: TFunction, problem: BulkProblem, kind: BulkKind): string {
   switch (problem.code) {
     case "flag":
       return problem.message;
@@ -444,4 +425,15 @@ export function ProblemText({ problem, kind }: { problem: BulkProblem; kind: Bul
     default:
       return t(`bulkReading.problems.${problem.code}`);
   }
+}
+
+/** The import page's problem as a mark on the field that fixes it, like the reading's own marks. */
+export function problemWarnings(t: TFunction, problem: BulkProblem | undefined, kind: BulkKind) {
+  const field = problem && problemField(problem, kind);
+  return field ? { [field]: problemMessage(t, problem, kind) } : {};
+}
+
+function ProblemText({ problem, kind }: { problem: BulkProblem; kind: BulkKind }) {
+  const { t } = useTranslation();
+  return problemMessage(t, problem, kind);
 }

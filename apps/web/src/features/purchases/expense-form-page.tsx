@@ -51,7 +51,7 @@ import { EXPENSES_PATH, NEW_EXPENSE_PATH, expenseIdentity, payeeOf } from "./exp
 import { expensesStore } from "./expenses-store";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { EXPENSE_TYPE_GROUPS, NEW_PURCHASE_PATH } from "./purchases-model";
-import { BULK_PATHS, BatchProblem, batchOf } from "./bulk-reading";
+import { BULK_PATHS, batchOf, problemWarnings } from "./bulk-reading";
 import { ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import { betterForm, draftTotal, expenseFlags, isReadable, type ExpenseFlag } from "./reading-model";
 import { scrollPageTo } from "@/lib/page-scroll";
@@ -238,13 +238,13 @@ function ExpenseForm({
   const [prefill, setPrefill] = useState(!existing && !source);
 
   // Fields a reading with AI flagged, until they are changed
-  const [flags, setFlags] = useState<Partial<Record<ExpenseFlag, string>>>({});
+  const [flags, setFlags] = useState<Partial<Record<ExpenseFlag | "number" | "concept", string>>>({});
   // The expense type the model proposed, when the supplier had no expense to go by
   const [readType, setReadType] = useState<ExpenseType | null>(null);
   const clearFlag = (key: string) => setFlags((f) => (key in f ? { ...f, [key]: undefined } : f));
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key === "date" || key === "amount") clearFlag(key);
+    if (key === "date" || key === "amount" || key === "number" || key === "concept") clearFlag(key);
     if (key === "otherTaxId" || key === "otherName") clearFlag("payee");
   };
 
@@ -278,7 +278,7 @@ function ExpenseForm({
   };
 
   /** Fills the form with what was read: a saved supplier by its tax ID, or the payee as read. */
-  const applyReading = ({ draft, supplierId, issues }: PurchaseExtraction) => {
+  const applyReading = ({ draft, supplierId, issues }: PurchaseExtraction, attachment: Attachment) => {
     const total = draftTotal(draft);
     const proposedType =
       prefill && !(supplierId && expensesStore.all().some((e) => e.supplierId === supplierId))
@@ -304,7 +304,11 @@ function ExpenseForm({
       };
     });
     formErrors.reset();
-    setFlags(expenseFlags(issues, draft, Boolean(supplierId)));
+    // Sent from the import page to fix something: that field is marked too
+    setFlags({
+      ...expenseFlags(issues, draft, Boolean(supplierId)),
+      ...problemWarnings(t, handedOff(attachment.id)?.problem, "expense"),
+    });
     setReadType(proposedType);
   };
   const reading = useReading(applyReading);
@@ -313,8 +317,6 @@ function ExpenseForm({
   const [searchParams] = useSearchParams();
   const batch = handoffId ? batchOf(searchParams.get("lote")) : null;
   useHandoff(handoffId, (a) => setForm((f) => ({ ...f, attachments: [...f.attachments, a] })), reading);
-  // What the import page sent it here to fix, read once: the handoff is replaced by the next one
-  const [batchProblem] = useState(() => (batch ? handedOff(handoffId)?.problem : undefined));
   // A new expense reads the first PDF or photo attached to it
   const autoRead = reading.available && !existing && !source && reading.state.status === "idle";
   const changeAttachments = (attachments: Attachment[]) => {
@@ -495,11 +497,10 @@ function ExpenseForm({
           <ReadingNotice
             state={reading.state}
             onRetry={() => reading.state.status === "failed" && void reading.read(reading.state.attachment)}
-            tone={batchProblem || Object.values(flags).some(Boolean) || readCurrency !== "EUR" ? "warning" : "success"}
+            tone={Object.values(flags).some(Boolean) || readCurrency !== "EUR" ? "warning" : "success"}
           >
             {readDone && (
               <div className="flex flex-col gap-1">
-                {batchProblem && <BatchProblem problem={batchProblem} kind="expense" />}
                 <p className="m-0">
                   Datos leídos de {readDone.attachment.name}.{" "}
                   {Object.values(flags).some(Boolean)
@@ -546,7 +547,14 @@ function ExpenseForm({
                 {(p) => <Input {...p} type="date" value={form.date} onChange={(e) => changeDate(e.target.value)} />}
               </Field>
 
-              <Field label="Concepto" name="concept" required error={errors.concept} className="@5xl:col-span-2">
+              <Field
+                label="Concepto"
+                name="concept"
+                required
+                error={errors.concept}
+                warning={flags.concept}
+                className="@5xl:col-span-2"
+              >
                 {(p) => (
                   <Input
                     {...p}
@@ -660,6 +668,7 @@ function ExpenseForm({
                 label="Número"
                 name="number"
                 error={errors.number}
+                warning={flags.number}
                 help="Número del recibo o justificante, si tiene. Evita registrar dos veces el mismo."
               >
                 {(p) => (

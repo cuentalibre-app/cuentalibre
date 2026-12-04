@@ -415,8 +415,6 @@
       "expense": "Volver a gastos"
     },
     "backToBatch": "Volver a importar",
-    "toCheck": "Por revisar:",
-    "goToField": "Ir al campo",
     "help": {
       "invoice": "Sube los PDF o las fotos de tus facturas recibidas, por ejemplo las que traes de otra aplicación. La IA lee cada una y comprueba que los importes cuadran y que no esté ya registrada. No se guarda nada hasta que pulses Guardar; las que necesitan revisión se abren en el formulario de siempre.",
       "expense": "Sube los PDF o las fotos de tus tickets y recibos. La IA lee cada uno y comprueba que no esté ya registrado. No se guarda nada hasta que pulses Guardar; los que necesitan revisión se abren en el formulario de siempre."
