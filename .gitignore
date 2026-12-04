@@ -8,6 +8,7 @@ dist/
 .DS_Store
 .astro/
 .idea
+__pycache__/
 
 # Local Archify diagrams
 .archify/
