@@ -450,7 +450,13 @@ function ExpenseForm({
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-5 px-5 pt-6 pb-8 lg:gap-6 lg:px-8">
         <PageHeader
-          back={<BackLink to={EXPENSES_PATH} label="Volver a gastos" />}
+          back={
+            batch ? (
+              <BackLink to={BULK_PATHS[batch]} label={t("bulkReading.backToBatch")} />
+            ) : (
+              <BackLink to={EXPENSES_PATH} label="Volver a gastos" />
+            )
+          }
           title={title}
           actions={!locked && actions("hidden lg:flex")}
         />

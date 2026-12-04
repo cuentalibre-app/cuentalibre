@@ -649,7 +649,13 @@ function PurchaseForm({
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-5 px-5 pt-6 pb-8 lg:gap-6 lg:px-8">
         <PageHeader
-          back={<BackLink to={copy.listPath} label={copy.back} />}
+          back={
+            batch ? (
+              <BackLink to={BULK_PATHS[batch]} label={t("bulkReading.backToBatch")} />
+            ) : (
+              <BackLink to={copy.listPath} label={copy.back} />
+            )
+          }
           title={title}
           actions={
             !locked && (

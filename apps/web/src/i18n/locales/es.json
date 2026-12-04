@@ -414,6 +414,7 @@
       "invoice": "Volver a facturas recibidas",
       "expense": "Volver a gastos"
     },
+    "backToBatch": "Volver a importar",
     "help": {
       "invoice": "Sube los PDF o las fotos de tus facturas recibidas, por ejemplo las que traes de otra aplicación. La IA lee cada una y comprueba que los importes cuadran y que no esté ya registrada. No se guarda nada hasta que pulses Guardar; las que necesitan revisión se abren en el formulario de siempre.",
       "expense": "Sube los PDF o las fotos de tus tickets y recibos. La IA lee cada uno y comprueba que no esté ya registrado. No se guarda nada hasta que pulses Guardar; los que necesitan revisión se abren en el formulario de siempre."
@@ -466,7 +467,7 @@
         "invoice": "Parece un ticket: regístralo como gasto.",
         "expense": "Es una factura completa: regístrala como factura recibida."
       },
-      "foreign": "El proveedor no es de España: elige el tipo de operación.",
+      "foreign": "El proveedor no es de España: comprueba el tipo de operación.",
       "operation": "Este proveedor no suele facturar como operación interior: revisa el tipo de operación.",
       "concept": "No se ha podido leer el concepto.",
       "date": "No se ha podido leer la fecha.",

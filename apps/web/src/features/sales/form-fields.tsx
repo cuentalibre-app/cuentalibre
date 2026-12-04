@@ -61,6 +61,12 @@ export function Section({
 }) {
   const folded = useContext(FoldedContext);
   const [open, setOpen] = useState(defaultOpen && !folded);
+  // Something filled in later (a document read, a supplier picked) can call for it: it opens then
+  const [calledFor, setCalledFor] = useState(defaultOpen);
+  if (defaultOpen !== calledFor) {
+    setCalledFor(defaultOpen);
+    if (defaultOpen) setOpen(true);
+  }
   const id = useId();
   const body = useRef<HTMLDivElement>(null);
   // A failed save marks fields invalid: a folded section holding one opens so the error shows
