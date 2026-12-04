@@ -49,7 +49,14 @@
       "taxId": "tax ID",
       "name": "name",
       "email": "email",
-      "discount": "discount"
+      "discount": "discount",
+      "sku": "code",
+      "price": "price",
+      "surcharge": "equivalence surcharge",
+      "cost": "cost",
+      "costSurcharge": "cost surcharge",
+      "initialStock": "initial stock",
+      "minUnits": "stock alert"
     }
   }
 }

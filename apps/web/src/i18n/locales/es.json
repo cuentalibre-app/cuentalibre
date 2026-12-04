@@ -392,7 +392,14 @@
       "taxId": "NIF",
       "name": "nombre",
       "email": "email",
-      "discount": "descuento"
+      "discount": "descuento",
+      "sku": "código",
+      "price": "precio",
+      "surcharge": "recargo de equivalencia",
+      "cost": "coste",
+      "costSurcharge": "recargo del coste",
+      "initialStock": "stock inicial",
+      "minUnits": "aviso de stock"
     }
   }
 }
