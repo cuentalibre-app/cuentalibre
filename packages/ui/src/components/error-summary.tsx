@@ -23,7 +23,10 @@ interface ErrorSummaryProps {
   floating?: boolean;
 }
 
-/** Scrolls to a field marked with `data-field` and focuses its invalid control, or the first control in it. */
+/**
+ * Scrolls to a field marked with `data-field` and focuses its invalid control, or the first control in it.
+ * On touch screens it only scrolls: focusing a text field would pop up the keyboard over the form.
+ */
 export function focusField(field: string) {
   const box = document.querySelector<HTMLElement>(`[data-field="${field}"]`);
   if (!box) return;
@@ -33,7 +36,7 @@ export function focusField(field: string) {
     box;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   control.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
-  control.focus({ preventScroll: true });
+  if (!window.matchMedia("(pointer: coarse)").matches) control.focus({ preventScroll: true });
 }
 
 /** What a failed save left to fix, each item a link to its field. Stays until fixed or dismissed. */
@@ -57,7 +60,7 @@ export function ErrorSummary({ items, title, lead, dismissLabel, onDismiss, floa
         aria-hidden="true"
       >
         <circle cx="12" cy="12" r="10" />
-        <path d="M12 8v4M12 16h.01" />
+        <path d="m15 9-6 6M9 9l6 6" />
       </svg>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="m-0 font-semibold">{title}</p>
