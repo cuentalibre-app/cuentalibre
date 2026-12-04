@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Loader2, ScanText } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
+import { cn } from "@cuentalibre/ui/lib/cn";
 import { DemoNotice } from "@/components/demo-notice";
 import { Notice } from "@/components/page";
 import { currentBackend } from "@/data/backend";
@@ -11,6 +13,10 @@ import { canRetryReading, readAttachment, readingError } from "@/data/extraction
 import { attachFile } from "@/data/files";
 import { signInMethods } from "@/features/auth/auth-api";
 import { sessionState } from "@/features/auth/session";
+import { BULK_PATHS, addToBatch } from "./bulk-reading";
+import type { BulkKind } from "./bulk-reading-model";
+import { NEW_EXPENSE_PATH } from "./expenses-model";
+import { NEW_PURCHASE_PATH } from "./purchases-model";
 
 /*
  * Reading a received invoice or receipt with AI in the purchase forms: the
@@ -108,7 +114,9 @@ export function ReadingNotice({
     );
   if (state.status === "failed" && sessionState() === "demo")
     return (
-      <DemoNotice>En la demo no se leen documentos. Crea una cuenta para que la IA rellene los datos por ti.</DemoNotice>
+      <DemoNotice>
+        En la demo no se leen documentos. Crea una cuenta para que la IA rellene los datos por ti.
+      </DemoNotice>
     );
   if (state.status === "failed")
     return (
@@ -173,49 +181,61 @@ export function useHandoff(
 }
 
 /**
- * A list's button that picks a PDF or photo and opens the new form to read it.
- * Disabled, with the reason, where the server can't read documents.
+ * A list's button that picks PDFs or photos to read with AI: one opens the new form to
+ * read it, several the import page. Disabled, with the reason, where the server can't
+ * read documents.
  */
-export function ReadDocumentButton({ label, formPath }: { label: string; formPath: string }) {
+export function ImportWithAiButton({ kind }: { kind: BulkKind }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const available = useCanReadDocuments();
   const inputRef = useRef<HTMLInputElement>(null);
+  const label = t("bulkReading.button");
+  const className = "max-lg:size-10 max-lg:px-0";
+  const content = (
+    <>
+      <ScanText strokeWidth={1.8} aria-hidden="true" />
+      <span className="max-lg:sr-only">{label}</span>
+    </>
+  );
   if (!available)
     return (
       <Tooltip>
         <TooltipTrigger asChild>
           {/* aria-disabled keeps the tooltip reachable, unlike disabled */}
-          <Button variant="secondary" aria-disabled className="hidden cursor-not-allowed opacity-50 lg:inline-flex">
-            <ScanText strokeWidth={1.8} aria-hidden="true" />
-            {label}
+          <Button variant="secondary" aria-disabled className={cn(className, "cursor-not-allowed opacity-50")}>
+            {content}
           </Button>
         </TooltipTrigger>
         <TooltipContent className="max-w-64">
-          {currentBackend().extractPurchase
-            ? "Este servidor no tiene configurado un modelo de IA para leer documentos."
-            : "Disponible con una cuenta: lee los datos del PDF o de la foto por ti."}
+          {currentBackend().extractPurchase ? t("bulkReading.buttonUnavailable") : t("bulkReading.buttonNeedsAccount")}
         </TooltipContent>
       </Tooltip>
     );
   return (
     <>
-      <Button variant="secondary" className="hidden lg:inline-flex" onClick={() => inputRef.current?.click()}>
-        <ScanText strokeWidth={1.8} aria-hidden="true" />
-        {label}
+      <Button variant="secondary" className={className} onClick={() => inputRef.current?.click()}>
+        {content}
       </Button>
       <input
         ref={inputRef}
         type="file"
+        multiple
         accept="application/pdf,image/*"
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          const file = e.target.files?.[0];
+          const files = Array.from(e.target.files ?? []);
           e.target.value = "";
-          if (!file) return;
-          const attachment = attachFile(file);
+          if (files.length === 0) return;
+          if (files.length > 1) {
+            addToBatch(kind, files);
+            navigate(BULK_PATHS[kind]);
+            return;
+          }
+          const attachment = attachFile(files[0]!);
           handOff({ attachment });
-          navigate(`${formPath}?leer=${attachment.id}`);
+          navigate(`${kind === "invoice" ? NEW_PURCHASE_PATH : NEW_EXPENSE_PATH}?leer=${attachment.id}`);
         }}
       />
     </>

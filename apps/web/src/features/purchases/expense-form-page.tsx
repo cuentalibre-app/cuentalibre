@@ -51,6 +51,7 @@ import { EXPENSES_PATH, NEW_EXPENSE_PATH, expenseIdentity, payeeOf } from "./exp
 import { expensesStore } from "./expenses-store";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { EXPENSE_TYPE_GROUPS, NEW_PURCHASE_PATH } from "./purchases-model";
+import { BULK_PATHS, batchOf } from "./bulk-reading";
 import { ReadingNotice, useHandoff, useReading, useSendToForm } from "./reading";
 import { betterForm, draftTotal, expenseFlags, isReadable, type ExpenseFlag } from "./reading-model";
 import { scrollPageTo } from "@/lib/page-scroll";
@@ -308,6 +309,9 @@ function ExpenseForm({
   };
   const reading = useReading(applyReading);
   const sendToForm = useSendToForm();
+  // Opened from the import page to review a reading: saving goes back there
+  const [searchParams] = useSearchParams();
+  const batch = handoffId ? batchOf(searchParams.get("lote")) : null;
   useHandoff(handoffId, (a) => setForm((f) => ({ ...f, attachments: [...f.attachments, a] })), reading);
   // A new expense reads the first PDF or photo attached to it
   const autoRead = reading.available && !existing && !source && reading.state.status === "idle";
@@ -378,7 +382,8 @@ function ExpenseForm({
     else if (after === "another") {
       navigate(`${NEW_EXPENSE_PATH}?registrado=${doc.id}`);
       scrollPageTo(0);
-    } else navigate(`${EXPENSES_PATH}?periodo=${periodKeyOf(doc.date)}`);
+    } else if (batch) navigate(BULK_PATHS[batch]);
+    else navigate(`${EXPENSES_PATH}?periodo=${periodKeyOf(doc.date)}`);
   }
 
   const submit = (e: FormEvent) => {

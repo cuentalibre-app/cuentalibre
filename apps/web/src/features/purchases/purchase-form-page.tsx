@@ -87,6 +87,7 @@ import {
 import { AssetSection, assetDraftError, toAsset, toAssetDraft, type AssetDraft } from "./asset-fields";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { NEW_EXPENSE_PATH } from "./expenses-model";
+import { BULK_PATHS, batchOf } from "./bulk-reading";
 import { ReadingNotice, useHandoff, useReading, useSendToForm } from "./reading";
 import {
   betterForm,
@@ -502,6 +503,9 @@ function PurchaseForm({
   };
   const reading = useReading(applyReading);
   const sendToForm = useSendToForm();
+  // Opened from the import page to review a reading: saving goes back there
+  const [searchParams] = useSearchParams();
+  const batch = handoffId ? batchOf(searchParams.get("lote")) : null;
   useHandoff(handoffId, (a) => setForm((f) => ({ ...f, attachments: [...f.attachments, a] })), reading);
   // A new invoice reads the first PDF or photo attached to it
   const autoRead = reading.available && !existing && !source && reading.state.status === "idle";
@@ -589,7 +593,8 @@ function PurchaseForm({
     else if (after === "another") {
       navigate(`${copy.newPath}?registrada=${doc.id}`);
       scrollPageTo(0);
-    } else navigate(`${copy.listPath}?periodo=${periodKeyOf(doc.bookedOn)}`);
+    } else if (batch) navigate(BULK_PATHS[batch]);
+    else navigate(`${copy.listPath}?periodo=${periodKeyOf(doc.bookedOn)}`);
   }
 
   const submit = (e: FormEvent) => {

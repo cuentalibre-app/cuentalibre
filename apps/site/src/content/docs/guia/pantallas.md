@@ -57,7 +57,7 @@ Dirección: /ventas/presupuestos
 
 Dirección: /compras/facturas
 
-- Botones de arriba: «Leer factura con IA»; «Nueva factura recibida».
+- Botones de arriba: «Importar con IA»; «Nueva factura recibida».
 - Menú de tres puntos de cada fila: «Editar factura», «Crear por copia», «Gestionar los pagos», «Adjuntar documentos», «Sin justificante adjunto», «Registrar un abono de esta factura», «Eliminar factura».
 - «Filtrar por estado», «Filtros», «Descargar en CSV».
 
@@ -73,7 +73,7 @@ Dirección: /compras/bienes-de-inversion
 
 Dirección: /compras/gastos
 
-- Botones de arriba: «Leer ticket con IA»; «Nuevo gasto».
+- Botones de arriba: «Importar con IA»; «Nuevo gasto».
 - Menú de tres puntos de cada fila: «Editar gasto», «Crear por copia», «Gestionar el pago», «Adjuntar documentos», «Sin justificante adjunto», «Eliminar gasto».
 - «Filtrar por estado», «Filtros», «Descargar en CSV».
 
