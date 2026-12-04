@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ChevronDown, FilePen, Landmark, Mail, Pencil, Plus, Settings } from "lucide-react";
+import { ChevronDown, FilePen, Mail, Pencil, Plus, Settings } from "lucide-react";
 import {
   DEFAULT_RECTIFICATION,
   newId,
@@ -161,7 +161,7 @@ interface FormState {
 type Errors = Partial<Record<"clientId" | "number" | "rectifiesId" | "issuedOn" | "lines" | "paymentMethodId", string>>;
 
 /** What happens after saving, from the create button's menu. */
-type AfterSave = "list" | "edit" | "send" | "receipt";
+type AfterSave = "list" | "edit" | "send";
 
 /**
  * A copy of a rectifying invoice by substitution is a new invoice like the one
@@ -650,7 +650,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       navigate(`${KINDS[asKind].path}/${doc.id}`);
       return;
     }
-    const next = after === "receipt" ? "/bancos" : `${KINDS[asKind].path}?periodo=${periodKeyOf(doc.issuedOn)}`;
+    const next = `${KINDS[asKind].path}?periodo=${periodKeyOf(doc.issuedOn)}`;
     if (after === "send" && canSendEmail()) {
       // Leave once the email is sent or the dialog closed
       setSending({ doc, next });
@@ -699,12 +699,6 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 <Mail aria-hidden="true" />
                 Crear y enviar
               </DropdownMenuItem>
-              {isInvoice && (
-                <DropdownMenuItem onSelect={() => save(kind, "receipt")}>
-                  <Landmark aria-hidden="true" />
-                  Crear y generar recibo de cobro
-                </DropdownMenuItem>
-              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

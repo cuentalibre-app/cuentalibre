@@ -207,7 +207,7 @@ Dirección: /configuracion
 
 Dirección: /ventas/facturas/nueva
 
-- Botones de arriba: «Volver a facturas emitidas»; «Configurar factura»; «Nuevo cliente»; «Crear factura»; «Más formas de crear»: «Crear e ir a la pantalla de editar», «Crear y enviar», «Crear y generar recibo de cobro».
+- Botones de arriba: «Volver a facturas emitidas»; «Configurar factura»; «Nuevo cliente»; «Crear factura»; «Más formas de crear»: «Crear e ir a la pantalla de editar», «Crear y enviar».
 - Información de la factura: Cliente (obligatorio), Número (ayuda: Se asigna al emitir la factura: el siguiente de la serie, en orden de fecha.), Serie (obligatorio), Fecha (obligatorio), Vencimiento, «30 días», «60 días», «90 días», «Sin fecha», Tipo de ingreso (ayuda: Cuenta del Plan General Contable (grupo 7) en la que se registra el ingreso.), Retención (ayuda: IRPF que el cliente te retiene e ingresa a Hacienda en tu nombre.).
 - Conceptos: «Mostrar edición avanzada», «Seleccionar producto del catálogo», Base, Cantidad, «Restar una unidad», «Sumar una unidad», Descuento, «Eliminar concepto», «Más opciones del concepto», «Añadir otro concepto».
 - Notas: Notas en la factura (ayuda: Se imprimen en el documento. Guarda las que repites como notas predefinidas.), «Nota predefinida», «Gestionar información de la nota», Notas privadas (ayuda: Solo las ves tú: no aparecen en el documento.), Etiquetas, «Añadir etiqueta».
