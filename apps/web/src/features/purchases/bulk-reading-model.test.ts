@@ -1,7 +1,7 @@
 import type { Attachment, Contact, ExtractedPurchase, PurchaseExtraction } from "@cuentalibre/contracts";
 import { cents } from "@cuentalibre/core";
 import { describe, expect, it } from "vitest";
-import { planBatch, type BulkContext, type BulkItem } from "./bulk-reading-model";
+import { planBatch, problemField, type BulkContext, type BulkItem } from "./bulk-reading-model";
 
 const draft = (fields: Partial<ExtractedPurchase> = {}): ExtractedPurchase => ({
   kind: "invoice",
@@ -133,5 +133,19 @@ describe("expenses in bulk", () => {
 
   it("sends a full invoice to received invoices", () => {
     expect(planBatch("expense", [item(draft())], ctx())[0]).toMatchObject({ problem: { code: "otherKind" } });
+  });
+});
+
+describe("problemField", () => {
+  it("leads each problem to the field that fixes it, in the form it opens", () => {
+    expect(problemField({ code: "foreign" }, "invoice")).toBe("operationType");
+    expect(problemField({ code: "duplicate" }, "expense")).toBe("number");
+    expect(problemField({ code: "locked", period: { year: 2026, quarter: 3 } }, "invoice")).toBe("bookedOn");
+    expect(problemField({ code: "date" }, "expense")).toBe("date");
+  });
+
+  it("points nowhere when the reading's own marks already say", () => {
+    expect(problemField({ code: "flag", message: "NIF no válido" }, "invoice")).toBeNull();
+    expect(problemField({ code: "currency", currency: "USD" }, "invoice")).toBeNull();
   });
 });

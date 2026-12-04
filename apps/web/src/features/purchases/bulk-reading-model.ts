@@ -54,6 +54,25 @@ export type BulkProblem =
   | { code: "duplicate" }
   | { code: "locked"; period: Period };
 
+/** The form field a problem asks to check, as its `data-field`; none when the reading's own marks already say. */
+export function problemField(problem: BulkProblem, kind: BulkKind): string | null {
+  switch (problem.code) {
+    case "foreign":
+    case "operation":
+      return "operationType";
+    case "duplicate":
+      return "number";
+    case "locked":
+      return kind === "invoice" ? "bookedOn" : "date";
+    case "date":
+      return kind === "invoice" ? "issuedOn" : "date";
+    case "concept":
+      return kind === "invoice" ? "lines" : "concept";
+    default:
+      return null;
+  }
+}
+
 export interface BulkItem {
   attachment: Attachment;
   extraction: PurchaseExtraction;

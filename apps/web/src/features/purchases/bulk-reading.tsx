@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { CircleAlert, CircleCheck, Clock, Loader2, Plus, ScanText, TriangleAlert, Upload, X } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
+import { focusField } from "@cuentalibre/ui/components/error-summary";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
@@ -19,7 +20,7 @@ import { useLockedQuarter } from "@/features/closing/closing-store";
 import { contactsStore, useContacts } from "@/features/contacts/contacts-store";
 import { defaultPaymentMethodId } from "@/features/settings/settings-model";
 import { formatDate } from "@/lib/format";
-import { planBatch, type BulkKind, type BulkPlan, type BulkProblem } from "./bulk-reading-model";
+import { planBatch, problemField, type BulkKind, type BulkPlan, type BulkProblem } from "./bulk-reading-model";
 import { EXPENSES_PATH, NEW_EXPENSE_PATH, expensePath } from "./expenses-model";
 import { expensesStore, useExpenses } from "./expenses-store";
 import { NEW_PURCHASE_PATH, PURCHASES_PATH } from "./purchases-model";
@@ -197,7 +198,9 @@ export function BulkReadingPage({ kind }: { kind: BulkKind }) {
   const review = (row: Row, plan: BulkPlan) => {
     const other = kind === "invoice" ? "expense" : "invoice";
     const formKind = !plan.ready && plan.problem.code === "otherKind" ? other : kind;
-    handOff({ attachment: row.attachment, extraction: row.extraction });
+    // Sent to the other form, the problem was being in this one: nothing left to point at there
+    const problem = !plan.ready && formKind === kind ? plan.problem : undefined;
+    handOff({ attachment: row.attachment, extraction: row.extraction, problem });
     navigate(`${FORM_PATHS[formKind]}?leer=${row.attachment.id}&lote=${kind}`);
   };
 
@@ -407,7 +410,26 @@ function Status({ icon: Icon, tone, children }: { icon: typeof CircleCheck; tone
   );
 }
 
-function ProblemText({ problem, kind }: { problem: BulkProblem; kind: BulkKind }) {
+/** What the import page sent a reading to the form to fix, with a link to the field. */
+export function BatchProblem({ problem, kind }: { problem: BulkProblem; kind: BulkKind }) {
+  const { t } = useTranslation();
+  const field = problemField(problem, kind);
+  return (
+    <p className="m-0">
+      <strong className="font-semibold">{t("bulkReading.toCheck")}</strong> <ProblemText problem={problem} kind={kind} />
+      {field && (
+        <>
+          {" "}
+          <Button variant="link" onClick={() => focusField(field)}>
+            {t("bulkReading.goToField")}
+          </Button>
+        </>
+      )}
+    </p>
+  );
+}
+
+export function ProblemText({ problem, kind }: { problem: BulkProblem; kind: BulkKind }) {
   const { t } = useTranslation();
   switch (problem.code) {
     case "flag":

@@ -51,8 +51,8 @@ import { EXPENSES_PATH, NEW_EXPENSE_PATH, expenseIdentity, payeeOf } from "./exp
 import { expensesStore } from "./expenses-store";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { EXPENSE_TYPE_GROUPS, NEW_PURCHASE_PATH } from "./purchases-model";
-import { BULK_PATHS, batchOf } from "./bulk-reading";
-import { ReadingNotice, useHandoff, useReading, useSendToForm } from "./reading";
+import { BULK_PATHS, BatchProblem, batchOf } from "./bulk-reading";
+import { ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import { betterForm, draftTotal, expenseFlags, isReadable, type ExpenseFlag } from "./reading-model";
 import { scrollPageTo } from "@/lib/page-scroll";
 
@@ -313,6 +313,8 @@ function ExpenseForm({
   const [searchParams] = useSearchParams();
   const batch = handoffId ? batchOf(searchParams.get("lote")) : null;
   useHandoff(handoffId, (a) => setForm((f) => ({ ...f, attachments: [...f.attachments, a] })), reading);
+  // What the import page sent it here to fix, read once: the handoff is replaced by the next one
+  const [batchProblem] = useState(() => (batch ? handedOff(handoffId)?.problem : undefined));
   // A new expense reads the first PDF or photo attached to it
   const autoRead = reading.available && !existing && !source && reading.state.status === "idle";
   const changeAttachments = (attachments: Attachment[]) => {
@@ -493,10 +495,11 @@ function ExpenseForm({
           <ReadingNotice
             state={reading.state}
             onRetry={() => reading.state.status === "failed" && void reading.read(reading.state.attachment)}
-            tone={Object.values(flags).some(Boolean) || readCurrency !== "EUR" ? "warning" : "success"}
+            tone={batchProblem || Object.values(flags).some(Boolean) || readCurrency !== "EUR" ? "warning" : "success"}
           >
             {readDone && (
               <div className="flex flex-col gap-1">
+                {batchProblem && <BatchProblem problem={batchProblem} kind="expense" />}
                 <p className="m-0">
                   Datos leídos de {readDone.attachment.name}.{" "}
                   {Object.values(flags).some(Boolean)

@@ -13,7 +13,7 @@ import { canRetryReading, readAttachment, readingError } from "@/data/extraction
 import { signInMethods } from "@/features/auth/auth-api";
 import { sessionState } from "@/features/auth/session";
 import { BULK_PATHS } from "./bulk-reading";
-import type { BulkKind } from "./bulk-reading-model";
+import type { BulkKind, BulkProblem } from "./bulk-reading-model";
 
 /*
  * Reading a received invoice or receipt with AI in the purchase forms: the
@@ -142,6 +142,8 @@ interface Handoff {
   attachment: Attachment;
   /** Already read: the form takes the result instead of reading again. */
   extraction?: PurchaseExtraction;
+  /** Opened from the import page to fix this: the form says what and leads to the field. */
+  problem?: BulkProblem;
 }
 
 /** The last file handed to a form, by the attachment's ID in the `leer` parameter. */

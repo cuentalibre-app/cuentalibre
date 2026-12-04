@@ -87,8 +87,8 @@ import {
 import { AssetSection, assetDraftError, toAsset, toAssetDraft, type AssetDraft } from "./asset-fields";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { NEW_EXPENSE_PATH } from "./expenses-model";
-import { BULK_PATHS, batchOf } from "./bulk-reading";
-import { ReadingNotice, useHandoff, useReading, useSendToForm } from "./reading";
+import { BULK_PATHS, BatchProblem, batchOf } from "./bulk-reading";
+import { ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import {
   betterForm,
   contactFromDraft,
@@ -507,6 +507,8 @@ function PurchaseForm({
   const [searchParams] = useSearchParams();
   const batch = handoffId ? batchOf(searchParams.get("lote")) : null;
   useHandoff(handoffId, (a) => setForm((f) => ({ ...f, attachments: [...f.attachments, a] })), reading);
+  // What the import page sent it here to fix, read once: the handoff is replaced by the next one
+  const [batchProblem] = useState(() => (batch ? handedOff(handoffId)?.problem : undefined));
   // A new invoice reads the first PDF or photo attached to it
   const autoRead = reading.available && !existing && !source && reading.state.status === "idle";
   const changeAttachments = (attachments: Attachment[]) => {
@@ -702,10 +704,11 @@ function PurchaseForm({
           <ReadingNotice
             state={reading.state}
             onRetry={() => reading.state.status === "failed" && void reading.read(reading.state.attachment)}
-            tone={Object.values(flags).some(Boolean) || totalDiffers || readCurrency !== "EUR" ? "warning" : "success"}
+            tone={batchProblem || Object.values(flags).some(Boolean) || totalDiffers || readCurrency !== "EUR" ? "warning" : "success"}
           >
             {readDone && (
               <div className="flex flex-col gap-1">
+                {batchProblem && <BatchProblem problem={batchProblem} kind="invoice" />}
                 <p className="m-0">
                   Datos leídos de {readDone.attachment.name}.{" "}
                   {Object.values(flags).some(Boolean) || totalDiffers
@@ -1099,6 +1102,7 @@ function PurchaseForm({
               </Field>
               <Field
                 label="Tipo de operación"
+                name="operationType"
                 help="Decide cómo se trata el IVA y en qué casillas de los modelos 303, 349 y 390 aparece."
               >
                 {(p) => (
