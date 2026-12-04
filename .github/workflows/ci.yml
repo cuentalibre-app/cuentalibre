@@ -112,10 +112,8 @@ jobs:
       - name: Write the staging settings
         env:
           SETTINGS: ${{ toJSON(vars) }}
-          DEPLOY_SECRET_AI_CHAT_API_KEY: ${{ secrets.AI_CHAT_API_KEY }}
-          DEPLOY_SECRET_AI_CHAT_MODEL: ${{ secrets.AI_CHAT_MODEL }}
-          DEPLOY_SECRET_AI_SCAN_API_KEY: ${{ secrets.AI_SCAN_API_KEY }}
-          DEPLOY_SECRET_AI_SCAN_MODEL: ${{ secrets.AI_SCAN_MODEL }}
+          DEPLOY_SECRET_AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          DEPLOY_SECRET_AI_MODEL: ${{ secrets.AI_MODEL }}
           DEPLOY_SECRET_BACKUP_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
           DEPLOY_SECRET_BACKUP_FILES_ACCESS_KEY_ID: ${{ secrets.BACKUP_FILES_ACCESS_KEY_ID }}
           DEPLOY_SECRET_BACKUP_FILES_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_FILES_SECRET_ACCESS_KEY }}

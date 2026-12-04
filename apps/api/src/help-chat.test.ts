@@ -46,7 +46,7 @@ const OPENAI_ANSWER = [
 
 const PROMPT = "Rules and documentation.";
 
-function appWith(ai: Pick<Env, "AI_CHAT_MODEL" | "AI_CHAT_API_KEY" | "AI_CHAT_BASE_URL">, dailyQuestions = 0) {
+function appWith(ai: Pick<Env, "AI_MODEL" | "AI_API_KEY" | "AI_BASE_URL">, dailyQuestions = 0) {
   const chatProvider = createChatProvider(ai, provider.fetch);
   return createApp({
     db,
@@ -58,8 +58,8 @@ function appWith(ai: Pick<Env, "AI_CHAT_MODEL" | "AI_CHAT_API_KEY" | "AI_CHAT_BA
   });
 }
 
-const openAiApp = appWith({ AI_CHAT_MODEL: "qwen3", AI_CHAT_BASE_URL: "http://ollama.test:11434/v1" });
-const anthropicApp = appWith({ AI_CHAT_MODEL: "claude-haiku-4-5", AI_CHAT_API_KEY: "sk-ant-test" });
+const openAiApp = appWith({ AI_MODEL: "qwen3", AI_BASE_URL: "http://ollama.test:11434/v1" });
+const anthropicApp = appWith({ AI_MODEL: "claude-haiku-4-5", AI_API_KEY: "sk-ant-test" });
 
 async function memberOf(app: ReturnType<typeof createApp>) {
   const user = await signUp("Ana", app);
@@ -261,7 +261,7 @@ describe("POST /v1/help-chat", () => {
   });
 
   it("stops at the organization's daily questions", async () => {
-    const app = appWith({ AI_CHAT_MODEL: "qwen3", AI_CHAT_BASE_URL: "http://ollama.test:11434/v1" }, 2);
+    const app = appWith({ AI_MODEL: "qwen3", AI_BASE_URL: "http://ollama.test:11434/v1" }, 2);
     const { user, organizationId } = await memberOf(app);
     for (let i = 0; i < 2; i++) expect((await ask(user)).status).toBe(200);
 
