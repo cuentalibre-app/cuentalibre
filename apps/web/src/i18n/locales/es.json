@@ -366,7 +366,8 @@
     "serviceToLine": "Servicio hasta, concepto {{n}}"
   },
   "formErrors": {
-    "title": "Revisa",
+    "title": "No se ha podido guardar",
+    "lead": "Revisa estos campos",
     "dismiss": "Cerrar el aviso",
     "fields": {
       "client": "cliente",

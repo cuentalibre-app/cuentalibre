@@ -21,6 +21,7 @@ export function useErrorSummary<K extends string>(
       <ErrorSummary
         items={items}
         title={t("formErrors.title")}
+        lead={t("formErrors.lead")}
         dismissLabel={t("formErrors.dismiss")}
         onDismiss={() => setShown(false)}
         floating={floating}

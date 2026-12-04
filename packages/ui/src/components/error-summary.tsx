@@ -10,8 +10,10 @@ export interface ErrorSummaryItem {
 
 interface ErrorSummaryProps {
   items: ErrorSummaryItem[];
-  /** Before the list: «Revisa». */
+  /** What happened: «No se ha podido guardar». */
   title: string;
+  /** Before the list: «Revisa estos campos». */
+  lead: string;
   dismissLabel: string;
   onDismiss: () => void;
   /**
@@ -35,19 +37,19 @@ export function focusField(field: string) {
 }
 
 /** What a failed save left to fix, each item a link to its field. Stays until fixed or dismissed. */
-export function ErrorSummary({ items, title, dismissLabel, onDismiss, floating = true }: ErrorSummaryProps) {
+export function ErrorSummary({ items, title, lead, dismissLabel, onDismiss, floating = true }: ErrorSummaryProps) {
   if (items.length === 0) return null;
   const notice = (
     <div
       role="alert"
       className={cn(
-        "flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive-soft py-2 pr-1.5 pl-3 text-sm text-destructive",
-        floating && "pointer-events-auto w-full max-w-xl shadow-floating",
+        "flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive-soft py-3.5 pr-2 pl-4 text-sm text-destructive",
+        floating && "pointer-events-auto w-full max-w-md shadow-floating",
       )}
     >
       <svg
         viewBox="0 0 24 24"
-        className="mt-0.5 size-4 shrink-0"
+        className="mt-px size-5 shrink-0"
         fill="none"
         stroke="currentColor"
         strokeWidth={1.8}
@@ -57,26 +59,29 @@ export function ErrorSummary({ items, title, dismissLabel, onDismiss, floating =
         <circle cx="12" cy="12" r="10" />
         <path d="M12 8v4M12 16h.01" />
       </svg>
-      <p className="m-0 min-w-0 flex-1">
-        <span className="font-medium">{title}:</span>{" "}
-        {items.map((item, i) => (
-          <span key={item.field}>
-            {i > 0 && <span aria-hidden="true"> · </span>}
-            <button
-              type="button"
-              onClick={() => focusField(item.field)}
-              className="cursor-pointer border-0 bg-transparent p-0 text-left text-destructive underline decoration-destructive/40 underline-offset-2 hover:decoration-destructive"
-            >
-              {item.label}
-            </button>
-          </span>
-        ))}
-      </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="m-0 font-semibold">{title}</p>
+        <p className="m-0 text-foreground">
+          {lead}:{" "}
+          {items.map((item, i) => (
+            <span key={item.field}>
+              {i > 0 && <span aria-hidden="true"> · </span>}
+              <button
+                type="button"
+                onClick={() => focusField(item.field)}
+                className="cursor-pointer border-0 bg-transparent p-0 text-left text-destructive underline decoration-destructive/40 underline-offset-2 hover:decoration-destructive"
+              >
+                {item.label}
+              </button>
+            </span>
+          ))}
+        </p>
+      </div>
       <button
         type="button"
         aria-label={dismissLabel}
         onClick={onDismiss}
-        className="-my-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-destructive hover:bg-destructive/10 pointer-coarse:-my-2 pointer-coarse:size-9"
+        className="-mt-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-destructive hover:bg-destructive/10 pointer-coarse:-mt-2 pointer-coarse:size-9"
       >
         <svg
           viewBox="0 0 24 24"
@@ -96,7 +101,7 @@ export function ErrorSummary({ items, title, dismissLabel, onDismiss, floating =
   return (
     <>
       {/* Room at the end of the page, so the notice doesn't cover the last button */}
-      <div aria-hidden="true" className="h-16 shrink-0" />
+      <div aria-hidden="true" className="h-24 shrink-0" />
       {/* Portalled: the page's entrance animation would make `fixed` relative to the page instead of the window */}
       <Portal.Root className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 lg:bottom-6">
         {notice}

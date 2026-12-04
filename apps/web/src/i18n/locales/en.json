@@ -23,7 +23,8 @@
     }
   },
   "formErrors": {
-    "title": "Check",
+    "title": "Couldn't save",
+    "lead": "Check these fields",
     "dismiss": "Close the notice",
     "fields": {
       "client": "client",
