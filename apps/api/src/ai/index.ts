@@ -8,9 +8,9 @@ export type { ChatEvent, ChatProvider, ChatUsage } from "./chat";
 export { AiError, type AiProvider, type ModelInput, type TokenUsage } from "./provider";
 
 /*
- * Reading documents with an AI model. The provider sits behind this small adapter,
- * configured with `AI_SCAN_MODEL`, `AI_SCAN_API_KEY` and `AI_SCAN_BASE_URL`, so self-hosters bring
- * their own key or a local model. Keys stay on the server.
+ * One AI model reads documents and answers the help chat. The provider sits behind this
+ * small adapter, configured with `AI_MODEL`, `AI_API_KEY` and `AI_BASE_URL`, so self-hosters
+ * bring their own key or a local model. Keys stay on the server.
  */
 
 export type AiProtocol = "openai" | "anthropic";
@@ -26,32 +26,24 @@ export function aiProtocol({ apiKey, baseUrl }: Pick<AiConfig, "apiKey" | "baseU
   return apiKey?.startsWith("sk-ant-") ? "anthropic" : "openai";
 }
 
-/** The configured provider, or null when `AI_SCAN_MODEL` is unset and reading documents is off. */
-export function createAiProvider(
-  env: Pick<Env, "AI_SCAN_MODEL" | "AI_SCAN_API_KEY" | "AI_SCAN_BASE_URL">,
-  fetcher?: typeof fetch,
-): AiProvider | null {
-  if (!env.AI_SCAN_MODEL) return null;
-  const config: AiConfig = {
-    model: env.AI_SCAN_MODEL,
-    apiKey: env.AI_SCAN_API_KEY,
-    baseUrl: env.AI_SCAN_BASE_URL,
-    fetch: fetcher,
-  };
+type AiEnv = Pick<Env, "AI_MODEL" | "AI_API_KEY" | "AI_BASE_URL">;
+
+/** The model's settings, or null when `AI_MODEL` is unset and AI is off. */
+function aiConfig(env: AiEnv, fetcher?: typeof fetch): AiConfig | null {
+  if (!env.AI_MODEL) return null;
+  return { model: env.AI_MODEL, apiKey: env.AI_API_KEY, baseUrl: env.AI_BASE_URL, fetch: fetcher };
+}
+
+/** The provider that reads documents, or null when AI is off. */
+export function createAiProvider(env: AiEnv, fetcher?: typeof fetch): AiProvider | null {
+  const config = aiConfig(env, fetcher);
+  if (!config) return null;
   return aiProtocol(config) === "anthropic" ? anthropicProvider(config) : openAiProvider(config);
 }
 
-/** The help chat's provider, or null when `AI_CHAT_MODEL` is unset and the chat is off. */
-export function createChatProvider(
-  env: Pick<Env, "AI_CHAT_MODEL" | "AI_CHAT_API_KEY" | "AI_CHAT_BASE_URL">,
-  fetcher?: typeof fetch,
-): ChatProvider | null {
-  if (!env.AI_CHAT_MODEL) return null;
-  const config: AiConfig = {
-    model: env.AI_CHAT_MODEL,
-    apiKey: env.AI_CHAT_API_KEY,
-    baseUrl: env.AI_CHAT_BASE_URL,
-    fetch: fetcher,
-  };
+/** The help chat's provider, or null when AI is off and the chat is hidden. */
+export function createChatProvider(env: AiEnv, fetcher?: typeof fetch): ChatProvider | null {
+  const config = aiConfig(env, fetcher);
+  if (!config) return null;
   return aiProtocol(config) === "anthropic" ? anthropicChat(config) : openAiChat(config);
 }

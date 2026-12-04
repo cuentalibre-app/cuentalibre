@@ -99,7 +99,7 @@ Todo se configura con variables en el `.env`. Están explicadas en [`apps/api/.e
 - **Correo** (`SMTP_URL`, `EMAIL_FROM`): para enviar las facturas desde cuentalibre, verificar el correo al registrarse y recuperar la contraseña. Sin él, las facturas se envían con tu programa de correo y no hay recuperación de contraseña.
 - **Entrar con Google** (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), con `<PUBLIC_URL>/v1/auth/callback/google` como URI de redirección.
 - **Archivos en un bucket S3** (`STORAGE_DRIVER=s3` y las variables `S3_*`): por defecto se guardan en el volumen `files`.
-- **Asistente de ayuda** (`AI_CHAT_MODEL`, `AI_CHAT_API_KEY`, `AI_CHAT_BASE_URL`): responde dudas sobre cómo usar cuentalibre a partir de esta documentación. Sirve cualquier API compatible con la de OpenAI, también un modelo local con Ollama, o la de Anthropic. Al proveedor solo le llegan las preguntas y la documentación, nunca los datos de tu contabilidad. Sin `AI_CHAT_MODEL`, el asistente no aparece.
+- **IA** (`AI_MODEL`, `AI_API_KEY`, `AI_BASE_URL`): un solo modelo lee las facturas recibidas y los tickets que subes y responde en el asistente de ayuda las dudas sobre cómo usar cuentalibre, a partir de esta documentación. Sirve cualquier API compatible con la de OpenAI, también un modelo local con Ollama, o la de Anthropic; para leer fotos y escaneos tiene que admitir imágenes y PDF. Al asistente solo le llegan las preguntas y la documentación, nunca los datos de tu contabilidad. Sin `AI_MODEL`, ni la lectura ni el asistente aparecen.
 - **El puerto** (`PORT`): el del servidor en el que escucha cuentalibre, 3000 si no dices nada.
 
 Después de cambiar el `.env`, aplica los cambios con `docker compose up -d`.
@@ -139,3 +139,17 @@ CUENTALIBRE_VERSION="$(git describe --tags)" docker compose up -d --build
 ```
 
 cuentalibre aplica solo los cambios de la base de datos al arrancar. No vuelvas a una versión anterior sin restaurar antes la copia: los cambios de la base de datos no se deshacen.
+
+### Un solo modelo de IA
+
+Antes, la lectura de documentos y el asistente de ayuda tenían cada uno su modelo. Ahora los dos usan el mismo. Si tenías configurado alguno, cambia los nombres en el `.env` y vuelve a arrancar:
+
+| Antes                                    | Ahora             |
+| ---------------------------------------- | ----------------- |
+| `AI_SCAN_MODEL` o `AI_CHAT_MODEL`        | `AI_MODEL`        |
+| `AI_SCAN_API_KEY` o `AI_CHAT_API_KEY`    | `AI_API_KEY`      |
+| `AI_SCAN_BASE_URL` o `AI_CHAT_BASE_URL`  | `AI_BASE_URL`     |
+| `AI_SCAN_INPUT_PRICE`                    | `AI_INPUT_PRICE`  |
+| `AI_SCAN_OUTPUT_PRICE`                   | `AI_OUTPUT_PRICE` |
+
+Si usabas dos modelos distintos, quédate con el que lee documentos: tiene que admitir imágenes y PDF para leer fotos y escaneos. Los límites no cambian: `AI_SCAN_MONTHLY_DOCUMENTS` y `AI_CHAT_DAILY_QUESTIONS` siguen igual. Mientras sigan los nombres antiguos, cuentalibre funciona con normalidad, pero sin la lectura con IA ni el asistente, y el registro del servidor avisa de qué variables cambiar.

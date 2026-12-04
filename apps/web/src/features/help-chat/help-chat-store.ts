@@ -185,5 +185,5 @@ function subscribeAvailability(listener: () => void) {
   return () => availabilityListeners.delete(listener);
 }
 
-/** Whether this instance has the help chat set up (`AI_CHAT_MODEL` on the API); false until it says. */
+/** Whether this instance has the help chat set up (`AI_MODEL` on the API); false until it says. */
 export const useHelpChatAvailable = () => useSyncExternalStore(subscribeAvailability, () => available);

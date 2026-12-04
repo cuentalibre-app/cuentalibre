@@ -100,8 +100,8 @@ export function createApp({
     c.set("chat", chat);
     c.set("aiLimits", {
       monthlyDocuments: env.AI_SCAN_MONTHLY_DOCUMENTS,
-      inputPrice: env.AI_SCAN_INPUT_PRICE ?? null,
-      outputPrice: env.AI_SCAN_OUTPUT_PRICE ?? null,
+      inputPrice: env.AI_INPUT_PRICE ?? null,
+      outputPrice: env.AI_OUTPUT_PRICE ?? null,
     });
 
     c.set("emailQuota", { daily: env.EMAIL_DAILY_RECIPIENTS, monthly: env.EMAIL_MONTHLY_RECIPIENTS });

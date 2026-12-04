@@ -170,14 +170,13 @@ Para arrancar una sola aplicación: `pnpm --filter @cuentalibre/web dev` (o `api
 
 Todos vienen desactivados y se configuran en `apps/api/.env`; [`.env.example`](apps/api/.env.example) explica cada uno.
 
-| Qué                                                              | Variables                                                                           |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Entrar con Google                                                | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                          |
-| Enviar correos (facturas, verificación, recuperar la contraseña) | `SMTP_URL`, `EMAIL_FROM`, `ACCOUNT_EMAIL_FROM`                                      |
-| Archivos en un bucket compatible con S3 en vez del disco         | `STORAGE_DRIVER=s3`, `S3_*`                                                         |
-| Enviar los errores inesperados a Sentry                          | `SENTRY_DSN`                                                                        |
-| Leer facturas recibidas y tickets con IA                         | `AI_SCAN_MODEL`, `AI_SCAN_API_KEY`, `AI_SCAN_BASE_URL`, `AI_SCAN_MONTHLY_DOCUMENTS` |
-| Chat de ayuda sobre el uso de la app, respondido por IA          | `AI_CHAT_MODEL`, `AI_CHAT_API_KEY`, `AI_CHAT_BASE_URL`, `AI_CHAT_DAILY_QUESTIONS`   |
+| Qué                                                              | Variables                                                                                       |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Entrar con Google                                                | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                      |
+| Enviar correos (facturas, verificación, recuperar la contraseña) | `SMTP_URL`, `EMAIL_FROM`, `ACCOUNT_EMAIL_FROM`                                                  |
+| Archivos en un bucket compatible con S3 en vez del disco         | `STORAGE_DRIVER=s3`, `S3_*`                                                                     |
+| Enviar los errores inesperados a Sentry                          | `SENTRY_DSN`                                                                                    |
+| Leer facturas recibidas y tickets con IA y el chat de ayuda      | `AI_MODEL`, `AI_API_KEY`, `AI_BASE_URL`, `AI_SCAN_MONTHLY_DOCUMENTS`, `AI_CHAT_DAILY_QUESTIONS` |
 
 ### Comprobaciones
 
