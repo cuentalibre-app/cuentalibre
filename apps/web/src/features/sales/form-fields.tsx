@@ -122,15 +122,17 @@ interface FieldProps {
   /** Small control at the end of the label row, such as a link. */
   action?: ReactNode;
   className?: string;
+  /** Marks the field as `data-field`, so a failed save's summary can lead to it. */
+  name?: string;
   children: (props: FieldControlProps) => ReactNode;
 }
 
 /** Label, control and message. The control receives the id and ARIA wiring. */
-export function Field({ label, required, error, warning, hint, help, action, className, children }: FieldProps) {
+export function Field({ label, required, error, warning, hint, help, action, className, name, children }: FieldProps) {
   const id = useId();
   const message = error ?? warning ?? hint;
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+    <div data-field={name} className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {/* Fixed height so a small action button doesn't push the input below the ones beside it */}
       <div className="flex h-5 items-center gap-1.5">
         <label htmlFor={id} className="field-label">

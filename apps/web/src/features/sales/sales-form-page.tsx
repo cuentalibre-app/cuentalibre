@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, Landmark, Mail, Pencil, Plus, Settings } from "lucide-react";
 import {
@@ -53,6 +54,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { useErrorSummary } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { stockShortageMessage } from "@/features/catalog/catalog-store";
 import { lockedMessage } from "@/features/closing/closing-model";
@@ -345,6 +347,15 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   /** The document just saved to be sent, and where to go after. */
   const [sending, setSending] = useState<{ doc: SalesDocument; next: string } | null>(null);
   const [errors, setErrors] = useState<Errors>({});
+  const { t } = useTranslation();
+  const errorSummary = useErrorSummary(errors, {
+    clientId: t("formErrors.fields.client"),
+    number: t("formErrors.fields.number"),
+    rectifiesId: t("formErrors.fields.rectifies"),
+    issuedOn: t("formErrors.fields.date"),
+    lines: t("formErrors.fields.lines"),
+    paymentMethodId: t("formErrors.fields.collectionMethod"),
+  });
   /** The original a rectifying invoice would take past zero, and what's left of it. */
   const [pastZero, setPastZero] = useState<{ original: SalesDocument; left: SalesLine[] } | null>(null);
   const lockedQuarterOf = useLockedQuarter();
@@ -560,6 +571,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     const found = validate(asKind);
     setErrors(found);
     if (Object.values(found).some(Boolean)) {
+      errorSummary.show();
       document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
       return;
     }
@@ -799,6 +811,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
                 <Field
                   label="Cliente"
+                  name="clientId"
                   required={config.clientRequired}
                   error={errors.clientId}
                   action={
@@ -853,6 +866,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 ) : (
                   <Field
                     label="Número"
+                    name="number"
                     required
                     error={errors.number}
                     help="Número correlativo dentro de la serie. «Obtener número» propone el siguiente libre."
@@ -893,7 +907,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 </Field>
 
                 {rectifying && (
-                  <Field label="Rectifica la factura" required error={errors.rectifiesId}>
+                  <Field label="Rectifica la factura" name="rectifiesId" required error={errors.rectifiesId}>
                     {(p) => (
                       <Select value={form.rectifiesId} onValueChange={changeRectified} disabled={issued}>
                         <SelectTrigger {...p} className="w-full aria-invalid:border-destructive">
@@ -941,7 +955,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   </>
                 )}
 
-                <Field label="Fecha" required error={errors.issuedOn}>
+                <Field label="Fecha" name="issuedOn" required error={errors.issuedOn}>
                   {(p) => (
                     <Input {...p} type="date" value={form.issuedOn} onChange={(e) => changeIssuedOn(e.target.value)} />
                   )}
@@ -1036,39 +1050,41 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 )
               }
             >
-              <LinesEditor
-                lines={form.lines}
-                parsed={parsedLines}
-                chargesVat={chargesVat}
-                advanced={advanced}
-                reordering={reordering}
-                invalid={Boolean(errors.lines)}
-                vatLabel={vatLabel}
-                onChange={setLine}
-                onRemove={(lineId) =>
-                  setLines((lines) =>
-                    lines.length > 1
-                      ? lines.filter((l) => l.id !== lineId)
-                      : [emptyLine(settingsStore.get().tax.defaultVatRate, lineDiscount)],
-                  )
-                }
-                onDuplicate={(lineId) =>
-                  setLines((lines) => lines.flatMap((l) => (l.id === lineId ? [l, { ...l, id: newId() }] : [l])))
-                }
-                onMove={(from, to) =>
-                  setLines((lines) => {
-                    const next = [...lines];
-                    next.splice(to, 0, next.splice(from, 1)[0]!);
-                    return next;
-                  })
-                }
-                onReorder={() => setReordering(true)}
-              />
-              {errors.lines && (
-                <p role="alert" className="m-0 text-sm text-destructive">
-                  {errors.lines}
-                </p>
-              )}
+              <div data-field="lines" className="contents">
+                <LinesEditor
+                  lines={form.lines}
+                  parsed={parsedLines}
+                  chargesVat={chargesVat}
+                  advanced={advanced}
+                  reordering={reordering}
+                  invalid={Boolean(errors.lines)}
+                  vatLabel={vatLabel}
+                  onChange={setLine}
+                  onRemove={(lineId) =>
+                    setLines((lines) =>
+                      lines.length > 1
+                        ? lines.filter((l) => l.id !== lineId)
+                        : [emptyLine(settingsStore.get().tax.defaultVatRate, lineDiscount)],
+                    )
+                  }
+                  onDuplicate={(lineId) =>
+                    setLines((lines) => lines.flatMap((l) => (l.id === lineId ? [l, { ...l, id: newId() }] : [l])))
+                  }
+                  onMove={(from, to) =>
+                    setLines((lines) => {
+                      const next = [...lines];
+                      next.splice(to, 0, next.splice(from, 1)[0]!);
+                      return next;
+                    })
+                  }
+                  onReorder={() => setReordering(true)}
+                />
+                {errors.lines && (
+                  <p role="alert" className="m-0 text-sm text-destructive">
+                    {errors.lines}
+                  </p>
+                )}
+              </div>
               <Button
                 variant="secondary"
                 className="self-start"
@@ -1233,7 +1249,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                               />
                             )}
                           </Field>
-                          <Field label="Método de cobro" required error={errors.paymentMethodId} className="w-56">
+                          <Field
+                            label="Método de cobro"
+                            name="paymentMethodId"
+                            required
+                            error={errors.paymentMethodId}
+                            className="w-56"
+                          >
                             {(p) => (
                               <GroupedSelect
                                 {...p}
@@ -1267,6 +1289,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
           {/* Mobile: actions at the end of the form */}
           {!readOnly && actions("lg:hidden")}
+          {errorSummary.render()}
           <NewContactDialog
             role="client"
             open={creatingClient}

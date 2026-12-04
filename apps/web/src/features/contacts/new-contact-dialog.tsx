@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { newId } from "@cuentalibre/core";
 import type { Contact, ContactRole } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@cuentalibre/ui/components/dialog";
 import { Input } from "@cuentalibre/ui/components/input";
+import { useErrorSummary } from "@/components/form-error-summary";
 import { Field } from "@/features/sales/form-fields";
 import { fromDraft, hasErrors, toDraft, validateDraft, type ContactDraft, type DraftErrors } from "./contact-draft";
 import { AddressFields, IdentityFields } from "./contact-fields";
@@ -64,6 +66,13 @@ function QuickForm({
   const config = ROLES[role];
   const [draft, setDraft] = useState<ContactDraft>(() => ({ ...toDraft(undefined), ...initial }));
   const [errors, setErrors] = useState<DraftErrors>({});
+  const { t } = useTranslation();
+  const errorSummary = useErrorSummary(errors, {
+    taxId: t("formErrors.fields.taxId"),
+    name: t("formErrors.fields.name"),
+    email: t("formErrors.fields.email"),
+    discount: t("formErrors.fields.discount"),
+  });
   const set = <K extends keyof ContactDraft>(key: K, value: ContactDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
     if (key === "taxId" || key === "name" || key === "email" || key === "country")
@@ -77,6 +86,7 @@ function QuickForm({
     const found = validateDraft(draft);
     setErrors(found);
     if (hasErrors(found)) {
+      errorSummary.show();
       requestAnimationFrame(() => document.querySelector<HTMLElement>("[role=dialog] [aria-invalid=true]")?.focus());
       return;
     }
@@ -95,9 +105,10 @@ function QuickForm({
       </div>
       <IdentityFields role={role} draft={draft} errors={errors} set={set} autoFocus onUseExisting={onCreated} />
       <AddressFields draft={draft} set={set} />
-      <Field label="Email" error={errors.email}>
+      <Field label="Email" name="email" error={errors.email}>
         {(p) => <Input {...p} type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} />}
       </Field>
+      {errorSummary.render({ floating: false })}
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
           Cancelar

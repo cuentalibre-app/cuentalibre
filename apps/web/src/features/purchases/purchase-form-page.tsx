@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, FilePlus2, Landmark, Plus, Trash2 } from "lucide-react";
 import {
@@ -52,6 +53,7 @@ import { lockedMessage } from "@/features/closing/closing-model";
 import { useLockedQuarter } from "@/features/closing/closing-store";
 import { LockedNotice } from "@/features/closing/locked-notice";
 import { AnimatedAmount } from "@/components/animated-amount";
+import { useErrorSummary } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import {
   LinesEditor,
@@ -331,6 +333,19 @@ function PurchaseForm({
   // Files picked here are only stored if the form is saved
   useDiscardOnLeave(form.attachments);
   const [errors, setErrors] = useState<Errors>({});
+  const { t } = useTranslation();
+  const errorSummary = useErrorSummary(errors, {
+    supplierId: t("formErrors.fields.supplier"),
+    number: t("formErrors.fields.number"),
+    issuedOn: t("formErrors.fields.issuedOn"),
+    bookedOn: t("formErrors.fields.bookedOn"),
+    imputation: t("formErrors.fields.imputation"),
+    lines: t("formErrors.fields.lines"),
+    asset: t("formErrors.fields.asset"),
+    payments: t("formErrors.fields.payments"),
+    vatImputation: t("formErrors.fields.vatImputation"),
+    customsDocument: t("formErrors.fields.customsDocument"),
+  });
   const lockedQuarterOf = useLockedQuarter();
   // The booking date decides the quarter, so it's the one a closed quarter locks
   const locked = existing ? lockedQuarterOf(existing.bookedOn) : null;
@@ -545,6 +560,7 @@ function PurchaseForm({
     const found = validate();
     setErrors(found);
     if (Object.values(found).some(Boolean)) {
+      errorSummary.show();
       document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
       return;
     }
@@ -729,6 +745,7 @@ function PurchaseForm({
               <Field
                 label="Proveedor"
                 required
+                name="supplierId"
                 error={errors.supplierId}
                 warning={flags.supplierId}
                 action={
@@ -765,6 +782,7 @@ function PurchaseForm({
               <Field
                 label="Número"
                 required
+                name="number"
                 error={errors.number}
                 warning={flags.number}
                 help="El número que figura en la factura del proveedor."
@@ -802,7 +820,13 @@ function PurchaseForm({
                 </Field>
               )}
 
-              <Field label="Fecha de la factura" required error={errors.issuedOn} warning={flags.issuedOn}>
+              <Field
+                label="Fecha de la factura"
+                name="issuedOn"
+                required
+                error={errors.issuedOn}
+                warning={flags.issuedOn}
+              >
                 {(p) => (
                   <Input {...p} type="date" value={form.issuedOn} onChange={(e) => changeIssuedOn(e.target.value)} />
                 )}
@@ -811,6 +835,7 @@ function PurchaseForm({
               <Field
                 label="Fecha contable"
                 required
+                name="bookedOn"
                 error={errors.bookedOn}
                 help="Decide el trimestre en el que se deduce. Si una factura te llega tarde, puedes contabilizarla en un trimestre posterior."
                 hint={
@@ -895,6 +920,7 @@ function PurchaseForm({
 
               <Field
                 label="Imputación"
+                name="imputation"
                 error={errors.imputation}
                 help="Parte de la factura que cuenta como gasto deducible. Por ejemplo, si trabajas en casa y dedicas el 20 % de la vivienda a la actividad, de la luz puedes deducir el 30 % de ese 20 %: un 6 %."
               >
@@ -943,40 +969,42 @@ function PurchaseForm({
                 el proveedor factura sin IVA. Cámbialo en Opciones avanzadas.
               </p>
             )}
-            <LinesEditor
-              pricing="cost"
-              lines={form.lines}
-              parsed={parsedLines}
-              chargesVat={carriesVat}
-              advanced={advanced}
-              reordering={reordering}
-              invalid={Boolean(errors.lines)}
-              vatLabel={vatLabel}
-              onChange={setLine}
-              onRemove={(lineId) =>
-                setLines((lines) =>
-                  lines.length > 1 ? lines.filter((l) => l.id !== lineId) : [emptyLine(undefined, lineDiscount)],
-                )
-              }
-              onDuplicate={(lineId) =>
-                setLines((lines) => lines.flatMap((l) => (l.id === lineId ? [l, { ...l, id: newId() }] : [l])))
-              }
-              onMove={(from, to) =>
-                setLines((lines) => {
-                  const next = [...lines];
-                  next.splice(to, 0, next.splice(from, 1)[0]!);
-                  return next;
-                })
-              }
-              onReorder={() => setReordering(true)}
-            />
-            {errors.lines ? (
-              <p role="alert" className="m-0 text-sm text-destructive">
-                {errors.lines}
-              </p>
-            ) : (
-              flags.lines && <p className="m-0 text-sm text-warning">{flags.lines}</p>
-            )}
+            <div data-field="lines" className="contents">
+              <LinesEditor
+                pricing="cost"
+                lines={form.lines}
+                parsed={parsedLines}
+                chargesVat={carriesVat}
+                advanced={advanced}
+                reordering={reordering}
+                invalid={Boolean(errors.lines)}
+                vatLabel={vatLabel}
+                onChange={setLine}
+                onRemove={(lineId) =>
+                  setLines((lines) =>
+                    lines.length > 1 ? lines.filter((l) => l.id !== lineId) : [emptyLine(undefined, lineDiscount)],
+                  )
+                }
+                onDuplicate={(lineId) =>
+                  setLines((lines) => lines.flatMap((l) => (l.id === lineId ? [l, { ...l, id: newId() }] : [l])))
+                }
+                onMove={(from, to) =>
+                  setLines((lines) => {
+                    const next = [...lines];
+                    next.splice(to, 0, next.splice(from, 1)[0]!);
+                    return next;
+                  })
+                }
+                onReorder={() => setReordering(true)}
+              />
+              {errors.lines ? (
+                <p role="alert" className="m-0 text-sm text-destructive">
+                  {errors.lines}
+                </p>
+              ) : (
+                flags.lines && <p className="m-0 text-sm text-warning">{flags.lines}</p>
+              )}
+            </div>
             <Button
               variant="secondary"
               className="self-start"
@@ -1006,35 +1034,39 @@ function PurchaseForm({
 
           {isAssetForm && (
             <Section title="Información sobre la amortización" index={4}>
-              <AssetSection
-                draft={form.asset}
-                error={errors.asset}
-                asset={amortized}
-                onChange={(asset) => {
-                  // The kind of good decides the amortization account
-                  const account = asset.category ? ASSET_CATEGORIES[asset.category].account : null;
-                  setForm((f) => ({
-                    ...f,
-                    asset,
-                    expenseType: account && asset.category !== f.asset.category ? account : f.expenseType,
-                  }));
-                  clearError("asset");
-                }}
-              />
+              <div data-field="asset" className="contents">
+                <AssetSection
+                  draft={form.asset}
+                  error={errors.asset}
+                  asset={amortized}
+                  onChange={(asset) => {
+                    // The kind of good decides the amortization account
+                    const account = asset.category ? ASSET_CATEGORIES[asset.category].account : null;
+                    setForm((f) => ({
+                      ...f,
+                      asset,
+                      expenseType: account && asset.category !== f.asset.category ? account : f.expenseType,
+                    }));
+                    clearError("asset");
+                  }}
+                />
+              </div>
             </Section>
           )}
 
           <div ref={paymentsRef} id="pagos" className="scroll-mt-4">
             <Section title="Pagos" index={4}>
-              <Payments
-                payments={form.payments}
-                total={totals.total}
-                pending={pending}
-                status={paymentStatus(totals.total, paymentAmounts)}
-                error={errors.payments}
-                issuedOn={form.issuedOn}
-                onChange={setPayments}
-              />
+              <div data-field="payments" className="contents">
+                <Payments
+                  payments={form.payments}
+                  total={totals.total}
+                  pending={pending}
+                  status={paymentStatus(totals.total, paymentAmounts)}
+                  error={errors.payments}
+                  issuedOn={form.issuedOn}
+                  onChange={setPayments}
+                />
+              </div>
             </Section>
           </div>
 
@@ -1096,6 +1128,7 @@ function PurchaseForm({
               </Field>
               <Field
                 label="Imputación a IVA"
+                name="vatImputation"
                 error={errors.vatImputation}
                 hint="Vacío: la misma que la imputación."
                 help="Parte del IVA que se deduce en los modelos de IVA, si es distinta de la del gasto. Por ejemplo, un coche: 0 % como gasto (se amortiza) y 50 % del IVA."
@@ -1113,6 +1146,7 @@ function PurchaseForm({
                 <Field
                   label="Número DUA/H7"
                   required={totals.vat !== 0}
+                  name="customsDocument"
                   error={errors.customsDocument}
                   help="Documento de aduanas de la importación: DUA para bienes de más de 150 €, H7 para los de menos."
                 >
@@ -1175,6 +1209,7 @@ function PurchaseForm({
 
         {/* Mobile: actions at the end of the form */}
         {!locked && actions("lg:hidden")}
+        {errorSummary.render()}
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}

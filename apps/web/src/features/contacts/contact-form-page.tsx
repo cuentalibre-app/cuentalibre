@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePlus2, Plus, Star, Trash2 } from "lucide-react";
 import { formatIban, isValidIban, newId, normalizeTaxId } from "@cuentalibre/core";
@@ -13,6 +14,7 @@ import {
 import { Checkbox, Input, Textarea } from "@cuentalibre/ui/components/input";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
+import { useErrorSummary } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { PercentInput, ReceiptDrop } from "@/features/purchases/form-parts";
 import { TagsField } from "@/features/sales/document-editor";
@@ -103,6 +105,13 @@ function ContactForm({
   // Files picked here are only stored if the contact is saved
   useDiscardOnLeave(draft.attachments);
   const [errors, setErrors] = useState<DraftErrors>({});
+  const { t } = useTranslation();
+  const errorSummary = useErrorSummary(errors, {
+    taxId: t("formErrors.fields.taxId"),
+    name: t("formErrors.fields.name"),
+    email: t("formErrors.fields.email"),
+    discount: t("formErrors.fields.discount"),
+  });
   const isClient = role === "client";
   const customLabels = useCustomFieldLabels();
 
@@ -117,6 +126,7 @@ function ContactForm({
     const found = validateDraft(draft);
     setErrors(found);
     if (hasErrors(found)) {
+      errorSummary.show();
       // Wait for the error to render so the field is marked invalid
       requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
       return;
@@ -222,6 +232,7 @@ function ContactForm({
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
                 <Field
                   label="Email"
+                  name="email"
                   error={errors.email}
                   help={isClient ? "Al que se envían las facturas." : undefined}
                 >
@@ -270,7 +281,12 @@ function ContactForm({
                 en cada documento.
               </p>
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
-                <Field label="Descuento" error={errors.discount} help="Se aplica a cada concepto nuevo del documento.">
+                <Field
+                  label="Descuento"
+                  name="discount"
+                  error={errors.discount}
+                  help="Se aplica a cada concepto nuevo del documento."
+                >
                   {(p) => (
                     <PercentInput {...p} value={draft.discount} placeholder="0" onChange={(v) => set("discount", v)} />
                   )}
@@ -396,6 +412,7 @@ function ContactForm({
           </div>
 
           {actions("lg:hidden")}
+          {errorSummary.render()}
         </Page>
       </form>
     </TooltipProvider>

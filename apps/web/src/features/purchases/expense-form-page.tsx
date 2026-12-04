@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, FilePlus2, Landmark } from "lucide-react";
 import {
@@ -34,6 +35,7 @@ import { lockedMessage } from "@/features/closing/closing-model";
 import { useLockedQuarter } from "@/features/closing/closing-store";
 import { LockedNotice } from "@/features/closing/locked-notice";
 import { AnimatedAmount } from "@/components/animated-amount";
+import { useErrorSummary } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { contactsStore, useContacts } from "@/features/contacts/contacts-store";
 import { NewContactDialog } from "@/features/contacts/new-contact-dialog";
@@ -217,6 +219,17 @@ function ExpenseForm({
   const [creatingSupplier, setCreatingSupplier] = useState(false);
   const [creatingMethod, setCreatingMethod] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
+  const { t } = useTranslation();
+  const errorSummary = useErrorSummary(errors, {
+    date: t("formErrors.fields.date"),
+    concept: t("formErrors.fields.concept"),
+    amount: t("formErrors.fields.amount"),
+    imputation: t("formErrors.fields.imputation"),
+    otherName: t("formErrors.fields.otherName"),
+    number: t("formErrors.fields.number"),
+    paidOn: t("formErrors.fields.paidOn"),
+    paymentMethodId: t("formErrors.fields.paymentMethod"),
+  });
   const lockedQuarterOf = useLockedQuarter();
   const locked = existing ? lockedQuarterOf(existing.date) : null;
   // Whether the payment date follows the expense date, until it is changed by hand
@@ -369,6 +382,7 @@ function ExpenseForm({
     const found = validate(doc);
     setErrors(found);
     if (Object.values(found).some(Boolean)) {
+      errorSummary.show();
       document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
       return;
     }
@@ -523,6 +537,7 @@ function ExpenseForm({
               <Field
                 label="Fecha"
                 required
+                name="date"
                 error={errors.date}
                 warning={flags.date}
                 help="Decide el trimestre en el que se deduce."
@@ -530,7 +545,7 @@ function ExpenseForm({
                 {(p) => <Input {...p} type="date" value={form.date} onChange={(e) => changeDate(e.target.value)} />}
               </Field>
 
-              <Field label="Concepto" required error={errors.concept} className="@5xl:col-span-2">
+              <Field label="Concepto" name="concept" required error={errors.concept} className="@5xl:col-span-2">
                 {(p) => (
                   <Input
                     {...p}
@@ -544,6 +559,7 @@ function ExpenseForm({
               <Field
                 label="Importe"
                 required
+                name="amount"
                 error={errors.amount}
                 warning={flags.amount}
                 help="Lo que has pagado, impuestos incluidos. Sin factura no se puede deducir el IVA, así que todo cuenta como gasto."
@@ -593,6 +609,7 @@ function ExpenseForm({
 
               <Field
                 label="Imputación"
+                name="imputation"
                 error={errors.imputation}
                 help="Parte del gasto que es deducible. Por ejemplo, si trabajas en casa y dedicas el 20 % de la vivienda a la actividad, de la luz puedes deducir el 30 % de ese 20 %: un 6 %."
               >
@@ -616,7 +633,7 @@ function ExpenseForm({
               </Field>
               {form.payee === OTHER_PAYEE && (
                 <>
-                  <Field label="Nombre o razón social" required error={errors.otherName}>
+                  <Field label="Nombre o razón social" name="otherName" required error={errors.otherName}>
                     {(p) => (
                       <Input
                         {...p}
@@ -640,6 +657,7 @@ function ExpenseForm({
               )}
               <Field
                 label="Número"
+                name="number"
                 error={errors.number}
                 help="Número del recibo o justificante, si tiene. Evita registrar dos veces el mismo."
               >
@@ -674,7 +692,7 @@ function ExpenseForm({
             {form.paid && (
               <>
                 <div className="grid gap-4 pl-7.5 sm:grid-cols-[10rem_minmax(0,16rem)]">
-                  <Field label="Fecha de pago" required error={errors.paidOn}>
+                  <Field label="Fecha de pago" name="paidOn" required error={errors.paidOn}>
                     {(p) => (
                       <Input
                         {...p}
@@ -690,6 +708,7 @@ function ExpenseForm({
                   <Field
                     label="Método de pago"
                     required
+                    name="paymentMethodId"
                     error={errors.paymentMethodId}
                     action={
                       <Button variant="link" onClick={() => setCreatingMethod(true)}>
@@ -777,6 +796,7 @@ function ExpenseForm({
 
         {/* Mobile: actions at the end of the form */}
         {!locked && actions("lg:hidden")}
+        {errorSummary.render()}
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}
