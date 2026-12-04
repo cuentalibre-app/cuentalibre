@@ -374,9 +374,10 @@ function PurchaseForm({
     if (key in ERROR_KEYS) clearError(key as ErrorKey);
     else clearFlag(key);
   };
+  // Their error isn't cleared on edit: it follows the lines until they're right (see shownErrors)
   const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => {
     setForm((f) => ({ ...f, lines: update(f.lines) }));
-    clearError("lines");
+    clearFlag("lines");
   };
   const setLine = (lineId: string, changes: Partial<LineDraft>) =>
     setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, ...changes } : l)));
@@ -403,8 +404,12 @@ function PurchaseForm({
     : Math.abs(sumCents(paymentAmounts)) > Math.abs(totals.total)
       ? `Los pagos suman más que el total de la factura (${formatEUR(totals.total)}).`
       : undefined;
-  // Once a save has flagged the payments, their error follows each edit and stays until they're right
-  const shownErrors = { ...errors, payments: errors.payments && paymentsError };
+  // Once a save has flagged the lines or payments, their error follows each edit and stays until they're right
+  const shownErrors = {
+    ...errors,
+    lines: errors.lines && linesError(form.lines),
+    payments: errors.payments && paymentsError,
+  };
   const errorSummary = useErrorSummary(shownErrors, {
     supplierId: t("formErrors.fields.supplier"),
     number: t("formErrors.fields.number"),
@@ -980,7 +985,7 @@ function PurchaseForm({
                 chargesVat={carriesVat}
                 advanced={advanced}
                 reordering={reordering}
-                invalid={Boolean(errors.lines)}
+                invalid={Boolean(shownErrors.lines)}
                 vatLabel={vatLabel}
                 onChange={setLine}
                 onRemove={(lineId) =>
@@ -1000,9 +1005,9 @@ function PurchaseForm({
                 }
                 onReorder={() => setReordering(true)}
               />
-              {errors.lines ? (
+              {shownErrors.lines ? (
                 <p role="alert" className="m-0 text-sm text-destructive">
-                  {errors.lines}
+                  {shownErrors.lines}
                 </p>
               ) : (
                 flags.lines && <p className="m-0 text-sm text-warning">{flags.lines}</p>

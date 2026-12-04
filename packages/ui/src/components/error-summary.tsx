@@ -33,14 +33,23 @@ function reveal(control: HTMLElement) {
   if (!window.matchMedia("(pointer: coarse)").matches) control.focus({ preventScroll: true });
 }
 
-/** Scrolls to a field marked with `data-field` and focuses its invalid control, or the first control in it. */
+/**
+ * Scrolls to a field marked with `data-field` and focuses its invalid control, or the first control in it.
+ * A folded section around it (a body named by a collapsed toggle's `aria-controls`) is unfolded first.
+ */
 export function focusField(field: string) {
   const box = document.querySelector<HTMLElement>(`[data-field="${field}"]`);
   if (!box) return;
-  reveal(
-    box.querySelector<HTMLElement>("[aria-invalid=true]") ??
-      box.querySelector<HTMLElement>("input, select, textarea, button, [tabindex]") ??
-      box,
+  for (let el = box.parentElement; el; el = el.parentElement) {
+    if (!el.id) continue;
+    document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(el.id)}"][aria-expanded="false"]`)?.click();
+  }
+  requestAnimationFrame(() =>
+    reveal(
+      box.querySelector<HTMLElement>("[aria-invalid=true]") ??
+        box.querySelector<HTMLElement>("input, select, textarea, button, [tabindex]") ??
+        box,
+    ),
   );
 }
 
