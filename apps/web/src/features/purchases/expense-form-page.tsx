@@ -52,7 +52,7 @@ import { expensesStore } from "./expenses-store";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { EXPENSE_TYPE_GROUPS, NEW_PURCHASE_PATH } from "./purchases-model";
 import { BULK_PATHS, batchOf, problemWarnings } from "./bulk-reading";
-import { ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
+import { ReadSummary, ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import { betterForm, draftTotal, expenseFlags, isReadable, type ExpenseFlag } from "./reading-model";
 import { scrollPageTo } from "@/lib/page-scroll";
 
@@ -191,6 +191,15 @@ export function ExpenseFormPage() {
   );
 }
 
+/** The fields a reading can mark, in the form's order, by their `data-field`. */
+const FLAG_LABELS = {
+  date: "Fecha",
+  concept: "Concepto",
+  amount: "Importe",
+  payee: "Pagado a",
+  number: "Número",
+} as const;
+
 function ExpenseForm({
   existing,
   source,
@@ -327,6 +336,14 @@ function ExpenseForm({
   const readDone = reading.state.status === "done" ? reading.state : null;
   const suggestInvoice = readDone && betterForm(readDone.extraction.draft, "expense") === "invoice";
   const readCurrency = readDone?.extraction.draft.currency.toUpperCase();
+  // The marked fields, in the form's order, for the reading's notice to lead to; the payee's mark sits on the
+  // NIF when it was typed in
+  const flagged = (Object.keys(FLAG_LABELS) as (keyof typeof FLAG_LABELS)[])
+    .filter((key) => flags[key])
+    .map((key) => ({
+      field: key === "payee" && form.payee === OTHER_PAYEE ? "otherTaxId" : key,
+      label: key === "payee" && form.payee === OTHER_PAYEE ? "NIF" : FLAG_LABELS[key],
+    }));
 
   function toExpense(): Expense {
     const other = form.payee === OTHER_PAYEE;
@@ -497,17 +514,16 @@ function ExpenseForm({
           <ReadingNotice
             state={reading.state}
             onRetry={() => reading.state.status === "failed" && void reading.read(reading.state.attachment)}
-            tone={Object.values(flags).some(Boolean) || readCurrency !== "EUR" ? "warning" : "success"}
+            tone={flagged.length > 0 || readCurrency !== "EUR" ? "warning" : "success"}
           >
             {readDone && (
               <div className="flex flex-col gap-1">
-                <p className="m-0">
-                  Datos leídos de {readDone.attachment.name}.{" "}
-                  {Object.values(flags).some(Boolean)
-                    ? "Revisa los campos marcados antes de registrar."
-                    : "Revísalos antes de registrar."}
-                  {readCurrency && readCurrency !== "EUR" && ` El importe está en ${readCurrency}: pásalo a euros.`}
-                </p>
+                <div>
+                  <ReadSummary name={readDone.attachment.name} fields={flagged} />
+                </div>
+                {readCurrency && readCurrency !== "EUR" && (
+                  <p className="m-0">El importe está en {readCurrency}: pásalo a euros.</p>
+                )}
                 {suggestInvoice && (
                   <p className="m-0">
                     Es una factura con IVA desglosado: como factura recibida también deduces el IVA.{" "}
@@ -631,6 +647,7 @@ function ExpenseForm({
             <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
               <Field
                 label="Pagado a"
+                name="payee"
                 warning={form.payee === OTHER_PAYEE ? undefined : flags.payee}
                 action={
                   <Button variant="link" onClick={() => setCreatingSupplier(true)}>
@@ -652,7 +669,7 @@ function ExpenseForm({
                       />
                     )}
                   </Field>
-                  <Field label="NIF" hint="Si aparece en el justificante." warning={flags.payee}>
+                  <Field label="NIF" name="otherTaxId" hint="Si aparece en el justificante." warning={flags.payee}>
                     {(p) => (
                       <Input
                         {...p}

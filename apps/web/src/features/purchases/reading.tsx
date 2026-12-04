@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { Loader2, ScanText } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { focusField } from "@cuentalibre/ui/components/error-summary";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { DemoNotice } from "@/components/demo-notice";
@@ -136,6 +137,28 @@ export function ReadingNotice({
       </Notice>
     );
   return null;
+}
+
+/**
+ * What a reading left to check: the fields it marked, each a link to its field, or a plain reminder to check what
+ * was read when it marked none.
+ */
+export function ReadSummary({ name, fields }: { name: string; fields: { field: string; label: string }[] }) {
+  if (fields.length === 0) return <>Datos leídos de {name}. Revísalos antes de registrar.</>;
+  return (
+    <>
+      Datos leídos de {name}. Revisa los siguientes campos marcados antes de registrar:
+      <ul className="m-0 mt-1 list-disc pl-5">
+        {fields.map(({ field, label }) => (
+          <li key={field}>
+            <Button variant="link" onClick={() => focusField(field)}>
+              {label}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 }
 
 interface Handoff {

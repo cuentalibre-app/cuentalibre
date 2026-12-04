@@ -88,7 +88,7 @@ import { AssetSection, assetDraftError, toAsset, toAssetDraft, type AssetDraft }
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { NEW_EXPENSE_PATH } from "./expenses-model";
 import { BULK_PATHS, batchOf, problemWarnings } from "./bulk-reading";
-import { ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
+import { ReadSummary, ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import {
   betterForm,
   contactFromDraft,
@@ -300,6 +300,17 @@ export function PurchaseFormPage({ kind = "invoice" }: { kind?: PurchaseFormKind
     </SectionsAtAGlance>
   );
 }
+
+/** The fields a reading can mark, in the form's order, by their `data-field`. */
+const FLAG_LABELS = {
+  supplierId: "Proveedor",
+  number: "Número",
+  issuedOn: "Fecha de la factura",
+  bookedOn: "Fecha contable",
+  withholding: "Retención",
+  lines: "Conceptos",
+  operationType: "Tipo de operación",
+} as const;
 
 function PurchaseForm({
   kind,
@@ -521,6 +532,10 @@ function PurchaseForm({
   };
   const readDone = reading.state.status === "done" ? reading.state : null;
   const totalDiffers = readTotal !== null && Math.abs(readTotal - totals.total) > Math.max(1, form.lines.length);
+  // The marked fields, in the form's order, for the reading's notice to lead to
+  const flagged = (Object.keys(FLAG_LABELS) as (keyof typeof FLAG_LABELS)[])
+    .filter((key) => (key === "lines" ? flags.lines || totalDiffers : flags[key]))
+    .map((key) => ({ field: key, label: FLAG_LABELS[key] }));
   const suggestExpense =
     readDone && kind === "invoice" && betterForm(readDone.extraction.draft, "invoice") === "expense";
   const readCurrency = readDone?.extraction.draft.currency.toUpperCase();
@@ -707,17 +722,16 @@ function PurchaseForm({
           <ReadingNotice
             state={reading.state}
             onRetry={() => reading.state.status === "failed" && void reading.read(reading.state.attachment)}
-            tone={Object.values(flags).some(Boolean) || totalDiffers || readCurrency !== "EUR" ? "warning" : "success"}
+            tone={flagged.length > 0 || readCurrency !== "EUR" ? "warning" : "success"}
           >
             {readDone && (
               <div className="flex flex-col gap-1">
-                <p className="m-0">
-                  Datos leídos de {readDone.attachment.name}.{" "}
-                  {Object.values(flags).some(Boolean) || totalDiffers
-                    ? "Revisa los campos marcados antes de registrar."
-                    : "Revísalos antes de registrar."}
-                  {readCurrency && readCurrency !== "EUR" && ` Los importes están en ${readCurrency}: pásalos a euros.`}
-                </p>
+                <div>
+                  <ReadSummary name={readDone.attachment.name} fields={flagged} />
+                </div>
+                {readCurrency && readCurrency !== "EUR" && (
+                  <p className="m-0">Los importes están en {readCurrency}: pásalos a euros.</p>
+                )}
                 {readSupplier && !form.supplierId && (
                   <p className="m-0">
                     {readSupplier.name}
@@ -934,6 +948,7 @@ function PurchaseForm({
 
               <Field
                 label="Retención"
+                name="withholding"
                 warning={flags.withholding}
                 help="IRPF que retienes al proveedor (un profesional, un alquiler…) e ingresas tú a Hacienda con el modelo 111 o 115."
               >
@@ -1007,7 +1022,7 @@ function PurchaseForm({
                   {errors.lines}
                 </p>
               ) : (
-                flags.lines && <p className="m-0 text-sm text-warning">{flags.lines}</p>
+                flags.lines && <p className="m-0 text-sm text-destructive">{flags.lines}</p>
               )}
             </div>
             <Button
