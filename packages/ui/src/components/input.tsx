@@ -4,7 +4,7 @@ import { cn } from "../lib/cn";
 import { isTouchScreen } from "../lib/touch-keyboard";
 
 const fieldClass =
-  "w-full min-w-0 rounded-lg border border-input bg-background px-3 text-md text-foreground transition-colors duration-150 outline-none placeholder:text-muted-foreground hover:border-muted-strong focus-visible:border-ring focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:outline-destructive";
+  "w-full min-w-0 rounded-lg border border-input bg-background px-3 text-md text-foreground transition-colors duration-150 outline-none placeholder:text-muted-foreground hover:border-muted-strong focus-visible:border-ring focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)] aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:outline-destructive";
 
 /**
  * `autoFocus` only where a keyboard is already at hand: on a phone it would raise the on-screen
