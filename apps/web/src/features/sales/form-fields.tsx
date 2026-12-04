@@ -61,6 +61,12 @@ export function Section({
 }) {
   const folded = useContext(FoldedContext);
   const [open, setOpen] = useState(defaultOpen && !folded);
+  // Something filled in later (a document read, a supplier picked) can call for it: it opens then
+  const [calledFor, setCalledFor] = useState(defaultOpen);
+  if (defaultOpen !== calledFor) {
+    setCalledFor(defaultOpen);
+    if (defaultOpen) setOpen(true);
+  }
   const id = useId();
   const body = useRef<HTMLDivElement>(null);
   // A failed save marks fields invalid: a folded section holding one opens so the error shows
@@ -114,7 +120,10 @@ interface FieldProps {
   label: string;
   required?: boolean;
   error?: string;
-  /** Something to check, such as a value read from a document that doesn't add up. An error goes before it. */
+  /**
+   * Something to check, such as a value read from a document that doesn't add up: framed and worded like an error,
+   * though it doesn't stop a save. An error goes before it.
+   */
   warning?: string;
   hint?: string;
   /** Explanation behind a help icon next to the label. */
@@ -149,13 +158,13 @@ export function Field({ label, required, error, warning, hint, help, action, cla
       </div>
       {children({
         id,
-        "aria-invalid": error ? true : undefined,
+        "aria-invalid": error || warning ? true : undefined,
         "aria-describedby": message ? `${id}-msg` : undefined,
       })}
       {message && (
         <p
           id={`${id}-msg`}
-          className={cn("m-0 text-xs", error ? "text-destructive" : warning ? "text-warning" : "text-muted-foreground")}
+          className={cn("m-0 text-xs", error || warning ? "text-destructive" : "text-muted-foreground")}
         >
           {message}
         </p>

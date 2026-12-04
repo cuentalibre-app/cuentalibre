@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate } from "react-router";
 import { Loader2, ScanText } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
-import { Button } from "@cuentalibre/ui/components/button";
+import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { focusField } from "@cuentalibre/ui/components/error-summary";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
+import { cn } from "@cuentalibre/ui/lib/cn";
 import { DemoNotice } from "@/components/demo-notice";
 import { Notice } from "@/components/page";
 import { currentBackend } from "@/data/backend";
 import { canRetryReading, readAttachment, readingError } from "@/data/extraction";
-import { attachFile } from "@/data/files";
 import { signInMethods } from "@/features/auth/auth-api";
 import { sessionState } from "@/features/auth/session";
+import { BULK_PATHS } from "./bulk-reading";
+import type { BulkKind, BulkProblem } from "./bulk-reading-model";
 
 /*
  * Reading a received invoice or receipt with AI in the purchase forms: the
@@ -108,7 +112,9 @@ export function ReadingNotice({
     );
   if (state.status === "failed" && sessionState() === "demo")
     return (
-      <DemoNotice>En la demo no se leen documentos. Crea una cuenta para que la IA rellene los datos por ti.</DemoNotice>
+      <DemoNotice>
+        En la demo no se leen documentos. Crea una cuenta para que la IA rellene los datos por ti.
+      </DemoNotice>
     );
   if (state.status === "failed")
     return (
@@ -133,10 +139,34 @@ export function ReadingNotice({
   return null;
 }
 
+/**
+ * What a reading left to check: the fields it marked, each a link to its field, or a plain reminder to check what
+ * was read when it marked none.
+ */
+export function ReadSummary({ name, fields }: { name: string; fields: { field: string; label: string }[] }) {
+  if (fields.length === 0) return <>Datos leídos de {name}. Revísalos antes de registrar.</>;
+  return (
+    <>
+      Datos leídos de {name}. Revisa los siguientes campos marcados antes de registrar:
+      <ul className="m-0 mt-1 list-disc pl-5">
+        {fields.map(({ field, label }) => (
+          <li key={field}>
+            <Button variant="link" onClick={() => focusField(field)}>
+              {label}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 interface Handoff {
   attachment: Attachment;
   /** Already read: the form takes the result instead of reading again. */
   extraction?: PurchaseExtraction;
+  /** Opened from the import page to fix this: the form says what and leads to the field. */
+  problem?: BulkProblem;
 }
 
 /** The last file handed to a form, by the attachment's ID in the `leer` parameter. */
@@ -173,52 +203,39 @@ export function useHandoff(
 }
 
 /**
- * A list's button that picks a PDF or photo and opens the new form to read it.
- * Disabled, with the reason, where the server can't read documents.
+ * A list's button that opens the import page, where PDFs or photos are dropped or
+ * picked to be read with AI. Disabled, with the reason, where the server can't read
+ * documents.
  */
-export function ReadDocumentButton({ label, formPath }: { label: string; formPath: string }) {
-  const navigate = useNavigate();
+export function ImportWithAiButton({ kind }: { kind: BulkKind }) {
+  const { t } = useTranslation();
   const available = useCanReadDocuments();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const label = t("bulkReading.button");
+  const className = "max-lg:size-10 max-lg:px-0";
+  const content = (
+    <>
+      <ScanText strokeWidth={1.8} aria-hidden="true" />
+      <span className="max-lg:sr-only">{label}</span>
+    </>
+  );
   if (!available)
     return (
       <Tooltip>
         <TooltipTrigger asChild>
           {/* aria-disabled keeps the tooltip reachable, unlike disabled */}
-          <Button variant="secondary" aria-disabled className="hidden cursor-not-allowed opacity-50 lg:inline-flex">
-            <ScanText strokeWidth={1.8} aria-hidden="true" />
-            {label}
+          <Button variant="secondary" aria-disabled className={cn(className, "cursor-not-allowed opacity-50")}>
+            {content}
           </Button>
         </TooltipTrigger>
         <TooltipContent className="max-w-64">
-          {currentBackend().extractPurchase
-            ? "Este servidor no tiene configurado un modelo de IA para leer documentos."
-            : "Disponible con una cuenta: lee los datos del PDF o de la foto por ti."}
+          {currentBackend().extractPurchase ? t("bulkReading.buttonUnavailable") : t("bulkReading.buttonNeedsAccount")}
         </TooltipContent>
       </Tooltip>
     );
   return (
-    <>
-      <Button variant="secondary" className="hidden lg:inline-flex" onClick={() => inputRef.current?.click()}>
-        <ScanText strokeWidth={1.8} aria-hidden="true" />
-        {label}
-      </Button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="application/pdf,image/*"
-        className="sr-only"
-        tabIndex={-1}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (!file) return;
-          const attachment = attachFile(file);
-          handOff({ attachment });
-          navigate(`${formPath}?leer=${attachment.id}`);
-        }}
-      />
-    </>
+    <Link to={BULK_PATHS[kind]} className={cn(buttonVariants({ variant: "secondary" }), className)}>
+      {content}
+    </Link>
   );
 }
 

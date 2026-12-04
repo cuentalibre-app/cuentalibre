@@ -31,6 +31,7 @@ import { ContactFormPage } from "@/features/contacts/contact-form-page";
 import { ContactsListPage } from "@/features/contacts/contacts-list-page";
 import { ROLES } from "@/features/contacts/contacts-model";
 import { HomePage } from "@/features/home/home-page";
+import { BULK_PATHS, BulkReadingPage } from "@/features/purchases/bulk-reading";
 import { ExpenseFormPage } from "@/features/purchases/expense-form-page";
 import { ExpensesListPage } from "@/features/purchases/expenses-list-page";
 import { EXPENSES_PATH, NEW_EXPENSE_PATH } from "@/features/purchases/expenses-model";
@@ -134,12 +135,14 @@ const salesRoutes = (Object.keys(KINDS) as SalesKind[]).flatMap((kind) => {
 const purchaseRoutes = [
   { path: PURCHASES_PATH.slice(1), element: <PurchasesListPage key="invoice" /> },
   { path: NEW_PURCHASE_PATH.slice(1), element: writable(<PurchaseFormPage key="invoice" />) },
+  { path: BULK_PATHS.invoice.slice(1), element: writable(<BulkReadingPage key="invoice" kind="invoice" />) },
   { path: `${PURCHASES_PATH.slice(1)}/:id`, element: <PurchaseFormPage key="invoice" /> },
   { path: ASSETS_PATH.slice(1), element: <PurchasesListPage key="asset" kind="asset" /> },
   { path: NEW_ASSET_PATH.slice(1), element: writable(<PurchaseFormPage key="asset" kind="asset" />) },
   { path: `${ASSETS_PATH.slice(1)}/:id`, element: <PurchaseFormPage key="asset" kind="asset" /> },
   { path: EXPENSES_PATH.slice(1), element: <ExpensesListPage /> },
   { path: NEW_EXPENSE_PATH.slice(1), element: writable(<ExpenseFormPage />) },
+  { path: BULK_PATHS.expense.slice(1), element: writable(<BulkReadingPage key="expense" kind="expense" />) },
   { path: `${EXPENSES_PATH.slice(1)}/:id`, element: <ExpenseFormPage /> },
 ];
 

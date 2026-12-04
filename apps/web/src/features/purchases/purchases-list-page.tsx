@@ -47,7 +47,7 @@ import { MONTHS, formatDate, formatShortDate, parseEuros, periodCode } from "@/l
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { attachmentUrl } from "@/data/files";
-import { ReadDocumentButton } from "./reading";
+import { ImportWithAiButton } from "./reading";
 import { AttachmentsDialog } from "./form-parts";
 import { PurchaseLink } from "./purchase-detail";
 import { PurchasePaymentsDialog } from "./payment-dialogs";
@@ -272,7 +272,7 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
           inline={<HelpTip side="bottom">{copy.help}</HelpTip>}
           actions={
             <>
-              {kind === "invoice" && <ReadDocumentButton label="Leer factura con IA" formPath={copy.newPath} />}
+              {kind === "invoice" && <ImportWithAiButton kind="invoice" />}
               <Link to={copy.newPath} className={cn(buttonVariants(), "max-lg:size-10 max-lg:px-0")}>
                 <Plus strokeWidth={2} aria-hidden="true" />
                 <span className="max-lg:sr-only">{copy.newLabel}</span>

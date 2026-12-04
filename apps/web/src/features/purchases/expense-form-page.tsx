@@ -51,7 +51,8 @@ import { EXPENSES_PATH, NEW_EXPENSE_PATH, expenseIdentity, payeeOf } from "./exp
 import { expensesStore } from "./expenses-store";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { EXPENSE_TYPE_GROUPS, NEW_PURCHASE_PATH } from "./purchases-model";
-import { ReadingNotice, useHandoff, useReading, useSendToForm } from "./reading";
+import { BULK_PATHS, batchOf, problemWarnings } from "./bulk-reading";
+import { ReadSummary, ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import { betterForm, draftTotal, expenseFlags, isReadable, type ExpenseFlag } from "./reading-model";
 import { scrollPageTo } from "@/lib/page-scroll";
 
@@ -190,6 +191,15 @@ export function ExpenseFormPage() {
   );
 }
 
+/** The fields a reading can mark, in the form's order, by their `data-field`. */
+const FLAG_LABELS = {
+  date: "Fecha",
+  concept: "Concepto",
+  amount: "Importe",
+  payee: "Pagado a",
+  number: "Número",
+} as const;
+
 function ExpenseForm({
   existing,
   source,
@@ -237,13 +247,13 @@ function ExpenseForm({
   const [prefill, setPrefill] = useState(!existing && !source);
 
   // Fields a reading with AI flagged, until they are changed
-  const [flags, setFlags] = useState<Partial<Record<ExpenseFlag, string>>>({});
+  const [flags, setFlags] = useState<Partial<Record<ExpenseFlag | "number" | "concept", string>>>({});
   // The expense type the model proposed, when the supplier had no expense to go by
   const [readType, setReadType] = useState<ExpenseType | null>(null);
   const clearFlag = (key: string) => setFlags((f) => (key in f ? { ...f, [key]: undefined } : f));
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key === "date" || key === "amount") clearFlag(key);
+    if (key === "date" || key === "amount" || key === "number" || key === "concept") clearFlag(key);
     if (key === "otherTaxId" || key === "otherName") clearFlag("payee");
   };
 
@@ -277,7 +287,7 @@ function ExpenseForm({
   };
 
   /** Fills the form with what was read: a saved supplier by its tax ID, or the payee as read. */
-  const applyReading = ({ draft, supplierId, issues }: PurchaseExtraction) => {
+  const applyReading = ({ draft, supplierId, issues }: PurchaseExtraction, attachment: Attachment) => {
     const total = draftTotal(draft);
     const proposedType =
       prefill && !(supplierId && expensesStore.all().some((e) => e.supplierId === supplierId))
@@ -303,11 +313,18 @@ function ExpenseForm({
       };
     });
     formErrors.reset();
-    setFlags(expenseFlags(issues, draft, Boolean(supplierId)));
+    // Sent from the import page to fix something: that field is marked too
+    setFlags({
+      ...expenseFlags(issues, draft, Boolean(supplierId)),
+      ...problemWarnings(t, handedOff(attachment.id)?.problem, "expense"),
+    });
     setReadType(proposedType);
   };
   const reading = useReading(applyReading);
   const sendToForm = useSendToForm();
+  // Opened from the import page to review a reading: saving goes back there
+  const [searchParams] = useSearchParams();
+  const batch = handoffId ? batchOf(searchParams.get("lote")) : null;
   useHandoff(handoffId, (a) => setForm((f) => ({ ...f, attachments: [...f.attachments, a] })), reading);
   // A new expense reads the first PDF or photo attached to it
   const autoRead = reading.available && !existing && !source && reading.state.status === "idle";
@@ -319,6 +336,14 @@ function ExpenseForm({
   const readDone = reading.state.status === "done" ? reading.state : null;
   const suggestInvoice = readDone && betterForm(readDone.extraction.draft, "expense") === "invoice";
   const readCurrency = readDone?.extraction.draft.currency.toUpperCase();
+  // The marked fields, in the form's order, for the reading's notice to lead to; the payee's mark sits on the
+  // NIF when it was typed in
+  const flagged = (Object.keys(FLAG_LABELS) as (keyof typeof FLAG_LABELS)[])
+    .filter((key) => flags[key])
+    .map((key) => ({
+      field: key === "payee" && form.payee === OTHER_PAYEE ? "otherTaxId" : key,
+      label: key === "payee" && form.payee === OTHER_PAYEE ? "NIF" : FLAG_LABELS[key],
+    }));
 
   function toExpense(): Expense {
     const other = form.payee === OTHER_PAYEE;
@@ -378,7 +403,8 @@ function ExpenseForm({
     else if (after === "another") {
       navigate(`${NEW_EXPENSE_PATH}?registrado=${doc.id}`);
       scrollPageTo(0);
-    } else navigate(`${EXPENSES_PATH}?periodo=${periodKeyOf(doc.date)}`);
+    } else if (batch) navigate(BULK_PATHS[batch]);
+    else navigate(`${EXPENSES_PATH}?periodo=${periodKeyOf(doc.date)}`);
   }
 
   const submit = (e: FormEvent) => {
@@ -445,7 +471,13 @@ function ExpenseForm({
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-5 px-5 pt-6 pb-8 lg:gap-6 lg:px-8">
         <PageHeader
-          back={<BackLink to={EXPENSES_PATH} label="Volver a gastos" />}
+          back={
+            batch ? (
+              <BackLink to={BULK_PATHS[batch]} label={t("bulkReading.backToBatch")} />
+            ) : (
+              <BackLink to={EXPENSES_PATH} label="Volver a gastos" />
+            )
+          }
           title={title}
           actions={!locked && actions("hidden lg:flex")}
         />
@@ -482,17 +514,16 @@ function ExpenseForm({
           <ReadingNotice
             state={reading.state}
             onRetry={() => reading.state.status === "failed" && void reading.read(reading.state.attachment)}
-            tone={Object.values(flags).some(Boolean) || readCurrency !== "EUR" ? "warning" : "success"}
+            tone={flagged.length > 0 || readCurrency !== "EUR" ? "warning" : "success"}
           >
             {readDone && (
               <div className="flex flex-col gap-1">
-                <p className="m-0">
-                  Datos leídos de {readDone.attachment.name}.{" "}
-                  {Object.values(flags).some(Boolean)
-                    ? "Revisa los campos marcados antes de registrar."
-                    : "Revísalos antes de registrar."}
-                  {readCurrency && readCurrency !== "EUR" && ` El importe está en ${readCurrency}: pásalo a euros.`}
-                </p>
+                <div>
+                  <ReadSummary name={readDone.attachment.name} fields={flagged} />
+                </div>
+                {readCurrency && readCurrency !== "EUR" && (
+                  <p className="m-0">El importe está en {readCurrency}: pásalo a euros.</p>
+                )}
                 {suggestInvoice && (
                   <p className="m-0">
                     Es una factura con IVA desglosado: como factura recibida también deduces el IVA.{" "}
@@ -532,7 +563,14 @@ function ExpenseForm({
                 {(p) => <Input {...p} type="date" value={form.date} onChange={(e) => changeDate(e.target.value)} />}
               </Field>
 
-              <Field label="Concepto" name="concept" required error={errors.concept} className="@5xl:col-span-2">
+              <Field
+                label="Concepto"
+                name="concept"
+                required
+                error={errors.concept}
+                warning={flags.concept}
+                className="@5xl:col-span-2"
+              >
                 {(p) => (
                   <Input
                     {...p}
@@ -609,6 +647,7 @@ function ExpenseForm({
             <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
               <Field
                 label="Pagado a"
+                name="payee"
                 warning={form.payee === OTHER_PAYEE ? undefined : flags.payee}
                 action={
                   <Button variant="link" onClick={() => setCreatingSupplier(true)}>
@@ -630,7 +669,7 @@ function ExpenseForm({
                       />
                     )}
                   </Field>
-                  <Field label="NIF" hint="Si aparece en el justificante." warning={flags.payee}>
+                  <Field label="NIF" name="otherTaxId" hint="Si aparece en el justificante." warning={flags.payee}>
                     {(p) => (
                       <Input
                         {...p}
@@ -646,6 +685,7 @@ function ExpenseForm({
                 label="Número"
                 name="number"
                 error={errors.number}
+                warning={flags.number}
                 help="Número del recibo o justificante, si tiene. Evita registrar dos veces el mismo."
               >
                 {(p) => (
