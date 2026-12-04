@@ -54,8 +54,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
-import { revealFirstInvalid } from "@cuentalibre/ui/components/error-summary";
-import { useErrorSummary } from "@/components/form-error-summary";
+import { useFormErrors } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { stockShortageMessage } from "@/features/catalog/catalog-store";
 import { lockedMessage } from "@/features/closing/closing-model";
@@ -347,8 +346,17 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const storedSeries = useInvoiceSettings().series;
   /** The document just saved to be sent, and where to go after. */
   const [sending, setSending] = useState<{ doc: SalesDocument; next: string } | null>(null);
-  const [errors, setErrors] = useState<Errors>({});
   const { t } = useTranslation();
+  const formErrors = useFormErrors<keyof Errors>({
+    clientId: t("formErrors.fields.client"),
+    number: t("formErrors.fields.number"),
+    rectifiesId: t("formErrors.fields.rectifies"),
+    issuedOn: t("formErrors.fields.date"),
+    lines: t("formErrors.fields.lines"),
+    paymentMethodId: t("formErrors.fields.collectionMethod"),
+  });
+  // The kind the last save tried, whose rules check the errors it found until they're fixed
+  const [savedAs, setSavedAs] = useState<SalesKind>(kind);
   /** The original a rectifying invoice would take past zero, and what's left of it. */
   const [pastZero, setPastZero] = useState<{ original: SalesDocument; left: SalesLine[] } | null>(null);
   const lockedQuarterOf = useLockedQuarter();
@@ -373,14 +381,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     form.dueOn === null ? null : (DUE_TERMS.find((d) => addDays(form.issuedOn, d) === form.dueOn) ?? "custom"),
   );
 
-  // Editing a field clears its error; the rest stay until the next submit
-  const clearError = (key: keyof Errors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
-    setForm((f) => ({ ...f, [key]: value }));
-    if (key === "clientId" || key === "number" || key === "rectifiesId" || key === "issuedOn") clearError(key);
-    if (key === "paymentMethodId" || key === "markPaid") clearError("paymentMethodId");
-  };
-  // Their error isn't cleared on edit: it follows the lines until they're right (see shownErrors)
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
   const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => setForm((f) => ({ ...f, lines: update(f.lines) }));
   const setLine = (lineId: string, changes: Partial<LineDraft>) =>
     setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, ...changes } : l)));
@@ -409,7 +410,6 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     const picked = clients.find((c) => c.id === clientId);
     // An existing document, or a substitution, keeps its terms; a new one takes the client's
     setForm((f) => (picked && !existing && !substitution ? withClientDefaults(f, picked) : { ...f, clientId }));
-    clearError("clientId");
   };
   /** Whether another invoice already rectifies this one: then only by differences, as the server checks. */
   const alreadyRectified = (id: string) =>
@@ -443,7 +443,6 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         : f.rectification;
       return { ...f, rectifiesId, rectification, ...startFrom(original, rectification) };
     });
-    clearError("rectifiesId");
   };
   /** What the invoice books: a substitution reverses the original's lines and supplies before its own. */
   const booked = (lines: SalesLine[], supplies: Cents) =>
@@ -523,17 +522,6 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       { id: existing?.id ?? "", kind: asKind, lines: booked(toLines(form.lines), totals.supplies).lines },
       originKind(asKind),
     );
-  // The kind the last save tried, so the lines' error follows each edit and stays until they're right
-  const [savedAs, setSavedAs] = useState<SalesKind>(kind);
-  const shownErrors = { ...errors, lines: errors.lines && linesProblem(savedAs) };
-  const errorSummary = useErrorSummary(shownErrors, {
-    clientId: t("formErrors.fields.client"),
-    number: t("formErrors.fields.number"),
-    rectifiesId: t("formErrors.fields.rectifies"),
-    issuedOn: t("formErrors.fields.date"),
-    lines: t("formErrors.fields.lines"),
-    paymentMethodId: t("formErrors.fields.collectionMethod"),
-  });
 
   function validate(asKind: SalesKind): Errors {
     const next: Errors = {};
@@ -572,14 +560,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
   function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false) {
     if (readOnly) return;
-    const found = validate(asKind);
-    setErrors(found);
     setSavedAs(asKind);
-    if (Object.values(found).some(Boolean)) {
-      errorSummary.show();
-      revealFirstInvalid();
-      return;
-    }
+    if (!formErrors.passes(validate(asKind))) return;
     // Shown in a dialog: the form looks fine, so an error under the lines goes unnoticed
     if (asKind === "invoice" && rectified) {
       const others = rectifyingInvoicesOf(rectified.id, salesStore.all(), existing?.id).map((d) => d.lines);
@@ -734,6 +716,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   );
 
   const vatLabel = (line: InvoiceLine | null) => (line ? formatEUR(applyRate(lineBase(line), line.vatRate)) : "—");
+
+  // After a failed save, the save's own check keeps the errors it found up to date
+  const errors = formErrors.current(() => validate(savedAs));
 
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
@@ -1062,7 +1047,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   chargesVat={chargesVat}
                   advanced={advanced}
                   reordering={reordering}
-                  invalid={Boolean(shownErrors.lines)}
+                  invalid={Boolean(errors.lines)}
                   vatLabel={vatLabel}
                   onChange={setLine}
                   onRemove={(lineId) =>
@@ -1084,9 +1069,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   }
                   onReorder={() => setReordering(true)}
                 />
-                {shownErrors.lines && (
+                {errors.lines && (
                   <p role="alert" className="m-0 text-sm text-destructive">
-                    {shownErrors.lines}
+                    {errors.lines}
                   </p>
                 )}
               </div>
@@ -1294,14 +1279,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
           {/* Mobile: actions at the end of the form */}
           {!readOnly && actions("lg:hidden")}
-          {errorSummary.render()}
+          {formErrors.render(errors)}
           <NewContactDialog
             role="client"
             open={creatingClient}
             onOpenChange={setCreatingClient}
             onCreated={(c) => {
               setForm((f) => (existing ? { ...f, clientId: c.id } : withClientDefaults(f, c)));
-              clearError("clientId");
             }}
           />
           {creatingSeries && (

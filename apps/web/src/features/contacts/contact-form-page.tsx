@@ -14,8 +14,7 @@ import {
 import { Checkbox, Input, Textarea } from "@cuentalibre/ui/components/input";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { revealFirstInvalid } from "@cuentalibre/ui/components/error-summary";
-import { useErrorSummary } from "@/components/form-error-summary";
+import { useFormErrors } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { PercentInput, ReceiptDrop } from "@/features/purchases/form-parts";
 import { TagsField } from "@/features/sales/document-editor";
@@ -27,12 +26,9 @@ import { filesAreStored, useDiscardOnLeave } from "@/data/files";
 import {
   NO_DEFAULT,
   fromDraft,
-  hasErrors,
   toDraft,
   validateDraft,
   type ContactDraft,
-  type DraftErrorKey,
-  type DraftErrors,
 } from "./contact-draft";
 import { AddressFields, IdentityFields } from "./contact-fields";
 import { useCustomFieldLabels } from "./contact-settings-store";
@@ -40,7 +36,6 @@ import { ROLES, contactPath } from "./contacts-model";
 import { contactsStore } from "./contacts-store";
 import { scrollPageTo } from "@/lib/page-scroll";
 
-const ERROR_KEYS: Record<DraftErrorKey, true> = { taxId: true, name: true, email: true, discount: true };
 
 export function ContactFormPage({ role }: { role: ContactRole }) {
   const { id } = useParams();
@@ -105,32 +100,23 @@ function ContactForm({
   });
   // Files picked here are only stored if the contact is saved
   useDiscardOnLeave(draft.attachments);
-  const [errors, setErrors] = useState<DraftErrors>({});
   const { t } = useTranslation();
-  const errorSummary = useErrorSummary(errors, {
+  const formErrors = useFormErrors({
     taxId: t("formErrors.fields.taxId"),
     name: t("formErrors.fields.name"),
     email: t("formErrors.fields.email"),
     discount: t("formErrors.fields.discount"),
   });
+  const errors = formErrors.current(() => validateDraft(draft));
   const isClient = role === "client";
   const customLabels = useCustomFieldLabels();
 
   const set = <K extends keyof ContactDraft>(key: K, value: ContactDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
-    if (key in ERROR_KEYS) setErrors((e) => ({ ...e, [key]: undefined }));
-    // The country decides how the tax ID is validated
-    if (key === "country") setErrors((e) => ({ ...e, taxId: undefined }));
   };
 
   function save(after: AfterSave = "sheet") {
-    const found = validateDraft(draft);
-    setErrors(found);
-    if (hasErrors(found)) {
-      errorSummary.show();
-      revealFirstInvalid();
-      return;
-    }
+    if (!formErrors.passes(validateDraft(draft))) return;
     const contact = fromDraft(role, draft, existing?.id ?? newId());
     if (existing) contactsStore.update(role, existing.id, contact);
     else contactsStore.add(role, contact);
@@ -412,7 +398,7 @@ function ContactForm({
           </div>
 
           {actions("lg:hidden")}
-          {errorSummary.render()}
+          {formErrors.render(errors)}
         </Page>
       </form>
     </TooltipProvider>

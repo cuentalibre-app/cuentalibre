@@ -30,13 +30,12 @@ import { Input, Textarea } from "@cuentalibre/ui/components/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
-import { revealFirstInvalid } from "@cuentalibre/ui/components/error-summary";
 import { useDiscardOnLeave } from "@/data/files";
 import { lockedMessage } from "@/features/closing/closing-model";
 import { useLockedQuarter } from "@/features/closing/closing-store";
 import { LockedNotice } from "@/features/closing/locked-notice";
 import { AnimatedAmount } from "@/components/animated-amount";
-import { useErrorSummary } from "@/components/form-error-summary";
+import { useFormErrors } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { contactsStore, useContacts } from "@/features/contacts/contacts-store";
 import { NewContactDialog } from "@/features/contacts/new-contact-dialog";
@@ -219,9 +218,8 @@ function ExpenseForm({
   const suppliers = useContacts("supplier");
   const [creatingSupplier, setCreatingSupplier] = useState(false);
   const [creatingMethod, setCreatingMethod] = useState(false);
-  const [errors, setErrors] = useState<Errors>({});
   const { t } = useTranslation();
-  const errorSummary = useErrorSummary(errors, {
+  const formErrors = useFormErrors<ErrorKey>({
     date: t("formErrors.fields.date"),
     concept: t("formErrors.fields.concept"),
     amount: t("formErrors.fields.amount"),
@@ -243,17 +241,9 @@ function ExpenseForm({
   // The expense type the model proposed, when the supplier had no expense to go by
   const [readType, setReadType] = useState<ExpenseType | null>(null);
   const clearFlag = (key: string) => setFlags((f) => (key in f ? { ...f, [key]: undefined } : f));
-  const clearError = (key: ErrorKey) => {
-    setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
-    clearFlag(key);
-  };
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    // An amount that's still wrong keeps its error, with the message for the new value
-    if (key === "amount") {
-      setErrors((e) => (e.amount ? { ...e, amount: amountError(value as string) } : e));
-      clearFlag(key);
-    } else if (key in ERROR_KEYS) clearError(key as ErrorKey);
+    if (key === "date" || key === "amount") clearFlag(key);
     if (key === "otherTaxId" || key === "otherName") clearFlag("payee");
   };
 
@@ -264,15 +254,13 @@ function ExpenseForm({
 
   const changeDate = (date: string) => {
     setForm((f) => ({ ...f, date, paidOn: paidOnFollows ? date : f.paidOn }));
-    clearError("date");
-    clearError("paidOn");
+    clearFlag("date");
   };
 
   const changePayee = (payee: string) => {
     setForm((f) =>
       !prefill || payee === NO_PAYEE || payee === OTHER_PAYEE ? { ...f, payee } : prefillFromPayee(f, payee),
     );
-    clearError("otherName");
     clearFlag("payee");
   };
 
@@ -285,9 +273,7 @@ function ExpenseForm({
       ...(preset.payee && { payee: OTHER_PAYEE, otherName: preset.payee.name, otherTaxId: preset.payee.taxId }),
     }));
     setPrefill(false);
-    clearError("concept");
-    clearError("amount");
-    clearError("otherName");
+    clearFlag("amount");
   };
 
   /** Fills the form with what was read: a saved supplier by its tax ID, or the payee as read. */
@@ -316,7 +302,7 @@ function ExpenseForm({
         expenseType: proposedType ?? base.expenseType,
       };
     });
-    setErrors({});
+    formErrors.reset();
     setFlags(expenseFlags(issues, draft, Boolean(supplierId)));
     setReadType(proposedType);
   };
@@ -383,13 +369,7 @@ function ExpenseForm({
 
   function save(after: AfterSave = "list") {
     const doc = toExpense();
-    const found = validate(doc);
-    setErrors(found);
-    if (Object.values(found).some(Boolean)) {
-      errorSummary.show();
-      revealFirstInvalid();
-      return;
-    }
+    if (!formErrors.passes(validate(doc))) return;
 
     if (existing) expensesStore.update(existing.id, doc);
     else expensesStore.add(doc);
@@ -457,6 +437,9 @@ function ExpenseForm({
         .map((s) => ({ value: s.id, label: `${s.name} · ${s.taxId}` })),
     },
   ];
+
+  // After a failed save, the save's own check keeps the errors it found up to date
+  const errors = formErrors.current(() => validate(toExpense()));
 
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
@@ -800,14 +783,13 @@ function ExpenseForm({
 
         {/* Mobile: actions at the end of the form */}
         {!locked && actions("lg:hidden")}
-        {errorSummary.render()}
+        {formErrors.render(errors)}
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}
           onOpenChange={setCreatingSupplier}
           onCreated={(c) => {
             setForm((f) => prefillFromPayee(f, c.id));
-            clearError("otherName");
           }}
         />
         {creatingMethod && (
@@ -829,17 +811,6 @@ function amountError(text: string): string | undefined {
   if (amount <= 0) return "El importe tiene que ser mayor que cero.";
   return undefined;
 }
-
-const ERROR_KEYS: Record<ErrorKey, true> = {
-  date: true,
-  number: true,
-  concept: true,
-  amount: true,
-  imputation: true,
-  otherName: true,
-  paidOn: true,
-  paymentMethodId: true,
-};
 
 /** What the expense lowers in the income tax, after imputation. No VAT: there is no invoice. */
 function DeductibleStrip({ amount, imputation }: { amount: Cents | null; imputation: number | null }) {
