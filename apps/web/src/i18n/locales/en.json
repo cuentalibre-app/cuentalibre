@@ -21,5 +21,42 @@
       "help": "What's new in cuentalibre and its offers. Unsubscribe here or with the link in each of those emails. We never sell or share your email.",
       "verifyFirst": "Verify your email to get them."
     }
+  },
+  "formErrors": {
+    "title": "Couldn't save",
+    "lead": "Check these fields",
+    "dismiss": "Close the notice",
+    "fields": {
+      "client": "client",
+      "supplier": "supplier",
+      "number": "number",
+      "date": "date",
+      "issuedOn": "invoice date",
+      "bookedOn": "booking date",
+      "rectifies": "rectified invoice",
+      "lines": "items",
+      "paymentMethod": "payment method",
+      "collectionMethod": "collection method",
+      "imputation": "allocation",
+      "vatImputation": "VAT allocation",
+      "customsDocument": "customs document number",
+      "payments": "payments",
+      "asset": "depreciation",
+      "concept": "description",
+      "amount": "amount",
+      "otherName": "supplier name",
+      "paidOn": "payment date",
+      "taxId": "tax ID",
+      "name": "name",
+      "email": "email",
+      "discount": "discount",
+      "sku": "code",
+      "price": "price",
+      "surcharge": "equivalence surcharge",
+      "cost": "cost",
+      "costSurcharge": "cost surcharge",
+      "initialStock": "initial stock",
+      "minUnits": "stock alert"
+    }
   }
 }

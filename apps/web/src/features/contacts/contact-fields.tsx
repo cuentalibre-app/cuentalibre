@@ -66,6 +66,7 @@ export function IdentityFields({
       <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
         <Field
           label="NIF"
+          name="taxId"
           required={!draft.variousClients}
           error={errors.taxId}
           hint={hint}
@@ -87,7 +88,7 @@ export function IdentityFields({
             />
           )}
         </Field>
-        <Field label="Nombre o razón social" required error={errors.name}>
+        <Field label="Nombre o razón social" name="name" required error={errors.name}>
           {(p) => (
             <Input
               {...p}

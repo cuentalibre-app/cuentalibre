@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, FilePlus2, Landmark, Plus, Trash2 } from "lucide-react";
 import {
@@ -52,6 +53,7 @@ import { lockedMessage } from "@/features/closing/closing-model";
 import { useLockedQuarter } from "@/features/closing/closing-store";
 import { LockedNotice } from "@/features/closing/locked-notice";
 import { AnimatedAmount } from "@/components/animated-amount";
+import { useFormErrors } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import {
   LinesEditor,
@@ -330,7 +332,19 @@ function PurchaseForm({
   });
   // Files picked here are only stored if the form is saved
   useDiscardOnLeave(form.attachments);
-  const [errors, setErrors] = useState<Errors>({});
+  const { t } = useTranslation();
+  const formErrors = useFormErrors<ErrorKey>({
+    supplierId: t("formErrors.fields.supplier"),
+    number: t("formErrors.fields.number"),
+    issuedOn: t("formErrors.fields.issuedOn"),
+    bookedOn: t("formErrors.fields.bookedOn"),
+    imputation: t("formErrors.fields.imputation"),
+    lines: t("formErrors.fields.lines"),
+    asset: t("formErrors.fields.asset"),
+    payments: t("formErrors.fields.payments"),
+    vatImputation: t("formErrors.fields.vatImputation"),
+    customsDocument: t("formErrors.fields.customsDocument"),
+  });
   const lockedQuarterOf = useLockedQuarter();
   // The booking date decides the quarter, so it's the one a closed quarter locks
   const locked = existing ? lockedQuarterOf(existing.bookedOn) : null;
@@ -361,25 +375,18 @@ function PurchaseForm({
   // The expense type the model proposed, when the supplier had no invoice to go by
   const [readType, setReadType] = useState<ExpenseType | null>(null);
   const clearFlag = (key: string) => setFlags((f) => (key in f ? { ...f, [key]: undefined } : f));
-  const clearError = (key: ErrorKey) => {
-    setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
-    clearFlag(key);
-  };
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key in ERROR_KEYS) clearError(key as ErrorKey);
-    else clearFlag(key);
+    clearFlag(key);
   };
   const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => {
     setForm((f) => ({ ...f, lines: update(f.lines) }));
-    clearError("lines");
+    clearFlag("lines");
   };
   const setLine = (lineId: string, changes: Partial<LineDraft>) =>
     setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, ...changes } : l)));
-  const setPayments = (update: (payments: PaymentDraft[]) => PaymentDraft[]) => {
+  const setPayments = (update: (payments: PaymentDraft[]) => PaymentDraft[]) =>
     setForm((f) => ({ ...f, payments: update(f.payments) }));
-    clearError("payments");
-  };
 
   const carriesVat = purchaseCarriesVat(form.operationType);
   const parsedLines = form.lines.map(parseLine);
@@ -392,6 +399,14 @@ function PurchaseForm({
   const deductible = deductibleAmounts(totals, imputation ?? 0, vatImputation);
   const paymentAmounts = form.payments.map((p) => parseEuros(p.amount) ?? cents(0));
   const pending = amountOutstanding(totals.total, paymentAmounts);
+  const incompletePayment = form.payments.some(
+    (p) => !p.date || parseEuros(p.amount) === null || parseEuros(p.amount) === 0 || !p.paymentMethodId,
+  );
+  const paymentsError = incompletePayment
+    ? "Cada pago necesita fecha, importe y método de pago."
+    : Math.abs(sumCents(paymentAmounts)) > Math.abs(totals.total)
+      ? `Los pagos suman más que el total de la factura (${formatEUR(totals.total)}).`
+      : undefined;
   const assetError = isAssetForm ? assetDraftError(form.asset) : undefined;
   const amortized =
     isAssetForm && !assetError && imputation !== null && form.issuedOn
@@ -425,8 +440,8 @@ function PurchaseForm({
 
   const changeSupplier = (supplierId: string) => {
     setForm((f) => (prefill ? prefillFromSupplier(f, supplierId, kind) : { ...f, supplierId }));
-    clearError("supplierId");
-    clearError("number");
+    clearFlag("supplierId");
+    clearFlag("number");
   };
 
   const changeIssuedOn = (issuedOn: string) => {
@@ -436,8 +451,7 @@ function PurchaseForm({
       bookedOn: bookedFollows ? issuedOn : f.bookedOn,
       dueOn: typeof dueTerm === "number" && issuedOn ? addDays(issuedOn, dueTerm) : f.dueOn,
     }));
-    clearError("issuedOn");
-    clearError("bookedOn");
+    clearFlag("issuedOn");
   };
 
   const changeOperationType = (operationType: PurchaseOperationType) => {
@@ -451,7 +465,6 @@ function PurchaseForm({
           ? f.lines
           : f.lines.map((l) => ({ ...l, vatRate: vat ? 0.21 : 0, surchargeRate: 0 })),
     }));
-    clearError("customsDocument");
   };
 
   /** Fills the form with what was read; the document wins over the supplier's usual terms. */
@@ -481,7 +494,7 @@ function PurchaseForm({
     });
     if (draft.dueOn) setDueTerm("custom");
     if (lines.some((l) => l.surchargeRate)) setAdvanced(true);
-    setErrors({});
+    formErrors.reset();
     setFlags(invoiceFlags(issues, Boolean(supplierId)));
     setReadTotal(draft.total);
     setReadSupplier(!supplierId && draft.supplier.name.trim() ? draft.supplier : null);
@@ -530,24 +543,12 @@ function PurchaseForm({
       next.customsDocument = "Las importaciones con IVA necesitan el número del DUA o H7.";
     next.lines = linesError(form.lines);
     if (isAssetForm) next.asset = assetError;
-    if (
-      form.payments.some(
-        (p) => !p.date || parseEuros(p.amount) === null || parseEuros(p.amount) === 0 || !p.paymentMethodId,
-      )
-    )
-      next.payments = "Cada pago necesita fecha, importe y método de pago.";
-    else if (Math.abs(sumCents(paymentAmounts)) > Math.abs(totals.total))
-      next.payments = `Los pagos suman más que el total de la factura (${formatEUR(totals.total)}).`;
+    next.payments = paymentsError;
     return next;
   }
 
   function save(after: AfterSave = "list") {
-    const found = validate();
-    setErrors(found);
-    if (Object.values(found).some(Boolean)) {
-      document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-      return;
-    }
+    if (!formErrors.passes(validate())) return;
 
     const doc: PurchaseInvoice = {
       id: existing?.id ?? newId(),
@@ -635,6 +636,9 @@ function PurchaseForm({
 
   const vatLabel = (line: ReturnType<typeof parseLine>) =>
     line ? formatEUR(applyRate(lineBase(line), line.vatRate)) : "—";
+
+  // After a failed save, the save's own check keeps the errors it found up to date
+  const errors = formErrors.current(validate);
 
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
@@ -729,6 +733,7 @@ function PurchaseForm({
               <Field
                 label="Proveedor"
                 required
+                name="supplierId"
                 error={errors.supplierId}
                 warning={flags.supplierId}
                 action={
@@ -765,6 +770,7 @@ function PurchaseForm({
               <Field
                 label="Número"
                 required
+                name="number"
                 error={errors.number}
                 warning={flags.number}
                 help="El número que figura en la factura del proveedor."
@@ -802,7 +808,13 @@ function PurchaseForm({
                 </Field>
               )}
 
-              <Field label="Fecha de la factura" required error={errors.issuedOn} warning={flags.issuedOn}>
+              <Field
+                label="Fecha de la factura"
+                name="issuedOn"
+                required
+                error={errors.issuedOn}
+                warning={flags.issuedOn}
+              >
                 {(p) => (
                   <Input {...p} type="date" value={form.issuedOn} onChange={(e) => changeIssuedOn(e.target.value)} />
                 )}
@@ -811,6 +823,7 @@ function PurchaseForm({
               <Field
                 label="Fecha contable"
                 required
+                name="bookedOn"
                 error={errors.bookedOn}
                 help="Decide el trimestre en el que se deduce. Si una factura te llega tarde, puedes contabilizarla en un trimestre posterior."
                 hint={
@@ -895,6 +908,7 @@ function PurchaseForm({
 
               <Field
                 label="Imputación"
+                name="imputation"
                 error={errors.imputation}
                 help="Parte de la factura que cuenta como gasto deducible. Por ejemplo, si trabajas en casa y dedicas el 20 % de la vivienda a la actividad, de la luz puedes deducir el 30 % de ese 20 %: un 6 %."
               >
@@ -943,44 +957,46 @@ function PurchaseForm({
                 el proveedor factura sin IVA. Cámbialo en Opciones avanzadas.
               </p>
             )}
-            <LinesEditor
-              pricing="cost"
-              lines={form.lines}
-              parsed={parsedLines}
-              chargesVat={carriesVat}
-              advanced={advanced}
-              reordering={reordering}
-              invalid={Boolean(errors.lines)}
-              vatLabel={vatLabel}
-              onChange={setLine}
-              onRemove={(lineId) =>
-                setLines((lines) =>
-                  lines.length > 1 ? lines.filter((l) => l.id !== lineId) : [emptyLine(undefined, lineDiscount)],
-                )
-              }
-              onDuplicate={(lineId) =>
-                setLines((lines) => lines.flatMap((l) => (l.id === lineId ? [l, { ...l, id: newId() }] : [l])))
-              }
-              onMove={(from, to) =>
-                setLines((lines) => {
-                  const next = [...lines];
-                  next.splice(to, 0, next.splice(from, 1)[0]!);
-                  return next;
-                })
-              }
-              onReorder={() => setReordering(true)}
-            />
-            {errors.lines ? (
-              <p role="alert" className="m-0 text-sm text-destructive">
-                {errors.lines}
-              </p>
-            ) : (
-              flags.lines && <p className="m-0 text-sm text-warning">{flags.lines}</p>
-            )}
+            <div data-field="lines" className="contents">
+              <LinesEditor
+                pricing="cost"
+                lines={form.lines}
+                parsed={parsedLines}
+                chargesVat={carriesVat}
+                advanced={advanced}
+                reordering={reordering}
+                invalid={Boolean(errors.lines)}
+                vatLabel={vatLabel}
+                onChange={setLine}
+                onRemove={(lineId) =>
+                  setLines((lines) =>
+                    lines.length > 1 ? lines.filter((l) => l.id !== lineId) : [emptyLine(undefined, lineDiscount)],
+                  )
+                }
+                onDuplicate={(lineId) =>
+                  setLines((lines) => lines.flatMap((l) => (l.id === lineId ? [l, { ...l, id: newId() }] : [l])))
+                }
+                onMove={(from, to) =>
+                  setLines((lines) => {
+                    const next = [...lines];
+                    next.splice(to, 0, next.splice(from, 1)[0]!);
+                    return next;
+                  })
+                }
+                onReorder={() => setReordering(true)}
+              />
+              {errors.lines ? (
+                <p role="alert" className="m-0 text-sm text-destructive">
+                  {errors.lines}
+                </p>
+              ) : (
+                flags.lines && <p className="m-0 text-sm text-warning">{flags.lines}</p>
+              )}
+            </div>
             <Button
               variant="secondary"
               className="self-start"
-              onClick={() => set("lines", [...form.lines, emptyLine(carriesVat ? 0.21 : 0, lineDiscount)])}
+              onClick={() => setLines((lines) => [...lines, emptyLine(carriesVat ? 0.21 : 0, lineDiscount)])}
             >
               <Plus strokeWidth={2} aria-hidden="true" />
               Añadir otro concepto
@@ -1006,35 +1022,39 @@ function PurchaseForm({
 
           {isAssetForm && (
             <Section title="Información sobre la amortización" index={4}>
-              <AssetSection
-                draft={form.asset}
-                error={errors.asset}
-                asset={amortized}
-                onChange={(asset) => {
-                  // The kind of good decides the amortization account
-                  const account = asset.category ? ASSET_CATEGORIES[asset.category].account : null;
-                  setForm((f) => ({
-                    ...f,
-                    asset,
-                    expenseType: account && asset.category !== f.asset.category ? account : f.expenseType,
-                  }));
-                  clearError("asset");
-                }}
-              />
+              <div data-field="asset" className="contents">
+                <AssetSection
+                  draft={form.asset}
+                  error={errors.asset}
+                  asset={amortized}
+                  onChange={(asset) => {
+                    // The kind of good decides the amortization account
+                    const account = asset.category ? ASSET_CATEGORIES[asset.category].account : null;
+                    setForm((f) => ({
+                      ...f,
+                      asset,
+                      expenseType: account && asset.category !== f.asset.category ? account : f.expenseType,
+                    }));
+                  }}
+                />
+              </div>
             </Section>
           )}
 
           <div ref={paymentsRef} id="pagos" className="scroll-mt-4">
             <Section title="Pagos" index={4}>
-              <Payments
-                payments={form.payments}
-                total={totals.total}
-                pending={pending}
-                status={paymentStatus(totals.total, paymentAmounts)}
-                error={errors.payments}
-                issuedOn={form.issuedOn}
-                onChange={setPayments}
-              />
+              <div data-field="payments" className="contents">
+                <Payments
+                  payments={form.payments}
+                  total={totals.total}
+                  pending={pending}
+                  status={paymentStatus(totals.total, paymentAmounts)}
+                  error={errors.payments}
+                  overpaid={Boolean(errors.payments) && !incompletePayment}
+                  issuedOn={form.issuedOn}
+                  onChange={setPayments}
+                />
+              </div>
             </Section>
           </div>
 
@@ -1096,6 +1116,7 @@ function PurchaseForm({
               </Field>
               <Field
                 label="Imputación a IVA"
+                name="vatImputation"
                 error={errors.vatImputation}
                 hint="Vacío: la misma que la imputación."
                 help="Parte del IVA que se deduce en los modelos de IVA, si es distinta de la del gasto. Por ejemplo, un coche: 0 % como gasto (se amortiza) y 50 % del IVA."
@@ -1113,6 +1134,7 @@ function PurchaseForm({
                 <Field
                   label="Número DUA/H7"
                   required={totals.vat !== 0}
+                  name="customsDocument"
                   error={errors.customsDocument}
                   help="Documento de aduanas de la importación: DUA para bienes de más de 150 €, H7 para los de menos."
                 >
@@ -1175,6 +1197,7 @@ function PurchaseForm({
 
         {/* Mobile: actions at the end of the form */}
         {!locked && actions("lg:hidden")}
+        {formErrors.render(errors)}
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}
@@ -1184,26 +1207,13 @@ function PurchaseForm({
             setForm((f) =>
               existing ? { ...f, supplierId: c.id } : withSupplierDefaults({ ...f, supplierId: c.id }, c),
             );
-            clearError("supplierId");
+            clearFlag("supplierId");
           }}
         />
       </form>
     </TooltipProvider>
   );
 }
-
-const ERROR_KEYS: Record<ErrorKey, true> = {
-  supplierId: true,
-  number: true,
-  issuedOn: true,
-  bookedOn: true,
-  imputation: true,
-  vatImputation: true,
-  customsDocument: true,
-  lines: true,
-  payments: true,
-  asset: true,
-};
 
 function hasAdvancedOptions(form: FormState): boolean {
   return (
@@ -1297,6 +1307,7 @@ function Payments({
   pending,
   status,
   error,
+  overpaid,
   issuedOn,
   onChange,
 }: {
@@ -1305,6 +1316,8 @@ function Payments({
   pending: Cents;
   status: ReturnType<typeof paymentStatus>;
   error?: string;
+  /** The payments add up to more than the total: every amount is marked, so a folded section opens. */
+  overpaid: boolean;
   issuedOn: string;
   onChange: (update: (payments: PaymentDraft[]) => PaymentDraft[]) => void;
 }) {
@@ -1355,7 +1368,7 @@ function Payments({
                   <Input
                     inputMode="decimal"
                     value={p.amount}
-                    aria-invalid={error && !parseEuros(p.amount) ? true : undefined}
+                    aria-invalid={overpaid || (error && !parseEuros(p.amount)) ? true : undefined}
                     onChange={(e) => update(p.id, { amount: e.target.value })}
                     className="pr-7 text-right amount"
                   />

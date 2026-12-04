@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { newId } from "@cuentalibre/core";
 import type { Contact, ContactRole } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@cuentalibre/ui/components/dialog";
 import { Input } from "@cuentalibre/ui/components/input";
+import { useFormErrors } from "@/components/form-error-summary";
 import { Field } from "@/features/sales/form-fields";
-import { fromDraft, hasErrors, toDraft, validateDraft, type ContactDraft, type DraftErrors } from "./contact-draft";
+import { fromDraft, toDraft, validateDraft, type ContactDraft } from "./contact-draft";
 import { AddressFields, IdentityFields } from "./contact-fields";
 import { ROLES } from "./contacts-model";
 import { contactsStore } from "./contacts-store";
@@ -63,23 +65,26 @@ function QuickForm({
 }) {
   const config = ROLES[role];
   const [draft, setDraft] = useState<ContactDraft>(() => ({ ...toDraft(undefined), ...initial }));
-  const [errors, setErrors] = useState<DraftErrors>({});
+  const { t } = useTranslation();
+  const formErrors = useFormErrors(
+    {
+      taxId: t("formErrors.fields.taxId"),
+      name: t("formErrors.fields.name"),
+      email: t("formErrors.fields.email"),
+      discount: t("formErrors.fields.discount"),
+    },
+    { within: "[role=dialog]" },
+  );
+  const errors = formErrors.current(() => validateDraft(draft));
   const set = <K extends keyof ContactDraft>(key: K, value: ContactDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
-    if (key === "taxId" || key === "name" || key === "email" || key === "country")
-      setErrors((e) => ({ ...e, [key === "country" ? "taxId" : key]: undefined }));
   };
 
   const submit = (e: FormEvent) => {
     // The dialog is portalled, but React still bubbles submit to the document form around it
     e.preventDefault();
     e.stopPropagation();
-    const found = validateDraft(draft);
-    setErrors(found);
-    if (hasErrors(found)) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("[role=dialog] [aria-invalid=true]")?.focus());
-      return;
-    }
+    if (!formErrors.passes(validateDraft(draft))) return;
     const contact = fromDraft(role, draft, newId());
     contactsStore.add(role, contact);
     onCreated(contact);
@@ -95,9 +100,10 @@ function QuickForm({
       </div>
       <IdentityFields role={role} draft={draft} errors={errors} set={set} autoFocus onUseExisting={onCreated} />
       <AddressFields draft={draft} set={set} />
-      <Field label="Email" error={errors.email}>
+      <Field label="Email" name="email" error={errors.email}>
         {(p) => <Input {...p} type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} />}
       </Field>
+      {formErrors.render(errors, { floating: false })}
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
           Cancelar

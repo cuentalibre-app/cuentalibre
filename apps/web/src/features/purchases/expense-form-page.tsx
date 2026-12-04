@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, FilePlus2, Landmark } from "lucide-react";
 import {
@@ -34,6 +35,7 @@ import { lockedMessage } from "@/features/closing/closing-model";
 import { useLockedQuarter } from "@/features/closing/closing-store";
 import { LockedNotice } from "@/features/closing/locked-notice";
 import { AnimatedAmount } from "@/components/animated-amount";
+import { useFormErrors } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { contactsStore, useContacts } from "@/features/contacts/contacts-store";
 import { NewContactDialog } from "@/features/contacts/new-contact-dialog";
@@ -216,7 +218,17 @@ function ExpenseForm({
   const suppliers = useContacts("supplier");
   const [creatingSupplier, setCreatingSupplier] = useState(false);
   const [creatingMethod, setCreatingMethod] = useState(false);
-  const [errors, setErrors] = useState<Errors>({});
+  const { t } = useTranslation();
+  const formErrors = useFormErrors<ErrorKey>({
+    date: t("formErrors.fields.date"),
+    concept: t("formErrors.fields.concept"),
+    amount: t("formErrors.fields.amount"),
+    imputation: t("formErrors.fields.imputation"),
+    otherName: t("formErrors.fields.otherName"),
+    number: t("formErrors.fields.number"),
+    paidOn: t("formErrors.fields.paidOn"),
+    paymentMethodId: t("formErrors.fields.paymentMethod"),
+  });
   const lockedQuarterOf = useLockedQuarter();
   const locked = existing ? lockedQuarterOf(existing.date) : null;
   // Whether the payment date follows the expense date, until it is changed by hand
@@ -229,13 +241,9 @@ function ExpenseForm({
   // The expense type the model proposed, when the supplier had no expense to go by
   const [readType, setReadType] = useState<ExpenseType | null>(null);
   const clearFlag = (key: string) => setFlags((f) => (key in f ? { ...f, [key]: undefined } : f));
-  const clearError = (key: ErrorKey) => {
-    setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
-    clearFlag(key);
-  };
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key in ERROR_KEYS) clearError(key as ErrorKey);
+    if (key === "date" || key === "amount") clearFlag(key);
     if (key === "otherTaxId" || key === "otherName") clearFlag("payee");
   };
 
@@ -246,15 +254,13 @@ function ExpenseForm({
 
   const changeDate = (date: string) => {
     setForm((f) => ({ ...f, date, paidOn: paidOnFollows ? date : f.paidOn }));
-    clearError("date");
-    clearError("paidOn");
+    clearFlag("date");
   };
 
   const changePayee = (payee: string) => {
     setForm((f) =>
       !prefill || payee === NO_PAYEE || payee === OTHER_PAYEE ? { ...f, payee } : prefillFromPayee(f, payee),
     );
-    clearError("otherName");
     clearFlag("payee");
   };
 
@@ -267,9 +273,7 @@ function ExpenseForm({
       ...(preset.payee && { payee: OTHER_PAYEE, otherName: preset.payee.name, otherTaxId: preset.payee.taxId }),
     }));
     setPrefill(false);
-    clearError("concept");
-    clearError("amount");
-    clearError("otherName");
+    clearFlag("amount");
   };
 
   /** Fills the form with what was read: a saved supplier by its tax ID, or the payee as read. */
@@ -298,7 +302,7 @@ function ExpenseForm({
         expenseType: proposedType ?? base.expenseType,
       };
     });
-    setErrors({});
+    formErrors.reset();
     setFlags(expenseFlags(issues, draft, Boolean(supplierId)));
     setReadType(proposedType);
   };
@@ -345,8 +349,7 @@ function ExpenseForm({
     else if (!isSupportedDate(form.date)) next.date = "Fecha no válida: revisa el año.";
     else if (lockedQuarterOf(form.date)) next.date = lockedMessage(lockedQuarterOf(form.date)!);
     if (!form.concept.trim()) next.concept = "Describe brevemente el gasto.";
-    if (amount === null) next.amount = "Indica el importe pagado.";
-    else if (amount <= 0) next.amount = "El importe tiene que ser mayor que cero.";
+    next.amount = amountError(form.amount);
     if (imputation === null) next.imputation = "Un número entero entre 0 y 100.";
     if (form.payee === OTHER_PAYEE && !form.otherName.trim()) next.otherName = "Indica a quién has pagado.";
     if (form.paid && !form.paidOn) next.paidOn = "Indica cuándo lo pagaste.";
@@ -366,12 +369,7 @@ function ExpenseForm({
 
   function save(after: AfterSave = "list") {
     const doc = toExpense();
-    const found = validate(doc);
-    setErrors(found);
-    if (Object.values(found).some(Boolean)) {
-      document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-      return;
-    }
+    if (!formErrors.passes(validate(doc))) return;
 
     if (existing) expensesStore.update(existing.id, doc);
     else expensesStore.add(doc);
@@ -439,6 +437,9 @@ function ExpenseForm({
         .map((s) => ({ value: s.id, label: `${s.name} · ${s.taxId}` })),
     },
   ];
+
+  // After a failed save, the save's own check keeps the errors it found up to date
+  const errors = formErrors.current(() => validate(toExpense()));
 
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
@@ -523,6 +524,7 @@ function ExpenseForm({
               <Field
                 label="Fecha"
                 required
+                name="date"
                 error={errors.date}
                 warning={flags.date}
                 help="Decide el trimestre en el que se deduce."
@@ -530,7 +532,7 @@ function ExpenseForm({
                 {(p) => <Input {...p} type="date" value={form.date} onChange={(e) => changeDate(e.target.value)} />}
               </Field>
 
-              <Field label="Concepto" required error={errors.concept} className="@5xl:col-span-2">
+              <Field label="Concepto" name="concept" required error={errors.concept} className="@5xl:col-span-2">
                 {(p) => (
                   <Input
                     {...p}
@@ -544,6 +546,7 @@ function ExpenseForm({
               <Field
                 label="Importe"
                 required
+                name="amount"
                 error={errors.amount}
                 warning={flags.amount}
                 help="Lo que has pagado, impuestos incluidos. Sin factura no se puede deducir el IVA, así que todo cuenta como gasto."
@@ -593,6 +596,7 @@ function ExpenseForm({
 
               <Field
                 label="Imputación"
+                name="imputation"
                 error={errors.imputation}
                 help="Parte del gasto que es deducible. Por ejemplo, si trabajas en casa y dedicas el 20 % de la vivienda a la actividad, de la luz puedes deducir el 30 % de ese 20 %: un 6 %."
               >
@@ -616,7 +620,7 @@ function ExpenseForm({
               </Field>
               {form.payee === OTHER_PAYEE && (
                 <>
-                  <Field label="Nombre o razón social" required error={errors.otherName}>
+                  <Field label="Nombre o razón social" name="otherName" required error={errors.otherName}>
                     {(p) => (
                       <Input
                         {...p}
@@ -640,6 +644,7 @@ function ExpenseForm({
               )}
               <Field
                 label="Número"
+                name="number"
                 error={errors.number}
                 help="Número del recibo o justificante, si tiene. Evita registrar dos veces el mismo."
               >
@@ -674,7 +679,7 @@ function ExpenseForm({
             {form.paid && (
               <>
                 <div className="grid gap-4 pl-7.5 sm:grid-cols-[10rem_minmax(0,16rem)]">
-                  <Field label="Fecha de pago" required error={errors.paidOn}>
+                  <Field label="Fecha de pago" name="paidOn" required error={errors.paidOn}>
                     {(p) => (
                       <Input
                         {...p}
@@ -690,6 +695,7 @@ function ExpenseForm({
                   <Field
                     label="Método de pago"
                     required
+                    name="paymentMethodId"
                     error={errors.paymentMethodId}
                     action={
                       <Button variant="link" onClick={() => setCreatingMethod(true)}>
@@ -777,13 +783,13 @@ function ExpenseForm({
 
         {/* Mobile: actions at the end of the form */}
         {!locked && actions("lg:hidden")}
+        {formErrors.render(errors)}
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}
           onOpenChange={setCreatingSupplier}
           onCreated={(c) => {
             setForm((f) => prefillFromPayee(f, c.id));
-            clearError("otherName");
           }}
         />
         {creatingMethod && (
@@ -799,16 +805,12 @@ function ExpenseForm({
   );
 }
 
-const ERROR_KEYS: Record<ErrorKey, true> = {
-  date: true,
-  number: true,
-  concept: true,
-  amount: true,
-  imputation: true,
-  otherName: true,
-  paidOn: true,
-  paymentMethodId: true,
-};
+function amountError(text: string): string | undefined {
+  const amount = parseEuros(text);
+  if (amount === null) return "Indica el importe pagado.";
+  if (amount <= 0) return "El importe tiene que ser mayor que cero.";
+  return undefined;
+}
 
 /** What the expense lowers in the income tax, after imputation. No VAT: there is no invoice. */
 function DeductibleStrip({ amount, imputation }: { amount: Cents | null; imputation: number | null }) {

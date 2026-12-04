@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePlus2, Plus, Star, Trash2 } from "lucide-react";
 import { formatIban, isValidIban, newId, normalizeTaxId } from "@cuentalibre/core";
@@ -13,6 +14,7 @@ import {
 import { Checkbox, Input, Textarea } from "@cuentalibre/ui/components/input";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
+import { useFormErrors } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { PercentInput, ReceiptDrop } from "@/features/purchases/form-parts";
 import { TagsField } from "@/features/sales/document-editor";
@@ -24,12 +26,9 @@ import { filesAreStored, useDiscardOnLeave } from "@/data/files";
 import {
   NO_DEFAULT,
   fromDraft,
-  hasErrors,
   toDraft,
   validateDraft,
   type ContactDraft,
-  type DraftErrorKey,
-  type DraftErrors,
 } from "./contact-draft";
 import { AddressFields, IdentityFields } from "./contact-fields";
 import { useCustomFieldLabels } from "./contact-settings-store";
@@ -37,7 +36,6 @@ import { ROLES, contactPath } from "./contacts-model";
 import { contactsStore } from "./contacts-store";
 import { scrollPageTo } from "@/lib/page-scroll";
 
-const ERROR_KEYS: Record<DraftErrorKey, true> = { taxId: true, name: true, email: true, discount: true };
 
 export function ContactFormPage({ role }: { role: ContactRole }) {
   const { id } = useParams();
@@ -102,25 +100,23 @@ function ContactForm({
   });
   // Files picked here are only stored if the contact is saved
   useDiscardOnLeave(draft.attachments);
-  const [errors, setErrors] = useState<DraftErrors>({});
+  const { t } = useTranslation();
+  const formErrors = useFormErrors({
+    taxId: t("formErrors.fields.taxId"),
+    name: t("formErrors.fields.name"),
+    email: t("formErrors.fields.email"),
+    discount: t("formErrors.fields.discount"),
+  });
+  const errors = formErrors.current(() => validateDraft(draft));
   const isClient = role === "client";
   const customLabels = useCustomFieldLabels();
 
   const set = <K extends keyof ContactDraft>(key: K, value: ContactDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
-    if (key in ERROR_KEYS) setErrors((e) => ({ ...e, [key]: undefined }));
-    // The country decides how the tax ID is validated
-    if (key === "country") setErrors((e) => ({ ...e, taxId: undefined }));
   };
 
   function save(after: AfterSave = "sheet") {
-    const found = validateDraft(draft);
-    setErrors(found);
-    if (hasErrors(found)) {
-      // Wait for the error to render so the field is marked invalid
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
-      return;
-    }
+    if (!formErrors.passes(validateDraft(draft))) return;
     const contact = fromDraft(role, draft, existing?.id ?? newId());
     if (existing) contactsStore.update(role, existing.id, contact);
     else contactsStore.add(role, contact);
@@ -222,6 +218,7 @@ function ContactForm({
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
                 <Field
                   label="Email"
+                  name="email"
                   error={errors.email}
                   help={isClient ? "Al que se envían las facturas." : undefined}
                 >
@@ -270,7 +267,12 @@ function ContactForm({
                 en cada documento.
               </p>
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
-                <Field label="Descuento" error={errors.discount} help="Se aplica a cada concepto nuevo del documento.">
+                <Field
+                  label="Descuento"
+                  name="discount"
+                  error={errors.discount}
+                  help="Se aplica a cada concepto nuevo del documento."
+                >
                   {(p) => (
                     <PercentInput {...p} value={draft.discount} placeholder="0" onChange={(v) => set("discount", v)} />
                   )}
@@ -396,6 +398,7 @@ function ContactForm({
           </div>
 
           {actions("lg:hidden")}
+          {formErrors.render(errors)}
         </Page>
       </form>
     </TooltipProvider>

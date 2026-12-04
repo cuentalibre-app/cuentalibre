@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePlus2, FolderTree, X } from "lucide-react";
 import { cents, isCatalogUnit, newId, priceBreakdown, stockOf, surchargeFitsVat, type Cents } from "@cuentalibre/core";
@@ -14,6 +15,7 @@ import { Input, Textarea } from "@cuentalibre/ui/components/input";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { useFormErrors } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { PercentInput } from "@/features/purchases/form-parts";
 import { TagsField } from "@/features/sales/document-editor";
@@ -185,26 +187,33 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
     // A copy can't share the code, which must be unique
     return source ? { ...base, sku: "" } : base;
   });
-  const [errors, setErrors] = useState<Errors>({});
   const [choosingFamily, setChoosingFamily] = useState(false);
   const [advancedSale, setAdvancedSale] = useState(() => draft.surchargeRate !== 0);
   const [advancedCost, setAdvancedCost] = useState(() => draft.costSurchargeRate !== 0);
   const isNew = !existing;
   // Turning stock control on for an existing product also asks for its stock
   const asksInitialStock = isNew || !existing.stock;
+  const { t } = useTranslation();
+  const formErrors = useFormErrors<ErrorKey>({
+    name: t("formErrors.fields.name"),
+    sku: t("formErrors.fields.sku"),
+    price: t("formErrors.fields.price"),
+    discount: t("formErrors.fields.discount"),
+    surcharge: t("formErrors.fields.surcharge"),
+    cost: t("formErrors.fields.cost"),
+    costSurcharge: t("formErrors.fields.costSurcharge"),
+    initialStock: t("formErrors.fields.initialStock"),
+    minUnits: t("formErrors.fields.minUnits"),
+  });
+  // After a failed save, the save's own check keeps the errors it found up to date
+  const errors = formErrors.current(() => validate(draft, existing?.id, asksInitialStock));
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
-    setErrors({});
   };
 
   const save = (another = false) => {
-    const found = validate(draft, existing?.id, asksInitialStock);
-    setErrors(found);
-    if (Object.values(found).some(Boolean)) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
-      return;
-    }
+    if (!formErrors.passes(validate(draft, existing?.id, asksInitialStock))) return;
     const product = fromDraft(draft, existing?.id ?? newId());
     const initial = parseDecimal(draft.initialStock || "0") ?? 0;
     if (existing) catalogStore.updateProduct(existing.id, product, initial);
@@ -324,7 +333,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
-                <Field label="Nombre" required error={errors.name}>
+                <Field label="Nombre" required name="name" error={errors.name}>
                   {(p) => (
                     <Input
                       {...p}
@@ -379,6 +388,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label="Código de producto (SKU)"
+                  name="sku"
                   error={errors.sku}
                   help="Código para identificar el producto dentro de tu propia empresa. Si lo rellenas, debe ser único: no puede usarlo ningún otro producto."
                 >
@@ -413,11 +423,12 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
               })}
             >
               <div className={cn("grid gap-4 sm:grid-cols-2", advancedSale ? "@5xl:grid-cols-4" : "@5xl:grid-cols-3")}>
-                <Field label="Precio unitario (base imponible)" required error={errors.price}>
+                <Field label="Precio unitario (base imponible)" required name="price" error={errors.price}>
                   {(p) => <MoneyInput {...p} value={draft.price} onChange={(v) => set("price", v)} />}
                 </Field>
                 <Field
                   label="Porcentaje de descuento"
+                  name="discount"
                   error={errors.discount}
                   help="Descuento que se propone al añadir el producto a una factura."
                 >
@@ -436,7 +447,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                   )}
                 </Field>
                 {advancedSale && (
-                  <Field label="Porcentaje de RE" error={errors.surcharge} help={DEFAULT_HELP}>
+                  <Field label="Porcentaje de RE" name="surcharge" error={errors.surcharge} help={DEFAULT_HELP}>
                     {(p) => (
                       <GroupedSelect
                         {...p}
@@ -469,6 +480,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
               <div className={cn("grid gap-4 sm:grid-cols-2", advancedCost ? "@5xl:grid-cols-3" : "@5xl:grid-cols-2")}>
                 <Field
                   label="Coste unitario (base imponible)"
+                  name="cost"
                   error={errors.cost}
                   help="Lo que te cuesta adquirir el producto más lo necesario para tenerlo disponible (transporte, aduanas…). Indica la base imponible total de esos costes."
                 >
@@ -489,7 +501,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                   )}
                 </Field>
                 {advancedCost && (
-                  <Field label="Porcentaje de RE" error={errors.costSurcharge}>
+                  <Field label="Porcentaje de RE" name="costSurcharge" error={errors.costSurcharge}>
                     {(p) => (
                       <GroupedSelect
                         {...p}
@@ -576,7 +588,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                     </Notice>
                   )}
                   {asksInitialStock ? (
-                    <Field label="Stock inicial" error={errors.initialStock} className="max-w-xs">
+                    <Field label="Stock inicial" name="initialStock" error={errors.initialStock} className="max-w-xs">
                       {(p) => (
                         <div className="flex items-center gap-2">
                           <Input
@@ -623,6 +635,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                       <Field
                         label="Avisar cuando queden menos de"
                         required
+                        name="minUnits"
                         error={errors.minUnits}
                         className="max-w-xs"
                       >
@@ -647,6 +660,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
           </div>
 
           {actions("lg:hidden")}
+          {formErrors.render(errors)}
         </Page>
       </form>
 

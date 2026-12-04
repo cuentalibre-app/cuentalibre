@@ -364,5 +364,42 @@
     "serviceFromLine": "Servicio desde, concepto {{n}}",
     "serviceTo": "Servicio hasta",
     "serviceToLine": "Servicio hasta, concepto {{n}}"
+  },
+  "formErrors": {
+    "title": "No se ha podido guardar",
+    "lead": "Revisa estos campos",
+    "dismiss": "Cerrar el aviso",
+    "fields": {
+      "client": "cliente",
+      "supplier": "proveedor",
+      "number": "número",
+      "date": "fecha",
+      "issuedOn": "fecha de la factura",
+      "bookedOn": "fecha contable",
+      "rectifies": "factura rectificada",
+      "lines": "conceptos",
+      "paymentMethod": "método de pago",
+      "collectionMethod": "método de cobro",
+      "imputation": "imputación",
+      "vatImputation": "imputación a IVA",
+      "customsDocument": "número DUA/H7",
+      "payments": "pagos",
+      "asset": "amortización",
+      "concept": "concepto",
+      "amount": "importe",
+      "otherName": "nombre del proveedor",
+      "paidOn": "fecha de pago",
+      "taxId": "NIF",
+      "name": "nombre",
+      "email": "email",
+      "discount": "descuento",
+      "sku": "código",
+      "price": "precio",
+      "surcharge": "recargo de equivalencia",
+      "cost": "coste",
+      "costSurcharge": "recargo del coste",
+      "initialStock": "stock inicial",
+      "minUnits": "aviso de stock"
+    }
   }
 }

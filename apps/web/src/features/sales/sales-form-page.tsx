@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, Mail, Pencil, Plus, Settings } from "lucide-react";
 import {
@@ -53,6 +54,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { useFormErrors } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { stockShortageMessage } from "@/features/catalog/catalog-store";
 import { lockedMessage } from "@/features/closing/closing-model";
@@ -344,7 +346,17 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const storedSeries = useInvoiceSettings().series;
   /** The document just saved to be sent, and where to go after. */
   const [sending, setSending] = useState<{ doc: SalesDocument; next: string } | null>(null);
-  const [errors, setErrors] = useState<Errors>({});
+  const { t } = useTranslation();
+  const formErrors = useFormErrors<keyof Errors>({
+    clientId: t("formErrors.fields.client"),
+    number: t("formErrors.fields.number"),
+    rectifiesId: t("formErrors.fields.rectifies"),
+    issuedOn: t("formErrors.fields.date"),
+    lines: t("formErrors.fields.lines"),
+    paymentMethodId: t("formErrors.fields.collectionMethod"),
+  });
+  // The kind the last save tried, whose rules check the errors it found until they're fixed
+  const [savedAs, setSavedAs] = useState<SalesKind>(kind);
   /** The original a rectifying invoice would take past zero, and what's left of it. */
   const [pastZero, setPastZero] = useState<{ original: SalesDocument; left: SalesLine[] } | null>(null);
   const lockedQuarterOf = useLockedQuarter();
@@ -369,18 +381,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     form.dueOn === null ? null : (DUE_TERMS.find((d) => addDays(form.issuedOn, d) === form.dueOn) ?? "custom"),
   );
 
-  // Editing a field clears its error; the rest stay until the next submit
-  const clearError = (key: keyof Errors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
-    setForm((f) => ({ ...f, [key]: value }));
-    if (key === "clientId" || key === "number" || key === "rectifiesId" || key === "issuedOn" || key === "lines")
-      clearError(key);
-    if (key === "paymentMethodId" || key === "markPaid") clearError("paymentMethodId");
-  };
-  const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => {
-    setForm((f) => ({ ...f, lines: update(f.lines) }));
-    clearError("lines");
-  };
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => setForm((f) => ({ ...f, lines: update(f.lines) }));
   const setLine = (lineId: string, changes: Partial<LineDraft>) =>
     setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, ...changes } : l)));
 
@@ -408,7 +410,6 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     const picked = clients.find((c) => c.id === clientId);
     // An existing document, or a substitution, keeps its terms; a new one takes the client's
     setForm((f) => (picked && !existing && !substitution ? withClientDefaults(f, picked) : { ...f, clientId }));
-    clearError("clientId");
   };
   /** Whether another invoice already rectifies this one: then only by differences, as the server checks. */
   const alreadyRectified = (id: string) =>
@@ -442,7 +443,6 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         : f.rectification;
       return { ...f, rectifiesId, rectification, ...startFrom(original, rectification) };
     });
-    clearError("rectifiesId");
   };
   /** What the invoice books: a substitution reverses the original's lines and supplies before its own. */
   const booked = (lines: SalesLine[], supplies: Cents) =>
@@ -515,6 +515,14 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const originKind = (asKind: SalesKind) =>
     existing && existing.kind !== asKind ? existing.kind : source && source.kind !== asKind ? source.kind : undefined;
 
+  /** What's wrong with the lines saved as `asKind`: an incomplete line, or stock that falls short. */
+  const linesProblem = (asKind: SalesKind) =>
+    linesError(form.lines) ??
+    stockShortageMessage(
+      { id: existing?.id ?? "", kind: asKind, lines: booked(toLines(form.lines), totals.supplies).lines },
+      originKind(asKind),
+    );
+
   function validate(asKind: SalesKind): Errors {
     const next: Errors = {};
     if (KINDS[asKind].clientRequired && !form.clientId) next.clientId = "Elige un cliente.";
@@ -546,23 +554,14 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     if (rectifying && !existing && !form.rectifiesId) next.rectifiesId = "Elige la factura que rectifica.";
     if (asKind === "invoice" && form.markPaid && !form.paymentMethodId)
       next.paymentMethodId = "Elige el método por el que lo cobraste.";
-    next.lines =
-      linesError(form.lines) ??
-      stockShortageMessage(
-        { id: existing?.id ?? "", kind: asKind, lines: booked(toLines(form.lines), totals.supplies).lines },
-        originKind(asKind),
-      );
+    next.lines = linesProblem(asKind);
     return next;
   }
 
   function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false) {
     if (readOnly) return;
-    const found = validate(asKind);
-    setErrors(found);
-    if (Object.values(found).some(Boolean)) {
-      document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-      return;
-    }
+    setSavedAs(asKind);
+    if (!formErrors.passes(validate(asKind))) return;
     // Shown in a dialog: the form looks fine, so an error under the lines goes unnoticed
     if (asKind === "invoice" && rectified) {
       const others = rectifyingInvoicesOf(rectified.id, salesStore.all(), existing?.id).map((d) => d.lines);
@@ -712,6 +711,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
   const vatLabel = (line: InvoiceLine | null) => (line ? formatEUR(applyRate(lineBase(line), line.vatRate)) : "—");
 
+  // After a failed save, the save's own check keeps the errors it found up to date
+  const errors = formErrors.current(() => validate(savedAs));
+
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <form noValidate onSubmit={submit}>
@@ -793,6 +795,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
                 <Field
                   label="Cliente"
+                  name="clientId"
                   required={config.clientRequired}
                   error={errors.clientId}
                   action={
@@ -847,6 +850,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 ) : (
                   <Field
                     label="Número"
+                    name="number"
                     required
                     error={errors.number}
                     help="Número correlativo dentro de la serie. «Obtener número» propone el siguiente libre."
@@ -887,7 +891,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 </Field>
 
                 {rectifying && (
-                  <Field label="Rectifica la factura" required error={errors.rectifiesId}>
+                  <Field label="Rectifica la factura" name="rectifiesId" required error={errors.rectifiesId}>
                     {(p) => (
                       <Select value={form.rectifiesId} onValueChange={changeRectified} disabled={issued}>
                         <SelectTrigger {...p} className="w-full aria-invalid:border-destructive">
@@ -935,7 +939,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   </>
                 )}
 
-                <Field label="Fecha" required error={errors.issuedOn}>
+                <Field label="Fecha" name="issuedOn" required error={errors.issuedOn}>
                   {(p) => (
                     <Input {...p} type="date" value={form.issuedOn} onChange={(e) => changeIssuedOn(e.target.value)} />
                   )}
@@ -1030,39 +1034,41 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 )
               }
             >
-              <LinesEditor
-                lines={form.lines}
-                parsed={parsedLines}
-                chargesVat={chargesVat}
-                advanced={advanced}
-                reordering={reordering}
-                invalid={Boolean(errors.lines)}
-                vatLabel={vatLabel}
-                onChange={setLine}
-                onRemove={(lineId) =>
-                  setLines((lines) =>
-                    lines.length > 1
-                      ? lines.filter((l) => l.id !== lineId)
-                      : [emptyLine(settingsStore.get().tax.defaultVatRate, lineDiscount)],
-                  )
-                }
-                onDuplicate={(lineId) =>
-                  setLines((lines) => lines.flatMap((l) => (l.id === lineId ? [l, { ...l, id: newId() }] : [l])))
-                }
-                onMove={(from, to) =>
-                  setLines((lines) => {
-                    const next = [...lines];
-                    next.splice(to, 0, next.splice(from, 1)[0]!);
-                    return next;
-                  })
-                }
-                onReorder={() => setReordering(true)}
-              />
-              {errors.lines && (
-                <p role="alert" className="m-0 text-sm text-destructive">
-                  {errors.lines}
-                </p>
-              )}
+              <div data-field="lines" className="contents">
+                <LinesEditor
+                  lines={form.lines}
+                  parsed={parsedLines}
+                  chargesVat={chargesVat}
+                  advanced={advanced}
+                  reordering={reordering}
+                  invalid={Boolean(errors.lines)}
+                  vatLabel={vatLabel}
+                  onChange={setLine}
+                  onRemove={(lineId) =>
+                    setLines((lines) =>
+                      lines.length > 1
+                        ? lines.filter((l) => l.id !== lineId)
+                        : [emptyLine(settingsStore.get().tax.defaultVatRate, lineDiscount)],
+                    )
+                  }
+                  onDuplicate={(lineId) =>
+                    setLines((lines) => lines.flatMap((l) => (l.id === lineId ? [l, { ...l, id: newId() }] : [l])))
+                  }
+                  onMove={(from, to) =>
+                    setLines((lines) => {
+                      const next = [...lines];
+                      next.splice(to, 0, next.splice(from, 1)[0]!);
+                      return next;
+                    })
+                  }
+                  onReorder={() => setReordering(true)}
+                />
+                {errors.lines && (
+                  <p role="alert" className="m-0 text-sm text-destructive">
+                    {errors.lines}
+                  </p>
+                )}
+              </div>
               <Button
                 variant="secondary"
                 className="self-start"
@@ -1227,7 +1233,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                               />
                             )}
                           </Field>
-                          <Field label="Método de cobro" required error={errors.paymentMethodId} className="w-56">
+                          <Field
+                            label="Método de cobro"
+                            name="paymentMethodId"
+                            required
+                            error={errors.paymentMethodId}
+                            className="w-56"
+                          >
                             {(p) => (
                               <GroupedSelect
                                 {...p}
@@ -1261,13 +1273,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
           {/* Mobile: actions at the end of the form */}
           {!readOnly && actions("lg:hidden")}
+          {formErrors.render(errors)}
           <NewContactDialog
             role="client"
             open={creatingClient}
             onOpenChange={setCreatingClient}
             onCreated={(c) => {
               setForm((f) => (existing ? { ...f, clientId: c.id } : withClientDefaults(f, c)));
-              clearError("clientId");
             }}
           />
           {creatingSeries && (
