@@ -24,19 +24,35 @@ interface ErrorSummaryProps {
 }
 
 /**
- * Scrolls to a field marked with `data-field` and focuses its invalid control, or the first control in it.
- * On touch screens it only scrolls: focusing a text field would pop up the keyboard over the form.
+ * Brings a control into view and focuses it. On touch screens it only scrolls: focusing a text field would pop up
+ * the keyboard over the form.
  */
-export function focusField(field: string) {
-  const box = document.querySelector<HTMLElement>(`[data-field="${field}"]`);
-  if (!box) return;
-  const control =
-    box.querySelector<HTMLElement>("[aria-invalid=true]") ??
-    box.querySelector<HTMLElement>("input, select, textarea, button, [tabindex]") ??
-    box;
+function reveal(control: HTMLElement) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   control.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
   if (!window.matchMedia("(pointer: coarse)").matches) control.focus({ preventScroll: true });
+}
+
+/** Scrolls to a field marked with `data-field` and focuses its invalid control, or the first control in it. */
+export function focusField(field: string) {
+  const box = document.querySelector<HTMLElement>(`[data-field="${field}"]`);
+  if (!box) return;
+  reveal(
+    box.querySelector<HTMLElement>("[aria-invalid=true]") ??
+      box.querySelector<HTMLElement>("input, select, textarea, button, [tabindex]") ??
+      box,
+  );
+}
+
+/**
+ * After a failed save, brings the first invalid control into view, once the errors have rendered.
+ * `within` narrows the search, such as to an open dialog.
+ */
+export function revealFirstInvalid(within = "") {
+  requestAnimationFrame(() => {
+    const control = document.querySelector<HTMLElement>(`${within} [aria-invalid=true]`.trim());
+    if (control) reveal(control);
+  });
 }
 
 /** What a failed save left to fix, each item a link to its field. Stays until fixed or dismissed. */

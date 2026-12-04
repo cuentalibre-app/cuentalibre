@@ -5,6 +5,7 @@ import type { Contact, ContactRole } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@cuentalibre/ui/components/dialog";
 import { Input } from "@cuentalibre/ui/components/input";
+import { revealFirstInvalid } from "@cuentalibre/ui/components/error-summary";
 import { useErrorSummary } from "@/components/form-error-summary";
 import { Field } from "@/features/sales/form-fields";
 import { fromDraft, hasErrors, toDraft, validateDraft, type ContactDraft, type DraftErrors } from "./contact-draft";
@@ -87,7 +88,7 @@ function QuickForm({
     setErrors(found);
     if (hasErrors(found)) {
       errorSummary.show();
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("[role=dialog] [aria-invalid=true]")?.focus());
+      revealFirstInvalid("[role=dialog]");
       return;
     }
     const contact = fromDraft(role, draft, newId());

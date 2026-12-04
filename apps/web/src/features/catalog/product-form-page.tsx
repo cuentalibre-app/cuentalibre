@@ -14,6 +14,7 @@ import { Input, Textarea } from "@cuentalibre/ui/components/input";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { revealFirstInvalid } from "@cuentalibre/ui/components/error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { PercentInput } from "@/features/purchases/form-parts";
 import { TagsField } from "@/features/sales/document-editor";
@@ -202,7 +203,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
     const found = validate(draft, existing?.id, asksInitialStock);
     setErrors(found);
     if (Object.values(found).some(Boolean)) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+      revealFirstInvalid();
       return;
     }
     const product = fromDraft(draft, existing?.id ?? newId());

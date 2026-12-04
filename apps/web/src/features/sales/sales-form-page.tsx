@@ -54,6 +54,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { revealFirstInvalid } from "@cuentalibre/ui/components/error-summary";
 import { useErrorSummary } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { stockShortageMessage } from "@/features/catalog/catalog-store";
@@ -572,7 +573,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     setErrors(found);
     if (Object.values(found).some(Boolean)) {
       errorSummary.show();
-      document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+      revealFirstInvalid();
       return;
     }
     // Shown in a dialog: the form looks fine, so an error under the lines goes unnoticed

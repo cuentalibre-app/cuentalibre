@@ -14,6 +14,7 @@ import {
 import { Checkbox, Input, Textarea } from "@cuentalibre/ui/components/input";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
+import { revealFirstInvalid } from "@cuentalibre/ui/components/error-summary";
 import { useErrorSummary } from "@/components/form-error-summary";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { PercentInput, ReceiptDrop } from "@/features/purchases/form-parts";
@@ -127,8 +128,7 @@ function ContactForm({
     setErrors(found);
     if (hasErrors(found)) {
       errorSummary.show();
-      // Wait for the error to render so the field is marked invalid
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+      revealFirstInvalid();
       return;
     }
     const contact = fromDraft(role, draft, existing?.id ?? newId());
