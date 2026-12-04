@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Loader2, ScanText } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
-import { Button } from "@cuentalibre/ui/components/button";
+import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { DemoNotice } from "@/components/demo-notice";
 import { Notice } from "@/components/page";
 import { currentBackend } from "@/data/backend";
 import { canRetryReading, readAttachment, readingError } from "@/data/extraction";
-import { attachFile } from "@/data/files";
 import { signInMethods } from "@/features/auth/auth-api";
 import { sessionState } from "@/features/auth/session";
-import { BULK_PATHS, addToBatch } from "./bulk-reading";
+import { BULK_PATHS } from "./bulk-reading";
 import type { BulkKind } from "./bulk-reading-model";
-import { NEW_EXPENSE_PATH } from "./expenses-model";
-import { NEW_PURCHASE_PATH } from "./purchases-model";
 
 /*
  * Reading a received invoice or receipt with AI in the purchase forms: the
@@ -181,15 +178,13 @@ export function useHandoff(
 }
 
 /**
- * A list's button that picks PDFs or photos to read with AI: one opens the new form to
- * read it, several the import page. Disabled, with the reason, where the server can't
- * read documents.
+ * A list's button that opens the import page, where PDFs or photos are dropped or
+ * picked to be read with AI. Disabled, with the reason, where the server can't read
+ * documents.
  */
 export function ImportWithAiButton({ kind }: { kind: BulkKind }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const available = useCanReadDocuments();
-  const inputRef = useRef<HTMLInputElement>(null);
   const label = t("bulkReading.button");
   const className = "max-lg:size-10 max-lg:px-0";
   const content = (
@@ -213,32 +208,9 @@ export function ImportWithAiButton({ kind }: { kind: BulkKind }) {
       </Tooltip>
     );
   return (
-    <>
-      <Button variant="secondary" className={className} onClick={() => inputRef.current?.click()}>
-        {content}
-      </Button>
-      <input
-        ref={inputRef}
-        type="file"
-        multiple
-        accept="application/pdf,image/*"
-        className="sr-only"
-        tabIndex={-1}
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = "";
-          if (files.length === 0) return;
-          if (files.length > 1) {
-            addToBatch(kind, files);
-            navigate(BULK_PATHS[kind]);
-            return;
-          }
-          const attachment = attachFile(files[0]!);
-          handOff({ attachment });
-          navigate(`${kind === "invoice" ? NEW_PURCHASE_PATH : NEW_EXPENSE_PATH}?leer=${attachment.id}`);
-        }}
-      />
-    </>
+    <Link to={BULK_PATHS[kind]} className={cn(buttonVariants({ variant: "secondary" }), className)}>
+      {content}
+    </Link>
   );
 }
 

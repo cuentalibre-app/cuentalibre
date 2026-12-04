@@ -399,6 +399,13 @@ Dirección: /ventas/presupuestos/:id
 - Notas: lo mismo que en Nuevo presupuesto.
 - Otros: Idioma, Formato numérico.
 
+## Importar facturas con IA
+
+Dirección: /compras/facturas/importar
+
+- Botones de arriba: «Volver a facturas recibidas».
+- «Crear cuenta», «Elegir archivos».
+
 ## Facturas recibidas › Detalle
 
 Dirección: /compras/facturas/:id
@@ -422,6 +429,13 @@ Dirección: /compras/bienes-de-inversion/:id
 - Información sobre la amortización: Tipo de bien (obligatorio), Método de amortización (ayuda: Un porcentaje del valor cada año, o el valor repartido en un número de años.), Coeficiente anual, Identificador.
 - Pagos: lo mismo que en Nueva factura recibida.
 - Notas: lo mismo que en Nuevo gasto.
+
+## Importar gastos con IA
+
+Dirección: /compras/gastos/importar
+
+- Botones de arriba: «Volver a gastos».
+- «Crear cuenta», «Elegir archivos».
 
 ## Gastos › Detalle
 
@@ -658,6 +672,13 @@ Dirección: /configuracion/ayuda
 - Botones de arriba: «Volver a configuración».
 - cuentalibre: «Changelog», «Guía de uso», «Sitio web», «Código fuente», «Copiar email», «Escríbenos», «Informar de un problema», «Aviso legal», «Privacidad», «Cookies», «Términos».
 
+## Crear cuenta
+
+Dirección: /registro
+
+- Botones de arriba: «Mostrar contraseña»; «términos del servicio»; «política de privacidad»; «Entrar»; «Probar la demo sin cuenta».
+- «cuentalibre, página de inicio», Nombre, Email, Contraseña, «Aviso legal», «Privacidad», «Cookies», «Términos».
+
 ## Editar cliente
 
 Dirección: /contactos/clientes/:id/editar
@@ -679,3 +700,10 @@ Dirección: /contactos/proveedores/:id/editar
 - Datos de contacto: lo mismo que en Nuevo proveedor.
 - Condiciones por defecto: Descuento, Retención, Método de pago.
 - Otros: lo mismo que en Nuevo cliente.
+
+## Hola de nuevo
+
+Dirección: /entrar
+
+- Botones de arriba: «Mostrar contraseña»; «Entrar»; «Crear cuenta»; «Probar la demo sin cuenta».
+- «cuentalibre, página de inicio», Email, Contraseña, «Aviso legal», «Privacidad», «Cookies», «Términos».
