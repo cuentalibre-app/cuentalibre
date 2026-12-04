@@ -349,14 +349,6 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const [sending, setSending] = useState<{ doc: SalesDocument; next: string } | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const { t } = useTranslation();
-  const errorSummary = useErrorSummary(errors, {
-    clientId: t("formErrors.fields.client"),
-    number: t("formErrors.fields.number"),
-    rectifiesId: t("formErrors.fields.rectifies"),
-    issuedOn: t("formErrors.fields.date"),
-    lines: t("formErrors.fields.lines"),
-    paymentMethodId: t("formErrors.fields.collectionMethod"),
-  });
   /** The original a rectifying invoice would take past zero, and what's left of it. */
   const [pastZero, setPastZero] = useState<{ original: SalesDocument; left: SalesLine[] } | null>(null);
   const lockedQuarterOf = useLockedQuarter();
@@ -385,14 +377,11 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const clearError = (key: keyof Errors) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key === "clientId" || key === "number" || key === "rectifiesId" || key === "issuedOn" || key === "lines")
-      clearError(key);
+    if (key === "clientId" || key === "number" || key === "rectifiesId" || key === "issuedOn") clearError(key);
     if (key === "paymentMethodId" || key === "markPaid") clearError("paymentMethodId");
   };
-  const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => {
-    setForm((f) => ({ ...f, lines: update(f.lines) }));
-    clearError("lines");
-  };
+  // Their error isn't cleared on edit: it follows the lines until they're right (see shownErrors)
+  const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => setForm((f) => ({ ...f, lines: update(f.lines) }));
   const setLine = (lineId: string, changes: Partial<LineDraft>) =>
     setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, ...changes } : l)));
 
@@ -527,6 +516,25 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const originKind = (asKind: SalesKind) =>
     existing && existing.kind !== asKind ? existing.kind : source && source.kind !== asKind ? source.kind : undefined;
 
+  /** What's wrong with the lines saved as `asKind`: an incomplete line, or stock that falls short. */
+  const linesProblem = (asKind: SalesKind) =>
+    linesError(form.lines) ??
+    stockShortageMessage(
+      { id: existing?.id ?? "", kind: asKind, lines: booked(toLines(form.lines), totals.supplies).lines },
+      originKind(asKind),
+    );
+  // The kind the last save tried, so the lines' error follows each edit and stays until they're right
+  const [savedAs, setSavedAs] = useState<SalesKind>(kind);
+  const shownErrors = { ...errors, lines: errors.lines && linesProblem(savedAs) };
+  const errorSummary = useErrorSummary(shownErrors, {
+    clientId: t("formErrors.fields.client"),
+    number: t("formErrors.fields.number"),
+    rectifiesId: t("formErrors.fields.rectifies"),
+    issuedOn: t("formErrors.fields.date"),
+    lines: t("formErrors.fields.lines"),
+    paymentMethodId: t("formErrors.fields.collectionMethod"),
+  });
+
   function validate(asKind: SalesKind): Errors {
     const next: Errors = {};
     if (KINDS[asKind].clientRequired && !form.clientId) next.clientId = "Elige un cliente.";
@@ -558,12 +566,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     if (rectifying && !existing && !form.rectifiesId) next.rectifiesId = "Elige la factura que rectifica.";
     if (asKind === "invoice" && form.markPaid && !form.paymentMethodId)
       next.paymentMethodId = "Elige el método por el que lo cobraste.";
-    next.lines =
-      linesError(form.lines) ??
-      stockShortageMessage(
-        { id: existing?.id ?? "", kind: asKind, lines: booked(toLines(form.lines), totals.supplies).lines },
-        originKind(asKind),
-      );
+    next.lines = linesProblem(asKind);
     return next;
   }
 
@@ -571,6 +574,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     if (readOnly) return;
     const found = validate(asKind);
     setErrors(found);
+    setSavedAs(asKind);
     if (Object.values(found).some(Boolean)) {
       errorSummary.show();
       revealFirstInvalid();
@@ -1058,7 +1062,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   chargesVat={chargesVat}
                   advanced={advanced}
                   reordering={reordering}
-                  invalid={Boolean(errors.lines)}
+                  invalid={Boolean(shownErrors.lines)}
                   vatLabel={vatLabel}
                   onChange={setLine}
                   onRemove={(lineId) =>
@@ -1080,9 +1084,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   }
                   onReorder={() => setReordering(true)}
                 />
-                {errors.lines && (
+                {shownErrors.lines && (
                   <p role="alert" className="m-0 text-sm text-destructive">
-                    {errors.lines}
+                    {shownErrors.lines}
                   </p>
                 )}
               </div>
