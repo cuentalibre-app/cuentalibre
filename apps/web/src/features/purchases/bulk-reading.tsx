@@ -141,9 +141,12 @@ function remove(row: Row) {
   if (row.status !== "reading") discardAttachments([row.attachment]);
 }
 
+/** Attachments whose record is still on its way to the server: a rejection would bring their row back. */
+const saving = new Set<string>();
+
 /** Drops the rows already saved, so a new import starts with what is still to do. */
 function pruneBatch(saved: { has: (id: string) => boolean }) {
-  rows.set(rows.get().filter((r) => !saved.has(r.attachment.id)));
+  rows.set(rows.get().filter((r) => !saved.has(r.attachment.id) || saving.has(r.attachment.id)));
 }
 
 interface Saved {
@@ -196,11 +199,14 @@ export function BulkReadingPage({ kind }: { kind: BulkKind }) {
   };
 
   const save = () => {
-    const sent = ready.flatMap((plan) => [
-      plan.newSupplier ? contactsStore.add("supplier", plan.newSupplier) : [],
-      plan.invoice ? purchasesStore.add(plan.invoice) : [],
-      plan.expense ? expensesStore.add(plan.expense) : [],
-    ]);
+    const sent = ready.map((plan) => {
+      const record = plan.invoice ?? plan.expense!;
+      const ids = (record.attachments ?? []).map((a) => a.id);
+      ids.forEach((id) => saving.add(id));
+      if (plan.newSupplier) void contactsStore.add("supplier", plan.newSupplier);
+      const added = plan.invoice ? purchasesStore.add(plan.invoice) : expensesStore.add(plan.expense!);
+      return added.then(() => ids.forEach((id) => saving.delete(id)));
+    });
     if (toReview === 0 && !busy) {
       // A rejected save takes its record back: its row stays, to try again from here
       void Promise.all(sent).then(() => pruneBatch(savedAttachments()));
