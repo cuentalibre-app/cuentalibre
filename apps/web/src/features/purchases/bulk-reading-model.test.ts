@@ -106,6 +106,12 @@ describe("received invoices in bulk", () => {
     const french = { ...draft().supplier, name: "Nuage SARL", taxId: "FR40303265045", country: "Francia" };
     expect(plan(draft({ supplier: french }))).toMatchObject({ problem: { code: "foreign" } });
   });
+
+  it("leaves a total that doesn't match its breakdown to the form, past a cent per concept", () => {
+    const plan = (total: number) => planBatch("invoice", [item(draft({ total: cents(total) }))], ctx())[0];
+    expect(plan(12000)).toEqual({ ready: false, problem: { code: "total" } });
+    expect(plan(12101)!.ready).toBe(true);
+  });
 });
 
 describe("expenses in bulk", () => {
@@ -121,6 +127,12 @@ describe("expenses in bulk", () => {
       otherPayee: { name: "Café Central", taxId: "" },
       payment: { date: "2026-10-07", paymentMethodId: "pm-1" },
     });
+  });
+
+  it("takes the supplier's payment method before the business's", () => {
+    const cafe = { id: "sup-2", taxId: "B11111111", name: "Café Central", paymentMethodId: "pm-2" } as Contact;
+    const [plan] = planBatch("expense", [item(ticket(), { supplierId: "sup-2" })], ctx({ suppliers: [cafe] }));
+    expect(plan!.expense!.payment).toEqual({ date: "2026-10-07", paymentMethodId: "pm-2" });
   });
 
   it("flags a missing amount and a repeated receipt", () => {
@@ -147,5 +159,6 @@ describe("problemField", () => {
   it("points nowhere when the reading's own marks already say", () => {
     expect(problemField({ code: "flag", message: "NIF no válido" }, "invoice")).toBeNull();
     expect(problemField({ code: "currency", currency: "USD" }, "invoice")).toBeNull();
+    expect(problemField({ code: "total" }, "invoice")).toBeNull();
   });
 });

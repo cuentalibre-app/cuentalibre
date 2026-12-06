@@ -60,6 +60,8 @@ interface Row {
 /** The batch, kept while the tab is open so a row reviewed in the form comes back to it. */
 const rows = createStore<Row[]>([]);
 let reading = 0;
+/** Until when the server asked to wait: readings and uploads share its per-minute limit. */
+let pausedUntil = 0;
 
 const change = (id: string, changes: Partial<Row>) =>
   rows.set(rows.get().map((r) => (r.attachment.id === id ? { ...r, ...changes } : r)));
@@ -74,6 +76,7 @@ function failure(error: unknown): Row["error"] {
 
 /** Reads waiting rows, a few at a time, until none is left. */
 function pump() {
+  if (Date.now() < pausedUntil) return;
   while (reading < AT_ONCE) {
     const next = rows.get().find((r) => r.status === "waiting");
     if (!next) return;
@@ -88,6 +91,16 @@ function pump() {
         change(attachment.id, { status: "done", extraction, attachment: stored });
       })
       .catch((error: unknown) => {
+        // Over the server's limit: back in line, and the queue waits as long as it says
+        if (error instanceof ApiError && error.code === "rate_limited") {
+          change(attachment.id, { status: "waiting" });
+          const until = Date.now() + (error.retryAfter ?? 60) * 1000;
+          if (until > pausedUntil) {
+            pausedUntil = until;
+            setTimeout(pump, until - Date.now());
+          }
+          return;
+        }
         // Past the month's limit nothing else will be read: say so on every row still waiting
         const stop = error instanceof ApiError && error.code === "ai_quota_exceeded";
         rows.set(
@@ -183,13 +196,14 @@ export function BulkReadingPage({ kind }: { kind: BulkKind }) {
   };
 
   const save = () => {
-    for (const plan of ready) {
-      if (plan.newSupplier) contactsStore.add("supplier", plan.newSupplier);
-      if (plan.invoice) purchasesStore.add(plan.invoice);
-      if (plan.expense) expensesStore.add(plan.expense);
-    }
+    const sent = ready.flatMap((plan) => [
+      plan.newSupplier ? contactsStore.add("supplier", plan.newSupplier) : [],
+      plan.invoice ? purchasesStore.add(plan.invoice) : [],
+      plan.expense ? expensesStore.add(plan.expense) : [],
+    ]);
     if (toReview === 0 && !busy) {
-      pruneBatch(savedAttachments());
+      // A rejected save takes its record back: its row stays, to try again from here
+      void Promise.all(sent).then(() => pruneBatch(savedAttachments()));
       navigate(LIST_PATHS[kind]);
     }
   };

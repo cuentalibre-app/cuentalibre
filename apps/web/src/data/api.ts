@@ -29,6 +29,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** Seconds to wait before trying again, when the server says (rate limits). */
+    readonly retryAfter: number | null = null,
   ) {
     super(message);
   }
@@ -36,7 +38,13 @@ export class ApiError extends Error {
 
 async function errorOf(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
-  return new ApiError(response.status, body?.error?.code ?? "http_error", body?.error?.message ?? response.statusText);
+  const retryAfter = Number(response.headers.get("retry-after"));
+  return new ApiError(
+    response.status,
+    body?.error?.code ?? "http_error",
+    body?.error?.message ?? response.statusText,
+    retryAfter > 0 ? retryAfter : null,
+  );
 }
 
 /** The server-sent events in a response body, as they arrive. */

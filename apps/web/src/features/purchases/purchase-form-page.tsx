@@ -95,6 +95,7 @@ import {
   invoiceFlags,
   isReadable,
   linesFromDraft,
+  totalDiffers,
   withholdingKindOf,
   type InvoiceFlag,
 } from "./reading-model";
@@ -531,10 +532,10 @@ function PurchaseForm({
     if (autoRead && added) void reading.read(added);
   };
   const readDone = reading.state.status === "done" ? reading.state : null;
-  const totalDiffers = readTotal !== null && Math.abs(readTotal - totals.total) > Math.max(1, form.lines.length);
+  const totalMismatch = readTotal !== null && totalDiffers(readTotal, totals.total, form.lines.length);
   // The marked fields, in the form's order, for the reading's notice to lead to
   const flagged = (Object.keys(FLAG_LABELS) as (keyof typeof FLAG_LABELS)[])
-    .filter((key) => (key === "lines" ? flags.lines || totalDiffers : flags[key]))
+    .filter((key) => (key === "lines" ? flags.lines || totalMismatch : flags[key]))
     .map((key) => ({ field: key, label: FLAG_LABELS[key] }));
   const suggestExpense =
     readDone && kind === "invoice" && betterForm(readDone.extraction.draft, "invoice") === "expense";
@@ -1037,7 +1038,7 @@ function PurchaseForm({
 
           <Totals totals={totals} withholding={form.withholding} advanced={advanced} />
 
-          {totalDiffers && (
+          {totalMismatch && (
             <Notice tone="warning">
               El total del documento es {formatEUR(readTotal!)} y el de los conceptos, {formatEUR(totals.total)}.
             </Notice>

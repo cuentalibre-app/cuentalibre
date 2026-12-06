@@ -40,6 +40,10 @@ export function draftTotal(draft: ExtractedPurchase): Cents | null {
   );
 }
 
+/** Whether the document's total and the one its concepts add up to differ by more than rounding, a cent per concept. */
+export const totalDiffers = (readTotal: Cents, total: Cents, lineCount: number) =>
+  Math.abs(readTotal - total) > Math.max(1, lineCount);
+
 /** Fields of the received invoice form a reading can flag. */
 export type InvoiceFlag = "supplierId" | "number" | "issuedOn" | "lines" | "withholding";
 

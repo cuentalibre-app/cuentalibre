@@ -1,7 +1,9 @@
 import {
   SPAIN,
+  WITHHOLDING_RATES,
   cents,
   findSupplierByTaxId,
+  invoiceTotals,
   isDuplicateExpense,
   isDuplicatePurchase,
   isSupportedDate,
@@ -26,6 +28,7 @@ import {
   expenseFlags,
   invoiceFlags,
   linesFromDraft,
+  totalDiffers,
   withholdingKindOf,
 } from "./reading-model";
 
@@ -50,6 +53,7 @@ export type BulkProblem =
   | { code: "foreign" }
   | { code: "operation" }
   | { code: "concept" }
+  | { code: "total" }
   | { code: "date" }
   | { code: "duplicate" }
   | { code: "locked"; period: Period };
@@ -89,7 +93,7 @@ export interface BulkContext {
   suppliers: Contact[];
   /** The closed quarter a date falls in, if any. */
   lockedQuarterOf: (isoDate: string) => Period | null;
-  /** How a receipt is paid: most are paid on the spot, as in the expense form. */
+  /** How a receipt is paid when its supplier names no method: most are paid on the spot, as in the expense form. */
   paymentMethodId: string;
   /** Makes IDs; tests pass a predictable one. */
   makeId?: () => string;
@@ -163,6 +167,13 @@ export function planInvoice(item: BulkItem, ctx: BulkContext): BulkPlan {
 
   const lines = toLines(linesFromDraft(draft));
   if (lines.length === 0) return notReady({ code: "flag", message: "No se ha podido leer el desglose de IVA." });
+  const withholding = draft.withholding ? withholdingKindOf(draft.withholding.rate) : "none";
+  // The form compares the totals as it goes; here nobody would see them differ
+  if (
+    draft.total !== null &&
+    totalDiffers(draft.total, invoiceTotals(lines, WITHHOLDING_RATES[withholding]).total, lines.length)
+  )
+    return notReady({ code: "total" });
   const issuedOn = draft.issuedOn!;
   const invoice: PurchaseInvoice = {
     id: makeId(),
@@ -174,7 +185,7 @@ export function planInvoice(item: BulkItem, ctx: BulkContext): BulkPlan {
     expenseType: last?.expenseType ?? draft.expenseType ?? DEFAULT_INVOICE_TYPE,
     imputation: last?.imputation ?? 100,
     vatImputation: last?.vatImputation ?? null,
-    withholding: draft.withholding ? withholdingKindOf(draft.withholding.rate) : "none",
+    withholding,
     operationType: "national",
     operationOn: null,
     cashBasis: false,
@@ -220,7 +231,8 @@ export function planExpense(item: BulkItem, ctx: BulkContext): BulkPlan {
     imputation: last?.imputation ?? 100,
     supplierId: supplier?.id ?? null,
     otherPayee: !supplier && name ? { name, taxId: draft.supplier.taxId.trim().toUpperCase() } : undefined,
-    payment: { date, paymentMethodId: ctx.paymentMethodId },
+    // As in the form: the supplier's own method first
+    payment: { date, paymentMethodId: supplier?.paymentMethodId || ctx.paymentMethodId },
     rental: false,
     privateNotes: "",
     attachments: [item.attachment],

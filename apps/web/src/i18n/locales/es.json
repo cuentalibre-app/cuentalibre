@@ -470,6 +470,7 @@
       "foreign": "El proveedor no es de España: comprueba el tipo de operación.",
       "operation": "Este proveedor no suele facturar como operación interior: revisa el tipo de operación.",
       "concept": "No se ha podido leer el concepto.",
+      "total": "El total del documento no cuadra con su desglose.",
       "date": "No se ha podido leer la fecha.",
       "duplicate": {
         "invoice": "Ya está registrada.",
