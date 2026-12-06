@@ -43,6 +43,8 @@ import {
   type ActivityRow,
   type ActivitySummary,
 } from "./contacts-activity";
+import { useInvoiceSettings } from "@/features/sales/invoice-settings";
+import { clientNotes } from "@/features/sales/notes-model";
 import { useCustomFieldLabels } from "./contact-settings-store";
 import { TagsDialog, useContactActions } from "./contacts-list-page";
 import { ROLES, contactPath, editContactPath, formatAddress } from "./contacts-model";
@@ -244,6 +246,8 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
   const numberFormat = contact.language
     ? NUMBER_FORMATS[contact.language]?.find((f) => f.value === contact.numberFormat)?.label
     : undefined;
+  const { noteTemplates } = useInvoiceSettings();
+  const savedNotes = clientNotes(contact, noteTemplates);
   const e = contact.eInvoice;
   const tel = (n?: string) =>
     n ? (
@@ -348,6 +352,7 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
               ? ([
                   ["Idioma", language ?? "Por defecto del documento"],
                   ["Formato numérico", numberFormat ?? "Por defecto del documento"],
+                  ["Notas predefinidas", savedNotes.length ? savedNotes.map((t) => t.title).join(", ") : null],
                 ] as [string, ReactNode][])
               : []),
           ]}

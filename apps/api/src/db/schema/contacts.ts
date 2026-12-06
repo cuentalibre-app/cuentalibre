@@ -38,6 +38,7 @@ export const contact = pgTable(
     paymentMethodId: text(),
     language: text(),
     numberFormat: text(),
+    noteTemplateIds: text().array(),
     bankAccounts: jsonb().$type<BankAccount[]>(),
     eInvoice: jsonb().$type<EInvoiceCodes>(),
     custom1: text(),

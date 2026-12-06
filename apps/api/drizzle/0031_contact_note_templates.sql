@@ -1,0 +1,1 @@
+ALTER TABLE "contact" ADD COLUMN "note_template_ids" text[];

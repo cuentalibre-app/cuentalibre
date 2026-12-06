@@ -210,7 +210,7 @@ Dirección: /ventas/facturas/nueva
 - Botones de arriba: «Volver a facturas emitidas»; «Configurar factura»; «Nuevo cliente»; «Crear factura»; «Más formas de crear»: «Crear e ir a la pantalla de editar», «Crear y enviar».
 - Información de la factura: Cliente (obligatorio), Número (ayuda: Se asigna al emitir la factura: el siguiente de la serie, en orden de fecha.), Serie (obligatorio), Fecha (obligatorio), Vencimiento, «30 días», «60 días», «90 días», «Sin fecha», Tipo de ingreso (ayuda: Cuenta del Plan General Contable (grupo 7) en la que se registra el ingreso.), Retención (ayuda: IRPF que el cliente te retiene e ingresa a Hacienda en tu nombre.).
 - Conceptos: «Mostrar edición avanzada», «Seleccionar producto del catálogo», Base, Cantidad, «Restar una unidad», «Sumar una unidad», Descuento, «Eliminar concepto», «Más opciones del concepto», «Añadir otro concepto».
-- Notas: Notas en la factura (ayuda: Se imprimen en el documento. Guarda las que repites como notas predefinidas.), «Nota predefinida», «Gestionar información de la nota», Notas privadas (ayuda: Solo las ves tú: no aparecen en el documento.), Etiquetas, «Añadir etiqueta».
+- Notas: Notas en la factura (ayuda: Se imprimen en el documento. Marca las notas predefinidas que quieras añadir.), «Notas predefinidas», Notas privadas (ayuda: Solo las ves tú: no aparecen en el documento.), Etiquetas, «Añadir etiqueta».
 - Opciones avanzadas: Fecha de operación, Tipo de operación (ayuda: Decide cómo se trata el IVA y en qué casillas de los modelos 303, 349 y 390 aparece.), Factura emitida en criterio de caja (ayuda: El IVA se declara cuando cobras, no cuando emites. Solo si estás acogido al régimen especial de criterio de caja.), Operación de arrendamiento de inmuebles (ayuda: Alquiler de un local o vivienda. Se informa en los modelos 115, 180 y 347 con su situación y referencia catastral.), Marcar factura como cobrada.
 - Otros: Idioma, Formato numérico.
 
@@ -255,7 +255,7 @@ Dirección: /ventas/albaranes/nuevo
 - Botones de arriba: «Volver a albaranes»; «Configurar albarán»; «Nuevo cliente»; «Crear albarán»; «Más formas de crear»: «Crear e ir a la pantalla de editar», «Crear y enviar».
 - Información del albarán: Cliente (obligatorio), Número (obligatorio) (ayuda: Número correlativo dentro de la serie. «Obtener número» propone el siguiente libre.), «Obtener número», Serie (obligatorio), Fecha (obligatorio), Retención.
 - Conceptos: lo mismo que en Nueva factura.
-- Notas: Notas en el albarán, «Nota predefinida», «Gestionar información de la nota», Notas privadas, Etiquetas, «Añadir etiqueta».
+- Notas: Notas en el albarán, «Notas predefinidas», Notas privadas, Etiquetas, «Añadir etiqueta».
 - Otros: Idioma, Formato numérico.
 
 ## Nuevo presupuesto
@@ -265,7 +265,7 @@ Dirección: /ventas/presupuestos/nuevo
 - Botones de arriba: «Volver a presupuestos»; «Configurar presupuesto»; «Nuevo cliente»; «Crear presupuesto»; «Más formas de crear»: «Crear e ir a la pantalla de editar», «Crear y enviar».
 - Información del presupuesto: Cliente, Número (obligatorio), «Obtener número», Serie (obligatorio), Fecha (obligatorio), Fecha de validez, «30 días», «60 días», «90 días», «Sin fecha», Retención.
 - Conceptos: lo mismo que en Nueva factura.
-- Notas: Notas en el presupuesto, «Nota predefinida», «Gestionar información de la nota», Notas privadas, Etiquetas, «Añadir etiqueta».
+- Notas: Notas en el presupuesto, «Notas predefinidas», Notas privadas, Etiquetas, «Añadir etiqueta».
 - Otros: Idioma, Formato numérico.
 
 ## Nuevo cliente
@@ -276,7 +276,7 @@ Dirección: /contactos/clientes/nuevo
 - Datos de facturación: NIF (obligatorio) (ayuda: Se comprueba la letra o el dígito de control. Admite NIF, NIE y CIF, con o sin el prefijo ES.), Nombre o razón social (obligatorio), País (ayuda: Decide cómo se valida el NIF y qué tipo de operación se propone en las facturas.).
 - Dirección: Código postal, Población, Provincia (ayuda: Se rellena con el código postal.), «Ver en el mapa».
 - Datos de contacto: Email (ayuda: Al que se envían las facturas.), Teléfono, Móvil, Fax, Web.
-- Condiciones por defecto: Descuento (ayuda: Se aplica a cada concepto nuevo del documento.), Retención (ayuda: IRPF que te retiene este cliente. Las empresas y autónomos retienen a los profesionales; los particulares no.), Método de cobro; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
+- Condiciones por defecto: Descuento (ayuda: Se aplica a cada concepto nuevo del documento.), Retención (ayuda: IRPF que te retiene este cliente. Las empresas y autónomos retienen a los profesionales; los particulares no.), Método de cobro, Notas predefinidas (ayuda: Se añaden a las notas de sus documentos nuevos. Se crean y editan desde las notas de una factura.); Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
 - Otros: Personalizado 1, Personalizado 2, Notas, Etiquetas, «Añadir etiqueta».
 
 ## Nuevo proveedor
@@ -308,7 +308,7 @@ Dirección: /ventas/facturas/:id
 - Botones de arriba: «Volver a facturas emitidas»; «Configurar factura»; «Nuevo cliente»; «Guardar cambios».
 - Información de la factura: Dirección: Cliente (obligatorio), Número (ayuda: Número que recibió al emitirse.), Serie (obligatorio), Fecha (obligatorio), Vencimiento, «30 días», «60 días», «90 días», «Sin fecha», Tipo de ingreso, Retención.
 - Conceptos: lo mismo que en Nueva factura.
-- Notas: Notas en la factura, «Nota predefinida», «Gestionar información de la nota», Notas privadas, Etiquetas, «Añadir etiqueta».
+- Notas: Notas en la factura, «Notas predefinidas», Notas privadas, Etiquetas, «Añadir etiqueta».
 - Opciones avanzadas: Fecha de operación, Tipo de operación, Factura emitida en criterio de caja, Operación de arrendamiento de inmuebles.
 - Otros: Idioma, Formato numérico.
 
@@ -339,7 +339,7 @@ Dirección: /ventas/borradores/nuevo
 - Botones de arriba: «Volver a borradores»; «Configurar factura borrador»; «Nuevo cliente»; «Emitir factura»; «Crear factura borrador»; «Más formas de crear»: «Crear e ir a la pantalla de editar», «Crear y enviar».
 - Información de la factura borrador: Cliente, Número (obligatorio), «Obtener número», Serie (obligatorio), Fecha (obligatorio), Fecha de validez, «30 días», «60 días», «90 días», «Sin fecha», Retención.
 - Conceptos: lo mismo que en Nueva factura.
-- Notas: Notas en la factura borrador, «Nota predefinida», «Gestionar información de la nota», Notas privadas, Etiquetas, «Añadir etiqueta».
+- Notas: Notas en la factura borrador, «Notas predefinidas», Notas privadas, Etiquetas, «Añadir etiqueta».
 - Otros: Idioma, Formato numérico.
 
 ## Borradores › Detalle
@@ -687,7 +687,7 @@ Dirección: /contactos/clientes/:id/editar
 - Datos de facturación: lo mismo que en Nuevo proveedor.
 - Dirección: lo mismo que en Nuevo proveedor.
 - Datos de contacto: lo mismo que en Nuevo proveedor.
-- Condiciones por defecto: Descuento, Retención, Método de cobro; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
+- Condiciones por defecto: Descuento, Retención, Método de cobro, Notas predefinidas; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
 - Otros: lo mismo que en Nuevo cliente.
 
 ## Editar proveedor

@@ -32,7 +32,7 @@ En **Opciones avanzadas** están los casos menos habituales:
 - **Factura emitida en criterio de caja:** solo si estás acogido a ese régimen especial de IVA.
 - **Operación de arrendamiento de inmuebles:** si alquilas un local o una vivienda, con su situación y referencia catastral.
 
-En **Notas** puedes añadir un texto que se imprime en la factura (y guardarlo como nota predefinida para reutilizarlo) y unas notas privadas que solo ves tú.
+En **Notas** puedes añadir un texto que se imprime en la factura y unas notas privadas que solo ves tú. Los textos que repites (intereses de demora, propiedad intelectual…) guárdalos como **notas predefinidas**: en el desplegable marcas las que quieras añadir, y desde él también creas o editas notas. En la ficha de un cliente, dentro de **Condiciones por defecto**, eliges las notas predefinidas que se añaden solas a sus documentos nuevos. Para un texto que vaya en todas las facturas, como el aviso de protección de datos, usa el **Pie de factura fijo** de **Configuración › Facturas**.
 
 ## Borradores
 

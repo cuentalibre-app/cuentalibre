@@ -58,6 +58,8 @@ export const contactSchema = z.object({
   /** Clients only: default language and number format of documents; empty uses the document's own. */
   language: z.string().optional(),
   numberFormat: z.string().optional(),
+  /** Clients only: saved notes (`invoiceSettings.noteTemplates`) added to their new documents. */
+  noteTemplateIds: z.array(id).optional(),
   bankAccounts: z.array(bankAccountSchema).optional(),
   eInvoice: eInvoiceCodesSchema.optional(),
   /** Free fields, named in the contacts settings. */

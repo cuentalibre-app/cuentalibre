@@ -43,6 +43,7 @@ Se pueden crear varios contactos con el mismo NIF: una empresa con varias direcc
 | `withholding`                                | [retención](/docs/api/valores#retenciones-de-irpf) | Retención de IRPF por defecto en sus documentos.                                                 |
 | `paymentMethodId`                            | id                                                 | Forma de pago por defecto.                                                                       |
 | `language`, `numberFormat`                   | texto                                              | Solo clientes: idioma y formato de sus documentos.                                               |
+| `noteTemplateIds`                            | lista de ids                                       | Solo clientes: [notas predefinidas](/docs/api/ajustes) que la app añade a sus documentos nuevos. |
 | `bankAccounts`                               | lista                                              | `{ id, iban, bic?, notes?, isDefault }`. El IBAN, sin espacios.                                  |
 | `eInvoice`                                   | objeto                                             | Códigos DIR3 para FACe: `accountingOffice`, `managementBody`, `processingUnit`, `proposingBody`. |
 | `custom1`, `custom2`, `notes`                | texto                                              |                                                                                                  |

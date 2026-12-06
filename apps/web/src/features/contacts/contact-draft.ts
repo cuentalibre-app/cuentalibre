@@ -38,6 +38,8 @@ export interface ContactDraft {
   paymentMethodId: string;
   language: string;
   numberFormat: string;
+  /** Saved notes added to the client's new documents. */
+  noteTemplateIds: string[];
   bankAccounts: BankAccount[];
   eInvoice: Required<EInvoiceCodes>;
   custom1: string;
@@ -71,6 +73,7 @@ export function toDraft(contact: Contact | undefined): ContactDraft {
     paymentMethodId: contact?.paymentMethodId ?? NO_DEFAULT,
     language: contact?.language ?? "",
     numberFormat: contact?.numberFormat ?? "",
+    noteTemplateIds: contact?.noteTemplateIds ?? [],
     bankAccounts: contact?.bankAccounts ?? [],
     eInvoice: {
       accountingOffice: contact?.eInvoice?.accountingOffice ?? "",
@@ -118,6 +121,7 @@ export function fromDraft(role: ContactRole, draft: ContactDraft, id: string): C
     // Document language and e-invoice codes only apply to what you issue
     language: role === "client" ? opt(draft.language) : undefined,
     numberFormat: role === "client" && draft.language ? opt(draft.numberFormat) : undefined,
+    noteTemplateIds: role === "client" && draft.noteTemplateIds.length ? draft.noteTemplateIds : undefined,
     eInvoice: role === "client" && Object.keys(eInvoice).length ? eInvoice : undefined,
     bankAccounts: draft.bankAccounts.length ? draft.bankAccounts : undefined,
     custom1: opt(draft.custom1),
