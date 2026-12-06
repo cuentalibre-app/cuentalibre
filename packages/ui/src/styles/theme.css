@@ -40,6 +40,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-input-hover: var(--input-hover);
   --color-divider: var(--divider);
   --color-ring: var(--ring);
   --color-success: var(--success);

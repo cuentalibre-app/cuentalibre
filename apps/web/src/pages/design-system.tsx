@@ -14,7 +14,7 @@ const colorGroups: { title: string; tokens: string[] }[] = [
   { title: "Superficies", tokens: ["background", "card", "popover", "sidebar", "muted", "muted-strong", "accent"] },
   { title: "Texto", tokens: ["foreground", "muted-foreground"] },
   { title: "Marca", tokens: ["primary", "primary-hover", "primary-fill", "primary-fill-hover", "primary-soft", "primary-soft-foreground", "ring"] },
-  { title: "Bordes", tokens: ["border", "input", "divider"] },
+  { title: "Bordes", tokens: ["border", "input", "input-hover", "divider"] },
   {
     title: "Estados",
     tokens: ["success", "success-soft", "warning", "warning-soft", "destructive", "destructive-soft"],
