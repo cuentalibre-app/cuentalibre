@@ -87,7 +87,7 @@ import {
 import { AssetSection, assetDraftError, toAsset, toAssetDraft, type AssetDraft } from "./asset-fields";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { NEW_EXPENSE_PATH } from "./expenses-model";
-import { BULK_PATHS, batchOf, problemWarnings } from "./bulk-reading";
+import { BULK_PATHS, batchOf, problemWarnings, trackSave } from "./bulk-reading";
 import { ReadSummary, ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import {
   betterForm,
@@ -608,6 +608,8 @@ function PurchaseForm({
     };
 
     if (existing) purchasesStore.update(existing.id, doc);
+    // Back in the batch, its row waits for the server before leaving it
+    else if (batch) void trackSave(doc.attachments, purchasesStore.add(doc));
     else purchasesStore.add(doc);
 
     if (after === "edit") navigate(`${copy.listPath}/${doc.id}`);

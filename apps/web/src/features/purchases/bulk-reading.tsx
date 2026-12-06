@@ -144,6 +144,13 @@ function remove(row: Row) {
 /** Attachments whose record is still on its way to the server: a rejection would bring their row back. */
 const saving = new Set<string>();
 
+/** Keeps the rows of a record being saved, here or in its form, until the server answers. */
+export function trackSave(attachments: Attachment[] | undefined, sent: Promise<void>): Promise<void> {
+  const ids = (attachments ?? []).map((a) => a.id);
+  ids.forEach((id) => saving.add(id));
+  return sent.then(() => ids.forEach((id) => saving.delete(id)));
+}
+
 /** Drops the rows already saved, so a new import starts with what is still to do. */
 function pruneBatch(saved: { has: (id: string) => boolean }) {
   rows.set(rows.get().filter((r) => !saved.has(r.attachment.id) || saving.has(r.attachment.id)));
@@ -200,12 +207,10 @@ export function BulkReadingPage({ kind }: { kind: BulkKind }) {
 
   const save = () => {
     const sent = ready.map((plan) => {
-      const record = plan.invoice ?? plan.expense!;
-      const ids = (record.attachments ?? []).map((a) => a.id);
-      ids.forEach((id) => saving.add(id));
       if (plan.newSupplier) void contactsStore.add("supplier", plan.newSupplier);
-      const added = plan.invoice ? purchasesStore.add(plan.invoice) : expensesStore.add(plan.expense!);
-      return added.then(() => ids.forEach((id) => saving.delete(id)));
+      return plan.invoice
+        ? trackSave(plan.invoice.attachments, purchasesStore.add(plan.invoice))
+        : trackSave(plan.expense!.attachments, expensesStore.add(plan.expense!));
     });
     if (toReview === 0 && !busy) {
       // A rejected save takes its record back: its row stays, to try again from here

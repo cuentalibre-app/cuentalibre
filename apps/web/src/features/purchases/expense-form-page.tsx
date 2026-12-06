@@ -51,7 +51,7 @@ import { EXPENSES_PATH, NEW_EXPENSE_PATH, expenseIdentity, payeeOf } from "./exp
 import { expensesStore } from "./expenses-store";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { EXPENSE_TYPE_GROUPS, NEW_PURCHASE_PATH } from "./purchases-model";
-import { BULK_PATHS, batchOf, problemWarnings } from "./bulk-reading";
+import { BULK_PATHS, batchOf, problemWarnings, trackSave } from "./bulk-reading";
 import { ReadSummary, ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import { betterForm, draftTotal, expenseFlags, isReadable, type ExpenseFlag } from "./reading-model";
 import { scrollPageTo } from "@/lib/page-scroll";
@@ -397,6 +397,8 @@ function ExpenseForm({
     if (!formErrors.passes(validate(doc))) return;
 
     if (existing) expensesStore.update(existing.id, doc);
+    // Back in the batch, its row waits for the server before leaving it
+    else if (batch) void trackSave(doc.attachments, expensesStore.add(doc));
     else expensesStore.add(doc);
 
     if (after === "edit") navigate(`${EXPENSES_PATH}/${doc.id}`);
