@@ -38,7 +38,7 @@ Abajo hay una barra flotante con 5 botones de solo icono. De izquierda a derecha
 
 - **Inicio** (el primero).
 - **Ventas** (el segundo): abre **Facturas emitidas**.
-- **Accesos rápidos** (el del centro): abre **Presupuestos**, **Albaranes**, **Facturas recibidas**, **Gastos**, **Clientes**, **Proveedores**.
+- **Accesos rápidos** (el del centro): abre **Presupuestos**, **Facturas recibidas**, **Gastos**, **Clientes**, **Proveedores**.
 - **Impuestos** (el cuarto): abre **Resumen**, desde el que se entra en cada modelo.
 - **Más** (el último): abre la hoja **Más**, con el resto de secciones.
 
