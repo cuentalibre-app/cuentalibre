@@ -46,7 +46,7 @@ interface Call {
 }
 
 /** A fetch that records the requests and answers each one with the next response. */
-function fakeFetch(...responses: { status?: number; body: unknown }[]) {
+function fakeFetch(...responses: FakeResponse[]) {
   const calls: Call[] = [];
   const fetchImpl = (async (url: string, init: RequestInit = {}) => {
     const body = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
@@ -54,12 +54,15 @@ function fakeFetch(...responses: { status?: number; body: unknown }[]) {
     const next = responses.shift();
     if (!next) throw new Error(`Unexpected request to ${url}`);
     // A 204 can't have a body
-    return new Response(next.status === 204 ? null : JSON.stringify(next.body), { status: next.status ?? 200 });
+    return new Response(next.status === 204 ? null : JSON.stringify(next.body), {
+      status: next.status ?? 200,
+      headers: next.headers,
+    });
   }) as typeof fetch;
   return { calls, fetchImpl };
 }
 
-type FakeResponse = { status?: number; body: unknown };
+type FakeResponse = { status?: number; body: unknown; headers?: Record<string, string> };
 
 function setup(...responses: FakeResponse[]) {
   return setupWith({}, ...responses);
@@ -283,6 +286,28 @@ describe("api backend", () => {
       norte.id,
       brisa.id,
     ]);
+  });
+
+  it("sends a change again once the server's per-minute limit allows it", async () => {
+    vi.useFakeTimers();
+    try {
+      const limited = {
+        status: 429,
+        headers: { "retry-after": "7" },
+        body: { error: { code: "rate_limited", message: "x" } },
+      };
+      const { calls, clients } = setup(limited, { body: { changes: [] } });
+      let done = false;
+      void clients.add(norte).then(() => (done = true));
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(calls).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(done).toBe(true);
+      expect(calls).toHaveLength(2);
+      expect(clients.get(norte.id)).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("uploads attached files when the record that names them is saved, then shows the stored copy", async () => {

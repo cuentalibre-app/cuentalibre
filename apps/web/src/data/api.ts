@@ -29,6 +29,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** Seconds to wait before trying again, when the server says (rate limits). */
+    readonly retryAfter: number | null = null,
   ) {
     super(message);
   }
@@ -36,7 +38,13 @@ export class ApiError extends Error {
 
 async function errorOf(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
-  return new ApiError(response.status, body?.error?.code ?? "http_error", body?.error?.message ?? response.statusText);
+  const retryAfter = Number(response.headers.get("retry-after"));
+  return new ApiError(
+    response.status,
+    body?.error?.code ?? "http_error",
+    body?.error?.message ?? response.statusText,
+    retryAfter > 0 ? retryAfter : null,
+  );
 }
 
 /** The server-sent events in a response body, as they arrive. */
@@ -151,6 +159,13 @@ export function createApiBackend(
       const body = JSON.stringify({ commands: synced });
       // Taken now: the form that picked them may be gone by the time the command goes
       const files = synced.length ? takeFiles(body) : [];
+      // Over the per-minute limit nothing was written: wait as long as the server says and send it again
+      const post = (): Promise<{ changes: Change[] }> =>
+        request<{ changes: Change[] }>("/v1/commands", { method: "POST", body }).catch(async (error: unknown) => {
+          if (!(error instanceof ApiError && error.code === "rate_limited")) throw error;
+          await new Promise((resolve) => setTimeout(resolve, (error.retryAfter ?? 60) * 1000));
+          return post();
+        });
       // One request at a time, in order: an invoice must not reach the server before the client it names
       const sent = queue.then(async () => {
         for (const { section, data } of own)
@@ -158,10 +173,7 @@ export function createApiBackend(
         if (synced.length === 0) return;
         // The files a record names are stored first. If one can't be, the record fails with its reason
         await Promise.all(files.map(({ id, file }) => upload(id, file)));
-        const { changes } = await request<{ changes: Change[] }>("/v1/commands", {
-          method: "POST",
-          body,
-        });
+        const { changes } = await post();
         applyChanges(changes);
       });
       const ids = files.map((file) => file.id);

@@ -86,7 +86,7 @@ export function createApp({
     c.header("X-Robots-Tag", "noindex, nofollow");
   });
   // Preflights are remembered: the web app's background syncs send a header that needs one
-  app.use("/v1/*", cors({ origin: env.WEB_ORIGIN, credentials: true, maxAge: 600 }));
+  app.use("/v1/*", cors({ origin: env.WEB_ORIGIN, credentials: true, maxAge: 600, exposeHeaders: ["Retry-After"] }));
   app.use("/v1/*", identifyClient(env.CLIENT_IP_HEADER));
   app.use("/v1/*", limitBody);
   app.use("/v1/*", async (c, next) => {

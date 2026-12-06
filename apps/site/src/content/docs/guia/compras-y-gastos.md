@@ -50,9 +50,19 @@ La cuota de autónomos que indicas en **Configuración › Impuestos** se propon
 
 ## Leer una factura o un ticket con IA
 
-En vez de teclearla, puedes arrastrar la factura del proveedor (PDF o foto) al formulario, o pulsar **Leer factura con IA** en el listado (**Leer ticket con IA** en gastos). La IA rellena el proveedor, el número, las fechas, los conceptos y el IVA, y marca los campos que conviene revisar. Revísalos y registra la factura como siempre. Los PDF de más de 10 páginas no se leen. El documento queda adjunto como justificante.
+En vez de teclearla, puedes arrastrar la factura del proveedor (PDF o foto) al formulario, o pulsar **Importar con IA** en el listado de facturas recibidas o de gastos y subirlo allí (lee uno o varios a la vez; ver abajo). La IA rellena el proveedor, el número, las fechas, los conceptos y el IVA, y marca los campos que conviene revisar. Revísalos y registra la factura como siempre. Los PDF de más de 10 páginas no se leen. El documento queda adjunto como justificante.
 
 Si lo que subes parece un ticket sin IVA desglosado, se te propone registrarlo como gasto; si en gastos subes una factura con IVA, se te propone registrarla como factura recibida.
+
+## Importar muchas facturas o tickets a la vez
+
+Si vienes de otra aplicación con tus facturas en PDF, pulsa **Importar con IA** en **Facturas recibidas** o en **Gastos**: se abre una página donde arrastras los archivos o los eliges, varios a la vez. La IA los lee de tres en tres y en la lista ves cómo queda cada uno:
+
+- **Lista para guardar**: cuadra y no está registrada. Si el proveedor no existe, se crea al guardar.
+- **Revisar**: algo no cuadra (el IVA, un NIF no válido, otra moneda, un trimestre cerrado, una factura ya registrada…) y se dice qué. Pulsa **Revisar** para abrirla en el formulario de siempre, ya rellena; al registrarla vuelves a la lista.
+- Si un archivo no se ha podido leer, puedes volver a intentarlo o quitarlo.
+
+No se guarda nada hasta que pulsas **Guardar**, que registra las que están listas. Las facturas se registran como pendientes de pago y los tickets como pagados, igual que en el formulario. Cada documento leído cuenta para el límite mensual.
 
 En cuentalibre Cloud hay un número de documentos leídos con IA al mes, que ves en **Configuración › Plan y facturación**. En una instalación propia, la lectura con IA solo está disponible si quien la administra ha configurado un modelo de IA.
 

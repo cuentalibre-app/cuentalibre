@@ -6,6 +6,7 @@ import {
   Bot,
   Building2,
   ClipboardList,
+  Cloud,
   FilePen,
   FileDown,
   FileText,
@@ -29,7 +30,7 @@ import { cn } from "@cuentalibre/ui/lib/cn";
 import { CATALOG_SETTINGS_PATH } from "@/features/catalog/catalog-model";
 import { EXPORT_PATH, IMPORT_PATH } from "@/features/transfer/transfer-model";
 import { useUpdate } from "@/lib/update-check";
-import { planHeadline } from "./billing-model";
+import { planHeadline, planState, type PlanState } from "./billing-model";
 import { useBilling } from "./billing-store";
 import {
   ACCESS_PATH,
@@ -167,6 +168,16 @@ export function useSettingsMenuShown() {
   );
 }
 
+/** The menu is narrow: the plan's name without the product's, which the badge's state follows. */
+const MENU_TITLES: Record<PlanState, string> = {
+  trial: "Prueba",
+  trialEnded: "Prueba",
+  active: "Cloud",
+  cancelled: "Cloud",
+  pastDue: "Cloud",
+  subscriptionEnded: "Cloud",
+};
+
 /** The plan in one line at the top of the menu: its name and state, opening its page. */
 function PlanLink() {
   const billing = useBilling();
@@ -175,10 +186,14 @@ function PlanLink() {
   return (
     <Link
       to={BILLING_PATH}
-      className="mx-1 flex min-w-0 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-sm text-foreground no-underline transition-colors hover:bg-muted"
+      title={title}
+      className="mx-1 flex min-w-0 items-center gap-2.5 rounded-lg border border-border py-1.5 pr-2 pl-1.5 text-sm text-foreground no-underline transition-colors hover:bg-muted"
     >
-      <span className="truncate font-medium">{title}</span>
-      <Badge tone={tone} className="ml-auto" title={badge}>
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-md tag-cloud">
+        <Cloud className="size-4" strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <span className="truncate font-medium">{MENU_TITLES[planState(billing)]}</span>
+      <Badge tone={tone} className="ml-auto shrink-0" title={badge}>
         {short ?? badge}
       </Badge>
     </Link>

@@ -401,5 +401,87 @@
       "initialStock": "stock inicial",
       "minUnits": "aviso de stock"
     }
+  },
+  "readingUsage": {
+    "label": "Documentos leídos con IA este mes: {{used}} de {{limit}}",
+    "renews": "Se renuevan el 1 de {{month}}.",
+    "full": "Has usado todos los de este mes. Podrás leer más desde el 1 de {{month}}."
+  },
+  "bulkReading": {
+    "button": "Importar con IA",
+    "buttonUnavailable": "Este servidor no tiene configurado un modelo de IA para leer documentos.",
+    "buttonNeedsAccount": "Disponible con una cuenta: lee los datos de los PDF o de las fotos por ti.",
+    "title": {
+      "invoice": "Importar facturas con IA",
+      "expense": "Importar gastos con IA"
+    },
+    "back": {
+      "invoice": "Volver a facturas recibidas",
+      "expense": "Volver a gastos"
+    },
+    "backToBatch": "Volver a importar",
+    "help": {
+      "invoice": "La IA lee cada factura y comprueba que cuadre y que no esté ya registrada. No se guarda nada hasta que pulses Guardar.",
+      "expense": "La IA lee cada ticket y comprueba que no esté ya registrado. No se guarda nada hasta que pulses Guardar."
+    },
+    "drop": {
+      "invoice": "Arrastra aquí los PDF o las fotos de tus facturas",
+      "expense": "Arrastra aquí los PDF o las fotos de tus tickets"
+    },
+    "dropLabel": "Archivos para importar",
+    "listLabel": {
+      "invoice": "Facturas leídas",
+      "expense": "Gastos leídos"
+    },
+    "pick": "Elegir archivos",
+    "formats": "PDF o fotos. Puedes elegir varios a la vez.",
+    "addFiles": "Añadir archivos",
+    "demo": "En la demo no se leen documentos. Crea una cuenta para importar tus facturas y tickets con IA.",
+    "progress_one": "Leyendo: {{done}} de {{count}}",
+    "progress_other": "Leyendo: {{done}} de {{count}}",
+    "toReview_one": "1 necesita revisión",
+    "toReview_other": "{{count}} necesitan revisión",
+    "nothingToSave": "Nada nuevo que guardar",
+    "save": {
+      "invoice_one": "Guardar 1 factura",
+      "invoice_other": "Guardar {{count}} facturas",
+      "expense_one": "Guardar 1 gasto",
+      "expense_other": "Guardar {{count}} gastos"
+    },
+    "review": "Revisar",
+    "retry": "Volver a intentarlo",
+    "remove": "Quitar {{name}}",
+    "status": {
+      "waiting": "En cola",
+      "reading": "Leyendo…",
+      "ready": {
+        "invoice": "Lista para guardar",
+        "expense": "Listo para guardar"
+      },
+      "readyNewSupplier": "Lista para guardar; se creará el proveedor",
+      "saved": {
+        "invoice": "Guardada",
+        "expense": "Guardado"
+      },
+      "demo": "Necesitas una cuenta para leerlo"
+    },
+    "problems": {
+      "currency": "Está en {{currency}}: pasa los importes a euros.",
+      "locked": "Es del {{quarter}}, que está cerrado.",
+      "otherKind": {
+        "invoice": "Parece un ticket: regístralo como gasto.",
+        "expense": "Es una factura completa: regístrala como factura recibida."
+      },
+      "foreign": "El proveedor no es de España: comprueba el tipo de operación.",
+      "operation": "Este proveedor no suele facturar como operación interior: revisa el tipo de operación.",
+      "concept": "No se ha podido leer el concepto.",
+      "number": "No se ha podido leer el número.",
+      "total": "El total del documento no cuadra con su desglose.",
+      "date": "No se ha podido leer la fecha.",
+      "duplicate": {
+        "invoice": "Ya está registrada.",
+        "expense": "Ya está registrado."
+      }
+    }
   }
 }
