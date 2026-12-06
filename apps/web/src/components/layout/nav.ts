@@ -239,10 +239,12 @@ export const createActions: CreateAction[][] = [
 /**
  * The phone tab bar's middle menu: the everyday lists, one tap away. Each list has its own
  * "Nuevo" button, so the menu opens records rather than creating them. The issued invoices
- * already have their own tab, Ventas.
+ * already have their own tab, Ventas; quotes, its other everyday list, are here.
  */
 export const phoneShortcuts: CreateAction[] = [
+  { ...navLabel("quotes"), to: "/ventas/presupuestos", icon: FileText },
   { ...navLabel("receivedInvoices"), to: "/compras/facturas", icon: Receipt },
   { ...navLabel("expenses"), to: "/compras/gastos", icon: Camera },
   { ...navLabel("clients"), to: "/contactos/clientes", icon: UserRound },
+  { ...navLabel("suppliers"), to: "/contactos/proveedores", icon: Building },
 ];
