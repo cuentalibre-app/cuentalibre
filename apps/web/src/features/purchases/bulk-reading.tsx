@@ -27,6 +27,7 @@ import { NEW_PURCHASE_PATH, PURCHASES_PATH } from "./purchases-model";
 import { purchasesStore, usePurchaseInvoices } from "./purchases-store";
 import { draftTotal, isReadable } from "./reading-model";
 import { handOff } from "./reading";
+import { ReadingUsageGauge, useReadingUsage } from "./reading-usage";
 
 /*
  * Importing many received invoices or receipts with AI. The browser reads the
@@ -186,6 +187,8 @@ export function BulkReadingPage({ kind }: { kind: BulkKind }) {
   const toReview = [...plans.values()].filter((p) => !p.ready).length;
   const busy = batch.some((r) => r.status === "waiting" || r.status === "reading");
   const demo = sessionState() === "demo";
+  // Read again as readings come back, so the count follows the batch
+  const usage = useReadingUsage(all.filter((r) => r.status === "done" || r.status === "failed").length);
 
   const pick = (files: FileList | null) => {
     if (files?.length) addToBatch(kind, Array.from(files));
@@ -242,16 +245,23 @@ export function BulkReadingPage({ kind }: { kind: BulkKind }) {
           back={<BackLink to={LIST_PATHS[kind]} label={t(`bulkReading.back.${kind}`)} />}
           title={t(`bulkReading.title.${kind}`)}
           inline={<HelpTip side="bottom">{t(`bulkReading.help.${kind}`)}</HelpTip>}
+          // On phones the month's count gets a row of its own under the title, with the add button at its end
+          actionsClassName="max-lg:w-full"
           actions={
-            batch.length > 0 && (
-              <Button
-                variant="secondary"
-                className="max-lg:size-10 max-lg:px-0"
-                onClick={() => inputRef.current?.click()}
-              >
-                <Plus strokeWidth={2} aria-hidden="true" />
-                <span className="max-lg:sr-only">{t("bulkReading.addFiles")}</span>
-              </Button>
+            (usage || batch.length > 0) && (
+              <>
+                {usage && <ReadingUsageGauge usage={usage} />}
+                {batch.length > 0 && (
+                  <Button
+                    variant="secondary"
+                    className="max-lg:ml-auto max-lg:size-10 max-lg:px-0"
+                    onClick={() => inputRef.current?.click()}
+                  >
+                    <Plus strokeWidth={2} aria-hidden="true" />
+                    <span className="max-lg:sr-only">{t("bulkReading.addFiles")}</span>
+                  </Button>
+                )}
+              </>
             )
           }
         />

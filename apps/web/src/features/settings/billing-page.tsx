@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Cloud, CreditCard, ExternalLink, FileText, Loader2, ScanText } from "lucide-react";
-import type { Billing, BillingInvoice, BillingPeriod, ExtractionUsage, Plan } from "@cuentalibre/contracts";
+import type { Billing, BillingInvoice, BillingPeriod, Plan } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
@@ -12,6 +12,7 @@ import { ApiError } from "@/data/api";
 import { currentBackend } from "@/data/backend";
 import { nextMonthName } from "@/data/extraction";
 import { signInMethods } from "@/features/auth/auth-api";
+import { useReadingUsage } from "@/features/purchases/reading-usage";
 import { Section } from "@/features/sales/form-fields";
 import { formatDate } from "@/lib/format";
 import {
@@ -239,21 +240,10 @@ function PlanPanel({ billing }: { billing: Billing }) {
 
 /** Documents read with AI this month, where the server reads them and has a monthly limit. */
 function ReadingUsage() {
-  const [usage, setUsage] = useState<ExtractionUsage | null>(null);
-  useEffect(() => {
-    const read = currentBackend().extractionUsage;
-    if (!read) return;
-    let active = true;
-    void signInMethods()
-      .then(({ ai }) => (ai ? read() : null))
-      .then((next) => active && setUsage(next))
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
-  if (!usage?.limit) return null;
-  const { used, limit } = usage;
+  const usage = useReadingUsage();
+  if (!usage) return null;
+  const { used } = usage;
+  const limit = usage.limit!;
   const full = used >= limit;
   return (
     <section
