@@ -101,17 +101,8 @@ function pump() {
           }
           return;
         }
-        // Past the month's limit nothing else will be read: say so on every row still waiting
-        const stop = error instanceof ApiError && error.code === "ai_quota_exceeded";
-        rows.set(
-          rows
-            .get()
-            .map((r) =>
-              r.attachment.id === attachment.id || (stop && r.status === "waiting")
-                ? { ...r, status: "failed", error: failure(error) }
-                : r,
-            ),
-        );
+        // Only this row: the server may still answer the others from its cache, or free what a failed reading took
+        change(attachment.id, { status: "failed", error: failure(error) });
       })
       .finally(() => {
         reading--;

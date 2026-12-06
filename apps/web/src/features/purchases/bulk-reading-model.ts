@@ -2,6 +2,7 @@ import {
   SPAIN,
   WITHHOLDING_RATES,
   cents,
+  countryFromVatPrefix,
   findSupplierByTaxId,
   invoiceTotals,
   isDuplicateExpense,
@@ -19,7 +20,7 @@ import type {
   PurchaseInvoice,
 } from "@cuentalibre/contracts";
 import { fromDraft, toDraft } from "@/features/contacts/contact-draft";
-import { toLines } from "@/features/sales/document-editor";
+import { linesError, toLines } from "@/features/sales/document-editor";
 import { expenseIdentity } from "./expenses-model";
 import {
   betterForm,
@@ -53,6 +54,7 @@ export type BulkProblem =
   | { code: "foreign" }
   | { code: "operation" }
   | { code: "concept" }
+  | { code: "number" }
   | { code: "total" }
   | { code: "date" }
   | { code: "duplicate" }
@@ -65,6 +67,7 @@ export function problemField(problem: BulkProblem, kind: BulkKind): string | nul
     case "operation":
       return "operationType";
     case "duplicate":
+    case "number":
       return "number";
     case "locked":
       return kind === "invoice" ? "bookedOn" : "date";
@@ -151,10 +154,15 @@ export function planInvoice(item: BulkItem, ctx: BulkContext): BulkPlan {
   const common = commonProblem(item, draft.issuedOn, ctx);
   if (common) return notReady(common);
 
+  // A foreign VAT number read without its country still says where the supplier is
+  const read = {
+    ...draft.supplier,
+    country: draft.supplier.country.trim() || countryFromVatPrefix(draft.supplier.taxId) || "",
+  };
   const supplier =
     known ??
-    (draft.supplier.name.trim() && draft.supplier.taxId.trim()
-      ? fromDraft("supplier", { ...toDraft(undefined), ...contactFromDraft(draft.supplier) }, makeId())
+    (read.name.trim() && read.taxId.trim()
+      ? fromDraft("supplier", { ...toDraft(undefined), ...contactFromDraft(read) }, makeId())
       : undefined);
   if (!supplier) return notReady({ code: "flag", message: "No se ha podido leer el proveedor." });
   // Intra-EU, imports and reverse charge need their operation type chosen in the form
@@ -165,8 +173,14 @@ export function planInvoice(item: BulkItem, ctx: BulkContext): BulkPlan {
     .sort((a, b) => b.issuedOn.localeCompare(a.issuedOn))[0];
   if (last && last.operationType !== "national") return notReady({ code: "operation" });
 
-  const lines = toLines(linesFromDraft(draft));
-  if (lines.length === 0) return notReady({ code: "flag", message: "No se ha podido leer el desglose de IVA." });
+  // What the form asks of every invoice: its number and a described concept per line
+  if (!draft.number.trim()) return notReady({ code: "number" });
+  const drafts = linesFromDraft(draft);
+  if (drafts.length === 0) return notReady({ code: "flag", message: "No se ha podido leer el desglose de IVA." });
+  if (!draft.concept.trim()) return notReady({ code: "concept" });
+  const linesProblem = linesError(drafts);
+  if (linesProblem) return notReady({ code: "flag", message: linesProblem });
+  const lines = toLines(drafts);
   const withholding = draft.withholding ? withholdingKindOf(draft.withholding.rate) : "none";
   // The form compares the totals as it goes; here nobody would see them differ
   if (

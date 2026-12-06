@@ -105,6 +105,14 @@ describe("received invoices in bulk", () => {
     expect(plan(draft(), closed)).toMatchObject({ problem: { code: "locked" } });
     const french = { ...draft().supplier, name: "Nuage SARL", taxId: "FR40303265045", country: "Francia" };
     expect(plan(draft({ supplier: french }))).toMatchObject({ problem: { code: "foreign" } });
+    // Its country left blank, the VAT number's prefix still gives it away
+    expect(plan(draft({ supplier: { ...french, country: "" } }))).toMatchObject({ problem: { code: "foreign" } });
+  });
+
+  it("asks for what the form requires: a number and a described concept", () => {
+    const plan = (d: ExtractedPurchase) => planBatch("invoice", [item(d)], ctx())[0];
+    expect(plan(draft({ number: "" }))).toEqual({ ready: false, problem: { code: "number" } });
+    expect(plan(draft({ concept: " " }))).toEqual({ ready: false, problem: { code: "concept" } });
   });
 
   it("leaves a total that doesn't match its breakdown to the form, past a cent per concept", () => {
