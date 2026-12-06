@@ -4,7 +4,7 @@ import { cn } from "../lib/cn";
 import { isTouchScreen } from "../lib/touch-keyboard";
 
 const fieldClass =
-  "w-full min-w-0 rounded-lg border border-input bg-background px-3 text-md text-foreground transition-colors duration-150 outline-none placeholder:text-muted-foreground hover:border-muted-strong focus-visible:border-ring focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)] aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:outline-destructive";
+  "w-full min-w-0 rounded-lg border border-input bg-background px-3 text-md text-foreground transition-colors duration-150 outline-none placeholder:text-muted-foreground hover:border-input-hover hover:not-aria-invalid:shadow-[inset_0_0_0_1px_var(--input-hover)] focus-visible:border-ring focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)] aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:outline-destructive";
 
 /**
  * `autoFocus` only where a keyboard is already at hand: on a phone it would raise the on-screen
@@ -33,7 +33,7 @@ export function SearchField({ className, autoFocus, ...props }: Omit<ComponentPr
   return (
     <label
       className={cn(
-        "flex h-10 min-w-0 cursor-text items-center gap-2 rounded-lg border border-input bg-background px-3 text-md text-muted-foreground transition-colors duration-150 focus-within:border-ring focus-within:outline-(length:--focus-width) focus-within:outline-offset-(--focus-offset) focus-within:outline-ring focus-within:outline-solid hover:border-muted-strong",
+        "flex h-10 min-w-0 cursor-text items-center gap-2 rounded-lg border border-input bg-background px-3 text-md text-muted-foreground transition-colors duration-150 focus-within:border-ring focus-within:outline-(length:--focus-width) focus-within:outline-offset-(--focus-offset) focus-within:outline-ring focus-within:outline-solid hover:border-input-hover hover:not-aria-invalid:shadow-[inset_0_0_0_1px_var(--input-hover)]",
         className,
       )}
     >
