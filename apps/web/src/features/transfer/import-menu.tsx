@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ChevronDown, FileSpreadsheet, FileUp } from "lucide-react";
+import { ChevronDown, FileSpreadsheet, FileText, FileUp } from "lucide-react";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import {
   DropdownMenu,
@@ -10,7 +10,6 @@ import {
 } from "@cuentalibre/ui/components/dropdown-menu";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { currentBackend } from "@/data/backend";
-import { AiIcon } from "@/features/purchases/ai-icon";
 import { BULK_PATHS } from "@/features/purchases/bulk-reading";
 import type { BulkKind } from "@/features/purchases/bulk-reading-model";
 import { useCanReadDocuments } from "@/features/purchases/reading";
@@ -55,11 +54,16 @@ export function PurchasesImportMenu({ kind }: { kind: BulkKind }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-w-80">
-        <DropdownMenuItem disabled={!canRead} asChild className="items-start">
+        <DropdownMenuItem disabled={!canRead} asChild className={cn(!canRead && "h-auto items-start py-2")}>
           <Link to={BULK_PATHS[kind]}>
-            <AiIcon className="mt-0.5" />
-            <span className="flex flex-col gap-0.5">
-              {t("importMenu.documents")}
+            <FileText className={cn(!canRead && "mt-0.5")} aria-hidden="true" />
+            <span className="flex flex-1 flex-col gap-0.5">
+              <span className="flex items-center gap-3">
+                {t("importMenu.documents")}
+                <span className="ml-auto rounded-full px-1.5 py-px text-2xs font-semibold tracking-wide tag-cloud">
+                  {t("importMenu.aiTag")}
+                </span>
+              </span>
               {!canRead && (
                 <span className="text-xs text-muted-foreground">
                   {currentBackend().extractPurchase

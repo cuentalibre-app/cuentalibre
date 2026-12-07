@@ -409,7 +409,8 @@
   },
   "importMenu": {
     "button": "Importar",
-    "documents": "PDF o fotos (con IA)",
+    "documents": "PDF o fotos",
+    "aiTag": "IA",
     "spreadsheet": "Excel o CSV de otro programa"
   },
   "bulkReading": {

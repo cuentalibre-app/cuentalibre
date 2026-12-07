@@ -57,7 +57,7 @@ Dirección: /ventas/presupuestos
 
 Dirección: /compras/facturas
 
-- Botones de arriba: «Nueva factura recibida»; «Importar»: «PDF o fotos», «Excel o CSV de otro programa».
+- Botones de arriba: «Nueva factura recibida»; «Importar»: «PDF o fotos IA», «Excel o CSV de otro programa».
 - Menú de tres puntos de cada fila: «Editar factura», «Crear por copia», «Gestionar los pagos», «Documentos adjuntos», «Ver justificante», «Registrar un abono de esta factura», «Eliminar factura».
 - «Filtrar por estado», «Filtros», «Descargar en CSV».
 
@@ -73,7 +73,7 @@ Dirección: /compras/bienes-de-inversion
 
 Dirección: /compras/gastos
 
-- Botones de arriba: «Nuevo gasto»; «Importar»: «PDF o fotos», «Excel o CSV de otro programa».
+- Botones de arriba: «Nuevo gasto»; «Importar»: «PDF o fotos IA», «Excel o CSV de otro programa».
 - Menú de tres puntos de cada fila: «Editar gasto», «Crear por copia», «Gestionar el pago», «Adjuntar documentos», «Sin justificante adjunto», «Eliminar gasto».
 - «Filtrar por estado», «Filtros», «Descargar en CSV».
 
