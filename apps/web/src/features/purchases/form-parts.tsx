@@ -66,7 +66,8 @@ export function ReceiptDrop({
   onChange,
   prompt = "Arrastra aquí la factura del proveedor",
   label = "Justificante",
-  pickLabel = "Elige la factura del proveedor",
+  pickLabel = "Adjuntar la factura del proveedor",
+  moreLabel = "Adjuntar otro documento",
   readLabel,
   note,
   accept = "application/pdf,image/*",
@@ -79,7 +80,9 @@ export function ReceiptDrop({
   label?: string;
   /** Touch and narrow screens have nothing to drag from: they get a button with this text instead of the drop area. */
   pickLabel?: string;
-  /** Replaces `pickLabel` when the picked file will be read with AI. */
+  /** Replaces `pickLabel` once a file is attached, so the button doesn't ask for one already there. */
+  moreLabel?: string;
+  /** Replaces both when the picked file will be read with AI. */
   readLabel?: string;
   note?: string;
   accept?: string;
@@ -99,6 +102,17 @@ export function ReceiptDrop({
   };
   return (
     <section aria-label={label} className="flex animate-rise-in flex-col gap-3" style={{ "--i": 0 } as CSSProperties}>
+      {attachments.length > 0 && (
+        <AttachmentList
+          attachments={attachments}
+          onRead={onRead}
+          readingId={readingId}
+          onRemove={(a) => {
+            onChange(attachments.filter((x) => x.id !== a.id));
+            discardAttachments([a]);
+          }}
+        />
+      )}
       <Button
         variant="secondary"
         className="self-start sm:pointer-fine:hidden"
@@ -109,7 +123,7 @@ export function ReceiptDrop({
         ) : (
           <Paperclip strokeWidth={1.8} aria-hidden="true" />
         )}
-        {readLabel ?? pickLabel}
+        {readLabel ?? (attachments.length > 0 ? moreLabel : pickLabel)}
       </Button>
       <div
         onDragOver={(e) => {
@@ -133,7 +147,7 @@ export function ReceiptDrop({
         <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
           <ScanText className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
           {note ??
-            (onRead
+            (readLabel
               ? "PDF o imagen. La IA rellena el formulario."
               : filesAreStored()
                 ? "PDF o imagen."
@@ -152,17 +166,6 @@ export function ReceiptDrop({
           }}
         />
       </div>
-      {attachments.length > 0 && (
-        <AttachmentList
-          attachments={attachments}
-          onRead={onRead}
-          readingId={readingId}
-          onRemove={(a) => {
-            onChange(attachments.filter((x) => x.id !== a.id));
-            discardAttachments([a]);
-          }}
-        />
-      )}
     </section>
   );
 }
