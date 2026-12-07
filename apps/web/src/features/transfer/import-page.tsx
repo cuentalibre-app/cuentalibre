@@ -54,17 +54,16 @@ const isCatalogKind = (kind: Kind): kind is CatalogImportKind => kind in CATALOG
 type Mode = "ai" | "manual";
 const MODE_PARAMS: Record<Mode, string> = { ai: "ia", manual: "manual" };
 
-/** Every kind of data a mode imports, in the order of the selector, with its value in the `tipo` query. */
-const kindOptions = (mode: Mode): { value: Kind; label: string; param: string }[] => [
-  ...(mode === "ai" ? [{ value: AUTO as Kind, label: "Facturas o gastos (lo detecta la IA)", param: "detectar" }] : []),
+/** Every kind of data imported by hand, in the order of the selector, with its value in the `tipo` query. */
+const KIND_OPTIONS: { value: Kind; label: string; param: string }[] = [
   ...DOCUMENT_KINDS.map((k) => ({ value: k, label: IMPORT_KINDS[k].label, param: IMPORT_KINDS[k].param })),
-  ...(mode === "manual" ? IMPORT_KIND_OPTIONS.map((o) => ({ ...o, param: CATALOG_IMPORT_PARAMS[o.value] })) : []),
+  ...IMPORT_KIND_OPTIONS.map((o) => ({ ...o, param: CATALOG_IMPORT_PARAMS[o.value] })),
 ];
 
 /**
  * Invoices, expenses and the catalog: one settings page. With AI (in beta) the file goes
- * as another app exported it; by hand it has the template's columns. The kind of data is
- * picked at the top, or told by the AI.
+ * as another app exported it and the AI tells the kind of data; by hand it has the
+ * template's columns and the kind is picked at the top.
  */
 export function ImportPage() {
   const [params, setParams] = useSearchParams();
@@ -73,8 +72,8 @@ export function ImportPage() {
   // The demo offers AI too, to show it; a server without a model imports by hand only
   const offersAi = demo || canAi !== false;
   const mode: Mode = offersAi && params.get("modo") !== MODE_PARAMS.manual ? "ai" : "manual";
-  const kinds = kindOptions(mode);
-  const kind = kinds.find((k) => k.param === params.get("tipo"))?.value ?? (mode === "ai" ? AUTO : "sales");
+  const kind: Kind =
+    mode === "ai" ? AUTO : (KIND_OPTIONS.find((k) => k.param === params.get("tipo"))?.value ?? "sales");
   const setQuery = (next: { modo?: string; tipo?: string }) =>
     setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)) as Record<string, string>, {
       replace: true,
@@ -97,9 +96,9 @@ export function ImportPage() {
             value={kind}
             onChange={(v) => {
               picked.current = true;
-              setQuery({ modo: MODE_PARAMS[mode], tipo: kinds.find((k) => k.value === v)!.param });
+              setQuery({ modo: MODE_PARAMS.manual, tipo: KIND_OPTIONS.find((k) => k.value === v)!.param });
             }}
-            groups={[{ options: kinds }]}
+            groups={[{ options: KIND_OPTIONS }]}
           />
         )}
       </Field>
@@ -113,7 +112,7 @@ export function ImportPage() {
           title="Importaciones"
           description={
             mode === "ai"
-              ? "Con IA (en pruebas): sube el Excel o CSV tal como lo exporta tu programa anterior. La IA reconoce si son facturas emitidas, recibidas o gastos y qué columna corresponde a cada dato, y lo revisas antes de importar nada. Manual: sube un Excel o CSV con las columnas de la plantilla."
+              ? "Con IA (en pruebas): sube el Excel o CSV tal como lo exporta tu programa anterior. La IA reconoce si son facturas emitidas, recibidas o gastos y qué columna corresponde a cada dato, y lo revisas y corriges antes de importar nada. Manual: sube un Excel o CSV con las columnas de la plantilla."
               : isCatalogKind(kind)
                 ? "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Si el código de un producto ya existe, se actualiza."
                 : "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número."
@@ -126,7 +125,7 @@ export function ImportPage() {
             value={mode}
             onChange={(m) => setQuery({ modo: MODE_PARAMS[m] })}
             options={[
-              { value: "ai", label: "Con IA (beta)" },
+              { value: "ai", label: "Con IA" },
               { value: "manual", label: "Manual con plantilla" },
             ]}
           />
@@ -134,10 +133,42 @@ export function ImportPage() {
         {isCatalogKind(kind) ? (
           <CatalogImport kind={kind} kindField={kindField} />
         ) : (
-          <DocumentImport key={mode} kind={kind} kindField={kindField} ai={mode === "ai"} demo={demo} />
+          <DocumentImport
+            key={mode}
+            kind={kind}
+            kindField={mode === "ai" ? <AiTitle /> : kindField}
+            ai={mode === "ai"}
+            demo={demo}
+          />
         )}
       </Page>
     </TooltipProvider>
+  );
+}
+
+/** Heads the AI's card in place of the kind selector, the AI telling the kind; its Beta tag explains, on hover or tap, that it can be wrong. */
+function AiTitle() {
+  return (
+    <h2 className="m-0 flex items-center gap-2.5 text-base font-semibold tracking-tight">
+      <Sparkles className="size-[18px] text-primary" strokeWidth={1.8} aria-hidden="true" />
+      Importar con IA
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label="Beta: qué significa"
+            data-help-tip=""
+            className="tag-cloud cursor-help rounded-full border-0 px-2 py-0.5 text-2xs font-semibold tracking-wide uppercase"
+          >
+            Beta
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="block max-w-72 leading-snug font-normal">
+          La importación con IA está en pruebas y puede equivocarse. Revisa las columnas que propone y la vista previa
+          antes de importar, y comprueba después los datos importados.
+        </TooltipContent>
+      </Tooltip>
+    </h2>
   );
 }
 

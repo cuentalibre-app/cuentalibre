@@ -658,7 +658,8 @@ Dirección: /configuracion/exportaciones
 Dirección: /configuracion/importaciones
 
 - Botones de arriba: «Volver a configuración».
-- «Con IA (beta)», «Manual con plantilla», Elige el tipo de datos a importar, «Crear cuenta».
+- «Con IA», «Manual con plantilla».
+- Importar con IA: «Beta: qué significa», «Crear cuenta».
 
 ## API y agentes
 

@@ -41,16 +41,15 @@ Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc,
 
 Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**. Arriba eliges cómo:
 
-- **Con IA (beta):** subes el archivo tal como lo exporta tu programa anterior.
+- **Con IA** (en pruebas, marcada como **Beta**: puede equivocarse, así que revisa lo que importa): subes el archivo tal como lo exporta tu programa anterior.
 - **Manual con plantilla:** subes un archivo con las columnas de la plantilla de cuentalibre. Es también la forma de importar el catálogo.
 
-### Con IA (beta)
+### Con IA
 
-1. Deja **Facturas o gastos (lo detecta la IA)** o, si lo sabes, elige **Facturas emitidas**, **Facturas recibidas** o **Gastos**.
-2. Sube el Excel (.xlsx) o CSV tal cual y pulsa **Leer con IA**.
-3. En **Columnas del archivo**, la IA propone el **Tipo de datos** y qué columna de tu archivo corresponde a cada una de cuentalibre, a partir del nombre del archivo, la cabecera y unas pocas filas. Revísalo y cambia lo que haga falta; si cambias el tipo, las columnas se vuelven a proponer. Si tu archivo solo trae la base, el IVA y la retención en importe, el tipo se calcula a partir de ellos. Si encima de los nombres de las columnas hay un título o unas fechas, comprueba en **Fila con los nombres de las columnas** que se ha elegido la fila correcta.
-4. Revisa la vista previa: te dice qué filas tienen errores (por ejemplo, una cuota de IVA que no es el tipo aplicado a la base) y qué clientes o proveedores se crearán.
-5. Confirma la importación.
+1. Sube el Excel (.xlsx) o CSV tal cual y pulsa **Leer con IA**. No hace falta decir qué contiene: la IA reconoce si son facturas emitidas, facturas recibidas o gastos.
+2. En **Columnas del archivo**, la IA propone el **Tipo de datos** y qué columna de tu archivo corresponde a cada una de cuentalibre, a partir del nombre del archivo, la cabecera y unas pocas filas. Revísalo y cambia lo que haga falta; si cambias el tipo, las columnas se vuelven a proponer. Si tu archivo solo trae la base, el IVA y la retención en importe, el tipo se calcula a partir de ellos. Si encima de los nombres de las columnas hay un título o unas fechas, comprueba en **Fila con los nombres de las columnas** que se ha elegido la fila correcta.
+3. Revisa la vista previa: te dice qué filas tienen errores (por ejemplo, una cuota de IVA que no es el tipo aplicado a la base) y qué clientes o proveedores se crearán.
+4. Confirma la importación.
 
 Cada archivo que lee la IA cuenta como un documento leído del mes. En la demo no se leen archivos con IA.
 
