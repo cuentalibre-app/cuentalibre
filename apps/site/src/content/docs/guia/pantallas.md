@@ -658,7 +658,7 @@ Dirección: /configuracion/exportaciones
 Dirección: /configuracion/importaciones
 
 - Botones de arriba: «Volver a configuración».
-- Elige el tipo de datos a importar, «Descargar Excel de ejemplo», «haz clic para buscarlo», «Continuar».
+- «Con IA (beta)», «Manual con plantilla», Elige el tipo de datos a importar, «Crear cuenta».
 
 ## API y agentes
 

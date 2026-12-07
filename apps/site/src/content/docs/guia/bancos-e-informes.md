@@ -39,16 +39,27 @@ Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc,
 
 ## Importar desde otro programa
 
-Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**, desde el ordenador:
+Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**. Arriba eliges cómo:
 
-1. Elige qué importar: **Facturas emitidas**, **Facturas recibidas**, **Gastos** o los productos y servicios del catálogo.
-2. Sube el archivo tal como lo exporta tu programa anterior (Excel .xlsx o CSV) y pulsa **Continuar**.
-3. Si sus columnas no son las de la plantilla, verás **Columnas del archivo**: la IA propone qué columna de tu archivo corresponde a cada una de cuentalibre, a partir de la cabecera y unas pocas filas. Revísalas y cambia las que hagan falta. Si tu archivo solo trae la base, el IVA y la retención en importe, el tipo se calcula a partir de ellos. Si encima de los nombres de las columnas hay un título o unas fechas, comprueba en **Fila con los nombres de las columnas** que se ha elegido la fila correcta.
-4. Revisa la vista previa: te dice qué filas tienen errores (por ejemplo, una cuota de IVA que no es el tipo aplicado a la base) y qué clientes o proveedores se crearán. Corrige el archivo si hace falta y vuelve a subirlo.
+- **Con IA (beta):** subes el archivo tal como lo exporta tu programa anterior.
+- **Manual con plantilla:** subes un archivo con las columnas de la plantilla de cuentalibre. Es también la forma de importar el catálogo.
+
+### Con IA (beta)
+
+1. Deja **Facturas o gastos (lo detecta la IA)** o, si lo sabes, elige **Facturas emitidas**, **Facturas recibidas** o **Gastos**.
+2. Sube el Excel (.xlsx) o CSV tal cual y pulsa **Leer con IA**.
+3. En **Columnas del archivo**, la IA propone el **Tipo de datos** y qué columna de tu archivo corresponde a cada una de cuentalibre, a partir del nombre del archivo, la cabecera y unas pocas filas. Revísalo y cambia lo que haga falta; si cambias el tipo, las columnas se vuelven a proponer. Si tu archivo solo trae la base, el IVA y la retención en importe, el tipo se calcula a partir de ellos. Si encima de los nombres de las columnas hay un título o unas fechas, comprueba en **Fila con los nombres de las columnas** que se ha elegido la fila correcta.
+4. Revisa la vista previa: te dice qué filas tienen errores (por ejemplo, una cuota de IVA que no es el tipo aplicado a la base) y qué clientes o proveedores se crearán.
 5. Confirma la importación.
 
-Si prefieres preparar el archivo a mano, pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
+Cada archivo que lee la IA cuenta como un documento leído del mes. En la demo no se leen archivos con IA.
 
-Leer las columnas con IA cuenta como un documento leído del mes. En la demo, o en un servidor sin IA, eliges las columnas tú.
+### Manual con plantilla
+
+1. Elige qué importar: **Facturas emitidas**, **Facturas recibidas**, **Gastos** o los productos y servicios del catálogo.
+2. Pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
+3. Prepara tu archivo con esas columnas y súbelo (Excel .xlsx o CSV).
+4. Revisa la vista previa: te dice qué filas tienen errores y qué clientes o proveedores se crearán. Corrige el archivo si hace falta y vuelve a subirlo.
+5. Confirma la importación.
 
 Las facturas emitidas conservan su número, que tiene que seguir la máscara de su serie. No se puede importar en un trimestre cerrado.

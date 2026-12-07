@@ -213,7 +213,7 @@ Invoices from suppliers. `bookedOn` decides the quarter.
 
 ### Map another app's spreadsheet
 
-`POST /imports/columns` with `{ "kind": "sales" | "purchases" | "expenses", "header": [...], "rows": [[...]] }` (at most 5 rows) asks AI which column of a spreadsheet exported by another app holds each column of the web app's import template. It returns `{ "columns": { "<template column>": <0-based position> } }` and imports nothing. Each call counts as one AI reading; the same header and rows again reuse the answer. To import through the API, create the records with the endpoints above instead.
+`POST /imports/columns` with `{ "kind"?: "sales" | "purchases" | "expenses", "fileName"?: "…", "header": [...], "rows": [[...]] }` (at most 5 rows) asks AI which column of a spreadsheet exported by another app holds each column of the web app's import template, and, without `kind`, which template it is for. It returns `{ "kind": "…", "columns": { "<template column>": <0-based position> } }` and imports nothing. Each call counts as one AI reading; the same request again reuses the answer. To import through the API, create the records with the endpoints above instead.
 
 ## Expenses
 

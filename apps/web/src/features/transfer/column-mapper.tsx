@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert, Loader2, Sparkles } from "lucide-react";
 import {
@@ -18,7 +18,9 @@ import {
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button } from "@cuentalibre/ui/components/button";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { DemoNotice } from "@/components/demo-notice";
+import { currentBackend } from "@/data/backend";
+import { signInMethods } from "@/features/auth/auth-api";
+import { sessionState } from "@/features/auth/session";
 import { HelpTip } from "@/components/page";
 import { GroupedSelect } from "@/features/sales/form-fields";
 
@@ -44,15 +46,46 @@ export function fileSample(table: string[][], headerIndex: number): FileSample {
   return { header: cut(table[headerIndex] ?? []), rows: rows.map(cut) };
 }
 
-export const mappingRequest = (kind: ImportKind, sample: FileSample): ColumnMappingRequest => ({ kind, ...sample });
+/** What the server is sent: without `kind`, it also tells which template the file is for. */
+export const mappingRequest = (
+  kind: ImportKind | undefined,
+  sample: FileSample,
+  fileName?: string,
+): ColumnMappingRequest => ({
+  ...(kind && { kind }),
+  ...(fileName && { fileName: fileName.slice(0, MAPPING_MAX_CELL) }),
+  ...sample,
+});
+
+/**
+ * Whether the server maps columns with AI: false in the demo and without a server, null
+ * until the server answers.
+ */
+export function useCanMapWithAi(): boolean | null {
+  const [can, setCan] = useState<boolean | null>(() =>
+    sessionState() === "demo" || !currentBackend().mapImportColumns ? false : null,
+  );
+  useEffect(() => {
+    if (can === false) return;
+    let live = true;
+    void signInMethods().then((methods) => live && setCan(methods.ai));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return can;
+}
 
 /** How the map was proposed: by the AI (or while it reads), or by matching names only. */
-export type MapSource = "reading" | "ai" | "demo" | { error: string } | "names";
+export type MapSource = "reading" | "ai" | { error: string } | "names";
 
 const UNASSIGNED = "-1";
 
+const KIND_OPTIONS: ImportKind[] = ["sales", "purchases", "expenses"];
+
 export function ColumnMapper({
   kind,
+  onKindChange,
   sample,
   table,
   headerIndex,
@@ -64,6 +97,7 @@ export function ColumnMapper({
   onContinue,
 }: {
   kind: ImportKind;
+  onKindChange: (kind: ImportKind) => void;
   sample: FileSample;
   table: string[][];
   headerIndex: number;
@@ -123,17 +157,25 @@ export function ColumnMapper({
         )}
       </div>
 
-      {source === "demo" && (
-        <div className="px-4 pb-3">
-          <DemoNotice>{t("importColumns.demo")}</DemoNotice>
-        </div>
-      )}
       {typeof source === "object" && (
         <p role="alert" className="m-0 flex items-center gap-2 px-4 pb-3 text-sm text-destructive">
           <CircleAlert className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
           {source.error}
         </p>
       )}
+
+      <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5 md:grid-cols-[minmax(0,17rem)_minmax(0,18rem)] md:items-center">
+        <label htmlFor={`${idBase}-kind`} className="text-sm font-medium">
+          {t("importColumns.kind")}
+        </label>
+        <GroupedSelect
+          id={`${idBase}-kind`}
+          value={kind}
+          onChange={(v) => onKindChange(v as ImportKind)}
+          groups={[{ options: KIND_OPTIONS.map((k) => ({ value: k, label: t(`importColumns.kinds.${k}`) })) }]}
+          disabled={reading}
+        />
+      </div>
 
       <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:items-center">
         <label htmlFor={`${idBase}-header`} className="flex items-center gap-1.5 text-sm font-medium">

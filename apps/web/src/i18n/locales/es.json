@@ -489,8 +489,13 @@
     "help": "Tu archivo no tiene las columnas de la plantilla. Elige qué columna de tu archivo corresponde a cada una; las que no asignes se quedan vacías. Si solo tienes la base total, el IVA y la retención en importe, el tipo se calcula a partir de ellos.",
     "reading": "Leyendo las columnas con IA…",
     "byAi": "Propuesto con IA",
-    "byAiHelp": "La IA solo ha visto la cabecera y unas pocas filas. Revisa cada columna antes de continuar: los importes los lee cuentalibre, no la IA.",
-    "demo": "En la demo no se leen columnas con IA. Crea una cuenta para que te proponga las columnas de tu archivo.",
+    "byAiHelp": "La IA solo ha visto el nombre del archivo, la cabecera y unas pocas filas. Revisa el tipo de datos y cada columna antes de continuar: los importes los lee cuentalibre, no la IA.",
+    "kind": "Tipo de datos",
+    "kinds": {
+      "sales": "Facturas emitidas",
+      "purchases": "Facturas recibidas",
+      "expenses": "Gastos"
+    },
     "headerRow": "Fila con los nombres de las columnas",
     "headerRowHelp": "La fila de tu archivo donde están los nombres de las columnas. Las filas de encima, como un título o unas fechas, no se importan.",
     "row": "Fila {{n}}: {{cells}}",

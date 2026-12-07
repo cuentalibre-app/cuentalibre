@@ -101,16 +101,24 @@ export const MAPPING_MAX_COLUMNS = 200;
 export const MAPPING_MAX_ROWS = 5;
 export const MAPPING_MAX_CELL = 200;
 
-/** A spreadsheet exported by another app: its header and a few rows, never the whole file. */
+/**
+ * A spreadsheet exported by another app: its header and a few rows, never the whole file.
+ * Without `kind`, the model also tells which template the file is for, helped by its name.
+ */
 export const columnMappingRequestSchema = z.object({
-  kind: importKindSchema,
+  kind: importKindSchema.optional(),
+  fileName: z.string().max(MAPPING_MAX_CELL).optional(),
   header: z.array(z.string().max(MAPPING_MAX_CELL)).min(1).max(MAPPING_MAX_COLUMNS),
   rows: z.array(z.array(z.string().max(MAPPING_MAX_CELL)).max(MAPPING_MAX_COLUMNS)).max(MAPPING_MAX_ROWS),
 });
 export type ColumnMappingRequest = z.infer<typeof columnMappingRequestSchema>;
 
-/** Which column of the file (0-based) holds each template column; template columns it lacks are left out. */
+/**
+ * The template the file is for (the one asked for, or the model's guess) and which column
+ * of the file (0-based) holds each of its columns; template columns it lacks are left out.
+ */
 export const columnMappingSchema = z.object({
+  kind: importKindSchema,
   columns: z.record(z.string(), z.int().min(0)),
 });
 export type ColumnMapping = z.infer<typeof columnMappingSchema>;

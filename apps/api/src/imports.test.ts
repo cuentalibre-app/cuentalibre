@@ -69,6 +69,7 @@ describe("POST /v1/imports/columns", () => {
   it("answers the model's map, without columns past the file's end or repeated", async () => {
     const ana = await member();
     provider.reply = openAiReply({
+      kind: "sales",
       columns: [
         { target: "Número", source: 0 },
         { target: "Fecha factura", source: 1 },
@@ -82,6 +83,7 @@ describe("POST /v1/imports/columns", () => {
     const response = await map(ana);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
+      kind: "sales",
       columns: {
         Número: 0,
         "Fecha factura": 1,
@@ -96,7 +98,7 @@ describe("POST /v1/imports/columns", () => {
 
   it("reuses the answer for the same file and counts one reading a call", async () => {
     const ana = await member();
-    provider.reply = openAiReply({ columns: [{ target: "Número", source: 0 }] });
+    provider.reply = openAiReply({ kind: "sales", columns: [{ target: "Número", source: 0 }] });
     expect((await map(ana)).status).toBe(200);
     expect((await map(ana)).status).toBe(200);
     expect(provider.requests).toHaveLength(1);
@@ -106,10 +108,31 @@ describe("POST /v1/imports/columns", () => {
 
   it("refuses an answer that isn't a map, and doesn't count it", async () => {
     const ana = await member();
-    provider.reply = openAiReply({ columns: [{ target: "Columna inventada", source: 0 }] });
+    provider.reply = openAiReply({ kind: "sales", columns: [{ target: "Columna inventada", source: 0 }] });
     expect((await map(ana)).status).toBe(502);
-    provider.reply = openAiReply({ columns: [] });
+    provider.reply = openAiReply({ kind: "purchases", columns: [] });
+    expect((await map(ana)).status).toBe(502);
+    provider.reply = openAiReply({ kind: "sales", columns: [] });
     expect((await map(ana)).status).toBe(200);
+  });
+
+  it("tells the template without a kind, keeping only its columns", async () => {
+    const ana = await member();
+    provider.reply = openAiReply({
+      kind: "expenses",
+      columns: [
+        { target: "Fecha", source: 1 },
+        { target: "Importe", source: 5 },
+        { target: "Número", source: 0 },
+      ],
+    });
+    const { kind: _, ...file } = FILE;
+    const response = await map(ana, { ...file, fileName: "gastos-2026.csv" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ kind: "expenses", columns: { Fecha: 1, Importe: 5 } });
+    const [request] = provider.requests as { messages: { content: string }[] }[];
+    expect(request!.messages[0]!.content).toContain('Template "purchases"');
+    expect(request!.messages[1]!.content).toContain("The file's name: «gastos-2026.csv»");
   });
 
   it("refuses whole files and servers without AI", async () => {
