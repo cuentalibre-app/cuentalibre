@@ -1,12 +1,13 @@
 import { eurosToCents } from "@cuentalibre/core";
 import type { Expense, ExpenseType, OtherPayee } from "@cuentalibre/contracts";
+import { SAMPLE_FILE } from "./purchases";
 
 /** Sample expenses without an invoice until there is a backend. Names, tax IDs and figures are made up. */
 
 let seq = 0;
 
 export const SOCIAL_SECURITY: OtherPayee = { name: "Tesorería General de la Seguridad Social", taxId: "Q2827003A" };
-const BANK: OtherPayee = { name: "Banco Meseta S.A.", taxId: "A28000115" };
+export const BANK: OtherPayee = { name: "Banco Meseta S.A.", taxId: "A28000115" };
 
 const MONTH_NAMES = [
   "enero",
@@ -32,8 +33,12 @@ function expense(
   extra: Partial<Expense> & { paidOn?: string | null; paymentMethodId?: string } = {},
 ): Expense {
   const { paidOn = date, paymentMethodId = "bank1", ...rest } = extra;
+  const id = `e${++seq}`;
+  // Its ticket, or the bank's receipt of a direct debit once charged, drawn by the demo when opened
+  const debit = paymentMethodId === "bank1";
+  const file = debit ? (paidOn ? `Recibo ${paidOn}` : null) : rest.number ? `Factura ${rest.number}` : `Ticket ${date}`;
   return {
-    id: `e${++seq}`,
+    id,
     date,
     number: "",
     concept,
@@ -44,6 +49,7 @@ function expense(
     payment: paidOn ? { date: paidOn, paymentMethodId } : null,
     rental: false,
     privateNotes: "",
+    attachments: file ? [{ id: `${SAMPLE_FILE}${id}`, name: `${file}.pdf`, size: 1_600 }] : undefined,
     ...rest,
   };
 }

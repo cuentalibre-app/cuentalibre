@@ -1,14 +1,18 @@
 import { WITHHOLDING_RATES, eurosToCents, invoiceTotals } from "@cuentalibre/core";
-import type { BusinessProfile, Contact, PurchaseInvoice } from "@cuentalibre/contracts";
+import type { BusinessProfile, Contact, Expense, OtherPayee, PurchaseInvoice } from "@cuentalibre/contracts";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 
 /*
- * The supplier's PDF of a sample received invoice, so the demo's invoices open a
- * document like the ones users attach. A plain one-page PDF written by hand: the
- * demo needs it at once, without loading a PDF library. It says it is a sample.
+ * The documents attached to the demo's sample records: the supplier's invoice of a
+ * received invoice, and the ticket or bank receipt of an expense. So the demo opens
+ * documents like the ones users attach. Plain one-page PDFs written by hand: the
+ * demo needs them at once, without loading a PDF library. Each says it is a sample.
  */
 
 const PAGE = { width: 595, height: 842, margin: 56 };
+/** An 80 mm till roll. */
+const TICKET = { width: 227, margin: 16, size: 8 };
+const SAMPLE_NOTE = "Documento de ejemplo de la demo de cuentalibre. Datos ficticios.";
 const GREY = "0.42 g";
 const INK = "0.1 g";
 
@@ -21,7 +25,11 @@ const amountWidth = (text: string, size: number) =>
 
 /** A string for a PDF content stream: WinAnsi bytes, escaped. */
 function pdfString(text: string): string {
-  const winAnsi = text.replace(/[  ]/g, " ").replace(/−/g, "-").replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+  const winAnsi = text
+    .replace(/[\u00a0\u202f]/g, " ")
+    .replace(/−/g, "-")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'");
   let out = "";
   for (const c of winAnsi) {
     if (c === "€") out += "\\200";
@@ -32,20 +40,36 @@ function pdfString(text: string): string {
   return `(${out})`;
 }
 
+type TextOptions = { size?: number; bold?: boolean; color?: string; mono?: boolean };
+
 class Page {
   private ops: string[] = [];
 
-  text(x: number, y: number, text: string, { size = 10, bold = false, color = INK } = {}) {
-    this.ops.push(`BT ${color} /${bold ? "F2" : "F1"} ${size} Tf ${x} ${y} Td ${pdfString(text)} Tj ET`);
+  /** Helvetica, or Courier with `mono`. */
+  text(x: number, y: number, text: string, { size = 10, bold = false, color = INK, mono = false }: TextOptions = {}) {
+    const font = (mono ? 3 : 1) + (bold ? 1 : 0);
+    this.ops.push(`BT ${color} /F${font} ${size} Tf ${x} ${y} Td ${pdfString(text)} Tj ET`);
   }
 
   /** An amount ending at `right`. */
-  amount(right: number, y: number, text: string, options: { size?: number; bold?: boolean; color?: string } = {}) {
+  amount(right: number, y: number, text: string, options: TextOptions = {}) {
     this.text(right - amountWidth(text, options.size ?? 10), y, text, options);
   }
 
-  rule(y: number, x1 = PAGE.margin, x2 = PAGE.width - PAGE.margin) {
-    this.ops.push(`0.85 G 0.6 w ${x1} ${y} m ${x2} ${y} l S`);
+  /** Courier text ending at `right`: every character is 600 units wide. */
+  monoRight(right: number, y: number, text: string, options: TextOptions = {}) {
+    const size = options.size ?? TICKET.size;
+    this.text(right - (text.length * 600 * size) / 1000, y, text, { ...options, size, mono: true });
+  }
+
+  /** Courier text centred on `center`. */
+  monoCenter(center: number, y: number, text: string, options: TextOptions = {}) {
+    const size = options.size ?? TICKET.size;
+    this.text(center - (text.length * 300 * size) / 1000, y, text, { ...options, size, mono: true });
+  }
+
+  rule(y: number, x1 = PAGE.margin, x2 = PAGE.width - PAGE.margin, dashed = false) {
+    this.ops.push(`${dashed ? "0.5" : "0.85"} G 0.6 w ${dashed ? "[2 2] 0 d" : "[] 0 d"} ${x1} ${y} m ${x2} ${y} l S`);
   }
 
   get stream() {
@@ -152,23 +176,113 @@ function drawInvoice(doc: PurchaseInvoice, supplier: Contact, client: BusinessPr
     page.text(left, y, "Operación con inversión del sujeto pasivo.", { size: 9, color: GREY });
   }
 
-  page.text(left, PAGE.margin, "Documento de ejemplo de la demo de cuentalibre. Datos ficticios.", {
-    size: 8,
-    color: GREY,
-  });
+  page.text(left, PAGE.margin, SAMPLE_NOTE, { size: 8, color: GREY });
   return page.stream;
 }
 
-/** A complete one-page PDF around a content stream, with Helvetica and Helvetica Bold. */
-function pdfDocument(stream: string): Uint8Array {
+/** Splits text into lines of at most `width` characters, at spaces. */
+function wrap(text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  return line ? [...lines, line] : lines;
+}
+
+/** Who issued an expense's ticket, and how it was paid. */
+export interface TicketParty {
+  payee?: Pick<OtherPayee, "name" | "taxId"> & { address?: string; city?: string };
+  /** The payment method's name; none while it is unpaid. */
+  paidWith?: string;
+}
+
+/**
+ * An expense's document on a till roll: the ticket or simplified invoice of a
+ * payment, or, for a direct debit, the bank's receipt of the charge.
+ */
+function drawTicket(
+  expense: Expense,
+  { payee, paidWith }: TicketParty,
+  bank?: OtherPayee,
+): { stream: string; height: number } {
+  const page = new Page();
+  const { width, margin, size } = TICKET;
+  const center = width / 2;
+  const right = width - margin;
+  const chars = Math.floor(((right - margin) * 1000) / (600 * size));
+  const issuer = bank ?? payee;
+  // Drawn down from 0: the roll is cut where the ticket ends
+  let y = -margin - 10;
+  const line = (text: string, options: TextOptions = {}) => {
+    page.text(margin, y, text, { size, mono: true, ...options });
+    y -= size + 4;
+  };
+
+  if (issuer) {
+    for (const part of wrap(issuer.name.toUpperCase(), chars)) {
+      page.monoCenter(center, y, part, { bold: true });
+      y -= size + 4;
+    }
+    if (issuer.taxId) {
+      page.monoCenter(center, y, `NIF ${issuer.taxId}`);
+      y -= size + 4;
+    }
+    const place = !bank && payee ? [payee.address, payee.city].filter(Boolean).join(", ") : "";
+    for (const part of wrap(place, chars)) {
+      page.monoCenter(center, y, part);
+      y -= size + 4;
+    }
+    y -= 6;
+  }
+  const title = bank ? "RECIBO DOMICILIADO" : expense.number ? "FACTURA SIMPLIFICADA" : "TICKET";
+  page.monoCenter(center, y, title, { bold: true });
+  y -= size + 8;
+  if (expense.number) line(`Nº ${expense.number}`);
+  line(`Fecha ${date(expense.payment?.date ?? expense.date)}`);
+  if (bank && payee && payee.name !== bank.name) for (const part of wrap(`Emisor: ${payee.name}`, chars)) line(part);
+  y -= 2;
+  page.rule(y, margin, right, true);
+  y -= size + 8;
+
+  const concepts = wrap(expense.concept, chars - 12);
+  concepts.forEach((part, i) => {
+    page.text(margin, y, part, { size, mono: true });
+    if (i === concepts.length - 1) page.monoRight(right, y, formatEUR(expense.amount));
+    y -= size + 4;
+  });
+  y -= 2;
+  page.rule(y, margin, right, true);
+  y -= size + 10;
+  page.text(margin, y, "TOTAL", { size: size + 2, mono: true, bold: true });
+  page.monoRight(right, y, formatEUR(expense.amount), { size: size + 2, bold: true });
+  y -= size + 8;
+  if (!bank) line("IVA incluido");
+  if (paidWith) line(bank ? `Cargo en ${paidWith}` : `Pagado: ${paidWith}`);
+  y -= 10;
+  for (const part of wrap(SAMPLE_NOTE, chars)) {
+    page.monoCenter(center, y, part, { color: GREY, size: 6.5 });
+    y -= 9;
+  }
+  const height = Math.ceil(margin - y);
+  return { stream: `1 0 0 1 0 ${height} cm\n${page.stream}`, height };
+}
+
+/** A complete one-page PDF around a content stream, with Helvetica and Courier, regular and bold. */
+function pdfDocument(stream: string, { width, height }: { width: number; height: number }): Uint8Array {
   const font = (name: string) => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE.width} ${PAGE.height}] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 8 0 R >> >> /Contents 4 0 R >>`,
     `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     font("Helvetica"),
     font("Helvetica-Bold"),
+    font("Courier"),
+    font("Courier-Bold"),
   ];
   // Every character is one byte, so string offsets are byte offsets
   let pdf = "%PDF-1.4\n";
@@ -186,5 +300,11 @@ function pdfDocument(stream: string): Uint8Array {
 
 /** The sample invoice's PDF. */
 export function sampleInvoicePdf(doc: PurchaseInvoice, supplier: Contact, client: BusinessProfile): Uint8Array {
-  return pdfDocument(drawInvoice(doc, supplier, client));
+  return pdfDocument(drawInvoice(doc, supplier, client), PAGE);
+}
+
+/** The sample expense's ticket, or its bank's receipt when it was charged by direct debit (`bank`). */
+export function sampleTicketPdf(expense: Expense, party: TicketParty, bank?: OtherPayee): Uint8Array {
+  const { stream, height } = drawTicket(expense, party, bank);
+  return pdfDocument(stream, { width: TICKET.width, height });
 }
