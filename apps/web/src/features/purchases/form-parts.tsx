@@ -12,7 +12,7 @@ import {
 import { Input } from "@cuentalibre/ui/components/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { formatFileSize, parseDecimal } from "@/lib/format";
+import { parseDecimal } from "@/lib/format";
 import { isValidImputation } from "@cuentalibre/core";
 import type { Attachment } from "@cuentalibre/contracts";
 import { attachFile, attachmentUrl, discardAttachments, filesAreStored } from "@/data/files";
@@ -190,17 +190,23 @@ export function AttachmentList({
       {attachments.map((a) => {
         const url = attachmentUrl(a);
         return (
-          <li key={a.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <li key={a.id} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
             <Paperclip className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate">{a.name}</span>
-            <span className="text-xs text-muted-foreground">{formatFileSize(a.size)}</span>
+            {url ? (
+              // The name opens the file; phones have no room for the icon as well
+              <a href={url} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate hover:underline">
+                {a.name}
+              </a>
+            ) : (
+              <span className="min-w-0 flex-1 truncate">{a.name}</span>
+            )}
             {url ? (
               <a
                 href={url}
                 target="_blank"
                 rel="noopener"
                 aria-label={`Abrir ${a.name}`}
-                className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "max-sm:hidden")}
               >
                 <ExternalLink strokeWidth={1.8} aria-hidden="true" />
               </a>
@@ -222,14 +228,14 @@ export function AttachmentList({
                 size="sm"
                 disabled={readingId !== undefined}
                 onClick={() => onRead(a)}
-                aria-label={`Leer los datos de ${a.name}`}
+                aria-label={`Leer ${a.name} con IA`}
               >
                 {readingId === a.id ? (
                   <Loader2 className="animate-spin" aria-hidden="true" />
                 ) : (
                   <ScanText strokeWidth={1.8} aria-hidden="true" />
                 )}
-                <span className="max-sm:sr-only">Leer datos</span>
+                Leer con IA
               </Button>
             )}
             {onRemove && (
