@@ -1,4 +1,4 @@
-import { applyColumnMap } from "@cuentalibre/core";
+import { applyColumnMap, matchingColumns } from "@cuentalibre/core";
 import { describe, expect, it } from "vitest";
 import { previewImport } from "./import-model";
 
@@ -60,8 +60,55 @@ describe("previewImport", () => {
     const preview = previewImport("sales", applyColumnMap("sales", exported, map), ctx);
     const byNumber = Object.fromEntries(preview.items.map((i) => [i.number, i]));
     expect(byNumber["IMP-5"]!.errors).toContain("Tipo de IVA no válido en la fila 2: «20,6».");
-    expect(byNumber["IMP-6"]!.errors).toContain("En la fila 3 la cuota de IVA (210,04) no es el 21 % de la base (1000).");
+    expect(byNumber["IMP-6"]!.errors).toContain(
+      "En la fila 3 la cuota de IVA (210,04) no es el 21 % de la base (1000).",
+    );
     expect(byNumber["IMP-7"]!.errors).toEqual([]);
     expect(byNumber["IMP-7"]!.total).toBe(106000);
+  });
+
+  it("warns when the file's taxes add up differently from the invoice's", () => {
+    const header = [
+      "Número",
+      "Fecha factura",
+      "Cliente - NIF",
+      "Cliente - Nombre o Razón Social",
+      "Concepto - Base imponible unitaria",
+      "Concepto - % IVA",
+      "Concepto - Cuota IVA",
+    ];
+    // Ten lines of 0,99 € with 0,21 € of VAT each: 2,10 € in the file, 2,08 € on the summed base
+    const lines = Array.from({ length: 10 }, () => [
+      "IMP-8",
+      "15/01/2026",
+      "B22222228",
+      "Bien S.L.",
+      "0,99",
+      "21",
+      "0,21",
+    ]);
+    const [item] = previewImport("sales", [header, ...lines], ctx).items;
+    expect(item!.errors).toEqual([]);
+    expect(item!.warnings).toContain("La cuota de IVA del archivo (2,10) no coincide con la que se guardará (2,08).");
+  });
+
+  it("works out a template file's missing VAT rate from its amount", () => {
+    const header = [
+      "Número",
+      "Fecha factura",
+      "Cliente - NIF",
+      "Concepto - Base imponible unitaria",
+      "Concepto - Cuota IVA",
+    ];
+    const table = [
+      [...header, "Cliente - Nombre o Razón Social"],
+      ["IMP-9", "15/01/2026", "B22222228", "100", "10", "Bien S.L."],
+    ];
+    const [item] = previewImport(
+      "sales",
+      applyColumnMap("sales", table, matchingColumns("sales", table[0]!), 0),
+      ctx,
+    ).items;
+    expect(item!.total).toBe(11000);
   });
 });

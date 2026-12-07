@@ -139,10 +139,16 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
     try {
       const rows = await readSpreadsheet(file);
       setError(null);
-      // A file with the template's own header (its first row), or an empty one, goes straight to the preview
-      const first = rows.find((row) => row.some((c) => c.trim()));
+      // A file with the template's own header (its first row) goes straight to the preview,
+      // with the rates it leaves out worked out from its amounts, as another app's file
+      const first = rows.findIndex((row) => row.some((c) => c.trim()));
+      if (first >= 0 && isTemplateHeader(kind, rows[first]!)) {
+        const table = applyColumnMap(kind, rows, matchingColumns(kind, rows[first]!), first);
+        setPreview(previewImport(kind, table, { isLocked }));
+        return;
+      }
       const found = spreadsheetHeader(rows);
-      if (!found || (first && isTemplateHeader(kind, first))) {
+      if (!found) {
         setPreview(previewImport(kind, rows, { isLocked }));
         return;
       }

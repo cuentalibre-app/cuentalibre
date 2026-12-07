@@ -234,6 +234,9 @@ function operationFor<T extends string>(text: string, options: { value: T; label
 /** "Pagada", "Cobrado", "Pagado"… */
 const isPaidStatus = (text: string) => /^(pagad|cobrad)[oa]s?$/.test(norm(text));
 
+const formatEuros = (amount: Cents) =>
+  centsToEuros(amount).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /** Contacts found by tax ID, or by name when there is none; new ones are kept until the import. */
 class ContactResolver {
   readonly created: Contact[] = [];
@@ -295,6 +298,8 @@ function parseLines(
 ): ParsedLines {
   const lines: SalesLine[] = [];
   const withholdings = new Set<WithholdingKind>();
+  // The tax amounts the file states, summed over the invoice, to compare with what is saved
+  const statedTaxes = new Map<"vat" | "surcharge" | "withholding", Cents>();
   rows.forEach((row, i) => {
     const at = `fila ${rowNumbers[i]}`;
     const concept = get(row, "Concepto - Descripción");
@@ -343,14 +348,15 @@ function parseLines(
     const stated = parseAmount(get(row, "Concepto - Total base imponible"));
     const computed = invoiceTotals([line]).base;
     // A tax amount the file gives must be its rate on the line's base: else the rate was misread
-    const taxes: [column: string, rate: number | null, name: string][] = [
-      ["Concepto - Cuota IVA", vatRate, "IVA"],
-      ["Concepto - Cuota RE", surchargeRate, "recargo de equivalencia"],
-      ["Concepto - Cuota Retención", withholding && WITHHOLDING_RATES[withholding], "retención"],
+    const taxes: [column: string, rate: number | null, name: string, key: "vat" | "surcharge" | "withholding"][] = [
+      ["Concepto - Cuota IVA", vatRate, "IVA", "vat"],
+      ["Concepto - Cuota RE", surchargeRate, "recargo de equivalencia", "surcharge"],
+      ["Concepto - Cuota Retención", withholding && WITHHOLDING_RATES[withholding], "retención", "withholding"],
     ];
-    for (const [column, rate, name] of taxes) {
+    for (const [column, rate, name, key] of taxes) {
       const text = get(row, column);
       const amount = text ? parseAmount(text) : null;
+      if (amount !== null) statedTaxes.set(key, cents((statedTaxes.get(key) ?? 0) + Math.abs(eurosToCents(amount))));
       if (text && amount === null) errors.push(`Cuota de ${name} no válida en la ${at}: «${text}».`);
       else if (amount !== null && rate !== null && !amountMatchesRate(computed, rate, amount, 1))
         errors.push(
@@ -366,7 +372,16 @@ function parseLines(
   if (lines.length === 0) errors.push("No tiene ningún concepto.");
   if (withholdings.size > 1)
     errors.push("Los conceptos tienen retenciones distintas; usa la misma en toda la factura.");
-  return { lines, withholding: [...withholdings][0] ?? "none" };
+  const withholding = [...withholdings][0] ?? "none";
+  // Taxes are worked out per rate on the summed bases: a file that rounds each line may add up differently
+  const totals = invoiceTotals(lines, WITHHOLDING_RATES[withholding]);
+  const names = { vat: "IVA", surcharge: "recargo de equivalencia", withholding: "retención" } as const;
+  for (const [key, amount] of statedTaxes)
+    if (amount !== totals[key])
+      warnings.push(
+        `La cuota de ${names[key]} del archivo (${formatEuros(amount)}) no coincide con la que se guardará (${formatEuros(totals[key])}).`,
+      );
+  return { lines, withholding };
 }
 
 function requiredDate(text: string, label: string, errors: string[]): string {

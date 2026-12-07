@@ -10,7 +10,8 @@ import { INVOICE_VAT_RATES, SURCHARGE_RATES, WITHHOLDING_RATES, type Withholding
 /**
  * An amount in euros: "1250€", "2251,2 €", "1.250,50", "1,250.50", "-2100". The last
  * separator followed by one or two digits is the decimal one; a lone dot followed by
- * three digits ("1.250") is a thousands separator, as written in Spain.
+ * three digits ("1.250") is a thousands separator, as written in Spain, unless the
+ * number starts with 0 ("0.125").
  */
 export function parseAmount(text: string): number | null {
   let s = text.trim().replace(/[\s €]/g, "").replace(/^\+/, "");
@@ -27,7 +28,8 @@ export function parseAmount(text: string): number | null {
   } else if (lastComma >= 0) {
     // Several commas are thousands separators ("1,250,000"); one is the decimal comma
     s = s.split(",").length > 2 ? s.replaceAll(",", "") : s.replace(",", ".");
-  } else if (lastDot >= 0 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+  } else if (lastDot >= 0 && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
+    // "0.125" is a decimal: no number is written with a leading zero before thousands
     s = s.replaceAll(".", "");
   }
   if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;

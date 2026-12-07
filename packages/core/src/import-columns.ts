@@ -174,9 +174,8 @@ export function spreadsheetHeader(table: string[][], index?: number): { header: 
  */
 export function isTemplateHeader(kind: ImportKind, header: string[]): boolean {
   const known = new Set(IMPORT_COLUMNS[kind].map(normalizeHeader));
-  // Expense files may call the phone column either way, as the import accepts
-  known.add(normalizeHeader("Proveedor - Teléfono"));
-  known.add(normalizeHeader("Proveedor - Telf"));
+  for (const aliases of Object.values(HEADER_ALIASES))
+    for (const alias of aliases ?? []) known.add(normalizeHeader(alias));
   const names = header.map(normalizeHeader).filter(Boolean);
   return (
     names.every((name) => known.has(name)) &&
@@ -184,12 +183,19 @@ export function isTemplateHeader(kind: ImportKind, header: string[]): boolean {
   );
 }
 
-/** The template columns whose name the file's header already has, as a map. */
+/** Other names the import accepts for a template column: expense files call the phone either way. */
+const HEADER_ALIASES: Partial<Record<string, string[]>> = {
+  "Cliente - Teléfono": ["Proveedor - Teléfono", "Proveedor - Telf"],
+};
+
+/** The template columns whose name (or an alias) the file's header already has, as a map. */
 export function matchingColumns(kind: ImportKind, header: string[]): ColumnMap {
   const positions = new Map(header.map((h, i) => [normalizeHeader(h), i] as const).reverse());
   const map: ColumnMap = {};
   for (const column of IMPORT_COLUMNS[kind]) {
-    const at = positions.get(normalizeHeader(column));
+    const at = [column, ...(HEADER_ALIASES[column] ?? [])]
+      .map((name) => positions.get(normalizeHeader(name)))
+      .find((i) => i !== undefined);
     if (at !== undefined) map[column] = at;
   }
   return map;

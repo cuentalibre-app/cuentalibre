@@ -54,7 +54,11 @@ function columnIndex(name: string): number {
 function sheetNames(names: string[]): string[] {
   const used = new Set<string>();
   return names.map((raw) => {
-    const base = raw.replace(/[[\]:*?/\\]/g, " ").trim().slice(0, 31) || "Hoja";
+    const base =
+      raw
+        .replace(/[[\]:*?/\\]/g, " ")
+        .trim()
+        .slice(0, 31) || "Hoja";
     let name = base;
     for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base.slice(0, 31 - String(i).length - 1)} ${i}`;
     used.add(name.toLowerCase());
@@ -168,7 +172,8 @@ export function csvText(sheet: Sheet): string {
 
 /** One listing as a CSV file, or several zipped together. */
 export function csvBlob(sheets: Sheet[]): { blob: Blob; extension: "csv" | "zip" } {
-  if (sheets.length === 1) return { blob: new Blob([csvText(sheets[0]!)], { type: "text/csv;charset=utf-8" }), extension: "csv" };
+  if (sheets.length === 1)
+    return { blob: new Blob([csvText(sheets[0]!)], { type: "text/csv;charset=utf-8" }), extension: "csv" };
   const names = sheetNames(sheets.map((s) => s.name));
   const files = Object.fromEntries(sheets.map((s, i) => [`${names[i]}.csv`, strToU8(csvText(s))]));
   return { blob: new Blob([zipSync(files)], { type: "application/zip" }), extension: "zip" };
@@ -265,7 +270,10 @@ function readXlsx(data: Uint8Array): string[][] {
       const raw = byTag(c, "v")[0]?.textContent ?? "";
       let value: string;
       if (type === "s") value = shared[Number(raw)] ?? "";
-      else if (type === "inlineStr") value = byTag(c, "t").map((t) => t.textContent ?? "").join("");
+      else if (type === "inlineStr")
+        value = byTag(c, "t")
+          .map((t) => t.textContent ?? "")
+          .join("");
       else if (type === "b") value = raw === "1" ? "VERDADERO" : "FALSO";
       else if (type === "str" || type === "e") value = raw;
       else if (raw !== "" && dates.has(Number(c.getAttribute("s") ?? 0)))
@@ -283,13 +291,14 @@ const SEPARATOR_SEARCH_LINES = 20;
 
 /**
  * Rows of a CSV file. The separator is the one (; , or tab) that splits some line of
- * the first ones into the most fields, which is the header's, even under a title.
+ * the first ones into the most fields outside quotes, which is the header's, even under a title.
  */
 export function parseCsv(text: string): string[][] {
   const content = text.replace(/^﻿/, "");
   const lines = content.split(/\r?\n/, SEPARATOR_SEARCH_LINES);
   const separator = [";", ",", "\t"]
-    .map((s) => ({ s, n: Math.max(...lines.map((line) => line.split(s).length)) }))
+    // Quoted text ("Papel, tinta") may hold any separator: only those outside quotes count
+    .map((s) => ({ s, n: Math.max(...lines.map((line) => line.replace(/"[^"]*"/g, "").split(s).length)) }))
     .sort((a, b) => b.n - a.n)[0]!.s;
   const rows: string[][] = [];
   let row: string[] = [];

@@ -16,4 +16,11 @@ describe("parseCsv", () => {
       ["F-1", "1.000,00", "210,00"],
     ]);
   });
+
+  it("doesn't count separators inside quotes", () => {
+    expect(parseCsv('Num;Concepto;Base\nF-1;"Papel, tinta, carpetas, sobres";10,00')).toEqual([
+      ["Num", "Concepto", "Base"],
+      ["F-1", "Papel, tinta, carpetas, sobres", "10,00"],
+    ]);
+  });
 });
