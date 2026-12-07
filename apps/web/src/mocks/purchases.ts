@@ -37,9 +37,6 @@ const MONTH_NAMES = [
 /** Prefix of the sample attachments' IDs, followed by the invoice's ID. */
 export const SAMPLE_FILE = "sample-file-";
 
-/** Suppliers that are real companies (software and cloud services): their invoices have no sample PDF. */
-const REAL_COMPANIES = new Set(["s4", "s5"]);
-
 const iso = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
@@ -79,11 +76,8 @@ function invoice(
     privateNotes: "",
     ...rest,
   };
-  // The supplier's PDF, drawn by the demo when opened; none is made up in a real company's name
-  if (!REAL_COMPANIES.has(supplierId))
-    doc.attachments = [
-      { id: `${SAMPLE_FILE}${doc.id}`, name: `Factura ${number.replace(/\//g, "-")}.pdf`, size: 2_400 },
-    ];
+  // The supplier's PDF, drawn by the demo when opened
+  doc.attachments = [{ id: `${SAMPLE_FILE}${doc.id}`, name: `Factura ${number.replace(/\//g, "-")}.pdf`, size: 2_400 }];
   if (paidOn) {
     const { total } = invoiceTotals(doc.lines, WITHHOLDING_RATES[doc.withholding]);
     doc.payments = [{ id: `pay${++seq}`, date: paidOn, amount: total, paymentMethodId }];
@@ -123,8 +117,8 @@ const RECURRING: Recurring[] = [
   {
     supplierId: "s4",
     day: 12,
-    number: (y, m) => `IEE${y}${String(m + 1).padStart(2, "0")}04417`,
-    concept: () => "Creative Cloud · plan Todas las aplicaciones",
+    number: (y, m) => `LD${y}${String(m + 1).padStart(2, "0")}-7731`,
+    concept: () => "Suite de diseño · plan completo",
     base: (y) => (y === 2025 ? 56.98 : 60.49),
     vatRate: 0,
     extra: { expenseType: "6297", operationType: "intraEu" },
@@ -134,8 +128,8 @@ const RECURRING: Recurring[] = [
   {
     supplierId: "s5",
     day: 2,
-    number: (y, m) => `EUINES${String(y).slice(2)}-${String(310_000 + m * 911 + y).slice(-6)}`,
-    concept: (m) => `AWS · servicios en la nube · ${m}`,
+    number: (y, m) => `NB-${String(y).slice(2)}-${String(310_000 + m * 911 + y).slice(-6)}`,
+    concept: (m) => `Servidores y almacenamiento en la nube · ${m}`,
     base: (y, m) => Math.round((38 + ((m * 7 + y) % 5) * 4.35) * 100) / 100,
     vatRate: 0,
     extra: { expenseType: "629", operationType: "reverseCharge" },
@@ -264,8 +258,8 @@ const occasional: PurchaseInvoice[] = [
       privateNotes: "Tableta comprada a un proveedor de fuera de la UE; el IVA se pagó en aduana.",
     },
   ),
-  // Credit note for an AWS overcharge in July
-  invoice("s5", "EUCNES26-004118", "2026-08-20", [["Abono · ajuste de facturación de julio", -6.5, 1, 0]], {
+  // Credit note for a cloud overcharge in July
+  invoice("s5", "NB-CN-26-004118", "2026-08-20", [["Abono · ajuste de facturación de julio", -6.5, 1, 0]], {
     expenseType: "629",
     operationType: "reverseCharge",
     paymentMethodId: "card",

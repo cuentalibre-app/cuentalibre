@@ -565,6 +565,7 @@ Dirección: /contactos/proveedores/:id
 - Botones de arriba: «Volver a proveedores»; «Nueva factura recibida»; «Editar»; «Más acciones»: «Ver ficha», «Editar contacto», «Nueva factura recibida», «Nuevo gasto», «Adjuntar archivos», «Gestionar etiquetas», «Descargar vCard», «Crear por copia», «Copiar como cliente», «Eliminar contacto».
 - Información básica, Documentos, Informes de facturación, Documentos adjuntos.
 - Dirección: «Ver en el mapa».
+- Datos de contacto: «915 554 320».
 
 ## Catálogo de productos y servicios › Detalle
 
@@ -695,11 +696,11 @@ Dirección: /contactos/clientes/:id/editar
 Dirección: /contactos/proveedores/:id/editar
 
 - Botones de arriba: «Volver a la ficha»; «Guardar cambios».
-- Datos de facturación: NIF (obligatorio) (ayuda: El número de identificación fiscal del país; en la UE, el NIF-IVA con el código del país delante.), Nombre o razón social (obligatorio), País, Inscrito en el VIES (ayuda: Si el proveedor es empresa o autónomo con NIF-IVA válido en el censo europeo. Sus facturas se proponen como operaciones intracomunitarias, sin IVA.).
+- Datos de facturación: lo mismo que en Nuevo proveedor.
 - Dirección: lo mismo que en Nuevo proveedor.
 - Datos de contacto: lo mismo que en Nuevo proveedor.
 - Condiciones por defecto: Descuento, Retención, Método de pago.
-- Otros: lo mismo que en Nuevo cliente.
+- Otros: Personalizado 1, Personalizado 2, Notas, Etiquetas, «Añadir etiqueta», «Quitar etiqueta».
 
 ## Hola de nuevo
 
