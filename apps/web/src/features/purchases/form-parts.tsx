@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type DragEvent } from "react";
-import { ExternalLink, Loader2, Paperclip, ScanText, Trash2, Upload } from "lucide-react";
-import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { ArrowUpRight, FileText, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
+import { Button } from "@cuentalibre/ui/components/button";
+import { AiIcon } from "./ai-icon";
 import {
   Dialog,
   DialogClose,
@@ -118,11 +119,7 @@ export function ReceiptDrop({
         className="self-start sm:pointer-fine:hidden"
         onClick={() => inputRef.current?.click()}
       >
-        {readLabel ? (
-          <ScanText strokeWidth={1.8} aria-hidden="true" />
-        ) : (
-          <Paperclip strokeWidth={1.8} aria-hidden="true" />
-        )}
+        {readLabel ? <AiIcon /> : <Paperclip strokeWidth={1.8} aria-hidden="true" />}
         {readLabel ?? (attachments.length > 0 ? moreLabel : pickLabel)}
       </Button>
       <div
@@ -145,7 +142,7 @@ export function ReceiptDrop({
           </Button>
         </p>
         <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ScanText className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
+          {readLabel && <AiIcon className="size-3.5" />}
           {note ??
             (readLabel
               ? "PDF o imagen. La IA rellena el formulario."
@@ -191,36 +188,38 @@ export function AttachmentList({
         const url = attachmentUrl(a);
         return (
           <li key={a.id} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
-            <Paperclip className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
             {url ? (
-              // The name opens the file; phones have no room for the icon as well
-              <a href={url} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate hover:underline">
-                {a.name}
-              </a>
-            ) : (
-              <span className="min-w-0 flex-1 truncate">{a.name}</span>
-            )}
-            {url ? (
+              // The file's icon and name open it
               <a
                 href={url}
                 target="_blank"
                 rel="noopener"
                 aria-label={`Abrir ${a.name}`}
-                className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "max-sm:hidden")}
+                className="-my-1 -ml-1.5 flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-muted"
               >
-                <ExternalLink strokeWidth={1.8} aria-hidden="true" />
+                <FileText className="size-4 shrink-0 text-primary" strokeWidth={1.8} aria-hidden="true" />
+                <span className="truncate">{a.name}</span>
+                <ArrowUpRight
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
               </a>
             ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span tabIndex={0} className="text-xs text-muted-foreground">
-                    No disponible
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  El archivo se adjuntó en otra sesión y no se guardó; vuelve a adjuntarlo.
-                </TooltipContent>
-              </Tooltip>
+              <>
+                <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span tabIndex={0} className="text-xs text-muted-foreground">
+                      No disponible
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    El archivo se adjuntó en otra sesión y no se guardó; vuelve a adjuntarlo.
+                  </TooltipContent>
+                </Tooltip>
+              </>
             )}
             {onRead && isReadable(a.name) && (
               <Button
@@ -230,11 +229,7 @@ export function AttachmentList({
                 onClick={() => onRead(a)}
                 aria-label={`Leer ${a.name} con IA`}
               >
-                {readingId === a.id ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <ScanText strokeWidth={1.8} aria-hidden="true" />
-                )}
+                {readingId === a.id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <AiIcon />}
                 Leer con IA
               </Button>
             )}

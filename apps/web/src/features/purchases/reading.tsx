@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { Loader2, ScanText } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { focusField } from "@cuentalibre/ui/components/error-summary";
@@ -13,6 +13,7 @@ import { currentBackend } from "@/data/backend";
 import { canRetryReading, readAttachment, readingError } from "@/data/extraction";
 import { signInMethods } from "@/features/auth/auth-api";
 import { sessionState } from "@/features/auth/session";
+import { AiIcon } from "./ai-icon";
 import { BULK_PATHS } from "./bulk-reading";
 import type { BulkKind, BulkProblem } from "./bulk-reading-model";
 
@@ -214,7 +215,7 @@ export function ImportWithAiButton({ kind }: { kind: BulkKind }) {
   const className = "max-lg:size-10 max-lg:px-0";
   const content = (
     <>
-      <ScanText strokeWidth={1.8} aria-hidden="true" />
+      <AiIcon />
       <span className="max-lg:sr-only">{label}</span>
     </>
   );
