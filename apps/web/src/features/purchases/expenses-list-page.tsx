@@ -46,7 +46,7 @@ import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { paymentMethodName } from "@/features/settings/settings-model";
 import { TagChips } from "@/features/settings/tag-chip";
-import { attachmentUrl } from "@/data/files";
+import { attachmentUrl, canOpenAttachment } from "@/data/files";
 import { AttachmentsDialog } from "./form-parts";
 import { ImportWithAiButton } from "./reading";
 import { ExpenseLink } from "./expense-detail";
@@ -703,7 +703,7 @@ function useExpenseActions(row: Row) {
   const lockedQuarterOf = useLockedQuarter();
   const { doc } = row;
   const attachments = doc.attachments ?? [];
-  const viewable = attachments.map(attachmentUrl).find(Boolean);
+  const viewable = attachments.find(canOpenAttachment);
 
   const [dialog, setDialog] = useState<"documents" | "payment" | null>(null);
   const attach: Action = {
@@ -732,7 +732,7 @@ function useExpenseActions(row: Row) {
         ? "Justificante no disponible en esta sesión"
         : "Sin justificante adjunto",
     icon: ExternalLink,
-    run: viewable ? () => window.open(viewable, "_blank", "noopener") : undefined,
+    run: viewable ? () => window.open(attachmentUrl(viewable), "_blank", "noopener") : undefined,
   };
 
   // As with issued invoices, the dollar opens the payment: nothing is booked without confirming it

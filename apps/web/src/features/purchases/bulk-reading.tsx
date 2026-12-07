@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type CSSProperties, type DragEvent, type Rea
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { CircleAlert, CircleCheck, Clock, Loader2, Plus, ScanText, TriangleAlert, Upload, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock, Loader2, Plus, Sparkles, TriangleAlert, Upload, X } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
@@ -286,7 +286,7 @@ export function BulkReadingPage({ kind }: { kind: BulkKind }) {
             <Upload className="size-6 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
             <p className="m-0 font-medium max-sm:hidden pointer-coarse:hidden">{t(`bulkReading.drop.${kind}`)}</p>
             <Button onClick={() => inputRef.current?.click()}>
-              <ScanText strokeWidth={1.8} aria-hidden="true" />
+              <Sparkles strokeWidth={1.8} aria-hidden="true" />
               {t("bulkReading.pick")}
             </Button>
             <p className="m-0 text-xs text-muted-foreground">{t("bulkReading.formats")}</p>

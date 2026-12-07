@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type DragEvent } from "react";
-import { ExternalLink, Loader2, Paperclip, ScanText, Trash2, Upload } from "lucide-react";
-import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { ArrowUpRight, FileText, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
+import { Button } from "@cuentalibre/ui/components/button";
+import { AiIcon } from "./ai-icon";
 import {
   Dialog,
   DialogClose,
@@ -12,7 +13,7 @@ import {
 import { Input } from "@cuentalibre/ui/components/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { formatFileSize, parseDecimal } from "@/lib/format";
+import { parseDecimal } from "@/lib/format";
 import { isValidImputation } from "@cuentalibre/core";
 import type { Attachment } from "@cuentalibre/contracts";
 import { attachFile, attachmentUrl, discardAttachments, filesAreStored } from "@/data/files";
@@ -66,7 +67,9 @@ export function ReceiptDrop({
   onChange,
   prompt = "Arrastra aquí la factura del proveedor",
   label = "Justificante",
-  pickLabel = "Elige la factura del proveedor",
+  pickLabel = "Adjuntar la factura del proveedor",
+  moreLabel = "Adjuntar otro documento",
+  morePrompt = "Arrastra aquí otro documento",
   readLabel,
   note,
   accept = "application/pdf,image/*",
@@ -79,7 +82,11 @@ export function ReceiptDrop({
   label?: string;
   /** Touch and narrow screens have nothing to drag from: they get a button with this text instead of the drop area. */
   pickLabel?: string;
-  /** Replaces `pickLabel` when the picked file will be read with AI. */
+  /** Replaces `pickLabel` once a file is attached, so the button doesn't ask for one already there. */
+  moreLabel?: string;
+  /** Replaces `prompt` once a file is attached, as `moreLabel` does on phones. */
+  morePrompt?: string;
+  /** Replaces both when the picked file will be read with AI. */
   readLabel?: string;
   note?: string;
   accept?: string;
@@ -99,17 +106,24 @@ export function ReceiptDrop({
   };
   return (
     <section aria-label={label} className="flex animate-rise-in flex-col gap-3" style={{ "--i": 0 } as CSSProperties}>
+      {attachments.length > 0 && (
+        <AttachmentList
+          attachments={attachments}
+          onRead={onRead}
+          readingId={readingId}
+          onRemove={(a) => {
+            onChange(attachments.filter((x) => x.id !== a.id));
+            discardAttachments([a]);
+          }}
+        />
+      )}
       <Button
         variant="secondary"
         className="self-start sm:pointer-fine:hidden"
         onClick={() => inputRef.current?.click()}
       >
-        {readLabel ? (
-          <ScanText strokeWidth={1.8} aria-hidden="true" />
-        ) : (
-          <Paperclip strokeWidth={1.8} aria-hidden="true" />
-        )}
-        {readLabel ?? pickLabel}
+        {readLabel ? <AiIcon /> : <Paperclip strokeWidth={1.8} aria-hidden="true" />}
+        {readLabel ?? (attachments.length > 0 ? moreLabel : pickLabel)}
       </Button>
       <div
         onDragOver={(e) => {
@@ -125,15 +139,15 @@ export function ReceiptDrop({
       >
         <Upload className="size-5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
         <p className="m-0 font-medium">
-          {prompt} o{" "}
+          {!readLabel && attachments.length > 0 ? morePrompt : prompt} o{" "}
           <Button variant="link" onClick={() => inputRef.current?.click()}>
             elige un archivo
           </Button>
         </p>
         <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ScanText className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
+          {readLabel && <AiIcon className="size-3.5" />}
           {note ??
-            (onRead
+            (readLabel
               ? "PDF o imagen. La IA rellena el formulario."
               : filesAreStored()
                 ? "PDF o imagen."
@@ -152,17 +166,6 @@ export function ReceiptDrop({
           }}
         />
       </div>
-      {attachments.length > 0 && (
-        <AttachmentList
-          attachments={attachments}
-          onRead={onRead}
-          readingId={readingId}
-          onRemove={(a) => {
-            onChange(attachments.filter((x) => x.id !== a.id));
-            discardAttachments([a]);
-          }}
-        />
-      )}
     </section>
   );
 }
@@ -187,31 +190,39 @@ export function AttachmentList({
       {attachments.map((a) => {
         const url = attachmentUrl(a);
         return (
-          <li key={a.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-            <Paperclip className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate">{a.name}</span>
-            <span className="text-xs text-muted-foreground">{formatFileSize(a.size)}</span>
+          <li key={a.id} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
             {url ? (
+              // The file's icon and name open it
               <a
                 href={url}
                 target="_blank"
                 rel="noopener"
                 aria-label={`Abrir ${a.name}`}
-                className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                className="-my-1 -ml-1.5 flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-muted"
               >
-                <ExternalLink strokeWidth={1.8} aria-hidden="true" />
+                <FileText className="size-4 shrink-0 text-primary" strokeWidth={1.8} aria-hidden="true" />
+                <span className="truncate">{a.name}</span>
+                <ArrowUpRight
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
               </a>
             ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span tabIndex={0} className="text-xs text-muted-foreground">
-                    No disponible
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  El archivo se adjuntó en otra sesión y no se guardó; vuelve a adjuntarlo.
-                </TooltipContent>
-              </Tooltip>
+              <>
+                <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span tabIndex={0} className="text-xs text-muted-foreground">
+                      No disponible
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    El archivo se adjuntó en otra sesión y no se guardó; vuelve a adjuntarlo.
+                  </TooltipContent>
+                </Tooltip>
+              </>
             )}
             {onRead && isReadable(a.name) && (
               <Button
@@ -219,14 +230,10 @@ export function AttachmentList({
                 size="sm"
                 disabled={readingId !== undefined}
                 onClick={() => onRead(a)}
-                aria-label={`Leer los datos de ${a.name}`}
+                aria-label={`Leer ${a.name} con IA`}
               >
-                {readingId === a.id ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <ScanText strokeWidth={1.8} aria-hidden="true" />
-                )}
-                <span className="max-sm:sr-only">Leer datos</span>
+                {readingId === a.id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <AiIcon />}
+                Leer con IA
               </Button>
             )}
             {onRemove && (
@@ -277,6 +284,7 @@ export function AttachmentsDialog({
           label="Documentos adjuntos"
           pickLabel="Adjuntar documentos"
           prompt="Arrastra aquí los archivos"
+          morePrompt="Arrastra aquí otros archivos"
           accept=""
           note={filesAreStored() ? examples : `${examples} Se guardan solo en esta sesión.`}
         />
