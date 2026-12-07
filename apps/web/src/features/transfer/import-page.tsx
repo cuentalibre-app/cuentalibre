@@ -1,7 +1,14 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert } from "lucide-react";
-import { sumBy } from "@cuentalibre/core";
+import {
+  applyColumnMap,
+  matchingColumns,
+  missingColumns,
+  spreadsheetHeader,
+  sumBy,
+  type ColumnMap,
+} from "@cuentalibre/core";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
@@ -15,8 +22,13 @@ import { useLockedQuarter } from "@/features/closing/closing-store";
 import { Field, GroupedSelect } from "@/features/sales/form-fields";
 import { SettingsHeader } from "@/features/settings/settings-parts";
 import { formatDate } from "@/lib/format";
+import { currentBackend } from "@/data/backend";
+import { readingError } from "@/data/extraction";
+import { signInMethods } from "@/features/auth/auth-api";
+import { sessionState } from "@/features/auth/session";
 import { SpreadsheetError, downloadBlob, readSpreadsheet, xlsxBlob } from "@/lib/xlsx";
 import { IMPORT_KINDS, commitImport, previewImport, type ImportKind, type ImportPreview } from "./import-model";
+import { ColumnMapper, fileSample, mappingRequest, type FileSample, type MapSource } from "./column-mapper";
 import { DropZone } from "./transfer-parts";
 import { CATALOG_IMPORT_PARAMS } from "./transfer-model";
 
@@ -70,7 +82,7 @@ export function ImportPage() {
           description={
             isCatalogKind(kind)
               ? "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Si el código de un producto ya existe, se actualiza."
-              : "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número."
+              : "Sube un Excel o CSV con las columnas de la plantilla, o tal como lo exporta otro programa: la IA te propone qué columna corresponde a cada dato. Revisa lo que se va a importar antes de confirmarlo. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número."
           }
         />
         {isCatalogKind(kind) ? (
@@ -91,18 +103,27 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [reading, setReading] = useState(false);
   const [imported, setImported] = useState<{ kind: ImportKind; count: number; contacts: number } | null>(null);
+  // Another app's file: its rows, and the map of its columns the user checks before the preview
+  const [mapping, setMapping] = useState<{
+    table: string[][];
+    sample: FileSample;
+    map: ColumnMap;
+    source: MapSource;
+  } | null>(null);
 
   // A preview of another kind no longer applies
   const [shownKind, setShownKind] = useState(kind);
   if (shownKind !== kind) {
     setShownKind(kind);
     setPreview(null);
+    setMapping(null);
     setError(null);
   }
 
   const pick = (picked: File | null) => {
     setFile(picked);
     setPreview(null);
+    setMapping(null);
     setError(null);
     setImported(null);
   };
@@ -115,14 +136,44 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
     setReading(true);
     try {
       const rows = await readSpreadsheet(file);
-      setPreview(previewImport(kind, rows, { isLocked }));
       setError(null);
+      const found = spreadsheetHeader(rows);
+      const sample = fileSample(rows);
+      const byName = found ? matchingColumns(kind, found.header) : {};
+      // A file with the template's columns, or an empty one, goes straight to the preview
+      if (!found || !sample || missingColumns(kind, byName).length === 0) {
+        setPreview(previewImport(kind, rows, { isLocked }));
+        return;
+      }
+      setPreview(null);
+      void proposeMap(rows, sample, byName);
     } catch (e) {
       setPreview(null);
       setError(e instanceof SpreadsheetError ? e.message : "No se ha podido leer el archivo.");
     } finally {
       setReading(false);
     }
+  };
+
+  /** Asks the AI for the map of another app's columns, where the server has a model; the names that match stay. */
+  const proposeMap = async (table: string[][], sample: FileSample, byName: ColumnMap) => {
+    const map = currentBackend().mapImportColumns;
+    const demo = sessionState() === "demo";
+    const ai = !demo && map && (await signInMethods()).ai;
+    setMapping({ table, sample, map: byName, source: demo ? "demo" : ai ? "reading" : "names" });
+    if (!ai) return;
+    try {
+      const { columns } = await map(mappingRequest(kind, sample));
+      setMapping((m) => (m?.table === table ? { ...m, map: { ...columns, ...byName }, source: "ai" } : m));
+    } catch (e) {
+      setMapping((m) => (m?.table === table ? { ...m, source: { error: readingError(e) } } : m));
+    }
+  };
+
+  const applyMap = () => {
+    if (!mapping) return;
+    setPreview(previewImport(kind, applyColumnMap(kind, mapping.table, mapping.map), { isLocked }));
+    setMapping(null);
   };
 
   const confirm = () => {
@@ -138,7 +189,7 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
 
   const downloadSample = () =>
     downloadBlob(
-      xlsxBlob([{ name: config.label, header: config.columns, rows: config.sample }]),
+      xlsxBlob([{ name: config.label, header: [...config.columns], rows: config.sample }]),
       `${config.sampleName}.xlsx`,
     );
 
@@ -191,6 +242,17 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
         </Button>
       </section>
 
+      {mapping && (
+        <ColumnMapper
+          kind={kind}
+          sample={mapping.sample}
+          map={mapping.map}
+          source={mapping.source}
+          onChange={(map) => setMapping({ ...mapping, map })}
+          onCancel={() => setMapping(null)}
+          onContinue={applyMap}
+        />
+      )}
       {preview && <Preview preview={preview} onConfirm={confirm} onCancel={() => setPreview(null)} />}
     </>
   );

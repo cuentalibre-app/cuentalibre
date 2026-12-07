@@ -5,7 +5,7 @@ import type { Db, Tx } from "../db/client";
 import { aiReading } from "../db/schema";
 import { ApiError } from "../errors";
 import { lockOrganization } from "../sync/write";
-import type { ModelInput, TokenUsage } from "./provider";
+import type { ReadingSource, TokenUsage } from "./provider";
 
 /*
  * Documents read with AI: the monthly limit and the cache of answers. A reading is
@@ -106,7 +106,7 @@ export async function recordReading(
   db: Db,
   organizationId: string,
   id: string,
-  reading: { answer: unknown; source: ModelInput["kind"]; usage: TokenUsage | null; limits: AiLimits },
+  reading: { answer: unknown; source: ReadingSource; usage: TokenUsage | null; limits: AiLimits },
 ) {
   await db
     .update(aiReading)

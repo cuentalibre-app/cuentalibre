@@ -5,7 +5,7 @@
 - cuentalibre online: `https://api.cuentalibre.es/v1`. Self-hosted: the server's URL followed by `/v1` (`http://localhost:3000/v1` in development).
 - Send the key as `Authorization: Bearer fsk_…` or `x-api-key: fsk_…`.
 - A key acts as the user who created it, in the organization that was active then. It stops working when revoked, when it expires, or when that user leaves the organization (`403`).
-- 600 requests a minute per key, and 60 a minute per user to the costly routes (`POST /commands`, `/files`, `/emails`, `/purchases/extract`, `/help-chat`); above that, `429 rate_limited` with `Retry-After` in seconds.
+- 600 requests a minute per key, and 60 a minute per user to the costly routes (`POST /commands`, `/files`, `/emails`, `/purchases/extract`, `/imports/columns`, `/help-chat`); above that, `429 rate_limited` with `Retry-After` in seconds.
 - Request bodies up to 1 MB, except uploads; above that, `413 payload_too_large`.
 - No key needed: `GET /health` (API and database status), `GET /sign-in-methods`, `GET /openapi.json` (the OpenAPI 3.1 document, the source of truth for every schema).
 

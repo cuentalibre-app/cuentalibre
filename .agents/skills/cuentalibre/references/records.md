@@ -14,25 +14,25 @@ Clients and suppliers. `role` is `client` or `supplier` and can't change.
 | `PATCH /contacts/{id}`                       | Change fields.                                                                                        |
 | `DELETE /contacts/{id}`                      | Delete. Issued invoices keep the client's data they froze.                                            |
 
-| Field                                        | Type                   |                                                                                               |
-| -------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------- |
-| `role`                                       | `client` \| `supplier` | Required on create.                                                                           |
-| `name`                                       | text                   | Required. Name or company name.                                                               |
+| Field                                        | Type                   |                                                                                                                                                                                                                                                            |
+| -------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `role`                                       | `client` \| `supplier` | Required on create.                                                                                                                                                                                                                                        |
+| `name`                                       | text                   | Required. Name or company name.                                                                                                                                                                                                                            |
 | `taxId`                                      | text                   | Required and valid for the country, else `400 invalid_tax_id`: a full NIF/NIE/CIF check in Spain; abroad, letters, digits and `&`, up to 30. Without `country` it is checked as Spanish, so always set it for foreign contacts. Stored without separators. |
-| `variousClients`                             | boolean                | Clients only: the "Clientes varios" client, the only contact that may have an empty `taxId`.  |
-| `address`, `postalCode`, `city`, `province`  | text                   | `city` is the town (población).                                                               |
-| `country`                                    | text                   | Spanish name (`"Francia"`); Spain when missing.                                               |
-| `email`, `phone`, `mobile`, `fax`, `website` | text                   |                                                                                               |
-| `vies`                                       | boolean                | Registered in VIES, for intra-EU operations.                                                  |
-| `discount`                                   | 0–100                  | Default line discount on their documents, as a percentage.                                    |
-| `withholding`                                | withholding            | Default IRPF withholding on their documents.                                                  |
-| `paymentMethodId`                            | id                     | Default payment method.                                                                       |
-| `language`, `numberFormat`                   | text                   | Clients only: language and format of their documents.                                         |
-| `bankAccounts`                               | list                   | `{ id, iban, bic?, notes?, isDefault }`; IBAN uppercase, no spaces.                           |
-| `eInvoice`                                   | object                 | DIR3 codes for FACe: `accountingOffice`, `managementBody`, `processingUnit`, `proposingBody`. |
-| `custom1`, `custom2`, `notes`                | text                   | Free fields (named in settings `contactSettings`).                                            |
-| `tags`                                       | list of tag ids        |                                                                                               |
-| `attachments`                                | list                   | `{ id, name, size }` of uploaded files.                                                       |
+| `variousClients`                             | boolean                | Clients only: the "Clientes varios" client, the only contact that may have an empty `taxId`.                                                                                                                                                               |
+| `address`, `postalCode`, `city`, `province`  | text                   | `city` is the town (población).                                                                                                                                                                                                                            |
+| `country`                                    | text                   | Spanish name (`"Francia"`); Spain when missing.                                                                                                                                                                                                            |
+| `email`, `phone`, `mobile`, `fax`, `website` | text                   |                                                                                                                                                                                                                                                            |
+| `vies`                                       | boolean                | Registered in VIES, for intra-EU operations.                                                                                                                                                                                                               |
+| `discount`                                   | 0–100                  | Default line discount on their documents, as a percentage.                                                                                                                                                                                                 |
+| `withholding`                                | withholding            | Default IRPF withholding on their documents.                                                                                                                                                                                                               |
+| `paymentMethodId`                            | id                     | Default payment method.                                                                                                                                                                                                                                    |
+| `language`, `numberFormat`                   | text                   | Clients only: language and format of their documents.                                                                                                                                                                                                      |
+| `bankAccounts`                               | list                   | `{ id, iban, bic?, notes?, isDefault }`; IBAN uppercase, no spaces.                                                                                                                                                                                        |
+| `eInvoice`                                   | object                 | DIR3 codes for FACe: `accountingOffice`, `managementBody`, `processingUnit`, `proposingBody`.                                                                                                                                                              |
+| `custom1`, `custom2`, `notes`                | text                   | Free fields (named in settings `contactSettings`).                                                                                                                                                                                                         |
+| `tags`                                       | list of tag ids        |                                                                                                                                                                                                                                                            |
+| `attachments`                                | list                   | `{ id, name, size }` of uploaded files.                                                                                                                                                                                                                    |
 
 ## Sales documents
 
@@ -210,6 +210,10 @@ Invoices from suppliers. `bookedOn` decides the quarter.
 ### Extract a purchase draft
 
 `POST /purchases/extract` with `{ "fileId": "…" }` reads an uploaded PDF or photo and returns an invoice or ticket draft with any fields to review. It does not save a purchase. A PDF with more than 10 pages or more than 50,000 characters of extracted text returns `413 document_too_long` without consuming quota.
+
+### Map another app's spreadsheet
+
+`POST /imports/columns` with `{ "kind": "sales" | "purchases" | "expenses", "header": [...], "rows": [[...]] }` (at most 5 rows) asks AI which column of a spreadsheet exported by another app holds each column of the web app's import template. It returns `{ "columns": { "<template column>": <0-based position> } }` and imports nothing. Each call counts as one AI reading; the same header and rows again reuse the answer. To import through the API, create the records with the endpoints above instead.
 
 ## Expenses
 

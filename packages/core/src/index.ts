@@ -16,6 +16,7 @@ export * from "./reports";
 export * from "./treasury";
 export * from "./informative-returns";
 export * from "./assets";
+export * from "./import-columns";
 export * from "./transfer";
 export * from "./catalog";
 export * from "./rectifying";

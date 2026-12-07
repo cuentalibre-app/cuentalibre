@@ -11,6 +11,7 @@ import {
   type FileListing,
   type Me,
   type OrganizationMember,
+  type ColumnMapping,
   type ExtractionUsage,
   type PurchaseExtraction,
   type StoredFile,
@@ -234,6 +235,8 @@ export function createApiBackend(
     extractPurchase: (fileId) =>
       request<PurchaseExtraction>("/v1/purchases/extract", { method: "POST", body: JSON.stringify({ fileId }) }),
     extractionUsage: () => request<ExtractionUsage>("/v1/purchases/extract/usage"),
+    mapImportColumns: (body) =>
+      request<ColumnMapping>("/v1/imports/columns", { method: "POST", body: JSON.stringify(body) }),
 
     async helpChat(question, onText, signal) {
       const response = await fetchImpl(`${baseUrl}/v1/help-chat`, {

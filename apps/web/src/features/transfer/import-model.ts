@@ -30,6 +30,10 @@ import {
   type Period,
   type PurchaseOperationType,
   type WithholdingKind,
+  IMPORT_COLUMNS,
+  REQUIRED_IMPORT_COLUMNS,
+  normalizeHeader,
+  type ImportKind,
 } from "@cuentalibre/core";
 import type {
   Contact,
@@ -69,46 +73,7 @@ import type { Cell } from "@/lib/xlsx";
  * with the same number belong to the same invoice.
  */
 
-export type ImportKind = "sales" | "purchases" | "expenses";
-
-const CONCEPT_COLUMNS = [
-  "Concepto - Inicio servicio",
-  "Concepto - Fin servicio",
-  "Concepto - Descripción",
-  "Concepto - Descripción detallada",
-  "Concepto - Base imponible unitaria",
-  "Concepto - Cantidad",
-  "Concepto - % descuento",
-  "Concepto - Total base imponible",
-  "Concepto - % IVA",
-  "Concepto - Cuota IVA",
-  "Concepto - % RE",
-  "Concepto - Cuota RE",
-  "Concepto - % Retención",
-  "Concepto - Cuota Retención",
-];
-
-const contactColumns = (who: "Cliente" | "Proveedor") =>
-  [
-    "NIF",
-    "Nombre o Razón Social",
-    "Dirección",
-    "Cód. Postal",
-    "Población",
-    "Provincia",
-    "País",
-    "Telf",
-    "Fax",
-    "Email",
-  ].map((c) => `${who} - ${c}`);
-
-const paymentColumns = (prefix: "Cobro" | "Pago", noun: "cobro" | "pago") => [
-  `${prefix} - Fecha`,
-  `${prefix} - Importe`,
-  `${prefix} - Método de ${noun}`,
-  `${prefix} - Tipo de método de ${noun}`,
-  `${prefix} - Número de cuenta o tarjeta`,
-];
+export type { ImportKind };
 
 const SAMPLE_CONTACT = [
   "B00000000",
@@ -127,9 +92,9 @@ export interface ImportKindConfig {
   label: string;
   /** Value of ?tipo= that preselects it. */
   param: string;
-  columns: string[];
+  columns: readonly string[];
   /** Columns a file must have to be read as this kind. */
-  required: string[];
+  required: readonly string[];
   sample: Cell[][];
   sampleName: string;
   listPath: string;
@@ -141,24 +106,8 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   sales: {
     label: "Facturas emitidas",
     param: "emitidas",
-    columns: [
-      "Serie",
-      "Número",
-      "Período",
-      "Número de factura que rectifica (sólo para facturas rectificativas)",
-      "Fecha factura",
-      "Fecha vencimiento",
-      "Estado",
-      "Tipo ingreso",
-      "Notas privadas",
-      "Notas en la factura",
-      "Fecha operación",
-      "Tipo operación",
-      ...CONCEPT_COLUMNS,
-      ...contactColumns("Cliente"),
-      ...paymentColumns("Cobro", "cobro"),
-    ],
-    required: ["Número", "Fecha factura", "Concepto - Base imponible unitaria"],
+    columns: IMPORT_COLUMNS.sales,
+    required: REQUIRED_IMPORT_COLUMNS.sales,
     sample: [
       // prettier-ignore
       ["Facturas normales", "F-2026-0001", "2026-1T", "", "15/01/2026", "14/02/2026", "Cobrada", "705", "Anotaciones solo visibles por ti", "Texto impreso en la factura", "", "Nacional", "01/01/2026", "31/01/2026", "Diseño web", "Maquetación de la página de inicio", "1250", "2", "10", "2250", "21", "472,5", "", "", "15", "337,5", ...SAMPLE_CONTACT, "20/01/2026", "2385", "Ingreso/Transferencia", "Ingreso/Transferencia", ""],
@@ -173,25 +122,8 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   purchases: {
     label: "Facturas recibidas",
     param: "recibidas",
-    columns: [
-      "Número",
-      "Período",
-      "Fecha factura",
-      "Fecha vencimiento",
-      "Estado",
-      "Tipo de gasto",
-      "% Imputación",
-      "Imputación a IVA",
-      "Número DUA/H7 (solo para facturas de importación)",
-      "Notas privadas",
-      "Notas en la factura",
-      "Fecha operación",
-      "Tipo operación",
-      ...CONCEPT_COLUMNS,
-      ...contactColumns("Proveedor"),
-      ...paymentColumns("Pago", "pago"),
-    ],
-    required: ["Número", "Fecha factura", "Concepto - Base imponible unitaria"],
+    columns: IMPORT_COLUMNS.purchases,
+    required: REQUIRED_IMPORT_COLUMNS.purchases,
     sample: [
       // prettier-ignore
       ["FR-2026-0001", "2026-1T", "10/01/2026", "09/02/2026", "Pagada", "6294", "100", "", "", "Portátil de trabajo", "", "", "Nacional", "", "", "Ratón inalámbrico", "", "45", "2", "0", "90", "21", "18,9", "", "", "", "", ...SAMPLE_CONTACT, "12/01/2026", "108,9", "Tarjeta", "Tarjeta", ""],
@@ -204,30 +136,8 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   expenses: {
     label: "Gastos",
     param: "gastos",
-    columns: [
-      "Número recibo",
-      "Período",
-      "Fecha",
-      "Importe",
-      "% Imputación",
-      "Tipo de gasto",
-      "Concepto",
-      "Notas privadas",
-      "NIF",
-      "Proveedor - Nombre o Razón Social",
-      "Proveedor - Dirección",
-      "Proveedor - Cód. Postal",
-      "Proveedor - Población",
-      "Proveedor - Provincia",
-      "Proveedor - País",
-      "Cliente - Teléfono",
-      "Proveedor - Fax",
-      "Proveedor - Email",
-      "Método de pago",
-      "Tipo de método de pago",
-      "Número de cuenta o tarjeta",
-    ],
-    required: ["Fecha", "Importe", "Concepto"],
+    columns: IMPORT_COLUMNS.expenses,
+    required: REQUIRED_IMPORT_COLUMNS.expenses,
     sample: [
       // prettier-ignore
       ["123456", "2026-1T", "17/01/2026", "12,50", "100", "626", "Comisión de mantenimiento de la cuenta", "", "A28000115", "Banco de ejemplo S.A.", "", "", "", "", "España", "", "", "", "Cuenta principal", "Recibo bancario", ""],
@@ -239,14 +149,7 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   },
 };
 
-/** Header text compared without accents, case or extra spaces. */
-const norm = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+const norm = normalizeHeader;
 
 /** Looks a cell up by column name in a row of the file. */
 type Getter = (row: string[], column: string) => string;

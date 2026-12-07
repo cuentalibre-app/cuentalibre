@@ -42,9 +42,13 @@ Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc,
 Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**, desde el ordenador:
 
 1. Elige qué importar: **Facturas emitidas**, **Facturas recibidas**, **Gastos** o los productos y servicios del catálogo.
-2. Pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
-3. Prepara tu archivo con esas columnas y súbelo (Excel .xlsx o CSV).
+2. Sube el archivo tal como lo exporta tu programa anterior (Excel .xlsx o CSV) y pulsa **Continuar**.
+3. Si sus columnas no son las de la plantilla, verás **Columnas del archivo**: la IA propone qué columna de tu archivo corresponde a cada una de cuentalibre, a partir de la cabecera y unas pocas filas. Revísalas y cambia las que hagan falta. Si tu archivo solo trae la base, el IVA y la retención en importe, el tipo se calcula a partir de ellos.
 4. Revisa la vista previa: te dice qué filas tienen errores y qué clientes o proveedores se crearán. Corrige el archivo si hace falta y vuelve a subirlo.
 5. Confirma la importación.
+
+Si prefieres preparar el archivo a mano, pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
+
+Leer las columnas con IA cuenta como un documento leído del mes. En la demo, o en un servidor sin IA, eliges las columnas tú.
 
 Las facturas emitidas conservan su número, que tiene que seguir la máscara de su serie. No se puede importar en un trimestre cerrado.

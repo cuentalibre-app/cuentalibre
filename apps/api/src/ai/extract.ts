@@ -9,7 +9,7 @@ import { liveContacts } from "../sync/contacts";
 import { findFile } from "../sync/files";
 import { EXTRACTION_PROMPT, modelAnswerJsonSchema, modelAnswerSchema, toDraft, type ModelAnswer } from "./answer";
 import { ImageError, prepareImage, type ImageType } from "./image";
-import { AiError, type AiProvider, type ModelInput } from "./provider";
+import { AiError, type AiProvider, type DocumentInput, type ModelInput, type ReadingSource } from "./provider";
 import { cachedReading, recordReading, releaseReading, reserveReading, type AiLimits } from "./readings";
 
 /** Below this many letters and digits, a PDF's text layer is empty or noise: it is read as a scan. */
@@ -98,7 +98,7 @@ async function pdfText(bytes: Uint8Array): Promise<string | null> {
 }
 
 /** What the model reads from a file: a PDF's text if it has one, else the file itself. */
-export async function modelInput(bytes: Uint8Array): Promise<ModelInput> {
+export async function modelInput(bytes: Uint8Array): Promise<DocumentInput> {
   const type = sniffType(bytes);
   if (!type)
     throw new ApiError(415, "unsupported_file", "Only PDFs and JPEG, PNG, HEIC, WebP or GIF images can be read.");
@@ -159,7 +159,7 @@ async function readFile(
   organizationId: string,
   fileId: string,
   bytes: Uint8Array,
-): Promise<{ answer: ModelAnswer; source: ModelInput["kind"] }> {
+): Promise<{ answer: ModelAnswer; source: ReadingSource }> {
   const key = { organizationId, fileHash: sha256(bytes), model: provider.model, promptVersion: PROMPT_VERSION };
   const cached = await cachedReading(db, key);
   const cachedAnswer = cached && modelAnswerSchema.safeParse(cached.answer);

@@ -92,3 +92,25 @@ export const extractionUsageSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/),
 });
 export type ExtractionUsage = z.infer<typeof extractionUsageSchema>;
+
+/** The import templates: issued invoices, received invoices and expenses. */
+export const importKindSchema = z.enum(["sales", "purchases", "expenses"]);
+
+/** Most columns and sample rows of a spreadsheet sent to be mapped, and the longest cell. */
+export const MAPPING_MAX_COLUMNS = 200;
+export const MAPPING_MAX_ROWS = 5;
+export const MAPPING_MAX_CELL = 200;
+
+/** A spreadsheet exported by another app: its header and a few rows, never the whole file. */
+export const columnMappingRequestSchema = z.object({
+  kind: importKindSchema,
+  header: z.array(z.string().max(MAPPING_MAX_CELL)).min(1).max(MAPPING_MAX_COLUMNS),
+  rows: z.array(z.array(z.string().max(MAPPING_MAX_CELL)).max(MAPPING_MAX_COLUMNS)).max(MAPPING_MAX_ROWS),
+});
+export type ColumnMappingRequest = z.infer<typeof columnMappingRequestSchema>;
+
+/** Which column of the file (0-based) holds each template column; template columns it lacks are left out. */
+export const columnMappingSchema = z.object({
+  columns: z.record(z.string(), z.int().min(0)),
+});
+export type ColumnMapping = z.infer<typeof columnMappingSchema>;

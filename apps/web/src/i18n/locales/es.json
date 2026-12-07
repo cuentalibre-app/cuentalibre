@@ -483,5 +483,23 @@
         "expense": "Ya está registrado."
       }
     }
+  },
+  "importColumns": {
+    "title": "Columnas del archivo",
+    "help": "Tu archivo no tiene las columnas de la plantilla. Elige qué columna de tu archivo corresponde a cada una; las que no asignes se quedan vacías. Si solo tienes la base total, el IVA y la retención en importe, el tipo se calcula a partir de ellos.",
+    "reading": "Leyendo las columnas con IA…",
+    "byAi": "Propuesto con IA",
+    "byAiHelp": "La IA solo ha visto la cabecera y unas pocas filas. Revisa cada columna antes de continuar: los importes los lee cuentalibre, no la IA.",
+    "demo": "En la demo no se leen columnas con IA. Crea una cuenta para que te proponga las columnas de tu archivo.",
+    "unassigned": "Sin asignar",
+    "unnamed": "Columna {{n}}",
+    "example": "Ej.: {{value}}",
+    "noExample": "Sin datos",
+    "showAll": "Mostrar todas las columnas ({{count}})",
+    "showAssigned": "Mostrar solo las asignadas",
+    "missing_one": "Falta asignar la columna {{columns}}.",
+    "missing_other": "Faltan por asignar las columnas {{columns}}.",
+    "cancel": "Cancelar",
+    "continue": "Continuar"
   }
 }
