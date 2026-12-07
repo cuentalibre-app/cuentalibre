@@ -4,6 +4,24 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.4.2 (2026-12-07)
+
+* Add a GitHub Sponsors button and how to support the project ([#226](https://github.com/cuentalibre-app/cuentalibre/pull/226))
+* Move the export pages into settings ([#223](https://github.com/cuentalibre-app/cuentalibre/pull/223))
+* Give the app the brand blue and clearer form text ([#229](https://github.com/cuentalibre-app/cuentalibre/pull/229))
+* Move import and export out of the sidebar into settings ([#228](https://github.com/cuentalibre-app/cuentalibre/pull/228))
+* Ignore Python bytecode caches ([#231](https://github.com/cuentalibre-app/cuentalibre/pull/231))
+* Remove the "create and generate receipt" option from the invoice form ([#232](https://github.com/cuentalibre-app/cuentalibre/pull/232))
+* Show a summary of what's left to fix when a form can't be saved ([#233](https://github.com/cuentalibre-app/cuentalibre/pull/233))
+* Use one AI model for document reading and the help chat ([#236](https://github.com/cuentalibre-app/cuentalibre/pull/236))
+* Import many received invoices and receipts at once with AI ([#237](https://github.com/cuentalibre-app/cuentalibre/pull/237))
+* Make hovered fields show a thicker, darker border ([#238](https://github.com/cuentalibre-app/cuentalibre/pull/238))
+* Fix promoting from a tag ([#242](https://github.com/cuentalibre-app/cuentalibre/pull/242))
+* Add quotes and suppliers to the phone shortcuts menu ([#239](https://github.com/cuentalibre-app/cuentalibre/pull/239))
+* Say what the attach button does once a file is attached ([#245](https://github.com/cuentalibre-app/cuentalibre/pull/245))
+
+[Compare v1.4.1...v1.4.2](https://github.com/cuentalibre-app/cuentalibre/compare/v1.4.1...v1.4.2)
+
 ## 1.4.1 (2026-12-03)
 
 * Block newsletter contacts on opt-out instead of deleting them ([#218](https://github.com/cuentalibre-app/cuentalibre/pull/218))
