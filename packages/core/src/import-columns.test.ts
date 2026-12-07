@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { IMPORT_COLUMNS, applyColumnMap, matchingColumns, missingColumns } from "./import-columns";
+import {
+  IMPORT_COLUMNS,
+  amountMatchesRate,
+  applyColumnMap,
+  isTemplateHeader,
+  matchingColumns,
+  missingColumns,
+  spreadsheetHeader,
+} from "./import-columns";
+import { cents } from "./money";
 
 /** The cells of a rewritten row by template column. */
 const byColumn = (kind: "sales" | "expenses", row: string[]) =>
@@ -11,6 +20,43 @@ describe("matchingColumns", () => {
       Número: 0,
       "Fecha factura": 1,
     });
+  });
+});
+
+describe("spreadsheetHeader", () => {
+  it("skips a title above the header", () => {
+    expect(spreadsheetHeader([["Informe"], ["Num", "Fecha", "Base"], ["F-1", "1/1/26", "100"]])?.index).toBe(1);
+  });
+
+  it("keeps a header with an unnamed column over rows that fill it", () => {
+    const table = [
+      ["Num", "Fecha", "", "Base"],
+      ["F-1", "1/1/26", "x", "100"],
+    ];
+    expect(spreadsheetHeader(table)?.index).toBe(0);
+  });
+
+  it("takes the row the user picks", () => {
+    expect(spreadsheetHeader([["Informe"], ["Num"]], 0)?.header).toEqual(["Informe"]);
+    expect(spreadsheetHeader([["Informe"], [""]], 1)).toBeNull();
+  });
+});
+
+describe("isTemplateHeader", () => {
+  it("is the template only when every named column is one of it and the required ones are there", () => {
+    const required = ["Número", "Fecha factura", "Concepto - Base imponible unitaria"];
+    expect(isTemplateHeader("sales", [...required, "", "cliente - nif"])).toBe(true);
+    expect(isTemplateHeader("sales", [...required, "IVA"])).toBe(false);
+    expect(isTemplateHeader("sales", ["Número", "Fecha factura", "Concepto - Total base imponible"])).toBe(false);
+  });
+});
+
+describe("amountMatchesRate", () => {
+  it("compares to the cent, whatever the sign", () => {
+    expect(amountMatchesRate(cents(10000), 0.21, 21)).toBe(true);
+    expect(amountMatchesRate(cents(100000), 0.15, -150)).toBe(true);
+    expect(amountMatchesRate(cents(10000), 0.21, 20.6)).toBe(false);
+    expect(amountMatchesRate(cents(10000), 0.21, 21.01, 1)).toBe(true);
   });
 });
 
@@ -64,19 +110,34 @@ describe("applyColumnMap", () => {
     expect(byColumn("sales", second!)["Concepto - % Retención"]).toBe("");
   });
 
-  it("keeps the rates the file gives and leaves an odd rate as it is", () => {
+  it("keeps the rates the file gives, and the bare ratio when no rate gives the amount to the cent", () => {
     const table = [
       ["Base", "% IVA", "Cuota"],
       ["100", "4", "21"],
       ["100", "", "13"],
+      ["100", "", "20,60"],
+      ["1000", "", "210,04"],
     ];
-    const [, given, odd] = applyColumnMap("sales", table, {
+    const [, given, odd, near, nearer] = applyColumnMap("sales", table, {
       "Concepto - Base imponible unitaria": 0,
       "Concepto - % IVA": 1,
       "Concepto - Cuota IVA": 2,
     });
     expect(byColumn("sales", given!)["Concepto - % IVA"]).toBe("4");
     expect(byColumn("sales", odd!)["Concepto - % IVA"]).toBe("13");
+    expect(byColumn("sales", near!)["Concepto - % IVA"]).toBe("20,6");
+    // Rounds to 21 when written: the import refuses it, as the amount isn't 21 % of the base
+    expect(byColumn("sales", nearer!)["Concepto - % IVA"]).toBe("21");
+  });
+
+  it("starts below the header row the user picks", () => {
+    const table = [
+      ["Num", "Base"],
+      ["F-1", "100"],
+    ];
+    const [header, row] = applyColumnMap("sales", table, { Número: 0 }, 0);
+    expect(header).toEqual(IMPORT_COLUMNS.sales);
+    expect(byColumn("sales", row!)["Número"]).toBe("F-1");
   });
 
   it("doesn't work out concepts for expenses", () => {

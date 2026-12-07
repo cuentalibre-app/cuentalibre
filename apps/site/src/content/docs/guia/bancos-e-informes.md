@@ -43,8 +43,8 @@ Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas 
 
 1. Elige qué importar: **Facturas emitidas**, **Facturas recibidas**, **Gastos** o los productos y servicios del catálogo.
 2. Sube el archivo tal como lo exporta tu programa anterior (Excel .xlsx o CSV) y pulsa **Continuar**.
-3. Si sus columnas no son las de la plantilla, verás **Columnas del archivo**: la IA propone qué columna de tu archivo corresponde a cada una de cuentalibre, a partir de la cabecera y unas pocas filas. Revísalas y cambia las que hagan falta. Si tu archivo solo trae la base, el IVA y la retención en importe, el tipo se calcula a partir de ellos.
-4. Revisa la vista previa: te dice qué filas tienen errores y qué clientes o proveedores se crearán. Corrige el archivo si hace falta y vuelve a subirlo.
+3. Si sus columnas no son las de la plantilla, verás **Columnas del archivo**: la IA propone qué columna de tu archivo corresponde a cada una de cuentalibre, a partir de la cabecera y unas pocas filas. Revísalas y cambia las que hagan falta. Si tu archivo solo trae la base, el IVA y la retención en importe, el tipo se calcula a partir de ellos. Si encima de los nombres de las columnas hay un título o unas fechas, comprueba en **Fila con los nombres de las columnas** que se ha elegido la fila correcta.
+4. Revisa la vista previa: te dice qué filas tienen errores (por ejemplo, una cuota de IVA que no es el tipo aplicado a la base) y qué clientes o proveedores se crearán. Corrige el archivo si hace falta y vuelve a subirlo.
 5. Confirma la importación.
 
 Si prefieres preparar el archivo a mano, pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.

@@ -11,7 +11,7 @@ import {
   IMPORT_COLUMNS,
   REQUIRED_IMPORT_COLUMNS,
   missingColumns,
-  spreadsheetHeader,
+  headerCandidates,
   type ColumnMap,
   type ImportKind,
 } from "@cuentalibre/core";
@@ -35,14 +35,13 @@ export interface FileSample {
 
 const cut = (row: string[]) => row.slice(0, MAPPING_MAX_COLUMNS).map((c) => c.trim().slice(0, MAPPING_MAX_CELL));
 
-export function fileSample(table: string[][]): FileSample | null {
-  const found = spreadsheetHeader(table);
-  if (!found) return null;
+/** The header at `headerIndex` and the rows below it. */
+export function fileSample(table: string[][], headerIndex: number): FileSample {
   const rows = table
-    .slice(found.index + 1)
+    .slice(headerIndex + 1)
     .filter((row) => row.some((c) => c.trim()))
     .slice(0, MAPPING_MAX_ROWS);
-  return { header: cut(found.header), rows: rows.map(cut) };
+  return { header: cut(table[headerIndex] ?? []), rows: rows.map(cut) };
 }
 
 export const mappingRequest = (kind: ImportKind, sample: FileSample): ColumnMappingRequest => ({ kind, ...sample });
@@ -55,6 +54,9 @@ const UNASSIGNED = "-1";
 export function ColumnMapper({
   kind,
   sample,
+  table,
+  headerIndex,
+  onHeaderChange,
   map,
   source,
   onChange,
@@ -63,6 +65,9 @@ export function ColumnMapper({
 }: {
   kind: ImportKind;
   sample: FileSample;
+  table: string[][];
+  headerIndex: number;
+  onHeaderChange: (index: number) => void;
   map: ColumnMap;
   source: MapSource;
   onChange: (map: ColumnMap) => void;
@@ -129,6 +134,32 @@ export function ColumnMapper({
           {source.error}
         </p>
       )}
+
+      <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:items-center">
+        <label htmlFor={`${idBase}-header`} className="flex items-center gap-1.5 text-sm font-medium">
+          {t("importColumns.headerRow")}
+          <HelpTip label={t("importColumns.headerRow")}>{t("importColumns.headerRowHelp")}</HelpTip>
+        </label>
+        <GroupedSelect
+          id={`${idBase}-header`}
+          value={String(headerIndex)}
+          onChange={(v) => onHeaderChange(Number(v))}
+          groups={[
+            {
+              options: headerCandidates(table).map((i) => ({
+                value: String(i),
+                label: t("importColumns.row", {
+                  n: i + 1,
+                  cells: table[i]!.map((c) => c.trim())
+                    .filter(Boolean)
+                    .join(" · "),
+                }),
+              })),
+            },
+          ]}
+          disabled={reading}
+        />
+      </div>
 
       <ul className={cn("m-0 flex list-none flex-col p-0", reading && "pointer-events-none opacity-60")}>
         {columns.map((column, i) => {

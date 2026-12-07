@@ -31,6 +31,7 @@ import {
   type PurchaseOperationType,
   type WithholdingKind,
   IMPORT_COLUMNS,
+  amountMatchesRate,
   REQUIRED_IMPORT_COLUMNS,
   normalizeHeader,
   type ImportKind,
@@ -341,6 +342,21 @@ function parseLines(
     };
     const stated = parseAmount(get(row, "Concepto - Total base imponible"));
     const computed = invoiceTotals([line]).base;
+    // A tax amount the file gives must be its rate on the line's base: else the rate was misread
+    const taxes: [column: string, rate: number | null, name: string][] = [
+      ["Concepto - Cuota IVA", vatRate, "IVA"],
+      ["Concepto - Cuota RE", surchargeRate, "recargo de equivalencia"],
+      ["Concepto - Cuota Retención", withholding && WITHHOLDING_RATES[withholding], "retención"],
+    ];
+    for (const [column, rate, name] of taxes) {
+      const text = get(row, column);
+      const amount = text ? parseAmount(text) : null;
+      if (text && amount === null) errors.push(`Cuota de ${name} no válida en la ${at}: «${text}».`);
+      else if (amount !== null && rate !== null && !amountMatchesRate(computed, rate, amount, 1))
+        errors.push(
+          `En la ${at} la cuota de ${name} (${text}) no es el ${(rate * 100).toLocaleString("es-ES")} % de la base (${centsToEuros(computed).toLocaleString("es-ES")}).`,
+        );
+    }
     if (stated !== null && Math.abs(eurosToCents(stated) - computed) > 1)
       warnings.push(
         `En la ${at} la base total del archivo (${stated}) no cuadra con la calculada (${centsToEuros(computed)}).`,

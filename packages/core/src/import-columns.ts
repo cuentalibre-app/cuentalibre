@@ -1,4 +1,5 @@
 import { INVOICE_VAT_RATES, SURCHARGE_RATES, WITHHOLDING_RATES } from "./invoices";
+import { applyRate, eurosToCents, type Cents } from "./money";
 import { parseAmount, parsePercent } from "./transfer";
 
 /*
@@ -139,17 +140,48 @@ const blankRow = (row: string[]) => row.every((c) => !c.trim());
 /** Rows searched for the header: exports may start with a title, a date range or blank rows. */
 const HEADER_SEARCH_ROWS = 20;
 
+const filled = (row: string[]) => row.filter((c) => c.trim()).length;
+
 /**
- * The file's header and its index, or null when the file is empty: of its first rows,
- * the first with the most cells filled in, which skips a report's title above it.
+ * The rows that may hold the file's header: its first rows with any text. The user
+ * picks another one of them when the guess (`spreadsheetHeader`) is wrong.
  */
-export function spreadsheetHeader(table: string[][]): { header: string[]; index: number } | null {
-  const filled = (row: string[]) => row.filter((c) => c.trim()).length;
-  let index = -1;
-  table.slice(0, HEADER_SEARCH_ROWS).forEach((row, i) => {
-    if (filled(row) > (index < 0 ? 0 : filled(table[index]!))) index = i;
-  });
-  return index < 0 ? null : { header: table[index]!, index };
+export function headerCandidates(table: string[][]): number[] {
+  return table
+    .slice(0, HEADER_SEARCH_ROWS)
+    .map((row, i) => (blankRow(row) ? -1 : i))
+    .filter((i) => i >= 0);
+}
+
+/**
+ * The file's header and its index, or null when the file is empty. Of its first rows,
+ * the first with at least half as many cells filled in as the fullest one: that skips
+ * a report's title or date range above it, but not a header with a few names missing
+ * over rows that fill every cell.
+ */
+export function spreadsheetHeader(table: string[][], index?: number): { header: string[]; index: number } | null {
+  if (index !== undefined) return table[index] && !blankRow(table[index]) ? { header: table[index], index } : null;
+  const candidates = headerCandidates(table);
+  const most = Math.max(0, ...candidates.map((i) => filled(table[i]!)));
+  const found = candidates.find((i) => filled(table[i]!) * 2 >= most);
+  return found === undefined ? null : { header: table[found]!, index: found };
+}
+
+/**
+ * Whether the header is the template's own: every named column is one of the template's,
+ * and those the import needs are there. Such a file is imported as it is; any other goes
+ * through a column map, even when it shares some names with the template.
+ */
+export function isTemplateHeader(kind: ImportKind, header: string[]): boolean {
+  const known = new Set(IMPORT_COLUMNS[kind].map(normalizeHeader));
+  // Expense files may call the phone column either way, as the import accepts
+  known.add(normalizeHeader("Proveedor - Teléfono"));
+  known.add(normalizeHeader("Proveedor - Telf"));
+  const names = header.map(normalizeHeader).filter(Boolean);
+  return (
+    names.every((name) => known.has(name)) &&
+    REQUIRED_IMPORT_COLUMNS[kind].every((column) => names.includes(normalizeHeader(column)))
+  );
 }
 
 /** The template columns whose name the file's header already has, as a map. */
@@ -175,13 +207,29 @@ export function missingColumns(kind: ImportKind, map: ColumnMap): string[] {
 /** A number written for the import, with a decimal comma and no more decimals than it needs. */
 const written = (value: number) => String(Math.round(value * 100) / 100).replace(".", ",");
 
-/** The rate of a list closest to `percent`, within half a point (amounts are rounded to the cent). */
-function snapRate(rates: readonly number[], percent: number): string {
-  const best = rates.reduce((a, b) => (Math.abs(b * 100 - percent) < Math.abs(a * 100 - percent) ? b : a));
-  return written(Math.abs(best * 100 - percent) <= 0.5 ? best * 100 : percent);
+/**
+ * Whether a tax amount written in a file is the rate applied to the base, to the cent
+ * (`tolerance` allows for files that round each line differently). Signs are ignored:
+ * withholdings are often written as negative amounts.
+ */
+export function amountMatchesRate(base: Cents, rate: number, amount: number, tolerance = 0): boolean {
+  return Math.abs(Math.abs(applyRate(base, rate)) - Math.abs(eurosToCents(amount))) <= tolerance;
 }
 
-const WITHHOLDING_PERCENTS = [...new Set(Object.values(WITHHOLDING_RATES))];
+/**
+ * The rate of a list that gives the amount on the base, to the cent; the nearest one
+ * when two do (small bases). With none, the bare ratio, which the import then refuses
+ * or flags, as it doesn't reproduce the amount.
+ */
+function rateFor(rates: readonly number[], base: Cents, amount: number): string {
+  const percent = Math.abs(eurosToCents(amount) / base) * 100;
+  const exact = rates
+    .filter((r) => amountMatchesRate(base, r, amount))
+    .sort((a, b) => Math.abs(a * 100 - percent) - Math.abs(b * 100 - percent));
+  return written(exact.length ? exact[0]! * 100 : percent);
+}
+
+const WITHHOLDING_FRACTIONS = [...new Set(Object.values(WITHHOLDING_RATES))];
 
 /**
  * Fills a concept row's cells another app's file leaves out but gives the amounts for:
@@ -198,30 +246,30 @@ function deriveConcept(cell: Map<string, string>) {
   const unit = parseAmount(cell.get("Concepto - Base imponible unitaria") ?? "");
   const quantity = parseAmount(cell.get("Concepto - Cantidad") || "1");
   const discount = parsePercent(cell.get("Concepto - % descuento") || "0");
-  const base =
+  const euros =
     parseAmount(total) ?? (unit !== null && quantity !== null ? unit * quantity * (1 - (discount ?? 0) / 100) : null);
-  if (!base) return;
+  if (!euros) return;
+  const base = eurosToCents(euros);
   const rates: [percent: string, amount: string, rates: readonly number[]][] = [
     ["Concepto - % IVA", "Concepto - Cuota IVA", INVOICE_VAT_RATES],
     ["Concepto - % RE", "Concepto - Cuota RE", SURCHARGE_RATES],
-    ["Concepto - % Retención", "Concepto - Cuota Retención", WITHHOLDING_PERCENTS],
+    ["Concepto - % Retención", "Concepto - Cuota Retención", WITHHOLDING_FRACTIONS],
   ];
   for (const [percentColumn, amountColumn, list] of rates) {
     const amount = parseAmount(cell.get(amountColumn) ?? "");
     if (cell.get(percentColumn) || amount === null) continue;
-    // Withholdings are often written as negative amounts
-    cell.set(percentColumn, snapRate(list, Math.abs((amount / base) * 100)));
+    cell.set(percentColumn, rateFor(list, base, amount));
   }
 }
 
 /**
  * Rewrites a spreadsheet as the import template of `kind`: the template's header,
- * then each row with the cells the map points to. Rows above the header are left
- * blank, so every row keeps its number in the file.
+ * then each row with the cells the map points to. Rows above the header (the one at
+ * `headerIndex`, or the one found) are left blank, so every row keeps its number in the file.
  */
-export function applyColumnMap(kind: ImportKind, table: string[][], map: ColumnMap): string[][] {
+export function applyColumnMap(kind: ImportKind, table: string[][], map: ColumnMap, headerIndex?: number): string[][] {
   const columns = IMPORT_COLUMNS[kind];
-  const found = spreadsheetHeader(table);
+  const found = spreadsheetHeader(table, headerIndex);
   if (!found) return [];
   const rows = table.slice(found.index + 1).map((row) => {
     const cell = new Map<string, string>();

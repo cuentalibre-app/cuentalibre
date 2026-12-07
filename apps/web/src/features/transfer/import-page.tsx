@@ -3,8 +3,8 @@ import { Link, useSearchParams } from "react-router";
 import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert } from "lucide-react";
 import {
   applyColumnMap,
+  isTemplateHeader,
   matchingColumns,
-  missingColumns,
   spreadsheetHeader,
   sumBy,
   type ColumnMap,
@@ -106,6 +106,8 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
   // Another app's file: its rows, and the map of its columns the user checks before the preview
   const [mapping, setMapping] = useState<{
     table: string[][];
+    /** The row with the file's column names: guessed, or picked by the user. */
+    headerIndex: number;
     sample: FileSample;
     map: ColumnMap;
     source: MapSource;
@@ -137,16 +139,15 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
     try {
       const rows = await readSpreadsheet(file);
       setError(null);
+      // A file with the template's own header (its first row), or an empty one, goes straight to the preview
+      const first = rows.find((row) => row.some((c) => c.trim()));
       const found = spreadsheetHeader(rows);
-      const sample = fileSample(rows);
-      const byName = found ? matchingColumns(kind, found.header) : {};
-      // A file with the template's columns, or an empty one, goes straight to the preview
-      if (!found || !sample || missingColumns(kind, byName).length === 0) {
+      if (!found || (first && isTemplateHeader(kind, first))) {
         setPreview(previewImport(kind, rows, { isLocked }));
         return;
       }
       setPreview(null);
-      void proposeMap(rows, sample, byName);
+      void proposeMap(rows, found.index);
     } catch (e) {
       setPreview(null);
       setError(e instanceof SpreadsheetError ? e.message : "No se ha podido leer el archivo.");
@@ -155,24 +156,32 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
     }
   };
 
-  /** Asks the AI for the map of another app's columns, where the server has a model; the names that match stay. */
-  const proposeMap = async (table: string[][], sample: FileSample, byName: ColumnMap) => {
+  /**
+   * Maps another app's columns, with the header at `headerIndex`: the names that match the
+   * template's, and what the AI proposes where the server has a model.
+   */
+  const proposeMap = async (table: string[][], headerIndex: number) => {
+    const sample = fileSample(table, headerIndex);
+    const byName = matchingColumns(kind, sample.header);
     const map = currentBackend().mapImportColumns;
     const demo = sessionState() === "demo";
     const ai = !demo && map && (await signInMethods()).ai;
-    setMapping({ table, sample, map: byName, source: demo ? "demo" : ai ? "reading" : "names" });
+    setMapping({ table, headerIndex, sample, map: byName, source: demo ? "demo" : ai ? "reading" : "names" });
     if (!ai) return;
+    // An answer for another file or header row no longer applies
+    const current = (m: typeof mapping) => m?.table === table && m.headerIndex === headerIndex;
     try {
       const { columns } = await map(mappingRequest(kind, sample));
-      setMapping((m) => (m?.table === table ? { ...m, map: { ...columns, ...byName }, source: "ai" } : m));
+      setMapping((m) => (current(m) ? { ...m!, map: { ...columns, ...byName }, source: "ai" } : m));
     } catch (e) {
-      setMapping((m) => (m?.table === table ? { ...m, source: { error: readingError(e) } } : m));
+      setMapping((m) => (current(m) ? { ...m!, source: { error: readingError(e) } } : m));
     }
   };
 
   const applyMap = () => {
     if (!mapping) return;
-    setPreview(previewImport(kind, applyColumnMap(kind, mapping.table, mapping.map), { isLocked }));
+    const table = applyColumnMap(kind, mapping.table, mapping.map, mapping.headerIndex);
+    setPreview(previewImport(kind, table, { isLocked }));
     setMapping(null);
   };
 
@@ -246,6 +255,9 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
         <ColumnMapper
           kind={kind}
           sample={mapping.sample}
+          table={mapping.table}
+          headerIndex={mapping.headerIndex}
+          onHeaderChange={(index) => void proposeMap(mapping.table, index)}
           map={mapping.map}
           source={mapping.source}
           onChange={(map) => setMapping({ ...mapping, map })}

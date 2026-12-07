@@ -278,12 +278,18 @@ function readXlsx(data: Uint8Array): string[][] {
   return Array.from(rows, (r) => r ?? []);
 }
 
-/** Rows of a CSV file. The separator is the one (; , or tab) that appears most in the first line. */
+/** Lines looked at to tell the separator: exports may start with a title or a date range. */
+const SEPARATOR_SEARCH_LINES = 20;
+
+/**
+ * Rows of a CSV file. The separator is the one (; , or tab) that splits some line of
+ * the first ones into the most fields, which is the header's, even under a title.
+ */
 export function parseCsv(text: string): string[][] {
   const content = text.replace(/^﻿/, "");
-  const firstLine = content.split(/\r?\n/, 1)[0] ?? "";
+  const lines = content.split(/\r?\n/, SEPARATOR_SEARCH_LINES);
   const separator = [";", ",", "\t"]
-    .map((s) => ({ s, n: firstLine.split(s).length }))
+    .map((s) => ({ s, n: Math.max(...lines.map((line) => line.split(s).length)) }))
     .sort((a, b) => b.n - a.n)[0]!.s;
   const rows: string[][] = [];
   let row: string[] = [];
