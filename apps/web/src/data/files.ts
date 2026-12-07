@@ -33,6 +33,14 @@ export function attachmentUrl(attachment: Attachment): string | undefined {
   return attachment.url ?? currentBackend().fileUrl?.(attachment.id);
 }
 
+/**
+ * Whether an attachment can be opened, without fetching or drawing the file: lists
+ * use it for every row and leave `attachmentUrl` for the click.
+ */
+export function canOpenAttachment(attachment: Attachment): boolean {
+  return attachment.url !== undefined || currentBackend().fileUrl !== undefined;
+}
+
 /** Whether attached files are kept beyond this browser tab. */
 export const filesAreStored = () => currentBackend().upload !== undefined;
 

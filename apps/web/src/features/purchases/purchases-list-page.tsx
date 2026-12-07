@@ -46,7 +46,7 @@ import { TagChips } from "@/features/settings/tag-chip";
 import { MONTHS, formatDate, formatShortDate, parseEuros, periodCode } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
-import { attachmentUrl } from "@/data/files";
+import { attachmentUrl, canOpenAttachment } from "@/data/files";
 import { ImportWithAiButton } from "./reading";
 import { AttachmentsDialog } from "./form-parts";
 import { PurchaseLink } from "./purchase-detail";
@@ -893,7 +893,7 @@ function usePurchaseActions(row: Row) {
   const lockedQuarterOf = useLockedQuarter();
   const { doc } = row;
   const attachments = doc.attachments ?? [];
-  const viewable = attachments.map(attachmentUrl).find(Boolean);
+  const viewable = attachments.find(canOpenAttachment);
 
   const [dialog, setDialog] = useState<"documents" | "payments" | null>(null);
   const attach: Action = {
@@ -922,7 +922,7 @@ function usePurchaseActions(row: Row) {
         ? "Justificante no disponible en esta sesión"
         : "Sin justificante adjunto",
     icon: ExternalLink,
-    run: viewable ? () => window.open(viewable, "_blank", "noopener") : undefined,
+    run: viewable ? () => window.open(attachmentUrl(viewable), "_blank", "noopener") : undefined,
   };
 
   // As with issued invoices, the dollar opens the payments: nothing is booked without confirming it

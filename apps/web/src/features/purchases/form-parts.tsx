@@ -69,6 +69,7 @@ export function ReceiptDrop({
   label = "Justificante",
   pickLabel = "Adjuntar la factura del proveedor",
   moreLabel = "Adjuntar otro documento",
+  morePrompt = "Arrastra aquí otro documento",
   readLabel,
   note,
   accept = "application/pdf,image/*",
@@ -83,6 +84,8 @@ export function ReceiptDrop({
   pickLabel?: string;
   /** Replaces `pickLabel` once a file is attached, so the button doesn't ask for one already there. */
   moreLabel?: string;
+  /** Replaces `prompt` once a file is attached, as `moreLabel` does on phones. */
+  morePrompt?: string;
   /** Replaces both when the picked file will be read with AI. */
   readLabel?: string;
   note?: string;
@@ -136,7 +139,7 @@ export function ReceiptDrop({
       >
         <Upload className="size-5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
         <p className="m-0 font-medium">
-          {prompt} o{" "}
+          {!readLabel && attachments.length > 0 ? morePrompt : prompt} o{" "}
           <Button variant="link" onClick={() => inputRef.current?.click()}>
             elige un archivo
           </Button>
@@ -281,6 +284,7 @@ export function AttachmentsDialog({
           label="Documentos adjuntos"
           pickLabel="Adjuntar documentos"
           prompt="Arrastra aquí los archivos"
+          morePrompt="Arrastra aquí otros archivos"
           accept=""
           note={filesAreStored() ? examples : `${examples} Se guardan solo en esta sesión.`}
         />
