@@ -72,8 +72,9 @@ export function ImportPage() {
   // The demo offers AI too, to show it; a server without a model imports by hand only
   const offersAi = demo || canAi !== false;
   const mode: Mode = offersAi && params.get("modo") !== MODE_PARAMS.manual ? "ai" : "manual";
-  const kind: Kind =
-    mode === "ai" ? AUTO : (KIND_OPTIONS.find((k) => k.param === params.get("tipo"))?.value ?? "sales");
+  // A list's «Importar» names the kind; else the AI tells it, or by hand it starts on issued invoices
+  const named = KIND_OPTIONS.find((k) => k.param === params.get("tipo"))?.value;
+  const kind: Kind = mode === "ai" ? (named && !isCatalogKind(named) ? named : AUTO) : (named ?? "sales");
   const setQuery = (next: { modo?: string; tipo?: string }) =>
     setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)) as Record<string, string>, {
       replace: true,
@@ -123,7 +124,7 @@ export function ImportPage() {
             label="Cómo importar"
             className="animate-rise-in self-start"
             value={mode}
-            onChange={(m) => setQuery({ modo: MODE_PARAMS[m] })}
+            onChange={(m) => setQuery({ modo: MODE_PARAMS[m], tipo: params.get("tipo") ?? undefined })}
             options={[
               { value: "ai", label: "Con IA" },
               { value: "manual", label: "Manual con plantilla" },
@@ -136,7 +137,7 @@ export function ImportPage() {
           <DocumentImport
             key={mode}
             kind={kind}
-            kindField={mode === "ai" ? <AiTitle /> : kindField}
+            kindField={mode === "ai" ? <AiTitle kind={kind} /> : kindField}
             ai={mode === "ai"}
             demo={demo}
           />
@@ -146,19 +147,19 @@ export function ImportPage() {
   );
 }
 
-/** Heads the AI's card in place of the kind selector, the AI telling the kind; its Beta tag explains, on hover or tap, that it can be wrong. */
-function AiTitle() {
+/** Heads the AI's card in place of the kind selector, the AI telling the kind unless a list named it; its Beta tag explains, on hover or tap, that it can be wrong. */
+function AiTitle({ kind }: { kind: DocumentKind }) {
   return (
     <h2 className="m-0 flex items-center gap-2.5 text-base font-semibold tracking-tight">
       <Sparkles className="size-[18px] text-primary" strokeWidth={1.8} aria-hidden="true" />
-      Importar con IA
+      {kind === AUTO ? "Importar con IA" : `Importar ${IMPORT_KINDS[kind].label.toLowerCase()} con IA`}
       <Tooltip>
         <TooltipTrigger asChild>
           <button
             type="button"
             aria-label="Beta: qué significa"
             data-help-tip=""
-            className="tag-cloud cursor-help rounded-full border-0 px-2 py-0.5 text-2xs font-semibold tracking-wide uppercase"
+            className="cursor-help rounded-full border-0 px-2 py-0.5 text-2xs font-semibold tracking-wide tag-cloud uppercase"
           >
             Beta
           </button>

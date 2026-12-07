@@ -39,14 +39,14 @@ Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc,
 
 ## Importar desde otro programa
 
-Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**. Arriba eliges cómo:
+Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**, o desde el botón **Importar** de **Facturas emitidas** y desde **Importar › Excel o CSV de otro programa** en **Facturas recibidas** y **Gastos**, que abren la misma página con el tipo ya elegido. Arriba eliges cómo:
 
 - **Con IA** (en pruebas, marcada como **Beta**: puede equivocarse, así que revisa lo que importa): subes el archivo tal como lo exporta tu programa anterior.
 - **Manual con plantilla:** subes un archivo con las columnas de la plantilla de cuentalibre. Es también la forma de importar el catálogo.
 
 ### Con IA
 
-1. Sube el Excel (.xlsx) o CSV tal cual y pulsa **Leer con IA**. No hace falta decir qué contiene: la IA reconoce si son facturas emitidas, facturas recibidas o gastos.
+1. Sube el Excel (.xlsx) o CSV tal cual y pulsa **Leer con IA**. Si entras desde Configuración no hace falta decir qué contiene: la IA reconoce si son facturas emitidas, facturas recibidas o gastos.
 2. En **Columnas del archivo**, la IA propone el **Tipo de datos** y qué columna de tu archivo corresponde a cada una de cuentalibre, a partir del nombre del archivo, la cabecera y unas pocas filas. Revísalo y cambia lo que haga falta; si cambias el tipo, las columnas se vuelven a proponer. Si tu archivo solo trae la base, el IVA y la retención en importe, el tipo se calcula a partir de ellos. Si encima de los nombres de las columnas hay un título o unas fechas, comprueba en **Fila con los nombres de las columnas** que se ha elegido la fila correcta.
 3. Revisa la vista previa: te dice qué filas tienen errores (por ejemplo, una cuota de IVA que no es el tipo aplicado a la base) y qué clientes o proveedores se crearán.
 4. Confirma la importación.

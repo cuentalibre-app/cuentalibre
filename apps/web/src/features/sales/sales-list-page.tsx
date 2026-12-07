@@ -76,6 +76,7 @@ import { PaymentDialog, SendDialog, sendWithMailClient, TagsDialog } from "./doc
 import { IssuerDialog } from "./issuer-dialog";
 import { AttachmentsDialog } from "@/features/purchases/form-parts";
 import { userStore } from "@/features/settings/user-store";
+import { SalesImportButton } from "@/features/transfer/import-menu";
 import {
   ActionsMenu,
   EmptyState,
@@ -270,6 +271,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
               >
                 <Settings strokeWidth={1.8} aria-hidden="true" />
               </SettingsLink>
+              {kind === "invoice" && <SalesImportButton />}
               <Link to={config.newPath} className={cn(buttonVariants(), "max-lg:size-10 max-lg:px-0")}>
                 <Plus strokeWidth={2} aria-hidden="true" />
                 <span className="max-lg:sr-only">{config.newLabel}</span>

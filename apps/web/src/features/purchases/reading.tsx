@@ -1,21 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { Loader2 } from "lucide-react";
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
-import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { Button } from "@cuentalibre/ui/components/button";
 import { focusField } from "@cuentalibre/ui/components/error-summary";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
-import { cn } from "@cuentalibre/ui/lib/cn";
 import { DemoNotice } from "@/components/demo-notice";
 import { Notice } from "@/components/page";
 import { currentBackend } from "@/data/backend";
 import { canRetryReading, readAttachment, readingError } from "@/data/extraction";
 import { signInMethods } from "@/features/auth/auth-api";
 import { sessionState } from "@/features/auth/session";
-import { AiIcon } from "./ai-icon";
-import { BULK_PATHS } from "./bulk-reading";
-import type { BulkKind, BulkProblem } from "./bulk-reading-model";
+import type { BulkProblem } from "./bulk-reading-model";
 
 /*
  * Reading a received invoice or receipt with AI in the purchase forms: the
@@ -201,43 +196,6 @@ export function useHandoff(
     else void reading.read(given.attachment);
     // Only on arrival
   }, []);
-}
-
-/**
- * A list's button that opens the import page, where PDFs or photos are dropped or
- * picked to be read with AI. Disabled, with the reason, where the server can't read
- * documents.
- */
-export function ImportWithAiButton({ kind }: { kind: BulkKind }) {
-  const { t } = useTranslation();
-  const available = useCanReadDocuments();
-  const label = t("bulkReading.button");
-  const className = "max-lg:size-10 max-lg:px-0";
-  const content = (
-    <>
-      <AiIcon />
-      <span className="max-lg:sr-only">{label}</span>
-    </>
-  );
-  if (!available)
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          {/* aria-disabled keeps the tooltip reachable, unlike disabled */}
-          <Button variant="secondary" aria-disabled className={cn(className, "cursor-not-allowed opacity-50")}>
-            {content}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent className="max-w-64">
-          {currentBackend().extractPurchase ? t("bulkReading.buttonUnavailable") : t("bulkReading.buttonNeedsAccount")}
-        </TooltipContent>
-      </Tooltip>
-    );
-  return (
-    <Link to={BULK_PATHS[kind]} className={cn(buttonVariants({ variant: "secondary" }), className)}>
-      {content}
-    </Link>
-  );
 }
 
 /**

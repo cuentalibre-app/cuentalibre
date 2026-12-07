@@ -407,8 +407,12 @@
     "renews": "Se renuevan el 1 de {{month}}.",
     "full": "Has usado todos los de este mes. Podrás leer más desde el 1 de {{month}}."
   },
+  "importMenu": {
+    "button": "Importar",
+    "documents": "PDF o fotos (con IA)",
+    "spreadsheet": "Excel o CSV de otro programa"
+  },
   "bulkReading": {
-    "button": "Importar con IA",
     "buttonUnavailable": "Este servidor no tiene configurado un modelo de IA para leer documentos.",
     "buttonNeedsAccount": "Disponible con una cuenta: lee los datos de los PDF o de las fotos por ti.",
     "title": {

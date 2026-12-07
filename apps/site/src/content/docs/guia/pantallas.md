@@ -25,7 +25,7 @@ Dirección: /
 
 Dirección: /ventas/facturas
 
-- Botones de arriba: «Configurar facturas emitidas»; «Nueva factura».
+- Botones de arriba: «Configurar facturas emitidas»; «Importar»; «Nueva factura».
 - Menú de tres puntos de cada fila: «Ver factura», «Ver los datos de la factura», «Crear por copia», «Gestionar el cobro», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Exportar Facturae», «Enviar factura», «Generar factura rectificativa», «Eliminar factura».
 - «Filtrar por estado», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
 
@@ -57,7 +57,7 @@ Dirección: /ventas/presupuestos
 
 Dirección: /compras/facturas
 
-- Botones de arriba: «Importar con IA»; «Nueva factura recibida».
+- Botones de arriba: «Nueva factura recibida»; «Importar»: «PDF o fotos», «Excel o CSV de otro programa».
 - Menú de tres puntos de cada fila: «Editar factura», «Crear por copia», «Gestionar los pagos», «Documentos adjuntos», «Ver justificante», «Registrar un abono de esta factura», «Eliminar factura».
 - «Filtrar por estado», «Filtros», «Descargar en CSV».
 
@@ -73,7 +73,7 @@ Dirección: /compras/bienes-de-inversion
 
 Dirección: /compras/gastos
 
-- Botones de arriba: «Importar con IA»; «Nuevo gasto».
+- Botones de arriba: «Nuevo gasto»; «Importar»: «PDF o fotos», «Excel o CSV de otro programa».
 - Menú de tres puntos de cada fila: «Editar gasto», «Crear por copia», «Gestionar el pago», «Adjuntar documentos», «Sin justificante adjunto», «Eliminar gasto».
 - «Filtrar por estado», «Filtros», «Descargar en CSV».
 
@@ -399,13 +399,6 @@ Dirección: /ventas/presupuestos/:id
 - Notas: lo mismo que en Nuevo presupuesto.
 - Otros: Idioma, Formato numérico.
 
-## Importar facturas con IA
-
-Dirección: /compras/facturas/importar
-
-- Botones de arriba: «Volver a facturas recibidas».
-- «Crear cuenta», «Elegir archivos».
-
 ## Facturas recibidas › Detalle
 
 Dirección: /compras/facturas/:id
@@ -417,6 +410,13 @@ Dirección: /compras/facturas/:id
 - Pagos: lo mismo que en Nueva factura recibida.
 - Notas: lo mismo que en Nuevo gasto.
 - Opciones avanzadas: Fecha de operación, Tipo de operación, Imputación a IVA (ayuda: Parte del IVA que se deduce en los modelos de IVA, si es distinta de la del gasto. Por ejemplo, un coche: 0 % como gasto (se amortiza) y 50 % del IVA.), Proveedor acogido al régimen de criterio de caja (ayuda: El proveedor no ingresa el IVA hasta cobrarlo, y tú no puedes deducirlo hasta pagarlo.), Operación de arrendamiento de inmuebles (ayuda: Alquiler de un local u oficina. Se informa en los modelos 115, 180 y 347 con su situación y referencia catastral.).
+
+## Importar facturas con IA
+
+Dirección: /compras/facturas/importar
+
+- Botones de arriba: «Volver a facturas recibidas».
+- «Crear cuenta», «Elegir archivos».
 
 ## Bienes de inversión › Detalle
 
@@ -430,13 +430,6 @@ Dirección: /compras/bienes-de-inversion/:id
 - Pagos: lo mismo que en Nueva factura recibida.
 - Notas: lo mismo que en Nuevo gasto.
 
-## Importar gastos con IA
-
-Dirección: /compras/gastos/importar
-
-- Botones de arriba: «Volver a gastos».
-- «Crear cuenta», «Elegir archivos».
-
 ## Gastos › Detalle
 
 Dirección: /compras/gastos/:id
@@ -447,6 +440,13 @@ Dirección: /compras/gastos/:id
 - Proveedor: Pagado a, «Nuevo proveedor», Nombre o razón social (obligatorio), NIF, Número, «Regístrala como factura recibida».
 - Pago: Pagado.
 - Notas: Notas privadas, Etiquetas, «Añadir etiqueta», «Quitar etiqueta».
+
+## Importar gastos con IA
+
+Dirección: /compras/gastos/importar
+
+- Botones de arriba: «Volver a gastos».
+- «Crear cuenta», «Elegir archivos».
 
 ## Configuración › Impuestos
 

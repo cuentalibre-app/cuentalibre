@@ -1,3 +1,4 @@
+import { DOCUMENT_IMPORT_PARAMS } from "./transfer-model";
 import {
   newId,
   WITHHOLDING_RATES,
@@ -106,7 +107,7 @@ export interface ImportKindConfig {
 export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   sales: {
     label: "Facturas emitidas",
-    param: "emitidas",
+    param: DOCUMENT_IMPORT_PARAMS.sales,
     columns: IMPORT_COLUMNS.sales,
     required: REQUIRED_IMPORT_COLUMNS.sales,
     sample: [
@@ -122,7 +123,7 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   },
   purchases: {
     label: "Facturas recibidas",
-    param: "recibidas",
+    param: DOCUMENT_IMPORT_PARAMS.purchases,
     columns: IMPORT_COLUMNS.purchases,
     required: REQUIRED_IMPORT_COLUMNS.purchases,
     sample: [
@@ -136,7 +137,7 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   },
   expenses: {
     label: "Gastos",
-    param: "gastos",
+    param: DOCUMENT_IMPORT_PARAMS.expenses,
     columns: IMPORT_COLUMNS.expenses,
     required: REQUIRED_IMPORT_COLUMNS.expenses,
     sample: [

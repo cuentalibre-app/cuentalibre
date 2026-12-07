@@ -47,8 +47,8 @@ import { useAvailableYears } from "@/lib/use-available-years";
 import { paymentMethodName } from "@/features/settings/settings-model";
 import { TagChips } from "@/features/settings/tag-chip";
 import { attachmentUrl, canOpenAttachment } from "@/data/files";
+import { PurchasesImportMenu } from "@/features/transfer/import-menu";
 import { AttachmentsDialog } from "./form-parts";
-import { ImportWithAiButton } from "./reading";
 import { ExpenseLink } from "./expense-detail";
 import { ExpensePaymentDialog } from "./payment-dialogs";
 import {
@@ -216,7 +216,7 @@ export function ExpensesListPage() {
           }
           actions={
             <>
-              <ImportWithAiButton kind="expense" />
+              <PurchasesImportMenu kind="expense" />
               <Link to={NEW_EXPENSE_PATH} className={cn(buttonVariants(), "max-lg:size-10 max-lg:px-0")}>
                 <Plus strokeWidth={2} aria-hidden="true" />
                 <span className="max-lg:sr-only">Nuevo gasto</span>

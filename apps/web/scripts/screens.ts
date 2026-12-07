@@ -130,26 +130,32 @@ function readScreen(): Omit<Screen, "path" | "rowActions"> {
   return { title, actions, sections: sections.filter((s) => s.items.length > 0), links };
 }
 
-/** The options behind each menu button in the screen's header. */
-async function headerMenus(page: Page): Promise<string[]> {
+/** The options behind each menu button in the screen's header, and the pages its items link to. */
+async function headerMenus(page: Page): Promise<{ menus: string[]; links: string[] }> {
   const out: string[] = [];
+  const links: string[] = [];
   const buttons = page.locator("main header [aria-haspopup='menu'], main h1 ~ * [aria-haspopup='menu']");
   for (let i = 0; i < (await buttons.count()); i++) {
     const button = buttons.nth(i);
     if (!(await button.isVisible())) continue;
     const name = (await button.getAttribute("aria-label")) ?? (await button.innerText());
     if (name.startsWith("Cuenta de ")) continue;
-    const items = await menuItems(page, () => button.click());
+    const items = await menuItems(page, () => button.click(), links);
     if (items.length > 0) out.push(`«${name.trim()}»: ${items.map((item) => `«${item}»`).join(", ")}`);
   }
-  return out;
+  return { menus: out, links };
 }
 
-async function menuItems(page: Page, open: () => Promise<void>): Promise<string[]> {
+async function menuItems(page: Page, open: () => Promise<void>, links?: string[]): Promise<string[]> {
   try {
     await open();
     const menu = page.locator("[role='menu']").last();
     await menu.waitFor({ timeout: 2000 });
+    // Items that are links lead to pages to walk next
+    for (const href of await menu
+      .locator("a[role='menuitem'][href^='/']")
+      .evaluateAll((as) => as.map((a) => a.getAttribute("href")!)))
+      links?.push(href.replace(/^\/demo(?=\/|$)/, "") || "/");
     const items = (await menu.locator("[role='menuitem'], [role='menuitemradio']").allInnerTexts())
       .map((item) => item.replace(/\s+/g, " ").trim())
       // Item names that carry a document's number, such as "F2026-0001": keep the action, and a
@@ -300,7 +306,7 @@ try {
       if (!list) throw new Error(`${key} was reached before its list.`);
       read.title = `${list.title} › Detalle`;
     }
-    const menus = await headerMenus(page);
+    const { menus, links: menuLinks } = await headerMenus(page);
     const screen: Screen = {
       path: key,
       title: read.title,
@@ -314,7 +320,7 @@ try {
       JSON.stringify([other.title, other.actions, other.sections]) ===
       JSON.stringify([screen.title, screen.actions, screen.sections]);
     if (!screens.some(same)) screens.push(screen);
-    queue.push(...read.links);
+    queue.push(...read.links, ...menuLinks);
   }
   const sections = [...nav.mainNav, ...nav.secondaryNav].filter((item) => item.to !== "/");
   const markdown = render(screens, (path) => sections.find((item) => path.startsWith(item.to))?.label);
