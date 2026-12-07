@@ -58,7 +58,7 @@ Dirección: /ventas/presupuestos
 Dirección: /compras/facturas
 
 - Botones de arriba: «Importar con IA»; «Nueva factura recibida».
-- Menú de tres puntos de cada fila: «Editar factura», «Crear por copia», «Gestionar los pagos», «Adjuntar documentos», «Sin justificante adjunto», «Registrar un abono de esta factura», «Eliminar factura».
+- Menú de tres puntos de cada fila: «Editar factura», «Crear por copia», «Gestionar los pagos», «Documentos adjuntos», «Ver justificante», «Registrar un abono de esta factura», «Eliminar factura».
 - «Filtrar por estado», «Filtros», «Descargar en CSV».
 
 ## Bienes de inversión
@@ -66,7 +66,7 @@ Dirección: /compras/facturas
 Dirección: /compras/bienes-de-inversion
 
 - Botones de arriba: «Nuevo bien de inversión».
-- Menú de tres puntos de cada fila: «Editar factura», «Crear por copia», «Gestionar los pagos», «Adjuntar documentos», «Sin justificante adjunto», «Registrar un abono de esta factura», «Eliminar factura».
+- Menú de tres puntos de cada fila: «Editar factura», «Crear por copia», «Gestionar los pagos», «Documentos adjuntos», «Ver justificante», «Registrar un abono de esta factura», «Eliminar factura».
 - «Filtrar por estado», «Filtros», «Descargar en CSV».
 
 ## Gastos
@@ -423,7 +423,7 @@ Dirección: /compras/facturas/:id
 Dirección: /compras/bienes-de-inversion/:id
 
 - Botones de arriba: «Volver a bienes de inversión»; «Nuevo proveedor»; «Guardar cambios».
-- «elige un archivo».
+- «Leer Factura TP-26-005318.pdf con IA», «Quitar Factura TP-26-005318.pdf», «elige un archivo».
 - Información de la factura: lo mismo que en Nuevo bien de inversión.
 - Conceptos: lo mismo que en Nueva factura.
 - Información sobre la amortización: Tipo de bien (obligatorio), Método de amortización (ayuda: Un porcentaje del valor cada año, o el valor repartido en un número de años.), Coeficiente anual, Identificador.

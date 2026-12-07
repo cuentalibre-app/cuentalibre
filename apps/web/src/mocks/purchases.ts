@@ -34,6 +34,12 @@ const MONTH_NAMES = [
   "diciembre",
 ];
 
+/** Prefix of the sample attachments' IDs, followed by the invoice's ID. */
+export const SAMPLE_FILE = "sample-file-";
+
+/** Suppliers that are real companies (software and cloud services): their invoices have no sample PDF. */
+const REAL_COMPANIES = new Set(["s4", "s5"]);
+
 const iso = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
@@ -73,6 +79,11 @@ function invoice(
     privateNotes: "",
     ...rest,
   };
+  // The supplier's PDF, drawn by the demo when opened; none is made up in a real company's name
+  if (!REAL_COMPANIES.has(supplierId))
+    doc.attachments = [
+      { id: `${SAMPLE_FILE}${doc.id}`, name: `Factura ${number.replace(/\//g, "-")}.pdf`, size: 2_400 },
+    ];
   if (paidOn) {
     const { total } = invoiceTotals(doc.lines, WITHHOLDING_RATES[doc.withholding]);
     doc.payments = [{ id: `pay${++seq}`, date: paidOn, amount: total, paymentMethodId }];
