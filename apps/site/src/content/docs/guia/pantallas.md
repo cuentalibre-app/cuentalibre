@@ -671,7 +671,7 @@ Dirección: /configuracion/api
 Dirección: /configuracion/ayuda
 
 - Botones de arriba: «Volver a configuración».
-- cuentalibre: «Changelog», «Guía de uso», «Sitio web», «Código fuente», «Copiar email», «Escríbenos», «Informar de un problema», «Aviso legal», «Privacidad», «Cookies», «Términos».
+- cuentalibre: «Changelog», «Guía de uso», «Sitio web», «Código fuente», «Copiar email», «Escríbenos», «Comunidad en Discord», «Informar de un problema», «Aviso legal», «Privacidad», «Cookies», «Términos».
 
 ## Crear cuenta
 

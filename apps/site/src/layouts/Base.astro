@@ -1,10 +1,11 @@
 ---
 import "../styles/global.css";
+import DiscordIcon from "../components/DiscordIcon.astro";
 import GitHubIcon from "../components/GitHubIcon.astro";
 import Icon from "../components/Icon.astro";
 import LaunchBanner from "../components/LaunchBanner.astro";
 import Logo from "../components/Logo.astro";
-import { appLinkAttrs, appLinks, demoLinkAttrs, externalLinkAttrs, legalPages, sourceUrl } from "../site";
+import { appLinkAttrs, appLinks, demoLinkAttrs, discordUrl, externalLinkAttrs, legalPages, sourceUrl } from "../site";
 
 interface Props {
   title: string;
@@ -137,6 +138,15 @@ const year = new Date().getFullYear();
           <Icon name="sun" class="hidden size-[19px] dark:block" />
         </button>
         <a
+          href={discordUrl}
+          {...externalLinkAttrs}
+          aria-label="Comunidad de cuentalibre en Discord"
+          title="Discord"
+          class="hidden size-10 items-center justify-center rounded-lg text-foreground no-underline hover:bg-muted lg:flex"
+        >
+          <DiscordIcon class="size-[19px]" />
+        </a>
+        <a
           href={sourceUrl}
           {...externalLinkAttrs}
           class="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-[15px] font-medium text-foreground no-underline hover:bg-muted lg:flex"
@@ -166,14 +176,24 @@ const year = new Date().getFullYear();
           <p class="mt-4 mb-0 max-w-[340px] text-[15px] text-muted-foreground">
             Facturación e impuestos para autónomos. De código abierto y gratis en tu propio servidor.
           </p>
-          <a
-            href={sourceUrl}
-            {...externalLinkAttrs}
-            aria-label="cuentalibre en GitHub"
-            class="mt-6 flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
-          >
-            <GitHubIcon />
-          </a>
+          <div class="mt-6 flex gap-3">
+            <a
+              href={sourceUrl}
+              {...externalLinkAttrs}
+              aria-label="cuentalibre en GitHub"
+              class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <GitHubIcon />
+            </a>
+            <a
+              href={discordUrl}
+              {...externalLinkAttrs}
+              aria-label="Comunidad de cuentalibre en Discord"
+              class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <DiscordIcon />
+            </a>
+          </div>
         </div>
         {
           footerColumns.map((column) => (

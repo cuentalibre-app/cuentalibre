@@ -1,9 +1,10 @@
 ---
 import type { MarkdownHeading } from "astro";
+import DiscordIcon from "../components/DiscordIcon.astro";
 import GitHubIcon from "../components/GitHubIcon.astro";
 import Icon from "../components/Icon.astro";
 import { docHref, docPages, type DocEntry } from "../docs";
-import { docSections, externalLinkAttrs, sourceUrl } from "../site";
+import { discordUrl, docSections, externalLinkAttrs, sourceUrl } from "../site";
 import { breadcrumbNode } from "../structured-data";
 import Base from "./Base.astro";
 
@@ -125,6 +126,9 @@ const editUrl = `${sourceUrl}/edit/main/apps/site/${entry.filePath}`;
             class="inline-flex items-center gap-2 text-muted-foreground no-underline hover:text-foreground"
           >
             <Icon name="message-circle" class="size-4" />¿Algo no está claro? Cuéntanoslo
+          </a>
+          <a href={discordUrl} {...externalLinkAttrs} class="inline-flex items-center gap-2 text-muted-foreground no-underline hover:text-foreground">
+            <DiscordIcon class="size-4" />Pregunta en Discord
           </a>
         </div>
         {

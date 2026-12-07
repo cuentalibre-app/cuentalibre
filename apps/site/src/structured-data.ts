@@ -1,4 +1,4 @@
-import { cloudBilling, sourceUrl } from "./site";
+import { cloudBilling, discordUrl, sourceUrl } from "./site";
 
 /**
  * Schema.org data for search engines and AI assistants, as JSON-LD. Every value here must
@@ -17,8 +17,8 @@ export function siteNodes(site: URL): Node[] {
       name: "cuentalibre",
       url: site.href,
       logo: new URL("/apple-touch-icon.png", site).href,
-      // The GitHub organization that holds the repository
-      sameAs: [sourceUrl.replace(/\/[^/]+$/, "")],
+      // The GitHub organization that holds the repository, and the community's Discord server
+      sameAs: [sourceUrl.replace(/\/[^/]+$/, ""), discordUrl],
     },
     {
       "@type": "WebSite",
