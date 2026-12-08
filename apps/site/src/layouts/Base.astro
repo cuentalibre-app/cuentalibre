@@ -4,7 +4,8 @@ import DiscordIcon from "../components/DiscordIcon.astro";
 import GitHubIcon from "../components/GitHubIcon.astro";
 import Icon from "../components/Icon.astro";
 import Logo from "../components/Logo.astro";
-import { appLinkAttrs, appLinks, demoLinkAttrs, discordUrl, externalLinkAttrs, legalPages, sourceUrl } from "../site";
+import RedditIcon from "../components/RedditIcon.astro";
+import { appLinkAttrs, appLinks, demoLinkAttrs, discordUrl, externalLinkAttrs, legalPages, redditUrl, sourceUrl } from "../site";
 
 interface Props {
   title: string;
@@ -144,9 +145,11 @@ const year = new Date().getFullYear();
         <a
           href={sourceUrl}
           {...externalLinkAttrs}
-          class="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-[15px] font-medium text-foreground no-underline hover:bg-muted lg:flex"
+          aria-label="cuentalibre en GitHub"
+          title="GitHub"
+          class="hidden size-10 items-center justify-center rounded-lg text-foreground no-underline hover:bg-muted lg:flex"
         >
-          <GitHubIcon class="size-[18px]" />GitHub
+          <GitHubIcon class="size-[19px]" />
         </a>
         <a
           href={appLinks.signUp}
@@ -187,6 +190,14 @@ const year = new Date().getFullYear();
               class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <DiscordIcon />
+            </a>
+            <a
+              href={redditUrl}
+              {...externalLinkAttrs}
+              aria-label="Comunidad de cuentalibre en Reddit"
+              class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <RedditIcon />
             </a>
           </div>
         </div>

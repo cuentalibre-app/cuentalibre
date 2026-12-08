@@ -26,6 +26,9 @@ export const sourceUrl = "https://github.com/cuentalibre-app/cuentalibre";
 /** Invite to the community's Discord server. */
 export const discordUrl = "https://discord.gg/Cj35X5vnQ";
 
+/** The community's subreddit. */
+export const redditUrl = "https://www.reddit.com/r/cuentalibre/";
+
 /**
  * Who runs this instance: the details the LSSI and the GDPR require the legal
  * pages to publish. They come from the build environment so they stay out of
