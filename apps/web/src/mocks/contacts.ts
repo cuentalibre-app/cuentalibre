@@ -16,6 +16,7 @@ export const initialClients: Contact[] = [
     postalCode: "48011",
     country: "España",
     withholding: "professional",
+    noteTemplateIds: ["n3", "n4"],
     paymentMethodId: "transfer",
     bankAccounts: [{ id: "b1", iban: "ES9121000418450200051332", bic: "CAIXESBBXXX", isDefault: true }],
     tags: ["Recurrente"],

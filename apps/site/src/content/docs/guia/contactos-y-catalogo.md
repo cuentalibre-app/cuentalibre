@@ -13,7 +13,7 @@ En la ficha van:
 
 - **Datos de facturación:** el país, el NIF y el nombre o razón social, y la dirección. El NIF se comprueba (la letra o el dígito de control) y la provincia se rellena con el código postal. Para empresas y autónomos de otros países de la UE, escribe el NIF-IVA con el código del país delante (por ejemplo, DE123456789) y marca **Inscrito en el VIES** si lo está en el censo europeo: sus facturas se proponen como operaciones intracomunitarias, sin IVA.
 - **Datos de contacto:** el email al que se envían las facturas y los teléfonos.
-- **Condiciones por defecto:** el descuento, la retención y el método de cobro o pago que se proponen en sus documentos, y el idioma y el formato de los números de sus facturas.
+- **Condiciones por defecto:** el descuento, la retención y el método de cobro o pago que se proponen en sus documentos, el idioma y el formato de los números de sus facturas y, en los clientes, las notas predefinidas que se añaden a sus documentos.
 - **Datos bancarios**, notas privadas y documentos adjuntos (contratos, mandatos SEPA…).
 - **Factura electrónica:** solo para administraciones públicas, los códigos DIR3 que piden para recibir facturas por FACe.
 

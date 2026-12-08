@@ -97,6 +97,31 @@ export function DropdownMenuRadioItem({ className, children, ...props }: Compone
   );
 }
 
+/** One of several independent choices; a chosen one shows a check. */
+export function DropdownMenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof Primitive.CheckboxItem>) {
+  return (
+    <Primitive.CheckboxItem className={cn(item, "relative pl-10.5", className)} {...props}>
+      <Primitive.ItemIndicator className="absolute left-3 flex">
+        <svg
+          viewBox="0 0 24 24"
+          className="text-primary!"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.25"
+          aria-hidden="true"
+        >
+          <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Primitive.ItemIndicator>
+      {children}
+    </Primitive.CheckboxItem>
+  );
+}
+
 /** Heading of a group of items; not selectable. */
 export function DropdownMenuLabel({ className, ...props }: ComponentProps<typeof Primitive.Label>) {
   return (

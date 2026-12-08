@@ -47,6 +47,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@cuentalibre/ui/components/dropdown-menu";
 import { Input, Textarea } from "@cuentalibre/ui/components/input";
@@ -116,6 +120,8 @@ import {
   type SeriesRef,
 } from "./sales-model";
 import { SeriesDialog } from "./series-dialog";
+import { NoteTemplatesMenu } from "./note-templates-menu";
+import { addNote, hasNote, removeNote, switchClientNotes } from "./notes-model";
 import { canSendEmail } from "@/data/email";
 import { SendDialog, sendWithMailClient } from "./document-dialogs";
 import { IssuedNotice } from "./issued-notice";
@@ -311,7 +317,10 @@ interface SalesFormProps {
   presetClient?: Contact;
 }
 
-/** What a client's sheet proposes for their documents: withholding, collection method, intra-EU and discount. */
+/**
+ * What a client's sheet proposes for their documents: withholding, collection method, intra-EU,
+ * discount and saved notes. The saved notes of the client picked before give way to the new one's.
+ */
 function withClientDefaults(form: FormState, client: Contact): FormState {
   const intraEu = isIntraEu(client);
   const operationType = intraEu ? "intraEu" : form.operationType === "intraEu" ? "national" : form.operationType;
@@ -323,6 +332,12 @@ function withClientDefaults(form: FormState, client: Contact): FormState {
     withholding: intraEu ? "none" : (client.withholding ?? form.withholding),
     paymentMethodId: client.paymentMethodId ?? form.paymentMethodId,
     operationType,
+    publicNotes: switchClientNotes(
+      form.publicNotes,
+      contactsStore.get("client", form.clientId),
+      client,
+      invoiceSettingsStore.get().noteTemplates,
+    ),
     lines: form.lines.map((l) => ({
       ...l,
       ...(vat !== operationChargesVat(form.operationType) && { vatRate: vat ? 0.21 : 0, surchargeRate: 0 }),
@@ -1341,88 +1356,80 @@ function ClientSummary({ client }: { client: Contact }) {
   );
 }
 
-/** Public notes, with saved templates that can be picked, created or edited. */
+/** Public notes, where saved notes can be added, removed, created or edited. */
 function InvoiceNotes({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   const { noteTemplates } = useInvoiceSettings();
-  const [templateId, setTemplateId] = useState("");
-  const [editing, setEditing] = useState<{ title: string; text: string } | null>(null);
-  const selected = noteTemplates.find((t) => t.id === templateId);
+  const [editing, setEditing] = useState<{ id?: string; title: string; text: string } | null>(null);
+  const editedTemplate = noteTemplates.find((t) => t.id === editing?.id);
 
   const saveTemplate = () => {
     if (!editing?.title.trim()) return;
-    const template = { id: selected?.id ?? newId(), title: editing.title.trim(), text: editing.text };
+    const template = { id: editing.id ?? newId(), title: editing.title.trim(), text: editing.text.trim() };
     invoiceSettingsStore.update({
-      noteTemplates: selected
-        ? noteTemplates.map((t) => (t.id === selected.id ? template : t))
+      noteTemplates: editedTemplate
+        ? noteTemplates.map((t) => (t.id === template.id ? template : t))
         : [...noteTemplates, template],
     });
-    setTemplateId(template.id);
-    onChange(template.text);
+    // The notes take the new text: in place of the old one, or added if it's a new note
+    const included = editedTemplate && hasNote(value, editedTemplate.text);
+    onChange(addNote(included ? value.replace(editedTemplate.text.trim(), template.text) : value, template.text));
     setEditing(null);
   };
 
   return (
-    <Field label={label} help="Se imprimen en el documento. Guarda las que repites como notas predefinidas.">
+    <Field label={label} help="Se imprimen en el documento. Marca las notas predefinidas que quieras añadir.">
       {(p) => (
         <div className="flex flex-1 flex-col gap-2">
-          <div className="flex gap-2">
-            <Select
-              value={templateId}
-              onValueChange={(id) => {
-                setTemplateId(id);
-                onChange(noteTemplates.find((t) => t.id === id)?.text ?? "");
-              }}
-            >
-              <SelectTrigger className="min-w-0 flex-1" aria-label="Nota predefinida">
-                <span className="min-w-0 flex-1 truncate text-left">
-                  <SelectValue placeholder="Selecciona una nota" />
-                </span>
-                <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
-              </SelectTrigger>
-              <SelectContent>
-                {noteTemplates.length === 0 && (
-                  <p className="m-0 px-3 py-2 text-sm text-muted-foreground">No hay notas guardadas.</p>
-                )}
-                {noteTemplates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label="Gestionar información de la nota"
-              title="Gestionar información de la nota"
-              onClick={() =>
-                setEditing(editing ? null : { title: selected?.title ?? "", text: selected?.text ?? value })
-              }
-            >
-              <Pencil strokeWidth={1.8} aria-hidden="true" />
-            </Button>
-          </div>
+          <NoteTemplatesMenu
+            templates={noteTemplates}
+            aria-label="Notas predefinidas"
+            placeholder="Añade notas predefinidas"
+            isChecked={(t) => hasNote(value, t.text)}
+            onCheckedChange={(t, checked) => onChange(checked ? addNote(value, t.text) : removeNote(value, t.text))}
+          >
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setEditing({ title: "", text: value })}>
+              <Plus strokeWidth={1.8} aria-hidden="true" />
+              Nueva nota predefinida
+            </DropdownMenuItem>
+            {noteTemplates.length > 0 && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Pencil strokeWidth={1.8} aria-hidden="true" />
+                  Editar nota predefinida
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {noteTemplates.map((t) => (
+                    <DropdownMenuItem key={t.id} onSelect={() => setEditing({ ...t })}>
+                      <span className="min-w-0 truncate">{t.title}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
+          </NoteTemplatesMenu>
           {editing && (
             <div className="flex flex-col gap-2 rounded-xl bg-muted p-4">
               <Input
+                autoFocus
                 placeholder="Título"
                 aria-label="Título de la nota"
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
               />
               <Textarea
-                rows={2}
-                placeholder="Descripción"
-                aria-label="Descripción de la nota"
+                rows={3}
+                placeholder="Texto"
+                aria-label="Texto de la nota"
                 value={editing.text}
                 onChange={(e) => setEditing({ ...editing, text: e.target.value })}
               />
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setEditing(null)}>
-                  Cancelar edición
+                  Cancelar
                 </Button>
                 <Button size="sm" onClick={saveTemplate} disabled={!editing.title.trim()}>
-                  {selected ? "Actualizar" : "Insertar"}
+                  {editedTemplate ? "Guardar nota" : "Añadir nota"}
                 </Button>
               </div>
             </div>

@@ -5,15 +5,13 @@ import { cn } from "../lib/cn";
 export const Select = Primitive.Root;
 export const SelectValue = Primitive.Value;
 
+/** The look of a select's button, for other controls that open a list. */
+export const selectTriggerClass =
+  "flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-3 text-left text-md text-foreground transition-colors duration-150 outline-none hover:border-input-hover hover:not-aria-invalid:shadow-[inset_0_0_0_1px_var(--input-hover)] focus-visible:border-ring focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring focus-visible:outline-solid data-[state=open]:border-ring data-[state=open]:outline-(length:--focus-width) data-[state=open]:outline-offset-(--focus-offset) data-[state=open]:outline-ring data-[state=open]:outline-solid aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)] aria-invalid:focus-visible:outline-destructive aria-invalid:data-[state=open]:outline-destructive [&_svg]:shrink-0";
+
 export function SelectTrigger({ className, children, ...props }: ComponentProps<typeof Primitive.Trigger>) {
   return (
-    <Primitive.Trigger
-      className={cn(
-        "flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-3 text-left text-md text-foreground transition-colors duration-150 outline-none hover:border-input-hover hover:not-aria-invalid:shadow-[inset_0_0_0_1px_var(--input-hover)] focus-visible:border-ring focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring focus-visible:outline-solid data-[state=open]:border-ring data-[state=open]:outline-(length:--focus-width) data-[state=open]:outline-offset-(--focus-offset) data-[state=open]:outline-ring data-[state=open]:outline-solid aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)] aria-invalid:focus-visible:outline-destructive aria-invalid:data-[state=open]:outline-destructive [&_svg]:shrink-0",
-        className,
-      )}
-      {...props}
-    >
+    <Primitive.Trigger className={cn(selectTriggerClass, className)} {...props}>
       {children}
     </Primitive.Trigger>
   );

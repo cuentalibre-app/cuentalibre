@@ -20,22 +20,17 @@ import { PercentInput, ReceiptDrop } from "@/features/purchases/form-parts";
 import { TagsField } from "@/features/sales/document-editor";
 import { CLIENT_DEFAULT, Field, GroupedSelect, LocaleFields, Section } from "@/features/sales/form-fields";
 import { defaultNumberFormat } from "@/features/sales/invoice-locale";
+import { useInvoiceSettings } from "@/features/sales/invoice-settings";
+import { NoteTemplatesMenu } from "@/features/sales/note-templates-menu";
 import { WITHHOLDING_GROUPS } from "@/features/sales/sales-model";
 import { paymentMethodOptions } from "@/features/settings/settings-model";
 import { filesAreStored, useDiscardOnLeave } from "@/data/files";
-import {
-  NO_DEFAULT,
-  fromDraft,
-  toDraft,
-  validateDraft,
-  type ContactDraft,
-} from "./contact-draft";
+import { NO_DEFAULT, fromDraft, toDraft, validateDraft, type ContactDraft } from "./contact-draft";
 import { AddressFields, IdentityFields } from "./contact-fields";
 import { useCustomFieldLabels } from "./contact-settings-store";
 import { ROLES, contactPath } from "./contacts-model";
 import { contactsStore } from "./contacts-store";
 import { scrollPageTo } from "@/lib/page-scroll";
-
 
 export function ContactFormPage({ role }: { role: ContactRole }) {
   const { id } = useParams();
@@ -110,6 +105,7 @@ function ContactForm({
   const errors = formErrors.current(() => validateDraft(draft));
   const isClient = role === "client";
   const customLabels = useCustomFieldLabels();
+  const { noteTemplates } = useInvoiceSettings();
 
   const set = <K extends keyof ContactDraft>(key: K, value: ContactDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -312,6 +308,31 @@ function ContactForm({
                   )}
                 </Field>
               </div>
+              {isClient && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Notas predefinidas"
+                    help="Se añaden a las notas de sus documentos nuevos. Se crean y editan desde las notas de una factura."
+                  >
+                    {(p) => (
+                      <NoteTemplatesMenu
+                        {...p}
+                        templates={noteTemplates}
+                        placeholder="Ninguna"
+                        isChecked={(t) => draft.noteTemplateIds.includes(t.id)}
+                        onCheckedChange={(t, checked) =>
+                          set(
+                            "noteTemplateIds",
+                            checked
+                              ? [...draft.noteTemplateIds, t.id]
+                              : draft.noteTemplateIds.filter((id) => id !== t.id),
+                          )
+                        }
+                      />
+                    )}
+                  </Field>
+                </div>
+              )}
               {isClient && (
                 <div className="flex flex-col gap-3 border-t border-divider pt-4">
                   <h3 className="m-0 text-sm font-semibold">Idioma y formato numérico de sus documentos</h3>
