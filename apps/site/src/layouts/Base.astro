@@ -1,23 +1,22 @@
 ---
 import "../styles/global.css";
+import DiscordIcon from "../components/DiscordIcon.astro";
 import GitHubIcon from "../components/GitHubIcon.astro";
 import Icon from "../components/Icon.astro";
-import LaunchBanner from "../components/LaunchBanner.astro";
 import Logo from "../components/Logo.astro";
-import { appLinkAttrs, appLinks, demoLinkAttrs, externalLinkAttrs, legalPages, sourceUrl } from "../site";
+import RedditIcon from "../components/RedditIcon.astro";
+import { appLinkAttrs, appLinks, demoLinkAttrs, discordUrl, externalLinkAttrs, legalPages, redditUrl, sourceUrl } from "../site";
 
 interface Props {
   title: string;
   description: string;
   /** Keeps the page out of search results. */
   noindex?: boolean;
-  /** Shows the launch offer bar above the header, linking to the page's price section. */
-  launchBanner?: boolean;
   /** Schema.org nodes describing the page, written as one JSON-LD graph. */
   structuredData?: Record<string, unknown>[];
 }
 
-const { title, description, noindex = false, launchBanner = false, structuredData = [] } = Astro.props;
+const { title, description, noindex = false, structuredData = [] } = Astro.props;
 // `<` escaped so no value can close the script element early
 const jsonLd =
   structuredData.length > 0 &&
@@ -88,7 +87,6 @@ const year = new Date().getFullYear();
         var theme = null;
         try {
           theme = localStorage.getItem("cuentalibre:site-theme");
-          if (localStorage.getItem("cuentalibre:offer-dismissed")) root.classList.add("offer-dismissed");
         } catch (e) {}
         var dark = theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
         if (dark) {
@@ -103,7 +101,6 @@ const year = new Date().getFullYear();
       data-site-header
       class="sticky top-0 z-50 border-b border-transparent bg-background/80 backdrop-blur-md transition-colors duration-300 data-scrolled:border-divider"
     >
-    {launchBanner && <LaunchBanner />}
     <header class="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
       <a
         href="/"
@@ -137,11 +134,22 @@ const year = new Date().getFullYear();
           <Icon name="sun" class="hidden size-[19px] dark:block" />
         </button>
         <a
+          href={discordUrl}
+          {...externalLinkAttrs}
+          aria-label="Comunidad de cuentalibre en Discord"
+          title="Discord"
+          class="hidden size-10 items-center justify-center rounded-lg text-foreground no-underline hover:bg-muted lg:flex"
+        >
+          <DiscordIcon class="size-[19px]" />
+        </a>
+        <a
           href={sourceUrl}
           {...externalLinkAttrs}
-          class="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-[15px] font-medium text-foreground no-underline hover:bg-muted lg:flex"
+          aria-label="cuentalibre en GitHub"
+          title="GitHub"
+          class="hidden size-10 items-center justify-center rounded-lg text-foreground no-underline hover:bg-muted lg:flex"
         >
-          <GitHubIcon class="size-[18px]" />GitHub
+          <GitHubIcon class="size-[19px]" />
         </a>
         <a
           href={appLinks.signUp}
@@ -166,14 +174,32 @@ const year = new Date().getFullYear();
           <p class="mt-4 mb-0 max-w-[340px] text-[15px] text-muted-foreground">
             Facturación e impuestos para autónomos. De código abierto y gratis en tu propio servidor.
           </p>
-          <a
-            href={sourceUrl}
-            {...externalLinkAttrs}
-            aria-label="cuentalibre en GitHub"
-            class="mt-6 flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
-          >
-            <GitHubIcon />
-          </a>
+          <div class="mt-6 flex gap-3">
+            <a
+              href={sourceUrl}
+              {...externalLinkAttrs}
+              aria-label="cuentalibre en GitHub"
+              class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <GitHubIcon />
+            </a>
+            <a
+              href={discordUrl}
+              {...externalLinkAttrs}
+              aria-label="Comunidad de cuentalibre en Discord"
+              class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <DiscordIcon />
+            </a>
+            <a
+              href={redditUrl}
+              {...externalLinkAttrs}
+              aria-label="Comunidad de cuentalibre en Reddit"
+              class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <RedditIcon />
+            </a>
+          </div>
         </div>
         {
           footerColumns.map((column) => (

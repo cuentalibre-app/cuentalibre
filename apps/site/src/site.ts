@@ -23,6 +23,12 @@ export const externalLinkAttrs = { target: "_blank", rel: "noopener noreferrer" 
 
 export const sourceUrl = "https://github.com/cuentalibre-app/cuentalibre";
 
+/** Invite to the community's Discord server. */
+export const discordUrl = "https://discord.gg/Cj35X5vnQ";
+
+/** The community's subreddit. */
+export const redditUrl = "https://www.reddit.com/r/cuentalibre/";
+
 /**
  * Who runs this instance: the details the LSSI and the GDPR require the legal
  * pages to publish. They come from the build environment so they stay out of
@@ -49,10 +55,10 @@ export const cloudBilling = [
 ] as const;
 
 /**
- * Launch offer: organizations created before this date keep the current Cloud prices
- * for as long as they stay subscribed. Remove the banner once the date has passed.
+ * Launch price: organizations created before this date keep the current Cloud prices for as
+ * long as they stay subscribed. The offer is no longer announced, but the terms keep the promise.
  */
-export const launchOffer = { until: "6 de enero de 2027", untilShort: "6 de enero" };
+export const launchOffer = { until: "6 de enero de 2027" };
 
 /** The legal pages, in the order the footers list them. */
 export const legalPages = [

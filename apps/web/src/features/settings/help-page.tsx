@@ -1,6 +1,19 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Bug, Check, CircleArrowUp, Code, Copy, Globe, Loader2, Mail, RefreshCw, ScrollText } from "lucide-react";
+import {
+  BookOpen,
+  Bug,
+  Check,
+  CircleArrowUp,
+  Code,
+  Copy,
+  Globe,
+  Loader2,
+  Mail,
+  MessagesSquare,
+  RefreshCw,
+  ScrollText,
+} from "lucide-react";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { LegalLinks, SITE_URL } from "@/components/legal-links";
 import { LogoMark } from "@/components/logo";
@@ -13,6 +26,7 @@ import { SettingsHeader } from "./settings-parts";
 const SUPPORT_EMAIL = "soporte@cuentalibre.es";
 const WEBSITE_URL = SITE_URL || "https://cuentalibre.es";
 const REPO_URL = "https://github.com/cuentalibre-app/cuentalibre";
+const DISCORD_URL = "https://discord.gg/Cj35X5vnQ";
 
 export function HelpPage() {
   const { t } = useTranslation();
@@ -92,6 +106,7 @@ export function HelpPage() {
                 {t("help.contact")}
               </a>
             )}
+            <LinkButton icon={MessagesSquare} href={DISCORD_URL} label={t("help.discord")} />
             <LinkButton icon={Bug} href={`${REPO_URL}/issues/new`} label={t("help.reportIssue")} />
           </div>
         </div>
