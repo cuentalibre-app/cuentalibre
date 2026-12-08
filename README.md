@@ -22,6 +22,14 @@
     <a href="#use-it-with-your-ai-agent">AI agents</a>
     ·
     <a href="https://cuentalibre.es/docs/instalar">Self-hosting</a>
+    ·
+    <a href="https://discord.gg/Cj35X5vnQ">Discord</a>
+    ·
+    <a href="https://www.reddit.com/r/cuentalibre/">Reddit</a>
+  </p>
+
+  <p align="center">
+    <a href="https://buymeacoffee.com/jesuspb2h"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="44"></a>
   </p>
 
   <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
@@ -269,7 +277,7 @@ If cuentalibre is useful to you, a ⭐ on GitHub helps other autónomos find it.
 
 ## Support the project
 
-cuentalibre is free and open source. If you want to help it keep growing, you can [sponsor it on GitHub](https://github.com/sponsors/jesuspb2), once or every month.
+cuentalibre is free and open source. If you want to help it keep growing, you can [sponsor it on GitHub](https://github.com/sponsors/jesuspb2), once or every month, or [buy me a coffee](https://buymeacoffee.com/jesuspb2h).
 
 ## License
 

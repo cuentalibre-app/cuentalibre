@@ -22,6 +22,14 @@
     <a href="#úsalo-con-tu-agente-de-ia">Agentes de IA</a>
     ·
     <a href="https://cuentalibre.es/docs/instalar">Instalar en tu servidor</a>
+    ·
+    <a href="https://discord.gg/Cj35X5vnQ">Discord</a>
+    ·
+    <a href="https://www.reddit.com/r/cuentalibre/">Reddit</a>
+  </p>
+
+  <p align="center">
+    <a href="https://buymeacoffee.com/jesuspb2h"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="44"></a>
   </p>
 
   <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
@@ -263,7 +271,7 @@ Los issues y los pull requests son bienvenidos. Lee antes [CONTRIBUTING.es.md](C
 
 ## Apoyar el proyecto
 
-cuentalibre es libre y gratuito. Si quieres ayudar a que siga creciendo, puedes [patrocinarlo en GitHub](https://github.com/sponsors/jesuspb2), con una aportación única o mensual.
+cuentalibre es libre y gratuito. Si quieres ayudar a que siga creciendo, puedes [patrocinarlo en GitHub](https://github.com/sponsors/jesuspb2), con una aportación única o mensual, o [invitarme a un café](https://buymeacoffee.com/jesuspb2h).
 
 ## Licencia
 
