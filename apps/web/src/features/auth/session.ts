@@ -112,9 +112,18 @@ export function signInQuery(params: URLSearchParams) {
   return { expired: params.get(EXPIRED_PARAM) === "1", back: returnPath(params.get(BACK_PARAM)) };
 }
 
-/** A path in this app to go back to; anything else, which could lead to another site, goes home. */
+/** Control characters, which the URL parser drops or mangles (tabs and newlines vanish from "/\t/host"). */
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+const RETURN_BASE = "https://app.invalid";
+
+/**
+ * A path in this app to go back to; anything else, which could lead to another site, goes home.
+ * The destination is checked after the URL is normalized, the way the browser will load it.
+ */
 export function returnPath(value: string | null | undefined) {
   if (!value?.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return "/";
+  if (CONTROL_CHARACTERS.test(value)) return "/";
+  if (new URL(value, RETURN_BASE).origin !== RETURN_BASE) return "/";
   return value;
 }
 
