@@ -39,4 +39,13 @@ describe("signing in again", () => {
     for (const elsewhere of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", null])
       expect(returnPath(elsewhere)).toBe("/");
   });
+
+  it("keeps the destination on the app's origin once the browser normalizes it", () => {
+    // The URL parser drops tabs and newlines, so "/\t/evil.example" would load as "//evil.example"
+    for (const control of ["/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "/contactos\u0000/x"])
+      expect(returnPath(control)).toBe("/");
+    expect(returnPath("/contactos/clientes?periodo=2026-T3#resumen")).toBe(
+      "/contactos/clientes?periodo=2026-T3#resumen",
+    );
+  });
 });
