@@ -7,12 +7,14 @@ import { AiError, postJson, toBase64, usageOf, type AiConfig, type AiProvider, t
  */
 
 const DEFAULT_BASE_URL = "https://api.anthropic.com";
-const TOOL = "record_purchase";
+const DEFAULT_TOOL = "record_purchase";
 
 function userContent(input: ModelInput) {
   switch (input.kind) {
     case "text":
       return `Read this document, taken from a PDF's text layer:\n\n${input.text}`;
+    case "message":
+      return input.text;
     case "image":
       return [
         { type: "image", source: { type: "base64", media_type: input.mediaType, data: toBase64(input.data) } },
@@ -36,7 +38,8 @@ export function anthropicProvider({
   const url = `${baseUrl.replace(/\/+$/, "").replace(/\/v1$/, "")}/v1/messages`;
   return {
     model,
-    async complete(input, { prompt, schema }) {
+    async complete(input, { prompt, schema, name }) {
+      const tool = name ? `record_${name}` : DEFAULT_TOOL;
       const answer = (await postJson(
         fetcher,
         url,
@@ -45,13 +48,13 @@ export function anthropicProvider({
           model,
           max_tokens: 4096,
           system: prompt,
-          tools: [{ name: TOOL, description: "Records the fields read from the document.", input_schema: schema }],
-          tool_choice: { type: "tool", name: TOOL },
+          tools: [{ name: tool, description: "Records the fields read from the document.", input_schema: schema }],
+          tool_choice: { type: "tool", name: tool },
           messages: [{ role: "user", content: userContent(input) }],
         },
       )) as { content?: { type: string; name?: string; input?: unknown }[]; usage?: unknown };
-      const call = answer.content?.find((block) => block.type === "tool_use" && block.name === TOOL);
-      if (!call) throw new AiError("The model didn't answer with the document's fields.");
+      const call = answer.content?.find((block) => block.type === "tool_use" && block.name === tool);
+      if (!call) throw new AiError("The model didn't answer with the requested fields.");
       return { answer: call.input, usage: usageOf(answer.usage, "input_tokens", "output_tokens") };
     },
   };

@@ -25,6 +25,8 @@ describe("parseAmount", () => {
     expect(parseAmount("1,250.50")).toBe(1250.5);
     expect(parseAmount("1250.5")).toBe(1250.5);
     expect(parseAmount("0.75")).toBe(0.75);
+    expect(parseAmount("0.125")).toBe(0.125);
+    expect(parseAmount("-0.125")).toBe(-0.125);
     expect(parseAmount("1,250,000")).toBe(1_250_000);
     expect(parseAmount("(30,00)")).toBe(-30);
   });

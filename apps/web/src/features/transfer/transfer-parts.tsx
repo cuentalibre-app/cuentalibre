@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from "react";
-import { Download, FileSpreadsheet, Upload, X } from "lucide-react";
+import { Download, FileSpreadsheet, Sparkles, Upload, X } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { WithHelpTip } from "@/components/page";
@@ -48,7 +48,16 @@ export function RadioOption({
   );
 }
 
-export function DropZone({ file, onPick }: { file: File | null; onPick: (file: File | null) => void }) {
+/** Where a file is dropped or picked; with `ai`, it asks for the file another app exported, as it is. */
+export function DropZone({
+  file,
+  onPick,
+  ai,
+}: {
+  file: File | null;
+  onPick: (file: File | null) => void;
+  ai?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const drop = (e: DragEvent) => {
@@ -92,18 +101,28 @@ export function DropZone({ file, onPick }: { file: File | null; onPick: (file: F
         </div>
       ) : (
         <>
-          <Upload className="size-6 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+          {ai ? (
+            <Sparkles className="size-6 text-primary" strokeWidth={1.8} aria-hidden="true" />
+          ) : (
+            <Upload className="size-6 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+          )}
           {/* Phones have nothing to drag from: just the button to pick the file */}
           <p className="m-0">
-            <span className="max-lg:hidden">Arrastra aquí el archivo a importar o </span>
+            <span className="max-lg:hidden">
+              {ai
+                ? "Arrastra aquí el archivo exportado de tu programa anterior o "
+                : "Arrastra aquí el archivo a importar o "}
+            </span>
             <Button variant="link" onClick={() => input.current?.click()}>
               <span className="max-lg:hidden">haz clic para buscarlo</span>
-              <span className="lg:hidden">Elige el archivo a importar</span>
+              <span className="lg:hidden">{ai ? "Elige el archivo exportado" : "Elige el archivo a importar"}</span>
             </Button>
             <span className="max-lg:hidden">.</span>
           </p>
           <p className="m-0 text-xs text-muted-foreground">
-            Excel (.xlsx) o CSV. Los .xls antiguos hay que guardarlos antes como .xlsx.
+            {ai
+              ? "Excel (.xlsx) o CSV, tal como lo exporta tu programa."
+              : "Excel (.xlsx) o CSV. Los .xls antiguos hay que guardarlos antes como .xlsx."}
           </p>
         </>
       )}

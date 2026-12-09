@@ -16,6 +16,7 @@ const COSTLY_ROUTES = new Set([
   "POST /v1/files",
   "POST /v1/emails",
   "POST /v1/purchases/extract",
+  "POST /v1/imports/columns",
   "POST /v1/help-chat",
 ]);
 

@@ -6,6 +6,11 @@ export const CATALOG_IMPORT_PARAMS = { products: "productos", productsStock: "pr
 export const CATALOG_IMPORT_PATH = `${IMPORT_PATH}?tipo=${CATALOG_IMPORT_PARAMS.products}`;
 export const CATALOG_STOCK_IMPORT_PATH = `${IMPORT_PATH}?tipo=${CATALOG_IMPORT_PARAMS.productsStock}`;
 
+/** The invoices and expenses as the import page's `tipo` query. */
+export const DOCUMENT_IMPORT_PARAMS = { sales: "emitidas", purchases: "recibidas", expenses: "gastos" } as const;
+export const documentImportPath = (kind: keyof typeof DOCUMENT_IMPORT_PARAMS) =>
+  `${IMPORT_PATH}?tipo=${DOCUMENT_IMPORT_PARAMS[kind]}`;
+
 /** The catalog section of the export page. */
 export const CATALOG_EXPORT_PATH = `${EXPORT_PATH}#catalogo`;
 

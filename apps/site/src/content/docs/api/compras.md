@@ -23,6 +23,12 @@ Las facturas que te envían tus proveedores. Su trimestre lo decide `bookedOn`, 
 
 Si el PDF tiene más de 10 páginas o se extraen más de 50.000 caracteres de texto, la API responde `413 document_too_long`. El intento no consume cuota de lectura.
 
+## Leer las columnas de otro programa con IA
+
+`POST /v1/imports/columns` recibe la cabecera de una hoja de cálculo exportada de otro programa y hasta 5 filas: `{ "fileName": "ventas-2026.csv", "header": ["Num", "Fecha", "Subtotal"], "rows": [["F-1", "15/01/2026", "100,00"]] }`. Devuelve `{ "kind": "sales", "columns": { "Número": 0, "Fecha factura": 1, "Concepto - Total base imponible": 2 } }`: qué contiene el archivo (`sales`, facturas emitidas; `purchases`, facturas recibidas; `expenses`, gastos) y en qué posición (desde 0) está cada columna de la plantilla de importación de la aplicación. Las que el archivo no tiene no aparecen. Si ya sabes qué contiene, manda `kind` y se usa esa plantilla. `fileName` es opcional y ayuda a reconocer el tipo. No importa nada.
+
+Cada llamada cuenta como un documento leído con IA. Si mandas la misma cabecera y las mismas filas otra vez, se reutiliza la respuesta y no cuenta.
+
 ## Campos
 
 | Campo                            | Tipo                                                      |                                                                                                                                                                                                                                                     |

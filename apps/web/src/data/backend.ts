@@ -10,6 +10,8 @@ import type {
   FileListing,
   NewApiKey,
   OrganizationMember,
+  ColumnMapping,
+  ColumnMappingRequest,
   ExtractionUsage,
   HelpChatRequest,
   PurchaseExtraction,
@@ -62,6 +64,8 @@ export interface Backend {
   extractPurchase?(fileId: string): Promise<PurchaseExtraction>;
   /** Documents read with AI this month, against the server's limit. */
   extractionUsage?(): Promise<ExtractionUsage>;
+  /** Which columns of another app's spreadsheet hold each column of an import template, read with AI. */
+  mapImportColumns?(request: ColumnMappingRequest): Promise<ColumnMapping>;
   /**
    * Asks the help chat the last of `messages`, with the conversation before it, and passes
    * each piece of the answer to `onText` as it is written. Resolves when the answer ends.

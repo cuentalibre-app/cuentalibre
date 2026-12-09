@@ -1,3 +1,4 @@
+import { DOCUMENT_IMPORT_PARAMS } from "./transfer-model";
 import {
   newId,
   WITHHOLDING_RATES,
@@ -30,6 +31,11 @@ import {
   type Period,
   type PurchaseOperationType,
   type WithholdingKind,
+  IMPORT_COLUMNS,
+  amountMatchesRate,
+  REQUIRED_IMPORT_COLUMNS,
+  normalizeHeader,
+  type ImportKind,
 } from "@cuentalibre/core";
 import type {
   Contact,
@@ -69,46 +75,7 @@ import type { Cell } from "@/lib/xlsx";
  * with the same number belong to the same invoice.
  */
 
-export type ImportKind = "sales" | "purchases" | "expenses";
-
-const CONCEPT_COLUMNS = [
-  "Concepto - Inicio servicio",
-  "Concepto - Fin servicio",
-  "Concepto - Descripción",
-  "Concepto - Descripción detallada",
-  "Concepto - Base imponible unitaria",
-  "Concepto - Cantidad",
-  "Concepto - % descuento",
-  "Concepto - Total base imponible",
-  "Concepto - % IVA",
-  "Concepto - Cuota IVA",
-  "Concepto - % RE",
-  "Concepto - Cuota RE",
-  "Concepto - % Retención",
-  "Concepto - Cuota Retención",
-];
-
-const contactColumns = (who: "Cliente" | "Proveedor") =>
-  [
-    "NIF",
-    "Nombre o Razón Social",
-    "Dirección",
-    "Cód. Postal",
-    "Población",
-    "Provincia",
-    "País",
-    "Telf",
-    "Fax",
-    "Email",
-  ].map((c) => `${who} - ${c}`);
-
-const paymentColumns = (prefix: "Cobro" | "Pago", noun: "cobro" | "pago") => [
-  `${prefix} - Fecha`,
-  `${prefix} - Importe`,
-  `${prefix} - Método de ${noun}`,
-  `${prefix} - Tipo de método de ${noun}`,
-  `${prefix} - Número de cuenta o tarjeta`,
-];
+export type { ImportKind };
 
 const SAMPLE_CONTACT = [
   "B00000000",
@@ -127,9 +94,9 @@ export interface ImportKindConfig {
   label: string;
   /** Value of ?tipo= that preselects it. */
   param: string;
-  columns: string[];
+  columns: readonly string[];
   /** Columns a file must have to be read as this kind. */
-  required: string[];
+  required: readonly string[];
   sample: Cell[][];
   sampleName: string;
   listPath: string;
@@ -140,25 +107,9 @@ export interface ImportKindConfig {
 export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   sales: {
     label: "Facturas emitidas",
-    param: "emitidas",
-    columns: [
-      "Serie",
-      "Número",
-      "Período",
-      "Número de factura que rectifica (sólo para facturas rectificativas)",
-      "Fecha factura",
-      "Fecha vencimiento",
-      "Estado",
-      "Tipo ingreso",
-      "Notas privadas",
-      "Notas en la factura",
-      "Fecha operación",
-      "Tipo operación",
-      ...CONCEPT_COLUMNS,
-      ...contactColumns("Cliente"),
-      ...paymentColumns("Cobro", "cobro"),
-    ],
-    required: ["Número", "Fecha factura", "Concepto - Base imponible unitaria"],
+    param: DOCUMENT_IMPORT_PARAMS.sales,
+    columns: IMPORT_COLUMNS.sales,
+    required: REQUIRED_IMPORT_COLUMNS.sales,
     sample: [
       // prettier-ignore
       ["Facturas normales", "F-2026-0001", "2026-1T", "", "15/01/2026", "14/02/2026", "Cobrada", "705", "Anotaciones solo visibles por ti", "Texto impreso en la factura", "", "Nacional", "01/01/2026", "31/01/2026", "Diseño web", "Maquetación de la página de inicio", "1250", "2", "10", "2250", "21", "472,5", "", "", "15", "337,5", ...SAMPLE_CONTACT, "20/01/2026", "2385", "Ingreso/Transferencia", "Ingreso/Transferencia", ""],
@@ -172,26 +123,9 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   },
   purchases: {
     label: "Facturas recibidas",
-    param: "recibidas",
-    columns: [
-      "Número",
-      "Período",
-      "Fecha factura",
-      "Fecha vencimiento",
-      "Estado",
-      "Tipo de gasto",
-      "% Imputación",
-      "Imputación a IVA",
-      "Número DUA/H7 (solo para facturas de importación)",
-      "Notas privadas",
-      "Notas en la factura",
-      "Fecha operación",
-      "Tipo operación",
-      ...CONCEPT_COLUMNS,
-      ...contactColumns("Proveedor"),
-      ...paymentColumns("Pago", "pago"),
-    ],
-    required: ["Número", "Fecha factura", "Concepto - Base imponible unitaria"],
+    param: DOCUMENT_IMPORT_PARAMS.purchases,
+    columns: IMPORT_COLUMNS.purchases,
+    required: REQUIRED_IMPORT_COLUMNS.purchases,
     sample: [
       // prettier-ignore
       ["FR-2026-0001", "2026-1T", "10/01/2026", "09/02/2026", "Pagada", "6294", "100", "", "", "Portátil de trabajo", "", "", "Nacional", "", "", "Ratón inalámbrico", "", "45", "2", "0", "90", "21", "18,9", "", "", "", "", ...SAMPLE_CONTACT, "12/01/2026", "108,9", "Tarjeta", "Tarjeta", ""],
@@ -203,31 +137,9 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   },
   expenses: {
     label: "Gastos",
-    param: "gastos",
-    columns: [
-      "Número recibo",
-      "Período",
-      "Fecha",
-      "Importe",
-      "% Imputación",
-      "Tipo de gasto",
-      "Concepto",
-      "Notas privadas",
-      "NIF",
-      "Proveedor - Nombre o Razón Social",
-      "Proveedor - Dirección",
-      "Proveedor - Cód. Postal",
-      "Proveedor - Población",
-      "Proveedor - Provincia",
-      "Proveedor - País",
-      "Cliente - Teléfono",
-      "Proveedor - Fax",
-      "Proveedor - Email",
-      "Método de pago",
-      "Tipo de método de pago",
-      "Número de cuenta o tarjeta",
-    ],
-    required: ["Fecha", "Importe", "Concepto"],
+    param: DOCUMENT_IMPORT_PARAMS.expenses,
+    columns: IMPORT_COLUMNS.expenses,
+    required: REQUIRED_IMPORT_COLUMNS.expenses,
     sample: [
       // prettier-ignore
       ["123456", "2026-1T", "17/01/2026", "12,50", "100", "626", "Comisión de mantenimiento de la cuenta", "", "A28000115", "Banco de ejemplo S.A.", "", "", "", "", "España", "", "", "", "Cuenta principal", "Recibo bancario", ""],
@@ -239,14 +151,7 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   },
 };
 
-/** Header text compared without accents, case or extra spaces. */
-const norm = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+const norm = normalizeHeader;
 
 /** Looks a cell up by column name in a row of the file. */
 type Getter = (row: string[], column: string) => string;
@@ -330,6 +235,9 @@ function operationFor<T extends string>(text: string, options: { value: T; label
 /** "Pagada", "Cobrado", "Pagado"… */
 const isPaidStatus = (text: string) => /^(pagad|cobrad)[oa]s?$/.test(norm(text));
 
+const formatEuros = (amount: Cents) =>
+  centsToEuros(amount).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /** Contacts found by tax ID, or by name when there is none; new ones are kept until the import. */
 class ContactResolver {
   readonly created: Contact[] = [];
@@ -391,6 +299,8 @@ function parseLines(
 ): ParsedLines {
   const lines: SalesLine[] = [];
   const withholdings = new Set<WithholdingKind>();
+  // The tax amounts the file states, summed over the invoice, to compare with what is saved
+  const statedTaxes = new Map<"vat" | "surcharge" | "withholding", Cents>();
   rows.forEach((row, i) => {
     const at = `fila ${rowNumbers[i]}`;
     const concept = get(row, "Concepto - Descripción");
@@ -438,6 +348,22 @@ function parseLines(
     };
     const stated = parseAmount(get(row, "Concepto - Total base imponible"));
     const computed = invoiceTotals([line]).base;
+    // A tax amount the file gives must be its rate on the line's base: else the rate was misread
+    const taxes: [column: string, rate: number | null, name: string, key: "vat" | "surcharge" | "withholding"][] = [
+      ["Concepto - Cuota IVA", vatRate, "IVA", "vat"],
+      ["Concepto - Cuota RE", surchargeRate, "recargo de equivalencia", "surcharge"],
+      ["Concepto - Cuota Retención", withholding && WITHHOLDING_RATES[withholding], "retención", "withholding"],
+    ];
+    for (const [column, rate, name, key] of taxes) {
+      const text = get(row, column);
+      const amount = text ? parseAmount(text) : null;
+      if (amount !== null) statedTaxes.set(key, cents((statedTaxes.get(key) ?? 0) + Math.abs(eurosToCents(amount))));
+      if (text && amount === null) errors.push(`Cuota de ${name} no válida en la ${at}: «${text}».`);
+      else if (amount !== null && rate !== null && !amountMatchesRate(computed, rate, amount, 1))
+        errors.push(
+          `En la ${at} la cuota de ${name} (${text}) no es el ${(rate * 100).toLocaleString("es-ES")} % de la base (${centsToEuros(computed).toLocaleString("es-ES")}).`,
+        );
+    }
     if (stated !== null && Math.abs(eurosToCents(stated) - computed) > 1)
       warnings.push(
         `En la ${at} la base total del archivo (${stated}) no cuadra con la calculada (${centsToEuros(computed)}).`,
@@ -447,7 +373,16 @@ function parseLines(
   if (lines.length === 0) errors.push("No tiene ningún concepto.");
   if (withholdings.size > 1)
     errors.push("Los conceptos tienen retenciones distintas; usa la misma en toda la factura.");
-  return { lines, withholding: [...withholdings][0] ?? "none" };
+  const withholding = [...withholdings][0] ?? "none";
+  // Taxes are worked out per rate on the summed bases: a file that rounds each line may add up differently
+  const totals = invoiceTotals(lines, WITHHOLDING_RATES[withholding]);
+  const names = { vat: "IVA", surcharge: "recargo de equivalencia", withholding: "retención" } as const;
+  for (const [key, amount] of statedTaxes)
+    if (amount !== totals[key])
+      warnings.push(
+        `La cuota de ${names[key]} del archivo (${formatEuros(amount)}) no coincide con la que se guardará (${formatEuros(totals[key])}).`,
+      );
+  return { lines, withholding };
 }
 
 function requiredDate(text: string, label: string, errors: string[]): string {

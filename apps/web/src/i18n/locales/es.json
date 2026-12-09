@@ -408,8 +408,13 @@
     "renews": "Se renuevan el 1 de {{month}}.",
     "full": "Has usado todos los de este mes. Podrás leer más desde el 1 de {{month}}."
   },
+  "importMenu": {
+    "button": "Importar",
+    "documents": "PDF o fotos",
+    "aiTag": "IA",
+    "spreadsheet": "Excel o CSV de otro programa"
+  },
   "bulkReading": {
-    "button": "Importar con IA",
     "buttonUnavailable": "Este servidor no tiene configurado un modelo de IA para leer documentos.",
     "buttonNeedsAccount": "Disponible con una cuenta: lee los datos de los PDF o de las fotos por ti.",
     "title": {
@@ -484,5 +489,31 @@
         "expense": "Ya está registrado."
       }
     }
+  },
+  "importColumns": {
+    "title": "Columnas del archivo",
+    "help": "Tu archivo no tiene las columnas de la plantilla. Elige qué columna de tu archivo corresponde a cada una; las que no asignes se quedan vacías. Si solo tienes la base total, el IVA y la retención en importe, el tipo se calcula a partir de ellos.",
+    "reading": "Leyendo las columnas con IA…",
+    "byAi": "Propuesto con IA",
+    "byAiHelp": "La IA solo ha visto el nombre del archivo, la cabecera y unas pocas filas. Revisa el tipo de datos y cada columna antes de continuar: los importes los lee cuentalibre, no la IA.",
+    "kind": "Tipo de datos",
+    "kinds": {
+      "sales": "Facturas emitidas",
+      "purchases": "Facturas recibidas",
+      "expenses": "Gastos"
+    },
+    "headerRow": "Fila con los nombres de las columnas",
+    "headerRowHelp": "La fila de tu archivo donde están los nombres de las columnas. Las filas de encima, como un título o unas fechas, no se importan.",
+    "row": "Fila {{n}}: {{cells}}",
+    "unassigned": "Sin asignar",
+    "unnamed": "Columna {{n}}",
+    "example": "Ej.: {{value}}",
+    "noExample": "Sin datos",
+    "showAll": "Mostrar todas las columnas ({{count}})",
+    "showAssigned": "Mostrar solo las asignadas",
+    "missing_one": "Falta asignar la columna {{columns}}.",
+    "missing_other": "Faltan por asignar las columnas {{columns}}.",
+    "cancel": "Cancelar",
+    "continue": "Continuar"
   }
 }
