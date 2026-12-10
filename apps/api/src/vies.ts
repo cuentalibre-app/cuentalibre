@@ -124,7 +124,12 @@ export async function checkVatNumber(c: Context<AppEnv>, taxId: string, country:
   return answer.check;
 }
 
-/** Answers VIES gave before a batch: by the VAT number checked (`viesVatNumber`), and the clients they were for. */
+/**
+ * Answers VIES gave before a batch, by the VAT number checked
+ * (`viesVatNumber`), and the clients VIES answered about every number the
+ * batch gives them: one of these without an answer for its number at issue
+ * had it changed meanwhile.
+ */
 export interface ViesChecks {
   answers: ReadonlyMap<string, ViesCheck>;
   clients: ReadonlySet<string>;
@@ -188,10 +193,9 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
 
   let requester: ViesNumber | null | undefined;
   const asked = new Set<string>();
+  const unanswered = new Set<string>();
   const deadline = Date.now() + BATCH_TIMEOUT_MS;
   for (const { index, clientId } of issues) {
-    // Past it, the rest count as VIES not answering
-    if (Date.now() >= deadline) break;
     if (!validatesBefore(commands, index, validateVies)) continue;
     const row = await findContact(db, organizationId, clientId);
     if (row && row.role !== "client") continue;
@@ -202,11 +206,18 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
       clients.add(clientId);
       continue;
     }
-    if (asked.has(viesVatNumber(number))) continue;
+    // Asked without an answer, or past the deadline: VIES didn't answer
+    if (asked.has(viesVatNumber(number)) || Date.now() >= deadline) {
+      unanswered.add(clientId);
+      continue;
+    }
     asked.add(viesVatNumber(number));
     requester ??= await requesterOf(db, organizationId);
     const answer = await c.get("vies").check(number, requester);
-    if (answer.status === "unavailable") continue;
+    if (answer.status === "unavailable") {
+      unanswered.add(clientId);
+      continue;
+    }
     answers.set(answer.check.vatNumber, answer.check);
     clients.add(clientId);
     // Stored only on a saved client that still has the number checked
@@ -220,5 +231,6 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
         },
       ]);
   }
+  for (const clientId of unanswered) clients.delete(clientId);
   return { answers, clients };
 }

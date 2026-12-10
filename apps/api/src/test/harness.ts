@@ -60,11 +60,18 @@ export const viesRegister = {
   numbers: new Map<string, { name?: string; address?: string }>(),
   requests: [] as Record<string, string>[],
   down: false,
+  /** Numbers whose member state's register doesn't answer. */
+  unavailable: new Set<string>(),
+  /** Runs while VIES is being asked, before it answers. */
+  whileAsked: undefined as (() => Promise<void>) | undefined,
 };
 const realFetch = globalThis.fetch;
 vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : input);
-  if (url.hostname === "ec.europa.eu") return answerVies(JSON.parse(String(init?.body)) as Record<string, string>);
+  if (url.hostname === "ec.europa.eu") {
+    await viesRegister.whileAsked?.();
+    return answerVies(JSON.parse(String(init?.body)) as Record<string, string>);
+  }
   if (url.hostname !== "api.pwnedpasswords.com") return realFetch(input, init);
   if (pwnedPasswords.down) return new Response(null, { status: 503 });
   const prefix = url.pathname.split("/").pop()!.toUpperCase();
@@ -77,7 +84,8 @@ vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit)
 
 function answerVies(request: Record<string, string>) {
   viesRegister.requests.push(request);
-  if (viesRegister.down) return Response.json({ actionSucceed: false, errorWrappers: [{ error: "MS_UNAVAILABLE" }] });
+  if (viesRegister.down || viesRegister.unavailable.has(`${request.countryCode}${request.vatNumber}`))
+    return Response.json({ actionSucceed: false, errorWrappers: [{ error: "MS_UNAVAILABLE" }] });
   const known = viesRegister.numbers.get(`${request.countryCode}${request.vatNumber}`);
   return Response.json({
     countryCode: request.countryCode,

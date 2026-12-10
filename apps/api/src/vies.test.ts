@@ -228,6 +228,32 @@ describe("issuing intra-EU invoices", () => {
     }
   });
 
+  it("doesn't take a number VIES didn't answer about as changed", async () => {
+    const ana = await sellerToFrance(true);
+    const other = frenchNumber();
+    viesRegister.unavailable.add(other);
+    const response = await send(ana, [
+      { type: "issue", data: intraEu(ana.lumiere.id) },
+      { type: "update", entity: "clients", id: ana.lumiere.id, changes: { taxId: other } },
+      { type: "issue", data: intraEu(ana.lumiere.id, { issuedOn: "2026-10-06" }) },
+    ]);
+    expect(response.status).toBe(200);
+  });
+
+  it("issues a stored draft as it is once VIES answers", async () => {
+    const ana = await sellerToFrance(true);
+    const draft = intraEu(ana.lumiere.id);
+    await send(ana, [{ type: "create", entity: "salesDocuments", data: draft }]);
+    const repriced = [line({ vatRate: 0, unitPrice: 2000 })];
+    viesRegister.whileAsked = async () => {
+      viesRegister.whileAsked = undefined;
+      await send(ana, [{ type: "update", entity: "salesDocuments", id: draft.id, changes: { lines: repriced } }]);
+    };
+    const response = await ana.request(`/v1/sales-documents/${draft.id}/issue`, { method: "POST" });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ lines: [{ unitPrice: 2000 }] });
+  });
+
   it("doesn't check with the setting off, nor imported invoices", async () => {
     const ana = await sellerToFrance(false);
     expect((await issue(ana, intraEu(ana.lumiere.id), "F-2025-0007")).status).toBe(200);

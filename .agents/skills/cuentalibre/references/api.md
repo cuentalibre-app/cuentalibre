@@ -112,7 +112,7 @@ Message: `{ id, documentId, to, cc, bcc, replyTo, subject, status, error, create
 
 ## Commands
 
-`POST /commands` with `{ "commands": [...] }`: up to 500 commands applied in order in one transaction; if one fails, none is saved. → `{ changes }` with the final state of what they touched. This is how the web app writes, and the only way to write entities without their own route.
+`POST /commands` with `{ "commands": [...] }`: up to 500 commands applied in order in one transaction; if one fails, none is saved, except VIES's answers about the clients of intra-EU invoices it issues, stored on the client beforehand. → `{ changes }` with the final state of what they touched. This is how the web app writes, and the only way to write entities without their own route.
 
 | Command         | Shape                                                                                                                                                                                                                                                                           |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
