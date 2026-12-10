@@ -18,6 +18,10 @@ import {
   paymentStatus,
   rectifiedPastZero,
   type Cents,
+  countryOf,
+  viesCheckApplies,
+  viesNumber,
+  viesVatNumber,
 } from "@cuentalibre/core";
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { z } from "zod";
@@ -28,6 +32,7 @@ import { checkQuarterOpen } from "./closing";
 import { checkAttachments } from "./files";
 import { alreadyExists, mergeChanges, parseOr, repeatedId, touchedFields } from "./records";
 import { readSettings } from "./settings";
+import type { ViesChecks } from "../vies";
 
 export type StoredSalesDocument = z.infer<typeof storedSalesDocumentSchema>;
 type DocumentRow = typeof salesDocument.$inferSelect;
@@ -387,7 +392,13 @@ export async function deleteSalesDocument(tx: Tx, organizationId: string, id: st
  * next number of its series (or `number`, for an imported invoice), and its
  * client data and totals are frozen.
  */
-export async function issueInvoice(tx: Tx, organizationId: string, data: unknown, number: string | undefined) {
+export async function issueInvoice(
+  tx: Tx,
+  organizationId: string,
+  data: unknown,
+  number: string | undefined,
+  viesChecks: ViesChecks = new Map(),
+) {
   const { issued: _, ...record } = parse(data);
   const existing = await liveRow(tx, organizationId, record.id);
   if (existing?.kind === "invoice") throw new ApiError(409, "already_issued", "This invoice is already issued.");
@@ -416,6 +427,28 @@ export async function issueInvoice(tx: Tx, organizationId: string, data: unknown
       "issuer_missing",
       `Every invoice names its issuer: the business profile lacks ${missing.join(", ")}.`,
     );
+  if (number === undefined && record.operationType === "intraEu" && settings.invoiceSettings.validateVies) {
+    const buyer = { taxId: client.taxId, country: client.country ?? undefined };
+    const vatNumber = viesNumber(buyer.taxId, countryOf(buyer));
+    if (!vatNumber)
+      invalid("clientId: an intra-EU invoice needs a client with a VAT number of another EU member state.");
+    // Asked just before this batch (see checkClientsInVies); while VIES is down, the client's last check stands, however old
+    const fresh = viesChecks.get(record.id);
+    if (fresh && fresh.vatNumber !== viesVatNumber(vatNumber))
+      throw new ApiError(
+        409,
+        "vies_stale",
+        "The client's VAT number changed while VIES was being asked about it: try again.",
+      );
+    const stored = client.viesCheck;
+    const check = fresh ?? (stored && viesCheckApplies(stored, buyer) ? stored : undefined);
+    if (check && !check.valid)
+      throw new ApiError(
+        409,
+        "vies_invalid",
+        `VIES doesn't list ${check.vatNumber} as registered for intra-EU operations: issue the invoice with Spanish VAT instead.`,
+      );
+  }
   const series = invoiceSeriesOf(record, settings.invoiceSettings.series ?? []);
   if (!series) invalid("seriesId: no such series in the invoice settings.");
   if (series.type !== record.series) invalid(`seriesId: ${series.name} isn't a series of ${record.series} invoices.`);

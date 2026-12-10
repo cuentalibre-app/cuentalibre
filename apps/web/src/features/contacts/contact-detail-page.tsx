@@ -47,6 +47,7 @@ import { useCustomFieldLabels } from "./contact-settings-store";
 import { TagsDialog, useContactActions } from "./contacts-list-page";
 import { ROLES, contactPath, editContactPath, formatAddress } from "./contacts-model";
 import { contactsStore, useContacts } from "./contacts-store";
+import { ViesStatus } from "./vies-field";
 
 type Tab = "ficha" | "documentos" | "facturacion" | "adjuntos";
 
@@ -271,10 +272,7 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
             ],
             ["País", country],
             ...(isOtherEuCountry(country)
-              ? ([["Operador intracomunitario", contact.vies ? "Inscrito en el VIES" : "No consta en el VIES"]] as [
-                  string,
-                  ReactNode,
-                ][])
+              ? ([["Operador intracomunitario", <ViesStatus role={role} contact={contact} />]] as [string, ReactNode][])
               : []),
           ]}
         />

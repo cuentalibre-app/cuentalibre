@@ -1,4 +1,4 @@
-import type { Attachment, BankAccount, Contact, ContactRole, EInvoiceCodes } from "@cuentalibre/contracts";
+import type { Attachment, BankAccount, Contact, ContactRole, EInvoiceCodes, ViesCheck } from "@cuentalibre/contracts";
 import { sql } from "drizzle-orm";
 import { boolean, check, index, jsonb, numeric, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth";
@@ -32,6 +32,7 @@ export const contact = pgTable(
     fax: text(),
     website: text(),
     vies: boolean(),
+    viesCheck: jsonb().$type<ViesCheck>(),
     /** Whole or decimal percentage, 0 to 100. */
     discount: numeric({ precision: 5, scale: 2, mode: "number" }),
     withholding: text().$type<NonNullable<Contact["withholding"]>>(),

@@ -13,6 +13,8 @@ import type {
   ExtractionUsage,
   HelpChatRequest,
   PurchaseExtraction,
+  ViesCheck,
+  ViesCheckRequest,
 } from "@cuentalibre/contracts";
 import type { Command } from "./commands";
 
@@ -58,6 +60,8 @@ export interface Backend {
     /** Where an invoice's PDF opens, in the browser's viewer. */
     pdfUrl(invoiceId: string): string;
   };
+  /** Asks VIES about a VAT number of another EU member state; nothing saved. Without a server there is no VIES. */
+  checkVies?(request: ViesCheckRequest): Promise<ViesCheck>;
   /** Reads a stored PDF or photo with AI: a draft for a received invoice or an expense, nothing saved. */
   extractPurchase?(fileId: string): Promise<PurchaseExtraction>;
   /** Documents read with AI this month, against the server's limit. */

@@ -5,6 +5,7 @@ import { errorContent } from "../errors";
 import { readOnlyError, requireOrganization, requireWritable, scopeOf } from "../middleware";
 import { readChanges, readWorkspace } from "../sync/read";
 import { applyCommands } from "../sync/write";
+import { checkClientsInVies } from "../vies";
 
 const tenantErrors = {
   401: errorContent("Not signed in"),
@@ -79,6 +80,8 @@ export const syncRoutes = new OpenAPIHono<AppEnv>()
     return c.json(await readChanges(c.get("db"), c.get("organizationId"), since, limit), 200);
   })
   .openapi(commands, async (c) => {
-    const changes = await applyCommands(c.get("db"), scopeOf(c), c.req.valid("json").commands);
+    const { commands } = c.req.valid("json");
+    const viesChecks = await checkClientsInVies(c, commands);
+    const changes = await applyCommands(c.get("db"), scopeOf(c), commands, viesChecks);
     return c.json({ changes }, 200);
   });

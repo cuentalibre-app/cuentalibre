@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import i18n from "i18next";
 import { Link, useNavigate } from "react-router";
 import {
   ExternalLink,
@@ -91,6 +92,9 @@ import {
   type Action,
 } from "./list-parts";
 import { salesStore, useSalesDocuments } from "./sales-store";
+import { contactsStore } from "@/features/contacts/contacts-store";
+import { clientFailsVies } from "@/features/contacts/vies";
+import { invoiceSettingsStore } from "./invoice-settings";
 
 const ALL = "all";
 /** Status filter for the quotes and delivery notes not invoiced or rejected yet. */
@@ -814,28 +818,39 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     },
   } satisfies Record<string, Action>;
 
-  const issueDraft = () => {
+  const issueDraft = async (current: SalesDocument = doc): Promise<void> => {
     if (missingIssuerData(settingsStore.get().profile)) {
       setDialog("issuer");
       return;
     }
     // Drafts don't show their series: one deactivated since goes to the default series of its type
-    const own = seriesOf(doc);
-    const draft = own.active === false ? { ...doc, ...seriesRefOf(defaultSeries(own.type)) } : doc;
-    const later = laterInvoice(draft, doc.issuedOn, salesStore.all());
+    const own = seriesOf(current);
+    const draft = own.active === false ? { ...current, ...seriesRefOf(defaultSeries(own.type)) } : current;
+    const later = laterInvoice(draft, current.issuedOn, salesStore.all());
     if (later) {
       window.alert(
         `No se puede emitir: la factura ${later.number} de esta serie es del ${formatDate(later.issuedOn)} y este borrador tiene una fecha anterior. Cambia su fecha antes de emitirlo.`,
       );
       return;
     }
+    // The server refuses an intra-EU invoice VIES rejects: the draft can change to Spanish VAT first
+    const client = contactsStore.get("client", draft.clientId);
+    if (invoiceSettingsStore.get().validateVies && draft.operationType === "intraEu" && client) {
+      if (await clientFailsVies(client, draft.issuedOn)) {
+        if (window.confirm(i18n.t("vies.issue.openDraft", { name: client.name }))) navigate(`${config.path}/${current.id}`);
+        return;
+      }
+      // Changed while VIES was asked (in another tab, say): start over with the draft as it is now
+      const latest = salesStore.get(current.id);
+      if (latest !== current) return latest?.kind === "draft" ? issueDraft(latest) : undefined;
+    }
     salesStore.issue({
       ...draft,
       kind: "invoice",
       status: "pending",
-      number: nextNumber("invoice", draft, doc.issuedOn, salesStore.all()),
+      number: nextNumber("invoice", draft, current.issuedOn, salesStore.all()),
     });
-    navigate(`${KINDS.invoice.path}?periodo=${periodKeyOf(doc.issuedOn)}`);
+    navigate(`${KINDS.invoice.path}?periodo=${periodKeyOf(current.issuedOn)}`);
   };
 
   const workflow = doc.kind === "quote" || doc.kind === "deliveryNote";
@@ -845,7 +860,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   } else if (doc.kind === "draft") {
     primary = lockedQuarter
       ? { label: "Emitir factura (trimestre cerrado)", icon: ReceiptText }
-      : { label: "Emitir factura", icon: ReceiptText, run: issueDraft };
+      : { label: "Emitir factura", icon: ReceiptText, run: () => void issueDraft() };
   } else if (workflow && status !== "invoiced") {
     primary = {
       label: "Convertir en factura",
@@ -936,7 +951,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     ) : dialog === "send" ? (
       <SendDialog doc={doc} onOpenChange={close} />
     ) : dialog === "issuer" ? (
-      <IssuerDialog open issues onOpenChange={close} onSaved={issueDraft} />
+      <IssuerDialog open issues onOpenChange={close} onSaved={() => void issueDraft()} />
     ) : null;
 
   // Phones open on the everyday few; the rest stays behind "Más acciones"

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, Mail, Pencil, Plus, Settings } from "lucide-react";
@@ -23,6 +23,7 @@ import {
   type OperationType,
   type Rectification,
   type WithholdingKind,
+  viesCheckIsCurrent,
 } from "@cuentalibre/core";
 import type {
   Contact,
@@ -63,6 +64,7 @@ import { LockedNotice } from "@/features/closing/locked-notice";
 import { isIntraEu } from "@/features/contacts/contacts-model";
 import { contactsStore, useContacts } from "@/features/contacts/contacts-store";
 import { NewContactDialog } from "@/features/contacts/new-contact-dialog";
+import { clientFailsVies } from "@/features/contacts/vies";
 import { formatDate, formatDecimalInput, formatEurosInput, parseEuros } from "@/lib/format";
 import { defaultPaymentMethodId, missingIssuerData, paymentMethodOptions } from "@/features/settings/settings-model";
 import { MethodDialog } from "@/features/settings/method-dialog";
@@ -160,7 +162,9 @@ interface FormState {
   numberFormat: string;
 }
 
-type Errors = Partial<Record<"clientId" | "number" | "rectifiesId" | "issuedOn" | "lines" | "paymentMethodId", string>>;
+type Errors = Partial<
+  Record<"clientId" | "number" | "rectifiesId" | "issuedOn" | "operationType" | "lines" | "paymentMethodId", string>
+>;
 
 /** What happens after saving, from the create button's menu. */
 type AfterSave = "list" | "edit" | "send";
@@ -343,7 +347,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const [creatingClient, setCreatingClient] = useState(false);
   const [creatingMethod, setCreatingMethod] = useState(false);
   const [creatingSeries, setCreatingSeries] = useState(false);
-  const storedSeries = useInvoiceSettings().series;
+  const { series: storedSeries, validateVies } = useInvoiceSettings();
+  /** Asking VIES about the client before issuing an intra-EU invoice. */
+  const [checkingVies, setCheckingVies] = useState(false);
   /** The document just saved to be sent, and where to go after. */
   const [sending, setSending] = useState<{ doc: SalesDocument; next: string } | null>(null);
   const { t } = useTranslation();
@@ -352,6 +358,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     number: t("formErrors.fields.number"),
     rectifiesId: t("formErrors.fields.rectifies"),
     issuedOn: t("formErrors.fields.date"),
+    operationType: t("formErrors.fields.operationType"),
     lines: t("formErrors.fields.lines"),
     paymentMethodId: t("formErrors.fields.collectionMethod"),
   });
@@ -552,14 +559,26 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         next.number = "Ya existe un documento con este número.";
     }
     if (rectifying && !existing && !form.rectifiesId) next.rectifiesId = "Elige la factura que rectifica.";
+    // Its last check, made before issuing (see save), says the client can't take an intra-EU invoice
+    if (asKind === "invoice" && !issued && validateVies && form.operationType === "intraEu" && client?.viesCheck) {
+      const { viesCheck } = client;
+      if (!viesCheck.valid && viesCheckIsCurrent(viesCheck, client, form.issuedOn))
+        next.operationType = t("vies.issue.fieldError", { name: client.name });
+    }
     if (asKind === "invoice" && form.markPaid && !form.paymentMethodId)
       next.paymentMethodId = "Elige el método por el que lo cobraste.";
     next.lines = linesProblem(asKind);
     return next;
   }
 
-  function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false) {
-    if (readOnly) return;
+  /** Saving goes on after the VIES check with the form as it is then, not as it was when the check began. */
+  const latestSave = useRef(save);
+  latestSave.current = save;
+  const latestClientId = useRef(form.clientId);
+  latestClientId.current = form.clientId;
+
+  function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false, viesCheckedFor?: string) {
+    if (readOnly || (checkingVies && !viesCheckedFor)) return;
     setSavedAs(asKind);
     if (!formErrors.passes(validate(asKind))) return;
     // Shown in a dialog: the form looks fine, so an error under the lines goes unnoticed
@@ -573,6 +592,21 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     // Asked once the rest is valid, so saving the profile goes on to issue
     if (asKind === "invoice" && !issued && missingIssuer && !issuerReady) {
       setAskingIssuer({ issue: { asKind, after } });
+      return;
+    }
+    // The server refuses an intra-EU invoice VIES rejects: ask first, so it can go out with Spanish VAT
+    // A client picked while the last check ran is checked too
+    const viesPending = viesCheckedFor !== client?.id;
+    if (asKind === "invoice" && !issued && viesPending && validateVies && form.operationType === "intraEu" && client) {
+      setCheckingVies(true);
+      void clientFailsVies(client, form.issuedOn).then((fails) => {
+        setCheckingVies(false);
+        // Another client was picked meanwhile: that one is checked instead
+        if (latestClientId.current !== client.id) latestSave.current(asKind, after, issuerReady, client.id);
+        // Shown like any other field error; it goes once the operation type changes
+        else if (fails) formErrors.passes({ operationType: t("vies.issue.fieldError", { name: client.name }) });
+        else latestSave.current(asKind, after, issuerReady, client.id);
+      });
       return;
     }
 
@@ -670,13 +704,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const actions = (className?: string) => (
     <div className={cn("flex gap-2.5", className)}>
       {secondary && (
-        <Button variant="secondary" onClick={secondary.onClick} className="flex-1 lg:flex-none">
+        <Button variant="secondary" onClick={secondary.onClick} disabled={checkingVies} className="flex-1 lg:flex-none">
           {secondary.label}
         </Button>
       )}
       {!existing ? (
         <div className="flex flex-1 lg:flex-none">
-          <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
+          <Button type="submit" disabled={checkingVies} className="flex-1 rounded-r-none lg:flex-none">
             {primaryLabel}
           </Button>
           <DropdownMenu>
@@ -702,7 +736,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
           </DropdownMenu>
         </div>
       ) : (
-        <Button type="submit" className="flex-1 lg:flex-none">
+        <Button type="submit" disabled={checkingVies} className="flex-1 lg:flex-none">
           {primaryLabel}
         </Button>
       )}
@@ -1132,6 +1166,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   </Field>
                   <Field
                     label="Tipo de operación"
+                    name="operationType"
+                    error={errors.operationType}
                     help="Decide cómo se trata el IVA y en qué casillas de los modelos 303, 349 y 390 aparece."
                   >
                     {(p) => (

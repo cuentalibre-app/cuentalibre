@@ -322,6 +322,7 @@ Dirección: /configuracion/facturas
 - Plantilla de factura: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto (ayuda: Imprime la unidad de medida de cada producto del catálogo junto a la cantidad.), No mostrar los impuestos cuando su importe sea cero (ayuda: Oculta las líneas de IVA, recargo o retención que valen 0 €.), Mostrar fechas de prestación del servicio, Mostrar fecha de operación, Mostrar forma de pago.
 - Logotipo de facturas, borradores, presupuestos y albaranes: «Arrastra aquí el logo o haz clic para buscarlo».
 - Pie de factura fijo: Texto en todas las facturas.
+- Facturas intracomunitarias: Comprobar el NIF-IVA del cliente en el VIES al emitir (ayuda: Si el cliente no se ha comprobado en el trimestre de la factura, se consulta antes de emitirla, y no se emite como intracomunitaria si el VIES dice que su NIF-IVA no es válido. Si el VIES no responde, cuenta la última comprobación.).
 
 ## Configuración de facturas borrador
 

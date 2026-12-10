@@ -11,7 +11,7 @@ Todo se configura en **Configuración**, al final del menú (en el móvil, en **
 ## Empresa, documentos y fichas
 
 - **Datos de la empresa:** NIF, nombre o razón social, nombre comercial, dirección fiscal y datos de contacto, tal y como salen en tus facturas, con una vista previa.
-- **Facturas**, **Facturas borrador**, **Presupuestos** y **Albaranes:** la plantilla del PDF, el logotipo, el pie fijo y qué se muestra en cada documento. En **Facturas** están también las series de numeración.
+- **Facturas**, **Facturas borrador**, **Presupuestos** y **Albaranes:** la plantilla del PDF, el logotipo, el pie fijo y qué se muestra en cada documento. En **Facturas** están también las series de numeración y si se comprueba en el VIES al cliente de una factura intracomunitaria al emitirla.
 - **Plantillas de correo:** el asunto y el mensaje con los que envías cada tipo de documento. Los datos entre llaves, como `{{numero}}`, se rellenan con los del documento al enviarlo. Puedes marcar una plantilla como la de por defecto.
 - **Impuestos:** tu régimen fiscal, tus actividades, los valores por defecto en facturas y tu cuota de autónomos. Lo explica [Impuestos](/docs/guia/impuestos#configurar-tus-impuestos).
 - **Formas de cobro y pago:** tus cuentas bancarias, tarjetas, PayPal o efectivo. La que marques **Por defecto** se propone en las facturas nuevas, y el IBAN de tu cuenta sale en ellas. Una forma de pago que ya usas no se puede eliminar, pero sí desactivar.

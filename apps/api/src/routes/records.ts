@@ -16,6 +16,7 @@ import { expensesById, liveExpenses, toExpense } from "../sync/expenses";
 import { livePurchaseInvoices, purchaseInvoicesById } from "../sync/purchases";
 import { liveSalesDocuments, salesDocumentsById } from "../sync/sales";
 import { applyCommands } from "../sync/write";
+import { checkClientsInVies } from "../vies";
 
 /*
  * Plain CRUD over sales documents, received invoices and expenses for the
@@ -96,7 +97,24 @@ async function read(c: Context<AppEnv>, resource: Resource, id: string) {
   return record;
 }
 
-const write = (c: Context<AppEnv>, commands: SyncCommand[]) => applyCommands(c.get("db"), scopeOf(c), commands);
+async function write(c: Context<AppEnv>, commands: SyncCommand[]) {
+  const viesChecks = await checkClientsInVies(c, commands);
+  return applyCommands(c.get("db"), scopeOf(c), commands, viesChecks);
+}
+
+/**
+ * Issues a stored draft as it is once VIES has answered: if it changed while
+ * VIES was being asked, it starts over with the new version.
+ */
+async function issueStoredDraft(c: Context<AppEnv>, id: string): Promise<Document> {
+  const draft = (await read(c, sales, id)) as Document;
+  if (draft.kind !== "draft") throw new ApiError(400, "invalid_document", "Only drafts can be issued.");
+  const commands: SyncCommand[] = [{ type: "issue", data: { ...draft, kind: "invoice" } }];
+  const viesChecks = await checkClientsInVies(c, commands);
+  if (JSON.stringify(await sales.find(c.get("db"), c.get("organizationId"), id)) !== JSON.stringify(draft))
+    return issueStoredDraft(c, id);
+  return issued(await applyCommands(c.get("db"), scopeOf(c), commands, viesChecks));
+}
 
 function resourceRoutes(resource: Resource) {
   const { entity, path, tag, noun, schema } = resource;
@@ -270,10 +288,11 @@ const issueDraft = createRoute({
 
 type Document = z.infer<typeof storedSalesDocumentSchema>;
 
-async function issue(c: Context<AppEnv>, data: Document) {
-  const changes: Change[] = await write(c, [{ type: "issue", data: { ...data, kind: "invoice" } }]);
-  return changes.find((change) => change.entity === "salesDocuments" && change.op === "upsert")!.data as Document;
-}
+const issued = (changes: Change[]) =>
+  changes.find((change) => change.entity === "salesDocuments" && change.op === "upsert")!.data as Document;
+
+const issue = async (c: Context<AppEnv>, data: Document) =>
+  issued(await write(c, [{ type: "issue", data: { ...data, kind: "invoice" } }]));
 
 export const recordRoutes = RESOURCES.reduce(
   (app, resource) => app.route("/", resourceRoutes(resource)),
@@ -283,8 +302,4 @@ export const recordRoutes = RESOURCES.reduce(
     const body = c.req.valid("json");
     return c.json(await issue(c, { ...body, id: body.id ?? newId() } as Document), 201);
   })
-  .openapi(issueDraft, async (c) => {
-    const draft = (await read(c, sales, c.req.valid("param").id)) as Document;
-    if (draft.kind !== "draft") throw new ApiError(400, "invalid_document", "Only drafts can be issued.");
-    return c.json(await issue(c, draft), 201);
-  });
+  .openapi(issueDraft, async (c) => c.json(await issueStoredDraft(c, c.req.valid("param").id), 201));

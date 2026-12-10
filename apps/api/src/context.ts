@@ -8,6 +8,7 @@ import type { Mailer } from "./email/mailer";
 import type { Db } from "./db/client";
 import type { Newsletter } from "./newsletter";
 import type { FileStorage } from "./storage";
+import type { Vies } from "./vies";
 
 type SessionData = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>;
 
@@ -37,6 +38,8 @@ export interface AppEnv {
     billing: Billing | null;
     /** News and offers by email; null when the instance sends none. */
     newsletter: Newsletter | null;
+    /** Checks EU VAT numbers against VIES. */
+    vies: Vies;
     /** Whether new passwords are checked against data breaches. */
     checkBreachedPasswords: boolean;
     /** Most recipients an organization's emails reach in a day and in 30 days; 0 means no limit. */

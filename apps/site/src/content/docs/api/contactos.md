@@ -15,6 +15,7 @@ Clientes y proveedores. Cada contacto tiene un `role`, `client` o `supplier`, qu
 | `GET /v1/contacts/{id}`        | Un contacto.                                                               |
 | `POST /v1/contacts`            | Crea un contacto.                                                          |
 | `PATCH /v1/contacts/{id}`      | Cambia algunos campos.                                                     |
+| `POST /v1/vies-checks`         | Comprueba un NIF-IVA en el VIES, sin guardar nada (abajo).                 |
 | `DELETE /v1/contacts/{id}`     | Lo borra. Las facturas ya emitidas conservan sus datos. Un proveedor con facturas recibidas o gastos no se puede borrar (`409 in_use`). |
 
 ## NIF
@@ -22,6 +23,12 @@ Clientes y proveedores. Cada contacto tiene un `role`, `client` o `supplier`, qu
 Todo contacto necesita un NIF válido para su país. En España se comprueba la letra o el dígito de control de NIF, NIE y CIF, con o sin el prefijo `ES`; en otros países, que sean letras (de cualquier alfabeto), números o `&`, hasta 30. Si no es válido, responde `400 invalid_tax_id`. Sin `country`, el contacto es de España y su NIF se comprueba como español: indica el país de los contactos extranjeros. Se guarda sin espacios, puntos ni guiones (`b-12.345.674` queda `B12345674`).
 
 La única excepción es el cliente «Clientes varios» (`variousClients: true`), que agrupa las ventas a clientes sin identificar: puede ir sin NIF.
+
+## VIES
+
+`POST /v1/vies-checks` con `{ "taxId": "FR40303265045", "country": "Francia" }` pregunta al VIES si el NIF-IVA de un contacto de otro país de la UE está dado de alta para operaciones intracomunitarias. Responde la comprobación: `vatNumber` (el número comprobado, con el prefijo del país), `checkedAt`, `valid` y, cuando el VIES los da, `name`, `address` y `consultationNumber` (el número de consulta, que sirve de justificante ante la AEAT). No guarda nada: guárdala en el contacto como `viesCheck`, con `vies` igual a `valid`. Un contacto solo conserva la comprobación de su NIF actual.
+
+Si el NIF no es de otro país de la UE responde `400 not_eu_vat_number`; si el VIES o el registro del país no contestan, `503 vies_unavailable`.
 
 ## NIF repetidos
 
@@ -39,6 +46,7 @@ Se pueden crear varios contactos con el mismo NIF: una empresa con varias direcc
 | `country`                                    | texto                                              | Nombre del país en español (`"Francia"`). Sin él, España.                                        |
 | `email`, `phone`, `mobile`, `fax`, `website` | texto                                              |                                                                                                  |
 | `vies`                                       | booleano                                           | Está dado de alta en el VIES, para operaciones intracomunitarias.                                |
+| `viesCheck`                                  | objeto                                             | La última comprobación en el VIES (ver arriba). Se descarta al cambiar el NIF.                   |
 | `discount`                                   | número 0–100                                       | Descuento por defecto en sus documentos, en porcentaje.                                          |
 | `withholding`                                | [retención](/docs/api/valores#retenciones-de-irpf) | Retención de IRPF por defecto en sus documentos.                                                 |
 | `paymentMethodId`                            | id                                                 | Forma de pago por defecto.                                                                       |

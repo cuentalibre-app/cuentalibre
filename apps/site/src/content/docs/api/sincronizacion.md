@@ -17,7 +17,7 @@ Lo que ha cambiado desde el cursor: `{ cursor, changes, hasMore }`. Cada cambio 
 
 ## `POST /v1/commands`
 
-La forma en que escribe la aplicación web: una lista de hasta 500 comandos que se aplican en orden y en una sola transacción. Si uno falla, no se guarda ninguno. Responde `{ changes }` con el estado final de lo que tocaron. Sirve para lo que no tiene ruta propia (etiquetas, formas de pago, productos…).
+La forma en que escribe la aplicación web: una lista de hasta 500 comandos que se aplican en orden y en una sola transacción. Si uno falla, no se guarda ninguno, salvo las respuestas del VIES a las facturas intracomunitarias que emite, que se guardan en el cliente antes (ver [Ventas](/docs/api/ventas)). Responde `{ changes }` con el estado final de lo que tocaron. Sirve para lo que no tiene ruta propia (etiquetas, formas de pago, productos…).
 
 ```json
 {

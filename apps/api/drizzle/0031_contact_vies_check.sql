@@ -1,0 +1,1 @@
+ALTER TABLE "contact" ADD COLUMN "vies_check" jsonb;
