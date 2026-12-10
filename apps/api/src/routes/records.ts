@@ -16,7 +16,7 @@ import { expensesById, liveExpenses, toExpense } from "../sync/expenses";
 import { livePurchaseInvoices, purchaseInvoicesById } from "../sync/purchases";
 import { liveSalesDocuments, salesDocumentsById } from "../sync/sales";
 import { applyCommands } from "../sync/write";
-import { refreshViesChecks } from "../vies";
+import { checkClientsInVies } from "../vies";
 
 /*
  * Plain CRUD over sales documents, received invoices and expenses for the
@@ -98,8 +98,8 @@ async function read(c: Context<AppEnv>, resource: Resource, id: string) {
 }
 
 async function write(c: Context<AppEnv>, commands: SyncCommand[]) {
-  await refreshViesChecks(c, commands);
-  return applyCommands(c.get("db"), scopeOf(c), commands);
+  const viesChecks = await checkClientsInVies(c, commands);
+  return applyCommands(c.get("db"), scopeOf(c), commands, viesChecks);
 }
 
 function resourceRoutes(resource: Resource) {

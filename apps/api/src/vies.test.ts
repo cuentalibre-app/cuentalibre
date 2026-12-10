@@ -107,13 +107,51 @@ describe("issuing intra-EU invoices", () => {
       vies: true,
       viesCheck: { vatNumber: ana.vatNumber, valid: true, consultationNumber: "WAPIAAAAtest" },
     });
-
-    // Checked within the quarter: not again
-    expect((await issue(ana, intraEu(ana.lumiere.id, { issuedOn: "2026-10-06" }))).status).toBe(200);
-    expect(requestsFor(ana.vatNumber)).toHaveLength(1);
   });
 
-  it("checks again a check older than the invoice's quarter", async () => {
+  it("asks VIES itself rather than trust a check the caller stored", async () => {
+    const ana = await sellerToFrance(true);
+    const viesCheck = { vatNumber: ana.vatNumber, checkedAt: new Date().toISOString(), valid: true };
+    await send(ana, [{ type: "update", entity: "clients", id: ana.lumiere.id, changes: { viesCheck } }]);
+    viesRegister.numbers.delete(ana.vatNumber);
+
+    const response = await issue(ana, intraEu(ana.lumiere.id));
+    expect(response.status).toBe(409);
+    expect(await errorCode(response)).toBe("vies_invalid");
+    expect(await clientOf(ana, ana.lumiere.id)).toMatchObject({ viesCheck: { valid: false } });
+    expect((await clientOf(ana, ana.lumiere.id)).vies).toBeUndefined();
+  });
+
+  it("checks the number the batch leaves the client with", async () => {
+    const ana = await sellerToFrance(true);
+    const unregistered = frenchNumber();
+    const newcomer = client({ name: "Nouveau", taxId: unregistered, country: "Francia" });
+    const viesCheck = { vatNumber: unregistered, checkedAt: new Date().toISOString(), valid: true };
+    const changed = await send(ana, [
+      { type: "update", entity: "clients", id: ana.lumiere.id, changes: { taxId: unregistered, viesCheck } },
+      { type: "issue", data: intraEu(ana.lumiere.id) },
+    ]);
+    expect(await errorCode(changed)).toBe("vies_invalid");
+    const created = await send(ana, [
+      { type: "create", entity: "clients", data: { ...newcomer, viesCheck } },
+      { type: "issue", data: intraEu(newcomer.id) },
+    ]);
+    expect(await errorCode(created)).toBe("vies_invalid");
+    expect(requestsFor(unregistered)).toHaveLength(2);
+  });
+
+  it("refuses an intra-EU invoice to a client VIES can't check", async () => {
+    const ana = await issuer();
+    const swiss = client({ name: "Zürich AG", taxId: "CHE123456789", country: "Suiza" });
+    const response = await send(ana, [
+      { type: "create", entity: "clients", data: swiss },
+      { type: "issue", data: intraEu(swiss.id) },
+    ]);
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain("VAT number of another EU member state");
+  });
+
+  it("keeps a check older than the invoice's quarter from deciding", async () => {
     const ana = await sellerToFrance(true);
     const viesCheck = { vatNumber: ana.vatNumber, checkedAt: "2026-09-30T09:00:00.000Z", valid: true };
     await send(ana, [{ type: "update", entity: "clients", id: ana.lumiere.id, changes: { viesCheck } }]);

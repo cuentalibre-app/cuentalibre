@@ -3,7 +3,7 @@ import {
   checkSpanishTaxId,
   countryOf,
   normalizeTaxId,
-  viesCheckIsCurrent,
+  viesCheckApplies,
   viesNumber,
   viesVatNumber,
   type ViesNumber,
@@ -118,46 +118,77 @@ export async function checkVatNumber(c: Context<AppEnv>, taxId: string, country:
   return answer.check;
 }
 
+/** Answers VIES gave before a batch, by the VAT number checked (`viesVatNumber`). */
+export type ViesChecks = ReadonlyMap<string, ViesCheck>;
+
+/** A client's tax ID and country as the batch leaves them just before its command at `index`. */
+function clientBefore(
+  commands: SyncCommand[],
+  index: number,
+  clientId: string,
+  row: { taxId: string; country: string | null } | undefined,
+) {
+  let client = row && { taxId: row.taxId, country: row.country ?? undefined };
+  for (const command of commands.slice(0, index)) {
+    if (command.type === "create" && command.entity === "clients" && command.data.id === clientId)
+      client = { taxId: command.data.taxId, country: command.data.country };
+    else if (command.type === "update" && command.entity === "clients" && command.id === clientId && client) {
+      const { taxId, country } = command.changes as { taxId?: string; country?: string | null };
+      if (taxId !== undefined) client.taxId = taxId;
+      if (country !== undefined) client.country = country ?? undefined;
+    } else if (command.type === "delete" && command.entity === "clients" && command.id === clientId) client = undefined;
+  }
+  return client;
+}
+
 /**
- * Before issuing intra-EU invoices, checks again each client whose last check
- * is older than the invoice's quarter, and stores what VIES answers, so
- * `issueInvoice` refuses a number it says isn't valid. When VIES doesn't
- * answer, the last known result stands. Imported invoices were issued elsewhere
- * and aren't checked.
+ * Before issuing intra-EU invoices, asks VIES about each client's VAT number
+ * as the batch leaves it, outside the transaction so a slow member state
+ * doesn't hold the organization's lock. `issueInvoice` decides on these
+ * answers, never on a `viesCheck` the caller stored. Each answer is also
+ * stored on the contact right away, so it stays even if the batch is
+ * refused. When VIES doesn't answer, there is no entry. Imported invoices
+ * were issued elsewhere and aren't checked.
  */
-export async function refreshViesChecks(c: Context<AppEnv>, commands: SyncCommand[]) {
-  const issues = commands.flatMap((command) =>
-    command.type === "issue" && command.number === undefined && command.data.operationType === "intraEu"
-      ? [command.data]
+export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncCommand[]): Promise<ViesChecks> {
+  const answers = new Map<string, ViesCheck>();
+  const issues = commands.flatMap((command, index) =>
+    command.type === "issue" &&
+    command.number === undefined &&
+    command.data.operationType === "intraEu" &&
+    command.data.clientId
+      ? [{ index, clientId: command.data.clientId }]
       : [],
   );
-  if (issues.length === 0) return;
+  if (issues.length === 0) return answers;
   const db = c.get("db");
   const organizationId = c.get("organizationId");
   const settings = await readSettings(db, organizationId);
-  if (!settings.invoiceSettings.validateVies) return;
+  if (!settings.invoiceSettings.validateVies) return answers;
 
   let requester: ViesNumber | null | undefined;
-  const checked = new Set<string>();
-  for (const invoice of issues) {
-    if (!invoice.clientId || checked.has(invoice.clientId)) continue;
-    checked.add(invoice.clientId);
-    const row = await findContact(db, organizationId, invoice.clientId);
-    if (!row || row.role !== "client") continue;
-    const client = toContact(row);
-    if (viesCheckIsCurrent(client.viesCheck, client, invoice.issuedOn)) continue;
-    const number = viesNumber(client.taxId, countryOf(client));
-    if (!number) continue;
+  const asked = new Set<string>();
+  for (const { index, clientId } of issues) {
+    const row = await findContact(db, organizationId, clientId);
+    if (row && row.role !== "client") continue;
+    const client = clientBefore(commands, index, clientId, row);
+    const number = client && viesNumber(client.taxId, countryOf(client));
+    if (!number || asked.has(viesVatNumber(number))) continue;
+    asked.add(viesVatNumber(number));
     requester ??= await requesterOf(db, organizationId);
     const answer = await c.get("vies").check(number, requester);
     if (answer.status === "unavailable") continue;
-    await applyCommands(db, scopeOf(c), [
-      {
-        type: "update",
-        entity: "clients",
-        id: client.id,
-        changes: { vies: answer.check.valid || null, viesCheck: answer.check },
-      },
-    ]);
+    answers.set(answer.check.vatNumber, answer.check);
+    // Stored only on a saved client that still has the number checked
+    if (row && viesCheckApplies(answer.check, toContact(row)))
+      await applyCommands(db, scopeOf(c), [
+        {
+          type: "update",
+          entity: "clients",
+          id: clientId,
+          changes: { vies: answer.check.valid || null, viesCheck: answer.check },
+        },
+      ]);
   }
+  return answers;
 }

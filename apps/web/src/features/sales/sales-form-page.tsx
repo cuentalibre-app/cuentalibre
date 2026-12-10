@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, Mail, Pencil, Plus, Settings } from "lucide-react";
@@ -571,8 +571,12 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     return next;
   }
 
-  function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false, viesChecked = false) {
-    if (readOnly || checkingVies) return;
+  /** Saving goes on after the VIES check with the form as it is then, not as it was when the check began. */
+  const latestSave = useRef(save);
+  latestSave.current = save;
+
+  function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false, viesCheckedFor?: string) {
+    if (readOnly || (checkingVies && !viesCheckedFor)) return;
     setSavedAs(asKind);
     if (!formErrors.passes(validate(asKind))) return;
     // Shown in a dialog: the form looks fine, so an error under the lines goes unnoticed
@@ -589,13 +593,15 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       return;
     }
     // The server refuses an intra-EU invoice VIES rejects: ask first, so it can go out with Spanish VAT
-    if (asKind === "invoice" && !issued && !viesChecked && validateVies && form.operationType === "intraEu" && client) {
+    // A client picked while the last check ran is checked too
+    const viesPending = viesCheckedFor !== client?.id;
+    if (asKind === "invoice" && !issued && viesPending && validateVies && form.operationType === "intraEu" && client) {
       setCheckingVies(true);
       void clientFailsVies(client, form.issuedOn).then((fails) => {
         setCheckingVies(false);
         // Shown like any other field error; it goes once the operation type changes
         if (fails) formErrors.passes({ operationType: t("vies.issue.fieldError", { name: client.name }) });
-        else save(asKind, after, issuerReady, true);
+        else latestSave.current(asKind, after, issuerReady, client.id);
       });
       return;
     }

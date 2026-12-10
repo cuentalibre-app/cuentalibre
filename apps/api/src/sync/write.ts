@@ -18,6 +18,7 @@ import { createPurchaseInvoice, deletePurchaseInvoice, updatePurchaseInvoice } f
 import { changesFor, type RecordRef } from "./read";
 import { createSalesDocument, deleteSalesDocument, issueInvoice, updateSalesDocument } from "./sales";
 import { saveSettings } from "./settings";
+import type { ViesChecks } from "../vies";
 
 export interface Scope {
   organizationId: string;
@@ -38,13 +39,18 @@ export async function lockOrganization(tx: Tx, organizationId: string) {
  * logged in the change feed. Returns the resulting state of the records they
  * touched, which the client takes as authoritative.
  */
-export function applyCommands(db: Db, scope: Scope, commands: SyncCommand[]): Promise<Change[]> {
+export function applyCommands(
+  db: Db,
+  scope: Scope,
+  commands: SyncCommand[],
+  viesChecks: ViesChecks = new Map(),
+): Promise<Change[]> {
   return db.transaction(async (tx) => {
     await lockOrganization(tx, scope.organizationId);
 
     const touched: RecordRef[] = [];
     for (const command of commands) {
-      const refs = await apply(tx, scope, command);
+      const refs = await apply(tx, scope, command, viesChecks);
       await tx.insert(changeLog).values(
         refs.map((ref) => ({
           organizationId: scope.organizationId,
@@ -61,11 +67,11 @@ export function applyCommands(db: Db, scope: Scope, commands: SyncCommand[]): Pr
 }
 
 /** Runs one command and returns the records it changed. */
-async function apply(tx: Tx, scope: Scope, command: SyncCommand): Promise<RecordRef[]> {
+async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: ViesChecks): Promise<RecordRef[]> {
   const { organizationId } = scope;
   switch (command.type) {
     case "issue":
-      await issueInvoice(tx, organizationId, command.data, command.number);
+      await issueInvoice(tx, organizationId, command.data, command.number, viesChecks);
       return [{ entity: "sales_document", id: command.data.id }];
     case "closeQuarter": {
       const returns = command.returns ?? [];

@@ -70,12 +70,15 @@ export function ViesField({
 
   const run = async () => {
     const { taxId, country } = latest.current.draft;
-    tried.current = `${country}:${normalizeTaxId(taxId)}`;
+    const asked = `${country}:${normalizeTaxId(taxId)}`;
+    tried.current = asked;
     setState("checking");
     const result = await checkVies(taxId, country);
+    // A later check took over: its answer is the one that counts
+    if (tried.current !== asked) return;
     const { draft: now, set: setNow } = latest.current;
     // Typed on meanwhile: the new number gets its own check
-    if (`${now.country}:${normalizeTaxId(now.taxId)}` !== tried.current) return setState("idle");
+    if (`${now.country}:${normalizeTaxId(now.taxId)}` !== asked) return setState("idle");
     if (result.status !== "checked") return setState(result.status);
     setState("idle");
     const changes = viesChanges(now, result.check);
