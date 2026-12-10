@@ -148,6 +148,15 @@ function clientBefore(
   return client;
 }
 
+/** Whether `invoiceSettings.validateVies` is on as the batch leaves it just before its command at `index`. */
+function validatesBefore(commands: SyncCommand[], index: number, stored: boolean) {
+  let on = stored;
+  for (const command of commands.slice(0, index))
+    if (command.type === "saveSettings" && command.section === "invoiceSettings")
+      on = (command.data as { validateVies?: unknown }).validateVies === true;
+  return on;
+}
+
 /**
  * Before issuing intra-EU invoices, asks VIES about each client's VAT number
  * as the batch leaves it, outside the transaction so a slow member state
@@ -171,12 +180,12 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
   if (issues.length === 0) return { answers, clients };
   const db = c.get("db");
   const organizationId = c.get("organizationId");
-  const settings = await readSettings(db, organizationId);
-  if (!settings.invoiceSettings.validateVies) return { answers, clients };
+  const { validateVies } = (await readSettings(db, organizationId)).invoiceSettings;
 
   let requester: ViesNumber | null | undefined;
   const asked = new Set<string>();
   for (const { index, clientId } of issues) {
+    if (!validatesBefore(commands, index, validateVies)) continue;
     const row = await findContact(db, organizationId, clientId);
     if (row && row.role !== "client") continue;
     const client = clientBefore(commands, index, clientId, row);

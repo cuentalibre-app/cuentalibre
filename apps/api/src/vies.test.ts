@@ -141,6 +141,17 @@ describe("issuing intra-EU invoices", () => {
     expect(requestsFor(unregistered)).toHaveLength(2);
   });
 
+  it("checks when the batch turns the setting on before issuing", async () => {
+    const ana = await sellerToFrance(false);
+    const settings = DEFAULT_ORGANIZATION_SETTINGS.invoiceSettings;
+    await send(ana, [{ type: "saveSettings", section: "invoiceSettings", data: { ...settings, validateVies: false } }]);
+    const response = await send(ana, [
+      { type: "saveSettings", section: "invoiceSettings", data: settings },
+      { type: "issue", data: intraEu(ana.lumiere.id) },
+    ]);
+    expect(await errorCode(response)).toBe("vies_invalid");
+  });
+
   it("refuses an intra-EU invoice to a client VIES can't check", async () => {
     const ana = await issuer();
     const swiss = client({ name: "Zürich AG", taxId: "CHE123456789", country: "Suiza" });
