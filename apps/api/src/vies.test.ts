@@ -150,6 +150,13 @@ describe("issuing intra-EU invoices", () => {
       { type: "issue", data: intraEu(ana.lumiere.id) },
     ]);
     expect(await errorCode(response)).toBe("vies_invalid");
+
+    // Settings that aren't an object are still the transaction's to refuse
+    const broken = await send(ana, [
+      { type: "saveSettings", section: "invoiceSettings", data: null },
+      { type: "issue", data: intraEu(ana.lumiere.id) },
+    ]);
+    expect(await errorCode(broken)).toBe("invalid_settings");
   });
 
   it("refuses an intra-EU invoice to a client VIES can't check", async () => {

@@ -140,9 +140,10 @@ function clientBefore(
     if (command.type === "create" && command.entity === "clients" && command.data.id === clientId)
       client = { taxId: command.data.taxId, country: command.data.country };
     else if (command.type === "update" && command.entity === "clients" && command.id === clientId && client) {
-      const { taxId, country } = command.changes as { taxId?: string; country?: string | null };
-      if (taxId !== undefined) client.taxId = taxId;
-      if (country !== undefined) client.country = country ?? undefined;
+      // Changes of the wrong type are the transaction's to refuse
+      const { taxId, country } = command.changes;
+      if (typeof taxId === "string") client.taxId = taxId;
+      if (typeof country === "string" || country === null) client.country = country ?? undefined;
     } else if (command.type === "delete" && command.entity === "clients" && command.id === clientId) client = undefined;
   }
   return client;
@@ -153,7 +154,7 @@ function validatesBefore(commands: SyncCommand[], index: number, stored: boolean
   let on = stored;
   for (const command of commands.slice(0, index))
     if (command.type === "saveSettings" && command.section === "invoiceSettings")
-      on = (command.data as { validateVies?: unknown }).validateVies === true;
+      on = (command.data as { validateVies?: unknown } | null)?.validateVies === true;
   return on;
 }
 
