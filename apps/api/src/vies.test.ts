@@ -159,6 +159,18 @@ describe("issuing intra-EU invoices", () => {
     expect(await errorCode(broken)).toBe("invalid_settings");
   });
 
+  it("takes invoice settings saved without validateVies as on", async () => {
+    const ana = await sellerToFrance(false);
+    const { validateVies: _, ...older } = DEFAULT_ORGANIZATION_SETTINGS.invoiceSettings;
+    const response = await send(ana, [
+      { type: "saveSettings", section: "invoiceSettings", data: { ...older } },
+      { type: "issue", data: intraEu(ana.lumiere.id) },
+    ]);
+    expect(await errorCode(response)).toBe("vies_invalid");
+    const saved = await send(ana, [{ type: "saveSettings", section: "invoiceSettings", data: older }]);
+    expect(saved.status).toBe(200);
+  });
+
   it("refuses an intra-EU invoice to a client VIES can't check", async () => {
     const ana = await issuer();
     const swiss = client({ name: "Zürich AG", taxId: "CHE123456789", country: "Suiza" });
@@ -202,6 +214,18 @@ describe("issuing intra-EU invoices", () => {
       viesRegister.down = false;
     }
     expect((await clientOf(ana, ana.lumiere.id)).viesCheck).toBeUndefined();
+  });
+
+  it("keeps an old negative result while VIES is down", async () => {
+    const ana = await sellerToFrance(false);
+    const viesCheck = { vatNumber: ana.vatNumber, checkedAt: "2026-09-30T09:00:00.000Z", valid: false };
+    await send(ana, [{ type: "update", entity: "clients", id: ana.lumiere.id, changes: { viesCheck } }]);
+    viesRegister.down = true;
+    try {
+      expect(await errorCode(await issue(ana, intraEu(ana.lumiere.id)))).toBe("vies_invalid");
+    } finally {
+      viesRegister.down = false;
+    }
   });
 
   it("doesn't check with the setting off, nor imported invoices", async () => {

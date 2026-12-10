@@ -33,6 +33,8 @@ export interface Vies {
 const VIES_URL = "https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number";
 /** VIES usually answers in under a second; a member state's register may hang. */
 const TIMEOUT_MS = 10_000;
+/** All the checks before one batch, which waits for them. */
+const BATCH_TIMEOUT_MS = 20_000;
 
 interface ViesResponse {
   valid?: boolean;
@@ -154,7 +156,7 @@ function validatesBefore(commands: SyncCommand[], index: number, stored: boolean
   let on = stored;
   for (const command of commands.slice(0, index))
     if (command.type === "saveSettings" && command.section === "invoiceSettings")
-      on = (command.data as { validateVies?: unknown } | null)?.validateVies === true;
+      on = (command.data as { validateVies?: unknown } | null)?.validateVies !== false;
   return on;
 }
 
@@ -164,7 +166,8 @@ function validatesBefore(commands: SyncCommand[], index: number, stored: boolean
  * doesn't hold the organization's lock. `issueInvoice` decides on these
  * answers, never on a `viesCheck` the caller stored. Each answer is also
  * stored on the contact right away, so it stays even if the batch is
- * refused. When VIES doesn't answer, there is no entry. Imported invoices
+ * refused. When VIES doesn't answer, or the batch's time for VIES runs
+ * out, there is no entry. Imported invoices
  * were issued elsewhere and aren't checked.
  */
 export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncCommand[]): Promise<ViesChecks> {
@@ -185,7 +188,10 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
 
   let requester: ViesNumber | null | undefined;
   const asked = new Set<string>();
+  const deadline = Date.now() + BATCH_TIMEOUT_MS;
   for (const { index, clientId } of issues) {
+    // Past it, the rest count as VIES not answering
+    if (Date.now() >= deadline) break;
     if (!validatesBefore(commands, index, validateVies)) continue;
     const row = await findContact(db, organizationId, clientId);
     if (row && row.role !== "client") continue;

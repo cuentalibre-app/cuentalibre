@@ -19,7 +19,7 @@ import {
   rectifiedPastZero,
   type Cents,
   countryOf,
-  viesCheckIsCurrent,
+  viesCheckApplies,
   viesNumber,
   viesVatNumber,
 } from "@cuentalibre/core";
@@ -432,7 +432,7 @@ export async function issueInvoice(
     const vatNumber = viesNumber(buyer.taxId, countryOf(buyer));
     if (!vatNumber)
       invalid("clientId: an intra-EU invoice needs a client with a VAT number of another EU member state.");
-    // Asked just before this batch (see checkClientsInVies); while VIES is down, the client's last check stands
+    // Asked just before this batch (see checkClientsInVies); while VIES is down, the client's last check stands, however old
     const fresh = viesChecks.answers.get(viesVatNumber(vatNumber));
     if (!fresh && viesChecks.clients.has(record.clientId))
       throw new ApiError(
@@ -441,7 +441,7 @@ export async function issueInvoice(
         "The client's VAT number changed while VIES was being asked about it: try again.",
       );
     const stored = client.viesCheck;
-    const check = fresh ?? (stored && viesCheckIsCurrent(stored, buyer, record.issuedOn) ? stored : undefined);
+    const check = fresh ?? (stored && viesCheckApplies(stored, buyer) ? stored : undefined);
     if (check && !check.valid)
       throw new ApiError(
         409,

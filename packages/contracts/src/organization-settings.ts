@@ -77,8 +77,9 @@ export const invoiceSettingsSchema = documentLookSchema
     /**
      * Check an intra-EU invoice's client against VIES when issuing it, unless
      * checked since its quarter began, and refuse it if VIES says the number isn't valid.
+     * Optional on write, for callers that predate it.
      */
-    validateVies: z.boolean(),
+    validateVies: z.boolean().default(true),
     /**
      * Numbering series created by the organization, and the built-in ones it
      * changed (see BUILT_IN_INVOICE_SERIES). Absent until there is one.

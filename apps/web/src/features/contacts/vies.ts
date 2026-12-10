@@ -1,4 +1,4 @@
-import { countryOf, viesCheckIsCurrent, viesNumber } from "@cuentalibre/core";
+import { countryOf, viesCheckApplies, viesCheckIsCurrent, viesNumber } from "@cuentalibre/core";
 import type { Contact, ContactRole, ViesCheck } from "@cuentalibre/contracts";
 import { currentBackend } from "@/data/backend";
 import { contactsStore } from "./contacts-store";
@@ -49,11 +49,13 @@ export async function checkContactVies(role: ContactRole, contact: Contact) {
 /**
  * Before issuing an intra-EU invoice dated `issuedOn`: checks the client again
  * unless it was checked since the invoice's quarter began. Answers whether VIES
- * says its number isn't valid; when VIES doesn't answer, the last result stands.
+ * says its number isn't valid; when VIES doesn't answer, the last result stands,
+ * however old, as the server decides.
  */
 export async function clientFailsVies(client: Contact, issuedOn: string): Promise<boolean> {
-  if (client.viesCheck && viesCheckIsCurrent(client.viesCheck, client, issuedOn)) return !client.viesCheck.valid;
+  const last = client.viesCheck && viesCheckApplies(client.viesCheck, client) ? client.viesCheck : undefined;
+  if (last && viesCheckIsCurrent(last, client, issuedOn)) return !last.valid;
   if (!canCheckVies(client.taxId, countryOf(client))) return false;
   const result = await checkContactVies("client", client);
-  return result.status === "checked" && !result.check.valid;
+  return result.status === "checked" ? !result.check.valid : last?.valid === false;
 }
