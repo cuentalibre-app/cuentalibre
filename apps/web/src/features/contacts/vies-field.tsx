@@ -67,15 +67,18 @@ export function ViesField({
   const number = `${draft.country}:${normalizeTaxId(draft.taxId)}`;
   // A number is checked by itself once; the button checks it again
   const tried = useRef<string | null>(check ? number : null);
+  // Each check's turn, so only the latest one's answer counts, even for the same number
+  const turn = useRef(0);
 
   const run = async () => {
     const { taxId, country } = latest.current.draft;
     const asked = `${country}:${normalizeTaxId(taxId)}`;
     tried.current = asked;
+    const mine = ++turn.current;
     setState("checking");
     const result = await checkVies(taxId, country);
     // A later check took over: its answer is the one that counts
-    if (tried.current !== asked) return;
+    if (turn.current !== mine) return;
     const { draft: now, set: setNow } = latest.current;
     // Typed on meanwhile: the new number gets its own check
     if (`${now.country}:${normalizeTaxId(now.taxId)}` !== asked) return setState("idle");

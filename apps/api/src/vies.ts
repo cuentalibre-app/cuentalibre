@@ -59,7 +59,8 @@ export function viesService(fetchImpl: typeof fetch = fetch): Vies {
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
-        if (!response.ok) throw new Error(`VIES answered ${response.status}`);
+        // A number VIES finds malformed comes back as 400 with its error code
+        if (!response.ok && response.status !== 400) throw new Error(`VIES answered ${response.status}`);
         body = (await response.json()) as ViesResponse;
       } catch (error) {
         console.warn("Could not reach VIES:", error);
@@ -70,10 +71,13 @@ export function viesService(fetchImpl: typeof fetch = fetch): Vies {
   };
 }
 
-/** Errors come as `errorWrappers`; a malformed number (`INVALID_INPUT`) is as good as one that isn't registered. */
+/** Errors VIES gives for a malformed number, which is as good as one that isn't registered. */
+const MALFORMED = new Set(["INVALID_INPUT", "VOW-ERR-2600"]);
+
+/** Errors come as `errorWrappers`. */
 export function toAnswer(number: ViesNumber, body: ViesResponse): ViesAnswer {
   const error = body.errorWrappers?.[0]?.error;
-  if (error && error !== "INVALID_INPUT") {
+  if (error && !MALFORMED.has(error)) {
     console.warn(`VIES couldn't check ${number.countryCode}: ${error}`);
     return { status: "unavailable" };
   }
@@ -118,8 +122,11 @@ export async function checkVatNumber(c: Context<AppEnv>, taxId: string, country:
   return answer.check;
 }
 
-/** Answers VIES gave before a batch, by the VAT number checked (`viesVatNumber`). */
-export type ViesChecks = ReadonlyMap<string, ViesCheck>;
+/** Answers VIES gave before a batch: by the VAT number checked (`viesVatNumber`), and the clients they were for. */
+export interface ViesChecks {
+  answers: ReadonlyMap<string, ViesCheck>;
+  clients: ReadonlySet<string>;
+}
 
 /** A client's tax ID and country as the batch leaves them just before its command at `index`. */
 function clientBefore(
@@ -152,6 +159,7 @@ function clientBefore(
  */
 export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncCommand[]): Promise<ViesChecks> {
   const answers = new Map<string, ViesCheck>();
+  const clients = new Set<string>();
   const issues = commands.flatMap((command, index) =>
     command.type === "issue" &&
     command.number === undefined &&
@@ -160,11 +168,11 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
       ? [{ index, clientId: command.data.clientId }]
       : [],
   );
-  if (issues.length === 0) return answers;
+  if (issues.length === 0) return { answers, clients };
   const db = c.get("db");
   const organizationId = c.get("organizationId");
   const settings = await readSettings(db, organizationId);
-  if (!settings.invoiceSettings.validateVies) return answers;
+  if (!settings.invoiceSettings.validateVies) return { answers, clients };
 
   let requester: ViesNumber | null | undefined;
   const asked = new Set<string>();
@@ -173,12 +181,18 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
     if (row && row.role !== "client") continue;
     const client = clientBefore(commands, index, clientId, row);
     const number = client && viesNumber(client.taxId, countryOf(client));
-    if (!number || asked.has(viesVatNumber(number))) continue;
+    if (!number) continue;
+    if (answers.has(viesVatNumber(number))) {
+      clients.add(clientId);
+      continue;
+    }
+    if (asked.has(viesVatNumber(number))) continue;
     asked.add(viesVatNumber(number));
     requester ??= await requesterOf(db, organizationId);
     const answer = await c.get("vies").check(number, requester);
     if (answer.status === "unavailable") continue;
     answers.set(answer.check.vatNumber, answer.check);
+    clients.add(clientId);
     // Stored only on a saved client that still has the number checked
     if (row && viesCheckApplies(answer.check, toContact(row)))
       await applyCommands(db, scopeOf(c), [
@@ -190,5 +204,5 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
         },
       ]);
   }
-  return answers;
+  return { answers, clients };
 }

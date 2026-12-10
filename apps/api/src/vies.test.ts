@@ -1,6 +1,7 @@
 import { DEFAULT_ORGANIZATION_SETTINGS, type Contact, type SalesDocument } from "@cuentalibre/contracts";
 import { describe, expect, it } from "vitest";
 import { viesRegister, type Client } from "./test/harness";
+import { viesService } from "./vies";
 import { client, document, errorCode, issuer, line, send, workspace } from "./test/sync";
 
 let sequence = 100000000;
@@ -202,5 +203,14 @@ describe("issuing intra-EU invoices", () => {
     const response = await ana.request("/v1/invoices", { method: "POST", body: invoice });
     expect(response.status).toBe(409);
     expect(await errorCode(response)).toBe("vies_invalid");
+  });
+});
+
+describe("VIES's REST service", () => {
+  it("takes a number VIES finds malformed as not registered, not as VIES down", async () => {
+    const malformed = async () =>
+      Response.json({ actionSucceed: false, errorWrappers: [{ error: "VOW-ERR-2600" }] }, { status: 400 });
+    const answer = await viesService(malformed).check({ countryCode: "IE", number: "AB+*" }, null);
+    expect(answer).toMatchObject({ status: "checked", check: { vatNumber: "IEAB+*", valid: false } });
   });
 });

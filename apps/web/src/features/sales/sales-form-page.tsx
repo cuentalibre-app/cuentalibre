@@ -574,6 +574,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   /** Saving goes on after the VIES check with the form as it is then, not as it was when the check began. */
   const latestSave = useRef(save);
   latestSave.current = save;
+  const latestClientId = useRef(form.clientId);
+  latestClientId.current = form.clientId;
 
   function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false, viesCheckedFor?: string) {
     if (readOnly || (checkingVies && !viesCheckedFor)) return;
@@ -599,8 +601,10 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       setCheckingVies(true);
       void clientFailsVies(client, form.issuedOn).then((fails) => {
         setCheckingVies(false);
+        // Another client was picked meanwhile: that one is checked instead
+        if (latestClientId.current !== client.id) latestSave.current(asKind, after, issuerReady, client.id);
         // Shown like any other field error; it goes once the operation type changes
-        if (fails) formErrors.passes({ operationType: t("vies.issue.fieldError", { name: client.name }) });
+        else if (fails) formErrors.passes({ operationType: t("vies.issue.fieldError", { name: client.name }) });
         else latestSave.current(asKind, after, issuerReady, client.id);
       });
       return;
