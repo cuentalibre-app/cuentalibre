@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { ImageUp, Trash2 } from "lucide-react";
 import { LOGO_MAX_SIZE, type InvoiceSettings } from "@cuentalibre/contracts";
@@ -18,6 +19,7 @@ const MAX_LOGO_BYTES = 1.5 * 1024 * 1024;
 
 /** Invoice settings: numbering series, PDF look, defaults and integrations. Changes apply on save. */
 export function InvoiceSettingsPage() {
+  const { t } = useTranslation();
   const saved = useInvoiceSettings();
   const [draft, setDraft] = useState<InvoiceSettings>(saved);
   const [justSaved, setJustSaved] = useState(false);
@@ -105,6 +107,15 @@ export function InvoiceSettingsPage() {
           >
             {(p) => <Textarea {...p} rows={3} value={draft.footer} onChange={(e) => set("footer", e.target.value)} />}
           </Field>
+        </Section>
+
+        <Section title={t("vies.setting.section")} index={5}>
+          <CheckField
+            label={t("vies.setting.label")}
+            help={t("vies.setting.help")}
+            checked={draft.validateVies}
+            onChange={(v) => set("validateVies", v)}
+          />
         </Section>
         <SaveButton dirty={dirty} justSaved={justSaved} onSave={save} bottom />
       </Page>

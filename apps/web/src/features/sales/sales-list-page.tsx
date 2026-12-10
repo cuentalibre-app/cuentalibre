@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import i18n from "i18next";
 import { Link, useNavigate } from "react-router";
 import {
   ExternalLink,
@@ -91,6 +92,9 @@ import {
   type Action,
 } from "./list-parts";
 import { salesStore, useSalesDocuments } from "./sales-store";
+import { contactsStore } from "@/features/contacts/contacts-store";
+import { clientFailsVies } from "@/features/contacts/vies";
+import { invoiceSettingsStore } from "./invoice-settings";
 
 const ALL = "all";
 /** Status filter for the quotes and delivery notes not invoiced or rejected yet. */
@@ -814,7 +818,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     },
   } satisfies Record<string, Action>;
 
-  const issueDraft = () => {
+  const issueDraft = async () => {
     if (missingIssuerData(settingsStore.get().profile)) {
       setDialog("issuer");
       return;
@@ -828,6 +832,14 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
         `No se puede emitir: la factura ${later.number} de esta serie es del ${formatDate(later.issuedOn)} y este borrador tiene una fecha anterior. Cambia su fecha antes de emitirlo.`,
       );
       return;
+    }
+    // The server refuses an intra-EU invoice VIES rejects: the draft can change to Spanish VAT first
+    const client = contactsStore.get("client", draft.clientId);
+    if (invoiceSettingsStore.get().validateVies && draft.operationType === "intraEu" && client) {
+      if (await clientFailsVies(client, draft.issuedOn)) {
+        if (window.confirm(i18n.t("vies.issue.openDraft", { name: client.name }))) navigate(`${config.path}/${doc.id}`);
+        return;
+      }
     }
     salesStore.issue({
       ...draft,

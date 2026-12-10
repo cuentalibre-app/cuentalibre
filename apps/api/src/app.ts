@@ -27,6 +27,8 @@ import { newsletterRoutes } from "./routes/newsletter";
 import { purchaseRoutes } from "./routes/purchases";
 import { syncRoutes } from "./routes/sync";
 import type { FileStorage } from "./storage";
+import { viesRoutes } from "./routes/vies";
+import { viesService, type Vies } from "./vies";
 import { serveWeb } from "./web";
 
 interface Deps {
@@ -46,6 +48,8 @@ interface Deps {
   chat?: HelpChat | null;
   /** Null when the instance sends no news or offers. */
   newsletter?: Newsletter | null;
+  /** VIES's service unless given, as tests do. */
+  vies?: Vies;
 }
 
 /**
@@ -63,6 +67,7 @@ export function createApp({
   ai = null,
   chat = null,
   newsletter = null,
+  vies = viesService(),
 }: Deps) {
   const app = new OpenAPIHono<AppEnv>({
     defaultHook: (result, c) => {
@@ -96,6 +101,7 @@ export function createApp({
     c.set("accountMailer", accountMailer);
     c.set("billing", billing);
     c.set("newsletter", newsletter);
+    c.set("vies", vies);
     c.set("ai", ai);
     c.set("chat", chat);
     c.set("aiLimits", {
@@ -148,6 +154,7 @@ export function createApp({
     .route("/v1", accountRoutes)
     .route("/v1", syncRoutes)
     .route("/v1", contactRoutes)
+    .route("/v1", viesRoutes)
     .route("/v1", recordRoutes)
     .route("/v1", purchaseRoutes)
     .route("/v1", fileRoutes)

@@ -8,7 +8,7 @@ import { errorResponse } from "./errors";
 /** Requests a signed-in user, or a signed-out IP address, may make in a minute. API keys have their own limit. */
 export const REQUESTS_PER_MINUTE = 600;
 
-/** Of them, those that write a batch, upload a file, send email or ask an AI model, with or without an API key. */
+/** Of them, those that write a batch, upload a file, send email, ask an AI model or VIES, with or without an API key. */
 export const COSTLY_REQUESTS_PER_MINUTE = 60;
 
 const COSTLY_ROUTES = new Set([
@@ -17,6 +17,7 @@ const COSTLY_ROUTES = new Set([
   "POST /v1/emails",
   "POST /v1/purchases/extract",
   "POST /v1/help-chat",
+  "POST /v1/vies-checks",
 ]);
 
 /** Largest body any route but uploads reads: 500 sync commands fit with room to spare. */

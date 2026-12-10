@@ -13,13 +13,14 @@ import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { Notice } from "@/components/page";
-import { CheckField, Field, GroupedSelect } from "@/features/sales/form-fields";
+import { Field, GroupedSelect } from "@/features/sales/form-fields";
 import { AddressMap } from "./address-map";
 import { AddressSearchInput } from "./address-search";
 import type { AddressSuggestion } from "./address-search-model";
 import type { ContactDraft, DraftErrors } from "./contact-draft";
 import { COUNTRIES, ROLES, contactPath, taxIdWarning } from "./contacts-model";
 import { useContacts } from "./contacts-store";
+import { ViesField } from "./vies-field";
 
 /* Field groups shared by the contact page and the quick-create dialog. Help icons need a TooltipProvider above. */
 
@@ -114,12 +115,7 @@ export function IdentityFields({
         </Field>
         {eu && (
           <div className="pb-2">
-            <CheckField
-              label="Inscrito en el VIES"
-              help={`Si ${role === "client" ? "el cliente" : "el proveedor"} es empresa o autónomo con NIF-IVA válido en el censo europeo. Sus facturas se proponen como operaciones intracomunitarias, sin IVA.`}
-              checked={draft.vies}
-              onChange={(v) => set("vies", v)}
-            />
+            <ViesField role={role} draft={draft} set={set} />
           </div>
         )}
       </div>

@@ -1,0 +1,168 @@
+import { DEFAULT_ORGANIZATION_SETTINGS, type Contact, type SalesDocument } from "@cuentalibre/contracts";
+import { describe, expect, it } from "vitest";
+import { viesRegister, type Client } from "./test/harness";
+import { client, document, errorCode, issuer, line, send, workspace } from "./test/sync";
+
+let sequence = 100000000;
+/** A French VAT number nobody else in these tests uses. */
+const frenchNumber = () => `FR${++sequence}00`;
+
+const requestsFor = (vatNumber: string) =>
+  viesRegister.requests.filter((r) => `${r.countryCode}${r.vatNumber}` === vatNumber);
+
+async function check(user: Client, body: { taxId: string; country: string }) {
+  return user.request("/v1/vies-checks", { method: "POST", body });
+}
+
+/** A seller with a French client, and the client's VAT number. */
+async function sellerToFrance(registered: boolean) {
+  const ana = await issuer();
+  const vatNumber = frenchNumber();
+  if (registered) viesRegister.numbers.set(vatNumber, { name: "ATELIER LUMIÈRE SARL" });
+  const lumiere = client({ name: "Atelier Lumière", taxId: vatNumber, country: "Francia", vies: true });
+  expect((await send(ana, [{ type: "create", entity: "clients", data: lumiere }])).status).toBe(200);
+  return Object.assign(ana, { lumiere, vatNumber });
+}
+
+const intraEu = (clientId: string, fields: Partial<SalesDocument> = {}) =>
+  document(clientId, { operationType: "intraEu", lines: [line({ vatRate: 0 })], ...fields });
+
+const issue = (user: Client, data: SalesDocument, number?: string) =>
+  send(user, [{ type: "issue", data, ...(number && { number }) }]);
+
+async function clientOf(user: Client, id: string) {
+  return (await workspace(user)).clients.find((c) => c.id === id) as Contact;
+}
+
+describe("VAT number checks", () => {
+  it("answers what VIES says, with the organization as the requester", async () => {
+    const ana = await issuer();
+    const vatNumber = frenchNumber();
+    viesRegister.numbers.set(vatNumber, { name: "ATELIER LUMIÈRE SARL", address: "12 RUE DES ARTS\n75001 PARIS" });
+
+    const response = await check(ana, { taxId: vatNumber.slice(2), country: "Francia" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      vatNumber,
+      checkedAt: expect.any(String),
+      valid: true,
+      name: "ATELIER LUMIÈRE SARL",
+      address: "12 RUE DES ARTS, 75001 PARIS",
+      consultationNumber: "WAPIAAAAtest",
+    });
+    expect(requestsFor(vatNumber)).toEqual([
+      {
+        countryCode: "FR",
+        vatNumber: vatNumber.slice(2),
+        requesterMemberStateCode: "ES",
+        requesterNumber: "50123456Q",
+      },
+    ]);
+  });
+
+  it("says when a number isn't registered", async () => {
+    const ana = await issuer();
+    const response = await check(ana, { taxId: frenchNumber(), country: "Francia" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ valid: false });
+  });
+
+  it("only checks numbers of other member states", async () => {
+    const ana = await issuer();
+    for (const country of ["España", "Estados Unidos"]) {
+      const response = await check(ana, { taxId: "B12345674", country });
+      expect(response.status).toBe(400);
+      expect(await errorCode(response)).toBe("not_eu_vat_number");
+    }
+  });
+
+  it("answers 503 when VIES doesn't", async () => {
+    const ana = await issuer();
+    viesRegister.down = true;
+    try {
+      const response = await check(ana, { taxId: frenchNumber(), country: "Francia" });
+      expect(response.status).toBe(503);
+      expect(await errorCode(response)).toBe("vies_unavailable");
+    } finally {
+      viesRegister.down = false;
+    }
+  });
+
+  it("drops a contact's check once its tax ID changes", async () => {
+    const { lumiere, vatNumber, ...ana } = await sellerToFrance(true);
+    const viesCheck = { vatNumber, checkedAt: "2026-10-02T09:00:00.000Z", valid: true };
+    await send(ana, [{ type: "update", entity: "clients", id: lumiere.id, changes: { viesCheck } }]);
+    expect((await clientOf(ana, lumiere.id)).viesCheck).toEqual(viesCheck);
+
+    await send(ana, [{ type: "update", entity: "clients", id: lumiere.id, changes: { taxId: frenchNumber() } }]);
+    expect((await clientOf(ana, lumiere.id)).viesCheck).toBeUndefined();
+  });
+});
+
+describe("issuing intra-EU invoices", () => {
+  it("checks the client first and stores the answer", async () => {
+    const ana = await sellerToFrance(true);
+    expect((await issue(ana, intraEu(ana.lumiere.id))).status).toBe(200);
+    expect(await clientOf(ana, ana.lumiere.id)).toMatchObject({
+      vies: true,
+      viesCheck: { vatNumber: ana.vatNumber, valid: true, consultationNumber: "WAPIAAAAtest" },
+    });
+
+    // Checked within the quarter: not again
+    expect((await issue(ana, intraEu(ana.lumiere.id, { issuedOn: "2026-10-06" }))).status).toBe(200);
+    expect(requestsFor(ana.vatNumber)).toHaveLength(1);
+  });
+
+  it("checks again a check older than the invoice's quarter", async () => {
+    const ana = await sellerToFrance(true);
+    const viesCheck = { vatNumber: ana.vatNumber, checkedAt: "2026-09-30T09:00:00.000Z", valid: true };
+    await send(ana, [{ type: "update", entity: "clients", id: ana.lumiere.id, changes: { viesCheck } }]);
+    viesRegister.numbers.delete(ana.vatNumber);
+
+    const response = await issue(ana, intraEu(ana.lumiere.id));
+    expect(response.status).toBe(409);
+    expect(await errorCode(response)).toBe("vies_invalid");
+    expect(await clientOf(ana, ana.lumiere.id)).toMatchObject({ viesCheck: { valid: false } });
+    expect((await clientOf(ana, ana.lumiere.id)).vies).toBeUndefined();
+  });
+
+  it("refuses a number VIES says isn't registered, but not with Spanish VAT", async () => {
+    const ana = await sellerToFrance(false);
+    const refused = await issue(ana, intraEu(ana.lumiere.id));
+    expect(refused.status).toBe(409);
+    expect(await errorCode(refused)).toBe("vies_invalid");
+    expect((await workspace(ana)).salesDocuments).toEqual([]);
+
+    expect((await issue(ana, document(ana.lumiere.id))).status).toBe(200);
+  });
+
+  it("issues with the last known result while VIES is down", async () => {
+    const ana = await sellerToFrance(false);
+    viesRegister.down = true;
+    try {
+      expect((await issue(ana, intraEu(ana.lumiere.id))).status).toBe(200);
+    } finally {
+      viesRegister.down = false;
+    }
+    expect((await clientOf(ana, ana.lumiere.id)).viesCheck).toBeUndefined();
+  });
+
+  it("doesn't check with the setting off, nor imported invoices", async () => {
+    const ana = await sellerToFrance(false);
+    expect((await issue(ana, intraEu(ana.lumiere.id), "F-2025-0007")).status).toBe(200);
+    expect(requestsFor(ana.vatNumber)).toEqual([]);
+
+    const settings = { ...DEFAULT_ORGANIZATION_SETTINGS.invoiceSettings, validateVies: false };
+    await send(ana, [{ type: "saveSettings", section: "invoiceSettings", data: settings }]);
+    expect((await issue(ana, intraEu(ana.lumiere.id, { issuedOn: "2026-10-06" }))).status).toBe(200);
+    expect(requestsFor(ana.vatNumber)).toEqual([]);
+  });
+
+  it("checks invoices issued through the public API too", async () => {
+    const ana = await sellerToFrance(false);
+    const { id: _, ...invoice } = intraEu(ana.lumiere.id);
+    const response = await ana.request("/v1/invoices", { method: "POST", body: invoice });
+    expect(response.status).toBe(409);
+    expect(await errorCode(response)).toBe("vies_invalid");
+  });
+});

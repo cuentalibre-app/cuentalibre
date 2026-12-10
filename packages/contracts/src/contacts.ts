@@ -25,6 +25,22 @@ export const eInvoiceCodesSchema = z.object({
 });
 export type EInvoiceCodes = z.infer<typeof eInvoiceCodesSchema>;
 
+/** What VIES answered the last time a contact's VAT number was checked. */
+export const viesCheckSchema = z.object({
+  /** The VAT number checked, with its country prefix ("IE6388047V"); a check of another number no longer applies. */
+  vatNumber: z.string(),
+  /** When VIES answered. */
+  checkedAt: z.iso.datetime(),
+  /** Whether the number is registered for intra-EU operations. */
+  valid: z.boolean(),
+  /** Name and address on record, when the member state gives them. */
+  name: z.string().optional(),
+  address: z.string().optional(),
+  /** VIES's consultation number: proof of the check for the tax agency. */
+  consultationNumber: z.string().optional(),
+});
+export type ViesCheck = z.infer<typeof viesCheckSchema>;
+
 export const contactSchema = z.object({
   id,
   /** Name or company name. */
@@ -50,6 +66,8 @@ export const contactSchema = z.object({
   website: z.string().optional(),
   /** Registered in the EU VAT information exchange system (VIES), for intra-EU operations. */
   vies: z.boolean().optional(),
+  /** The last check of `taxId` against VIES, which sets `vies`. */
+  viesCheck: viesCheckSchema.optional(),
   /** Default discount on document lines, as a whole percentage. */
   discount: z.number().min(0).max(100).optional(),
   /** Income-tax withholding applied by default on their documents. */
@@ -68,3 +86,12 @@ export const contactSchema = z.object({
   attachments: z.array(attachmentSchema).optional(),
 });
 export type Contact = z.infer<typeof contactSchema>;
+
+/** A VAT number to check against VIES, of a contact in another EU member state. */
+export const viesCheckRequestSchema = z.object({
+  /** With or without its country prefix. */
+  taxId: z.string().min(1),
+  /** Spanish name of the member state, as in contacts. */
+  country: z.string().min(1),
+});
+export type ViesCheckRequest = z.infer<typeof viesCheckRequestSchema>;

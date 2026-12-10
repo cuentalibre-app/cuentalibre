@@ -51,9 +51,20 @@ export const accountMailer: Mailer = {
  * so tests don't reach the internet; with `down`, it fails as if unreachable.
  */
 export const pwnedPasswords = { known: new Set(["password1234"]), down: false };
+/**
+ * VIES's register, answered here like Have I Been Pwned: the VAT numbers it holds
+ * ("FR40303265045") with what it says of them, the requests it got, and `down`
+ * to answer as a member state does when its register is unavailable.
+ */
+export const viesRegister = {
+  numbers: new Map<string, { name?: string; address?: string }>(),
+  requests: [] as Record<string, string>[],
+  down: false,
+};
 const realFetch = globalThis.fetch;
 vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : input);
+  if (url.hostname === "ec.europa.eu") return answerVies(JSON.parse(String(init?.body)) as Record<string, string>);
   if (url.hostname !== "api.pwnedpasswords.com") return realFetch(input, init);
   if (pwnedPasswords.down) return new Response(null, { status: 503 });
   const prefix = url.pathname.split("/").pop()!.toUpperCase();
@@ -63,6 +74,21 @@ vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit)
     .map((hash) => `${hash.slice(5)}:42`);
   return new Response(lines.join("\r\n"), { headers: { "content-type": "text/plain" } });
 });
+
+function answerVies(request: Record<string, string>) {
+  viesRegister.requests.push(request);
+  if (viesRegister.down) return Response.json({ actionSucceed: false, errorWrappers: [{ error: "MS_UNAVAILABLE" }] });
+  const known = viesRegister.numbers.get(`${request.countryCode}${request.vatNumber}`);
+  return Response.json({
+    countryCode: request.countryCode,
+    vatNumber: request.vatNumber,
+    requestDate: new Date().toISOString(),
+    valid: Boolean(known),
+    requestIdentifier: request.requesterNumber ? "WAPIAAAAtest" : "",
+    name: known?.name ?? "---",
+    address: known?.address ?? "---",
+  });
+}
 
 export const app = createApp({ db, auth: createAuth(db, env, accountMailer), env, storage, mailer, accountMailer });
 

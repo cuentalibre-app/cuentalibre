@@ -18,6 +18,7 @@ import {
   paymentStatus,
   rectifiedPastZero,
   type Cents,
+  viesCheckIsCurrent,
 } from "@cuentalibre/core";
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { z } from "zod";
@@ -415,6 +416,21 @@ export async function issueInvoice(tx: Tx, organizationId: string, data: unknown
       400,
       "issuer_missing",
       `Every invoice names its issuer: the business profile lacks ${missing.join(", ")}.`,
+    );
+  // VIES was asked again before the transaction if the client's last check was older (see refreshViesChecks)
+  const viesCheck = client.viesCheck;
+  if (
+    number === undefined &&
+    record.operationType === "intraEu" &&
+    settings.invoiceSettings.validateVies &&
+    viesCheck &&
+    !viesCheck.valid &&
+    viesCheckIsCurrent(viesCheck, { taxId: client.taxId, country: client.country ?? undefined }, record.issuedOn)
+  )
+    throw new ApiError(
+      409,
+      "vies_invalid",
+      `VIES doesn't list ${viesCheck.vatNumber} as registered for intra-EU operations: issue the invoice with Spanish VAT instead.`,
     );
   const series = invoiceSeriesOf(record, settings.invoiceSettings.series ?? []);
   if (!series) invalid("seriesId: no such series in the invoice settings.");

@@ -1,8 +1,11 @@
-import { initialSuppliers } from "@/mocks/contacts";
+import { normalizeTaxId, viesNumber, viesVatNumber } from "@cuentalibre/core";
+import type { ViesCheck, ViesCheckRequest } from "@cuentalibre/contracts";
+import { initialClients, initialSuppliers } from "@/mocks/contacts";
 import { BANK, initialExpenses } from "@/mocks/expenses";
 import { SAMPLE_FILE, initialPurchaseInvoices } from "@/mocks/purchases";
 import { sampleInvoicePdf, sampleTicketPdf } from "@/mocks/sample-pdfs";
 import { initialPaymentMethods, initialProfile } from "@/mocks/settings";
+import { ApiError } from "./api";
 import type { Backend } from "./backend";
 
 /*
@@ -13,7 +16,36 @@ import type { Backend } from "./backend";
 export const demoBackend = {
   send: () => Promise.resolve(),
   fileUrl: sampleFileUrl,
+  checkVies: demoViesCheck,
 } satisfies Backend;
+
+/**
+ * VIES as the demo sees it: every well-formed number is registered, and the
+ * sample contacts' numbers give their name and address, as many member states do.
+ */
+function demoViesCheck({ taxId, country }: ViesCheckRequest): Promise<ViesCheck> {
+  const number = viesNumber(taxId, country);
+  if (!number) return Promise.reject(new ApiError(400, "not_eu_vat_number", "Not an EU VAT number."));
+  const vatNumber = viesVatNumber(number);
+  const sample = [...initialClients, ...initialSuppliers].find((c) => normalizeTaxId(c.taxId) === vatNumber);
+  return new Promise((resolve) =>
+    setTimeout(
+      () =>
+        resolve({
+          vatNumber,
+          checkedAt: new Date().toISOString(),
+          valid: true,
+          ...(sample && { name: sample.name.toUpperCase() }),
+          ...(sample?.address && {
+            address: [sample.address, [sample.postalCode, sample.city].filter(Boolean).join(" ")]
+              .join(", ")
+              .toUpperCase(),
+          }),
+        }),
+      600,
+    ),
+  );
+}
 
 const sampleUrls = new Map<string, string>();
 

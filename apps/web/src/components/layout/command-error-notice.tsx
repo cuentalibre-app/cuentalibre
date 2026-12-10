@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import i18n from "i18next";
 import { CircleAlert, X } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
 import { ApiError } from "@/data/api";
@@ -20,7 +21,8 @@ const MESSAGES: Record<string, string> = {
 };
 
 function messageOf(error: unknown) {
-  const detail = error instanceof ApiError ? MESSAGES[error.code] : undefined;
+  const code = error instanceof ApiError ? error.code : undefined;
+  const detail = code === "vies_invalid" ? i18n.t("vies.issue.rejected") : code ? MESSAGES[code] : undefined;
   return `No se ha guardado el último cambio y se ha deshecho. ${detail ?? "Revisa los datos e inténtalo de nuevo."}`;
 }
 

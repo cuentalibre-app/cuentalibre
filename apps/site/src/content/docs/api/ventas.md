@@ -121,6 +121,7 @@ Se rechaza (`400` o `409`) una factura:
 - en un trimestre cerrado;
 - rectificativa que no indique en `rectifiesId` una factura emitida de la serie normal, o normal que lo indique;
 - en una serie desactivada (`409 series_inactive`) o que no es de su tipo;
+- intracomunitaria, si el VIES dice que el NIF-IVA del cliente no es válido (`409 vies_invalid`). Si el cliente no se ha comprobado desde que empezó el trimestre de la factura, se comprueba antes de emitirla y el resultado se guarda en el contacto; si el VIES no contesta, cuenta la última comprobación. Se desactiva con `invoiceSettings.validateVies`, y no se aplica a las facturas importadas;
 - si al negocio le falta el NIF, el nombre fiscal o la dirección (`400 issuer_missing`): la razón social de una sociedad, o el nombre y el primer apellido de un autónomo, y la dirección, el código postal y la población.
 
 Para importar una factura emitida con otro programa conservando su número, usa el comando [`issue` con `number`](/docs/api/sincronizacion#post-v1commands).

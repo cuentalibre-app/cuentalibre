@@ -1,5 +1,5 @@
 import { storedContactSchema, type ContactRole } from "@cuentalibre/contracts";
-import { contactTaxIdProblem, countryOf, storedTaxId } from "@cuentalibre/core";
+import { contactTaxIdProblem, countryOf, storedTaxId, viesCheckApplies } from "@cuentalibre/core";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import { contact, expense, purchaseInvoice } from "../db/schema";
@@ -45,7 +45,8 @@ const TAX_ID_PROBLEMS = {
 /**
  * Checks what parsing can't: a valid tax ID for the contact's country, and
  * the "Clientes varios" mark only on clients. Returns the record with its tax
- * ID normalized, as the web app stores it.
+ * ID normalized, as the web app stores it, and without a VIES check of
+ * another number.
  */
 function checked(role: ContactRole, record: StoredContact): StoredContact {
   if (record.variousClients && role !== "client")
@@ -61,6 +62,7 @@ function checked(role: ContactRole, record: StoredContact): StoredContact {
     ...record,
     taxId: storedTaxId(record.taxId, countryOf(record)),
     variousClients: record.variousClients || undefined,
+    viesCheck: record.viesCheck && viesCheckApplies(record.viesCheck, record) ? record.viesCheck : undefined,
   };
 }
 

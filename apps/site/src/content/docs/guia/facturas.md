@@ -27,7 +27,7 @@ Si ya la has cobrado, marca **Marcar factura como cobrada** antes de crearla, co
 
 En **Opciones avanzadas** están los casos menos habituales:
 
-- **Tipo de operación:** nacional (lo normal), nacional exenta o no sujeta, inversión del sujeto pasivo, intracomunitaria o exportación. Decide cómo se trata el IVA y en qué casillas de los modelos 303, 349 y 390 aparece. Si el cliente es de otro país, se propone según su ficha.
+- **Tipo de operación:** nacional (lo normal), nacional exenta o no sujeta, inversión del sujeto pasivo, intracomunitaria o exportación. Decide cómo se trata el IVA y en qué casillas de los modelos 303, 349 y 390 aparece. Si el cliente es de otro país, se propone según su ficha. Al emitir una factura intracomunitaria, si el cliente no se ha comprobado en el VIES en el trimestre de la factura, se comprueba antes; si el VIES dice que su NIF-IVA no es válido, la factura no puede ser intracomunitaria y puedes cambiarla a IVA español. Si el VIES no responde, se emite con la última comprobación. Se desactiva en **Configuración › Facturas › Facturas intracomunitarias**.
 - **Fecha de operación:** solo si es distinta de la fecha de la factura.
 - **Factura emitida en criterio de caja:** solo si estás acogido a ese régimen especial de IVA.
 - **Operación de arrendamiento de inmuebles:** si alquilas un local o una vivienda, con su situación y referencia catastral.

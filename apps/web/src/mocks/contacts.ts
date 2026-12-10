@@ -80,6 +80,12 @@ export const initialClients: Contact[] = [
     postalCode: "10119",
     country: "Alemania",
     vies: true,
+    viesCheck: {
+      vatNumber: "DE123456789",
+      checkedAt: "2026-10-02T08:41:00.000Z",
+      valid: true,
+      consultationNumber: "WAPIAAAAZ3k1Qx7c",
+    },
     language: "en",
     numberFormat: "GB",
   },
@@ -132,6 +138,12 @@ export const initialSuppliers: Contact[] = [
     postalCode: "D02",
     country: "Irlanda",
     vies: true,
+    viesCheck: {
+      vatNumber: "IE3456789W",
+      checkedAt: "2026-10-02T08:41:00.000Z",
+      valid: true,
+      consultationNumber: "WAPIAAAAZ3k1R2pd",
+    },
     paymentMethodId: "card",
   },
   {
@@ -143,6 +155,12 @@ export const initialSuppliers: Contact[] = [
     postalCode: "L-2714",
     country: "Luxemburgo",
     vies: true,
+    viesCheck: {
+      vatNumber: "LU30517742",
+      checkedAt: "2026-10-02T08:41:00.000Z",
+      valid: true,
+      consultationNumber: "WAPIAAAAZ3k1R9ma",
+    },
     paymentMethodId: "card",
   },
   {

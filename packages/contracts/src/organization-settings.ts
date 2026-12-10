@@ -75,6 +75,11 @@ export const invoiceSettingsSchema = documentLookSchema
       .optional(),
     noteTemplates: z.array(noteTemplateSchema),
     /**
+     * Check an intra-EU invoice's client against VIES when issuing it, unless
+     * checked since its quarter began, and refuse it if VIES says the number isn't valid.
+     */
+    validateVies: z.boolean(),
+    /**
      * Numbering series created by the organization, and the built-in ones it
      * changed (see BUILT_IN_INVOICE_SERIES). Absent until there is one.
      */
@@ -224,6 +229,7 @@ export const DEFAULT_ORGANIZATION_SETTINGS: OrganizationSettings = {
     showPaymentMethod: true,
     footer: "",
     noteTemplates: [],
+    validateVies: true,
   },
   documentSettings: {
     draft: documentDefaults("draft"),

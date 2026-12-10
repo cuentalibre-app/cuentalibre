@@ -484,5 +484,34 @@
         "expense": "Ya está registrado."
       }
     }
+  },
+  "vies": {
+    "registered": "Inscrito en el VIES",
+    "notRegistered": "No consta en el VIES",
+    "registeredHelp": "Si {{who}} es empresa o autónomo con NIF-IVA válido en el censo europeo. Sus facturas se proponen como operaciones intracomunitarias, sin IVA. Se comprueba en el VIES al escribir el NIF-IVA.",
+    "who": {
+      "client": "el cliente",
+      "supplier": "el proveedor"
+    },
+    "check": "Comprobar en el VIES",
+    "checking": "Comprobando en el VIES…",
+    "valid": "Válido el {{date}}",
+    "invalid": "No válido el {{date}}",
+    "unavailable": "El VIES no responde",
+    "noServer": "Necesita conexión con el servidor",
+    "consultation": "Nº de consulta",
+    "issue": {
+      "title": "El VIES no reconoce el NIF-IVA de {{name}}",
+      "description": "Sin un NIF-IVA válido en el VIES, la factura no puede ser intracomunitaria. Cámbiala a IVA español y revisa los conceptos antes de emitirla.",
+      "toNational": "Cambiar a IVA español",
+      "openDraft": "El VIES no reconoce el NIF-IVA de {{name}}, así que la factura no puede ser intracomunitaria. ¿Abrir el borrador para cambiarlo a IVA español?",
+      "rejected": "El VIES no reconoce el NIF-IVA del cliente: emite la factura con IVA español.",
+      "cancel": "Cancelar"
+    },
+    "setting": {
+      "section": "Facturas intracomunitarias",
+      "label": "Comprobar el NIF-IVA del cliente en el VIES al emitir",
+      "help": "Si el cliente no se ha comprobado en el trimestre de la factura, se consulta antes de emitirla, y no se emite como intracomunitaria si el VIES dice que su NIF-IVA no es válido. Si el VIES no responde, cuenta la última comprobación."
+    }
   }
 }

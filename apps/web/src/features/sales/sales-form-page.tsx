@@ -63,6 +63,7 @@ import { LockedNotice } from "@/features/closing/locked-notice";
 import { isIntraEu } from "@/features/contacts/contacts-model";
 import { contactsStore, useContacts } from "@/features/contacts/contacts-store";
 import { NewContactDialog } from "@/features/contacts/new-contact-dialog";
+import { clientFailsVies } from "@/features/contacts/vies";
 import { formatDate, formatDecimalInput, formatEurosInput, parseEuros } from "@/lib/format";
 import { defaultPaymentMethodId, missingIssuerData, paymentMethodOptions } from "@/features/settings/settings-model";
 import { MethodDialog } from "@/features/settings/method-dialog";
@@ -343,7 +344,10 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const [creatingClient, setCreatingClient] = useState(false);
   const [creatingMethod, setCreatingMethod] = useState(false);
   const [creatingSeries, setCreatingSeries] = useState(false);
-  const storedSeries = useInvoiceSettings().series;
+  const { series: storedSeries, validateVies } = useInvoiceSettings();
+  /** Asking VIES about the client before issuing an intra-EU invoice, and whether it said no. */
+  const [checkingVies, setCheckingVies] = useState(false);
+  const [viesRejected, setViesRejected] = useState(false);
   /** The document just saved to be sent, and where to go after. */
   const [sending, setSending] = useState<{ doc: SalesDocument; next: string } | null>(null);
   const { t } = useTranslation();
@@ -558,8 +562,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     return next;
   }
 
-  function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false) {
-    if (readOnly) return;
+  function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false, viesChecked = false) {
+    if (readOnly || checkingVies) return;
     setSavedAs(asKind);
     if (!formErrors.passes(validate(asKind))) return;
     // Shown in a dialog: the form looks fine, so an error under the lines goes unnoticed
@@ -573,6 +577,16 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     // Asked once the rest is valid, so saving the profile goes on to issue
     if (asKind === "invoice" && !issued && missingIssuer && !issuerReady) {
       setAskingIssuer({ issue: { asKind, after } });
+      return;
+    }
+    // The server refuses an intra-EU invoice VIES rejects: ask first, so it can go out with Spanish VAT
+    if (asKind === "invoice" && !issued && !viesChecked && validateVies && form.operationType === "intraEu" && client) {
+      setCheckingVies(true);
+      void clientFailsVies(client, form.issuedOn).then((fails) => {
+        setCheckingVies(false);
+        if (fails) setViesRejected(true);
+        else save(asKind, after, issuerReady, true);
+      });
       return;
     }
 
@@ -670,13 +684,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const actions = (className?: string) => (
     <div className={cn("flex gap-2.5", className)}>
       {secondary && (
-        <Button variant="secondary" onClick={secondary.onClick} className="flex-1 lg:flex-none">
+        <Button variant="secondary" onClick={secondary.onClick} disabled={checkingVies} className="flex-1 lg:flex-none">
           {secondary.label}
         </Button>
       )}
       {!existing ? (
         <div className="flex flex-1 lg:flex-none">
-          <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
+          <Button type="submit" disabled={checkingVies} className="flex-1 rounded-r-none lg:flex-none">
             {primaryLabel}
           </Button>
           <DropdownMenu>
@@ -702,7 +716,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
           </DropdownMenu>
         </div>
       ) : (
-        <Button type="submit" className="flex-1 lg:flex-none">
+        <Button type="submit" disabled={checkingVies} className="flex-1 lg:flex-none">
           {primaryLabel}
         </Button>
       )}
@@ -771,6 +785,27 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   <DialogClose asChild>
                     <Button>Revisar los conceptos</Button>
                   </DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+          {viesRejected && client && (
+            <Dialog open onOpenChange={(open) => !open && setViesRejected(false)}>
+              <DialogContent className="max-w-md">
+                <DialogTitle>{t("vies.issue.title", { name: client.name })}</DialogTitle>
+                <DialogDescription>{t("vies.issue.description")}</DialogDescription>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="secondary">{t("vies.issue.cancel")}</Button>
+                  </DialogClose>
+                  <Button
+                    onClick={() => {
+                      changeOperationType("national");
+                      setViesRejected(false);
+                    }}
+                  >
+                    {t("vies.issue.toNational")}
+                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>

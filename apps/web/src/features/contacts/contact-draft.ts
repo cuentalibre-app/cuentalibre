@@ -5,9 +5,10 @@ import {
   isValidEmail,
   normalizeTaxId,
   storedTaxId,
+  viesCheckApplies,
   type WithholdingKind,
 } from "@cuentalibre/core";
-import type { Attachment, BankAccount, Contact, ContactRole, EInvoiceCodes } from "@cuentalibre/contracts";
+import type { Attachment, BankAccount, Contact, ContactRole, EInvoiceCodes, ViesCheck } from "@cuentalibre/contracts";
 import { formatDecimalInput, parseDecimal } from "@/lib/format";
 import { taxIdError } from "./contacts-model";
 
@@ -22,6 +23,8 @@ export interface ContactDraft {
   name: string;
   country: string;
   vies: boolean;
+  /** The last check against VIES; it only counts while it is of the tax ID typed. */
+  viesCheck?: ViesCheck;
   address: string;
   postalCode: string;
   city: string;
@@ -57,6 +60,7 @@ export function toDraft(contact: Contact | undefined): ContactDraft {
     name: contact?.name ?? "",
     country: contact ? countryOf(contact) : SPAIN,
     vies: contact?.vies ?? false,
+    viesCheck: contact?.viesCheck,
     address: contact?.address ?? "",
     postalCode: contact?.postalCode ?? "",
     city: contact?.city ?? "",
@@ -103,6 +107,7 @@ export function fromDraft(role: ContactRole, draft: ContactDraft, id: string): C
     name: draft.name.trim(),
     country: draft.country,
     vies: isOtherEuCountry(draft.country) && draft.vies ? true : undefined,
+    viesCheck: draft.viesCheck && viesCheckApplies(draft.viesCheck, draft) ? draft.viesCheck : undefined,
     address: opt(draft.address),
     postalCode: opt(draft.postalCode),
     city: opt(draft.city),

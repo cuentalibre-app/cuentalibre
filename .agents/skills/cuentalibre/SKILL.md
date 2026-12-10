@@ -86,6 +86,7 @@ Creating drafts, quotes, contacts, expenses and received invoices is fine withou
 | `GET /organization`, `GET /organization/members`, `GET /me`              | Business, people, the user.                                                   |
 | `GET\|POST /contacts`, `GET\|PATCH\|DELETE /contacts/{id}`               | Clients and suppliers (`?role=client\|supplier`).                             |
 | `GET\|POST /sales-documents`, `GET\|PATCH\|DELETE /sales-documents/{id}` | Invoices, drafts, quotes, delivery notes (`?from=&to=` on `issuedOn`).        |
+| `POST /vies-checks`                                                      | Check an EU VAT number against VIES.                                          |
 | `POST /invoices`, `POST /sales-documents/{id}/issue`                     | Issue an invoice.                                                             |
 | `GET\|POST /purchase-invoices`, `…/{id}`                                 | Received invoices (`?from=&to=` on `bookedOn`).                               |
 | `GET\|POST /expenses`, `…/{id}`                                          | Expenses (`?from=&to=` on `date`).                                            |
@@ -119,9 +120,13 @@ Use an expense for tickets, the autónomo fee, fees and anything without a full 
 2. Create a **draft** (`POST /sales-documents`, `kind: "draft"`, `number: null`, `series: "normal"`, `status: "pending"`), with `incomeType`, `operationType`, `lines`, `dueOn`, `publicNotes`.
 3. Show the user the client, lines, base, VAT, withholding and total in euros.
 4. Before issuing, check `settings.businessProfile` (from `GET /workspace`): it needs `taxId`, the fiscal name (`legalName` of a company, `firstName` and `lastName` of a self-employed worker) and `address`, `postalCode` and `city`. Ask the user for what's missing and save it (`saveSettings`, references/settings.md), or issuing fails with `400 issuer_missing`.
-5. Only after an explicit yes, `POST /sales-documents/{id}/issue`. Report the number and `issued.totals`.
+5. Only after an explicit yes, `POST /sales-documents/{id}/issue`. Report the number and `issued.totals`. An intra-EU invoice is checked against VIES first; `409 vies_invalid` means VIES doesn't list the client's VAT number: tell the user and offer to issue it with Spanish VAT instead.
 
 To correct an issued invoice that can't be edited, issue a rectifying one (`series: "rectifying"`, `rectifiesId`, negative quantities for what it takes away), with the same confirmation.
+
+### Check a client in VIES
+
+`POST /vies-checks { taxId, country }` (the contact's `taxId` and `country`) asks VIES and saves nothing. Store the answer on the contact: `PATCH /contacts/{id} { vies: <valid>, viesCheck: <the answer> }`, and fill `name` or `address` from it only where they are empty. Only for contacts in another EU member state (`400 not_eu_vat_number`); `503 vies_unavailable` means try later, and leaves the contact as it is.
 
 ### Record a payment
 
