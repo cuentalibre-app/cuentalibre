@@ -502,9 +502,9 @@
     "noServer": "Necesita conexión con el servidor",
     "consultation": "Nº de consulta",
     "issue": {
-      "openDraft": "El VIES no reconoce el NIF-IVA de {{name}}, así que la factura no puede ser intracomunitaria. ¿Abrir el borrador para cambiarlo a IVA español?",
-      "rejected": "El VIES no reconoce el NIF-IVA del cliente: emite la factura con IVA español.",
-      "fieldError": "El VIES no reconoce el NIF-IVA de {{name}}: emítela con IVA español o corrige el NIF del cliente."
+      "openDraft": "El VIES no reconoce el NIF-IVA de {{name}}, así que la factura no puede ser intracomunitaria. ¿Abrir el borrador para cambiar el tipo de operación a nacional?",
+      "rejected": "El VIES no reconoce el NIF-IVA del cliente: cambia el tipo de operación a nacional o corrige el NIF del cliente.",
+      "fieldError": "El VIES no reconoce el NIF-IVA de {{name}}: cambia el tipo de operación a nacional o corrige el NIF del cliente."
     },
     "setting": {
       "section": "Facturas intracomunitarias",
