@@ -23,6 +23,7 @@ import {
   type OperationType,
   type Rectification,
   type WithholdingKind,
+  viesCheckIsCurrent,
 } from "@cuentalibre/core";
 import type {
   Contact,
@@ -161,7 +162,9 @@ interface FormState {
   numberFormat: string;
 }
 
-type Errors = Partial<Record<"clientId" | "number" | "rectifiesId" | "issuedOn" | "lines" | "paymentMethodId", string>>;
+type Errors = Partial<
+  Record<"clientId" | "number" | "rectifiesId" | "issuedOn" | "operationType" | "lines" | "paymentMethodId", string>
+>;
 
 /** What happens after saving, from the create button's menu. */
 type AfterSave = "list" | "edit" | "send";
@@ -345,9 +348,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const [creatingMethod, setCreatingMethod] = useState(false);
   const [creatingSeries, setCreatingSeries] = useState(false);
   const { series: storedSeries, validateVies } = useInvoiceSettings();
-  /** Asking VIES about the client before issuing an intra-EU invoice, and whether it said no. */
+  /** Asking VIES about the client before issuing an intra-EU invoice. */
   const [checkingVies, setCheckingVies] = useState(false);
-  const [viesRejected, setViesRejected] = useState(false);
   /** The document just saved to be sent, and where to go after. */
   const [sending, setSending] = useState<{ doc: SalesDocument; next: string } | null>(null);
   const { t } = useTranslation();
@@ -356,6 +358,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     number: t("formErrors.fields.number"),
     rectifiesId: t("formErrors.fields.rectifies"),
     issuedOn: t("formErrors.fields.date"),
+    operationType: t("formErrors.fields.operationType"),
     lines: t("formErrors.fields.lines"),
     paymentMethodId: t("formErrors.fields.collectionMethod"),
   });
@@ -556,6 +559,12 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         next.number = "Ya existe un documento con este número.";
     }
     if (rectifying && !existing && !form.rectifiesId) next.rectifiesId = "Elige la factura que rectifica.";
+    // Its last check, made before issuing (see save), says the client can't take an intra-EU invoice
+    if (asKind === "invoice" && !issued && validateVies && form.operationType === "intraEu" && client?.viesCheck) {
+      const { viesCheck } = client;
+      if (!viesCheck.valid && viesCheckIsCurrent(viesCheck, client, form.issuedOn))
+        next.operationType = t("vies.issue.fieldError", { name: client.name });
+    }
     if (asKind === "invoice" && form.markPaid && !form.paymentMethodId)
       next.paymentMethodId = "Elige el método por el que lo cobraste.";
     next.lines = linesProblem(asKind);
@@ -584,7 +593,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       setCheckingVies(true);
       void clientFailsVies(client, form.issuedOn).then((fails) => {
         setCheckingVies(false);
-        if (fails) setViesRejected(true);
+        // Shown like any other field error; it goes once the operation type changes
+        if (fails) formErrors.passes({ operationType: t("vies.issue.fieldError", { name: client.name }) });
         else save(asKind, after, issuerReady, true);
       });
       return;
@@ -785,27 +795,6 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   <DialogClose asChild>
                     <Button>Revisar los conceptos</Button>
                   </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          )}
-          {viesRejected && client && (
-            <Dialog open onOpenChange={(open) => !open && setViesRejected(false)}>
-              <DialogContent className="max-w-md">
-                <DialogTitle>{t("vies.issue.title", { name: client.name })}</DialogTitle>
-                <DialogDescription>{t("vies.issue.description")}</DialogDescription>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button variant="secondary">{t("vies.issue.cancel")}</Button>
-                  </DialogClose>
-                  <Button
-                    onClick={() => {
-                      changeOperationType("national");
-                      setViesRejected(false);
-                    }}
-                  >
-                    {t("vies.issue.toNational")}
-                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -1167,6 +1156,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   </Field>
                   <Field
                     label="Tipo de operación"
+                    name="operationType"
+                    error={errors.operationType}
                     help="Decide cómo se trata el IVA y en qué casillas de los modelos 303, 349 y 390 aparece."
                   >
                     {(p) => (

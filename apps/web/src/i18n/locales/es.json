@@ -378,6 +378,7 @@
       "issuedOn": "fecha de la factura",
       "bookedOn": "fecha contable",
       "rectifies": "factura rectificada",
+      "operationType": "tipo de operación",
       "lines": "conceptos",
       "paymentMethod": "método de pago",
       "collectionMethod": "método de cobro",
@@ -501,12 +502,9 @@
     "noServer": "Necesita conexión con el servidor",
     "consultation": "Nº de consulta",
     "issue": {
-      "title": "El VIES no reconoce el NIF-IVA de {{name}}",
-      "description": "Sin un NIF-IVA válido en el VIES, la factura no puede ser intracomunitaria. Cámbiala a IVA español y revisa los conceptos antes de emitirla.",
-      "toNational": "Cambiar a IVA español",
       "openDraft": "El VIES no reconoce el NIF-IVA de {{name}}, así que la factura no puede ser intracomunitaria. ¿Abrir el borrador para cambiarlo a IVA español?",
       "rejected": "El VIES no reconoce el NIF-IVA del cliente: emite la factura con IVA español.",
-      "cancel": "Cancelar"
+      "fieldError": "El VIES no reconoce el NIF-IVA de {{name}}: emítela con IVA español o corrige el NIF del cliente."
     },
     "setting": {
       "section": "Facturas intracomunitarias",
