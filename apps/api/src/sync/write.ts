@@ -43,7 +43,7 @@ export function applyCommands(
   db: Db,
   scope: Scope,
   commands: SyncCommand[],
-  viesChecks: ViesChecks = { answers: new Map(), clients: new Set() },
+  viesChecks: ViesChecks = new Map(),
 ): Promise<Change[]> {
   return db.transaction(async (tx) => {
     await lockOrganization(tx, scope.organizationId);

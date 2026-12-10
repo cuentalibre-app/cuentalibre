@@ -397,7 +397,7 @@ export async function issueInvoice(
   organizationId: string,
   data: unknown,
   number: string | undefined,
-  viesChecks: ViesChecks = { answers: new Map(), clients: new Set() },
+  viesChecks: ViesChecks = new Map(),
 ) {
   const { issued: _, ...record } = parse(data);
   const existing = await liveRow(tx, organizationId, record.id);
@@ -433,8 +433,8 @@ export async function issueInvoice(
     if (!vatNumber)
       invalid("clientId: an intra-EU invoice needs a client with a VAT number of another EU member state.");
     // Asked just before this batch (see checkClientsInVies); while VIES is down, the client's last check stands, however old
-    const fresh = viesChecks.answers.get(viesVatNumber(vatNumber));
-    if (!fresh && viesChecks.clients.has(record.clientId))
+    const fresh = viesChecks.get(record.id);
+    if (fresh && fresh.vatNumber !== viesVatNumber(vatNumber))
       throw new ApiError(
         409,
         "vies_stale",

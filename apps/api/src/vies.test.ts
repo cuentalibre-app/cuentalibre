@@ -240,6 +240,23 @@ describe("issuing intra-EU invoices", () => {
     expect(response.status).toBe(200);
   });
 
+  it("refuses an invoice whose client changed after VIES answered, whatever else VIES missed", async () => {
+    const ana = await sellerToFrance(true);
+    const unanswered = frenchNumber();
+    viesRegister.unavailable.add(unanswered);
+    // Another request changes the client's number while VIES is asked about the first invoice
+    viesRegister.whileAsked = async () => {
+      viesRegister.whileAsked = undefined;
+      await send(ana, [{ type: "update", entity: "clients", id: ana.lumiere.id, changes: { taxId: frenchNumber() } }]);
+    };
+    const response = await send(ana, [
+      { type: "issue", data: intraEu(ana.lumiere.id) },
+      { type: "update", entity: "clients", id: ana.lumiere.id, changes: { taxId: unanswered } },
+      { type: "issue", data: intraEu(ana.lumiere.id, { issuedOn: "2026-10-06" }) },
+    ]);
+    expect(await errorCode(response)).toBe("vies_stale");
+  });
+
   it("issues a stored draft as it is once VIES answers", async () => {
     const ana = await sellerToFrance(true);
     const draft = intraEu(ana.lumiere.id);

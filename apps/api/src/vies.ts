@@ -125,15 +125,11 @@ export async function checkVatNumber(c: Context<AppEnv>, taxId: string, country:
 }
 
 /**
- * Answers VIES gave before a batch, by the VAT number checked
- * (`viesVatNumber`), and the clients VIES answered about every number the
- * batch gives them: one of these without an answer for its number at issue
- * had it changed meanwhile.
+ * Answers VIES gave before a batch, by the ID of the invoice each was for: of
+ * its client's number as the batch left it. An invoice without one goes on
+ * its client's last check, as when VIES is down.
  */
-export interface ViesChecks {
-  answers: ReadonlyMap<string, ViesCheck>;
-  clients: ReadonlySet<string>;
-}
+export type ViesChecks = ReadonlyMap<string, ViesCheck>;
 
 /** A client's tax ID and country as the batch leaves them just before its command at `index`. */
 function clientBefore(
@@ -172,54 +168,47 @@ function validatesBefore(commands: SyncCommand[], index: number, stored: boolean
  * answers, never on a `viesCheck` the caller stored. Each answer is also
  * stored on the contact right away, so it stays even if the batch is
  * refused. When VIES doesn't answer, or the batch's time for VIES runs
- * out, there is no entry. Imported invoices
- * were issued elsewhere and aren't checked.
+ * out, the invoice has no entry. Imported invoices were issued elsewhere and
+ * aren't checked.
  */
 export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncCommand[]): Promise<ViesChecks> {
-  const answers = new Map<string, ViesCheck>();
-  const clients = new Set<string>();
+  const checks = new Map<string, ViesCheck>();
   const issues = commands.flatMap((command, index) =>
     command.type === "issue" &&
     command.number === undefined &&
     command.data.operationType === "intraEu" &&
     command.data.clientId
-      ? [{ index, clientId: command.data.clientId }]
+      ? [{ index, invoiceId: command.data.id, clientId: command.data.clientId }]
       : [],
   );
-  if (issues.length === 0) return { answers, clients };
+  if (issues.length === 0) return checks;
   const db = c.get("db");
   const organizationId = c.get("organizationId");
   const { validateVies } = (await readSettings(db, organizationId)).invoiceSettings;
 
   let requester: ViesNumber | null | undefined;
-  const asked = new Set<string>();
-  const unanswered = new Set<string>();
+  /** By VAT number: VIES's answer, or null when it gave none. */
+  const answers = new Map<string, ViesCheck | null>();
   const deadline = Date.now() + BATCH_TIMEOUT_MS;
-  for (const { index, clientId } of issues) {
+  for (const { index, invoiceId, clientId } of issues) {
     if (!validatesBefore(commands, index, validateVies)) continue;
     const row = await findContact(db, organizationId, clientId);
     if (row && row.role !== "client") continue;
     const client = clientBefore(commands, index, clientId, row);
     const number = client && viesNumber(client.taxId, countryOf(client));
     if (!number) continue;
-    if (answers.has(viesVatNumber(number))) {
-      clients.add(clientId);
+    const asked = answers.get(viesVatNumber(number));
+    if (asked !== undefined) {
+      if (asked) checks.set(invoiceId, asked);
       continue;
     }
-    // Asked without an answer, or past the deadline: VIES didn't answer
-    if (asked.has(viesVatNumber(number)) || Date.now() >= deadline) {
-      unanswered.add(clientId);
-      continue;
-    }
-    asked.add(viesVatNumber(number));
+    // Past it, the rest count as VIES not answering
+    if (Date.now() >= deadline) continue;
     requester ??= await requesterOf(db, organizationId);
     const answer = await c.get("vies").check(number, requester);
-    if (answer.status === "unavailable") {
-      unanswered.add(clientId);
-      continue;
-    }
-    answers.set(answer.check.vatNumber, answer.check);
-    clients.add(clientId);
+    answers.set(viesVatNumber(number), answer.status === "checked" ? answer.check : null);
+    if (answer.status === "unavailable") continue;
+    checks.set(invoiceId, answer.check);
     // Stored only on a saved client that still has the number checked
     if (row && viesCheckApplies(answer.check, toContact(row)))
       await applyCommands(db, scopeOf(c), [
@@ -231,6 +220,5 @@ export async function checkClientsInVies(c: Context<AppEnv>, commands: SyncComma
         },
       ]);
   }
-  for (const clientId of unanswered) clients.delete(clientId);
-  return { answers, clients };
+  return checks;
 }
