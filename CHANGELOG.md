@@ -4,6 +4,17 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.4.3 (2026-12-11)
+
+* Link the community Discord and stop announcing the launch offer ([#247](https://github.com/cuentalibre-app/cuentalibre/pull/247))
+* Validate the post-sign-in destination after URL normalization ([#251](https://github.com/cuentalibre-app/cuentalibre/pull/251))
+* Check intra-EU clients' VAT numbers against VIES ([#252](https://github.com/cuentalibre-app/cuentalibre/pull/252))
+
+### New Contributors
+* @jay23606 made their first contribution in [#251](https://github.com/cuentalibre-app/cuentalibre/pull/251)
+
+[Compare v1.4.2...v1.4.3](https://github.com/cuentalibre-app/cuentalibre/compare/v1.4.2...v1.4.3)
+
 ## 1.4.2 (2026-12-07)
 
 * Add a GitHub Sponsors button and how to support the project ([#226](https://github.com/cuentalibre-app/cuentalibre/pull/226))
