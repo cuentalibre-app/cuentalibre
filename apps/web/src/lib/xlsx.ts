@@ -157,12 +157,20 @@ export function xlsxBlob(sheets: Sheet[]): Blob {
   });
 }
 
-/** Semicolon-separated with decimal commas, so Excel in Spanish opens it as-is. */
+/**
+ * A text field, quoted for CSV. Text a spreadsheet could read as a formula
+ * (starting with =, +, - or @, after any leading whitespace) gets a leading
+ * apostrophe, which readers show as plain text instead of evaluating it.
+ */
+export function csvTextField(text: string): string {
+  const safe = /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
+
+/** Semicolon-separated with decimal commas, so Excel in Spanish opens it as-is. Numbers stay numbers. */
 export function csvText(sheet: Sheet): string {
-  const cell = (c: Cell) => (typeof c === "number" ? String(c).replace(".", ",") : cellText(c));
-  const lines = [sheet.header, ...sheet.rows].map((cells) =>
-    cells.map((c) => `"${String(cell(c)).replaceAll('"', '""')}"`).join(";"),
-  );
+  const cell = (c: Cell) => (typeof c === "number" ? String(c).replace(".", ",") : csvTextField(cellText(c)));
+  const lines = [sheet.header, ...sheet.rows].map((cells) => cells.map(cell).join(";"));
   return `﻿${lines.join("\r\n")}`;
 }
 
