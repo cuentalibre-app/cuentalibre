@@ -213,6 +213,16 @@ describe("account", () => {
     expect((await luis.request("/v1/auth/organization/list")).status).toBe(404);
   });
 
+  it("closes the API key routes that skip the key limit and the organization binding", async () => {
+    const ana = await signUp("Ana");
+    await createOrganization(ana, "Ana SL");
+
+    const created = await ana.request("/v1/auth/api-key/create", { method: "POST", body: { name: "Sin límite" } });
+    expect(created.status, "/api-key/create").toBe(404);
+    expect((await ana.request("/v1/auth/api-key/list")).status, "/api-key/list").toBe(404);
+    expect((await ana.request("/v1/api-keys")).status).toBe(200);
+  });
+
   it("rejects a session whose active organization the user doesn't belong to", async () => {
     const ana = await signUp("Ana");
     const luis = await signUp("Luis");
