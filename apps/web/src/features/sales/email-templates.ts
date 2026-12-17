@@ -1,4 +1,5 @@
-import { t } from "@/i18n";
+import { sourceT, t } from "@/i18n";
+import { createDateLabels } from "@/i18n/dates";
 import type {
   BusinessProfile,
   EmailTemplate,
@@ -9,8 +10,7 @@ import type {
 import { fillPlaceholders } from "@cuentalibre/core";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { businessName } from "@/features/settings/settings-model";
-import { formatDate } from "@/lib/format";
-import { clientOf, documentTotals, KINDS, printedDocument } from "./sales-model";
+import { clientOf, documentTotals, printedDocument } from "./sales-model";
 import { salesStore } from "./sales-store";
 
 /* The subject and message of the email that sends a sales document, written from a template. */
@@ -62,10 +62,31 @@ export const BUILT_IN_TEMPLATE = "builtIn";
 
 type Text = Pick<EmailTemplate, "subject" | "body">;
 
+// The email goes to the client, so it doesn't follow this device's language
+const sourceDates = createDateLabels(sourceT);
+const KIND_TEXT: Record<SalesKind, { singular: string; noun: string }> = {
+  invoice: { singular: sourceT("sales.sales.kinds.invoiceSingular"), noun: sourceT("sales.sales.kinds.invoiceNoun") },
+  draft: { singular: sourceT("sales.sales.kinds.draftSingular"), noun: sourceT("sales.sales.kinds.draftNoun") },
+  quote: { singular: sourceT("navigation.labels.quote"), noun: sourceT("sales.sales.kinds.quoteNoun") },
+  deliveryNote: {
+    singular: sourceT("navigation.labels.deliveryNote"),
+    noun: sourceT("sales.sales.kinds.deliveryNoteNoun"),
+  },
+};
+
+function formatDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return sourceT("date.full", {
+    day: String(d).padStart(2, "0"),
+    month: sourceDates.monthShort(m! - 1).toLowerCase(),
+    year: y,
+  });
+}
+
 /** cuentalibre's own subject and message, used until the business makes a template its default. */
 export function builtInEmailTemplate(kind: SalesKind, rectifying = false): Text {
-  const singular = rectifying ? "Factura rectificativa" : KINDS[kind].singular;
-  const noun = rectifying ? "la factura rectificativa" : KINDS[kind].noun;
+  const singular = rectifying ? "Factura rectificativa" : KIND_TEXT[kind].singular;
+  const noun = rectifying ? "la factura rectificativa" : KIND_TEXT[kind].noun;
   return {
     subject: `${singular} {{numero}} · {{negocio}}`,
     body: `Hola,\n\nTe adjunto ${noun} {{numero}} por importe de {{total}}.\n\nUn saludo,\n{{negocio}}`,

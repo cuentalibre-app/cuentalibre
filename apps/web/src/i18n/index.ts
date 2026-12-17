@@ -50,7 +50,8 @@ void i18n.use(initReactI18next).init({
 });
 
 export const t = i18n.t.bind(i18n) as typeof i18n.t;
-const sourceT = i18n.getFixedT(SOURCE_LANGUAGE, "translation");
+/** Text that leaves the app in Spanish whatever the device language: emails, re-importable files. */
+export const sourceT = i18n.getFixedT(SOURCE_LANGUAGE, "translation");
 
 export interface LocalizedOption<Value extends string> {
   value: Value;

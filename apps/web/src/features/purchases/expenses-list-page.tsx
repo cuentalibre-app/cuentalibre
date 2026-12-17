@@ -897,20 +897,21 @@ function RowActions({ row }: { row: Row }) {
 }
 
 function exportCsv(rows: Row[], name: string) {
+  // Spanish headers whatever the app language: the expense import reads them back
   downloadCsv(
     [
-      t("common.date"),
-      t("purchases.expensesList.exportCsv.number"),
-      t("common.concept"),
-      t("navigation.labels.supplier"),
-      t("common.taxId"),
-      t("purchases.expensesList.exportCsv.typeExpense"),
-      t("common.status"),
-      t("purchases.expensesList.exportCsv.datePayment"),
-      t("purchases.expensesList.exportCsv.methodPayment"),
-      t("common.amount"),
-      t("purchases.expensesList.exportCsv.message"),
-      t("purchases.expensesList.exportCsv.deductible"),
+      "Fecha",
+      "Número",
+      "Concepto",
+      "Proveedor",
+      "NIF",
+      "Tipo de gasto",
+      "Estado",
+      "Fecha de pago",
+      "Método de pago",
+      "Importe",
+      "Imputación %",
+      "Deducible",
     ],
     rows.map((r) => [
       r.doc.date,
@@ -918,7 +919,7 @@ function exportCsv(rows: Row[], name: string) {
       r.doc.concept,
       r.payee?.name ?? "",
       r.payee?.taxId ?? "",
-      expenseTypeLabel(r.doc.expenseType),
+      expenseTypeLabel(r.doc.expenseType, true),
       EXPENSE_STATUS[r.status].label,
       r.doc.payment?.date ?? "",
       r.doc.payment ? (paymentMethodName(r.doc.payment.paymentMethodId) ?? "") : "",
