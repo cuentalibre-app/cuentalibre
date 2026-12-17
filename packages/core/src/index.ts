@@ -26,3 +26,4 @@ export * from "./record-books";
 export * from "./extraction";
 export * from "./banks";
 export * from "./vies";
+export * from "./verifactu";
