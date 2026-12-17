@@ -18,13 +18,13 @@
     "@cuentalibre/core": "workspace:*",
     "@cuentalibre/ui": "workspace:*",
     "fflate": "^0.8.3",
-    "i18next": "^27.2.6",
+    "i18next": "^27.2.10",
     "jspdf": "^4.2.1",
-    "lucide-react": "^1.78.0",
+    "lucide-react": "^1.84.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
-    "react-router": "^8.5.2"
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
