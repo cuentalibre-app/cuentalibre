@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import { useMemo } from "react";
-import { cents, partyKey, SPAIN, sumBy, WITHHOLDING_RATES, type PartyOperation } from "@cuentalibre/core";
+import { cents, saleOfGoods, partyKey, SPAIN, sumBy, WITHHOLDING_RATES, type PartyOperation } from "@cuentalibre/core";
 import type { Contact, Expense, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
 import { useContacts } from "@/features/contacts/contacts-store";
 import { useExpenses } from "@/features/purchases/expenses-store";
@@ -13,8 +13,6 @@ import { useSettings } from "@/features/settings/settings-store";
 
 /** Purchases of goods rather than services, as in the VAT returns. */
 const GOODS_PURCHASES = new Set(["600", "602"]);
-/** Sales of goods (merchandise and products) rather than services. */
-const GOODS_SALES = new Set(["700"]);
 
 /** Where a document of the withholding and third-party forms comes from, to list and link it. */
 export interface PartyDocument {
@@ -52,7 +50,7 @@ function fromSale(doc: SalesDocument, contacts: Map<string, Contact>, cash: Set<
     contactId: doc.clientId,
     abroad: isAbroad(contacts.get(doc.clientId)),
     operation: doc.operationType,
-    goods: GOODS_SALES.has(doc.incomeType),
+    goods: saleOfGoods(doc.incomeType),
     base: totals.base,
     total,
     withholding: totals.withholding,

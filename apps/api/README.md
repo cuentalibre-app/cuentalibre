@@ -40,6 +40,7 @@ src/routes/            Route modules, defined with @hono/zod-openapi
 src/sync/              Commands, the workspace and the change feed
 src/storage/           Uploaded files: local disk or an S3-compatible bucket
 src/outbox/            Background jobs and the worker that runs them
+src/verifactu/         Internal billing records, authority checks and SOAP dispatch
 src/email/             Outgoing email: SMTP, the queue and the account emails
 src/ai/                Reading documents with AI, and the help chat
 src/billing/           Stripe, plans and the retention of unpaid organizations

@@ -16,6 +16,10 @@ const BREVO_VARIABLES = ["BREVO_API_KEY", "BREVO_NEWS_LIST_ID", "BREVO_WEBHOOK_T
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    VERIFACTU_ENV: z.enum(["test", "production"]).default("production"),
+    VERIFACTU_PRODUCER_NAME: z.string().trim().optional(),
+    VERIFACTU_PRODUCER_NIF: z.string().trim().optional(),
+    VERIFACTU_PRODUCER_ADDRESS: z.string().trim().optional(),
     PORT: z.coerce.number().int().positive().default(3000),
     DATABASE_URL: z.url().default(devDatabaseUrl),
     /** Signs sessions and cookies. Generate one with `openssl rand -base64 32`. */
