@@ -32,6 +32,14 @@ describe("translations", () => {
     }
   });
 
+  // Drafts may lag behind, but a published language must translate every text
+  it("translates every text in published languages", () => {
+    for (const { code } of LANGUAGES) {
+      const keys = new Set([...flatten(read(`${code}.json`)).keys()].map(base));
+      expect([...sourceKeys].filter((key) => !keys.has(key)), code).toEqual([]);
+    }
+  });
+
   // A language may be partial (missing texts show in Spanish), but never invent keys or variables
   describe.each(files)("%s", (file) => {
     const translation = flatten(read(file));
