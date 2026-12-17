@@ -16,7 +16,13 @@ import { createExpense, deleteExpense, updateExpense } from "./expenses";
 import { createPlain, deletePlain, loggedAs, PLAIN_ENTITIES, updatePlain } from "./plain";
 import { createPurchaseInvoice, deletePurchaseInvoice, updatePurchaseInvoice } from "./purchases";
 import { changesFor, type RecordRef } from "./read";
-import { createSalesDocument, deleteSalesDocument, issueInvoice, updateSalesDocument } from "./sales";
+import {
+  createSalesDocument,
+  deleteSalesDocument,
+  issueInvoice,
+  updateSalesDocument,
+  type RegisterVerifactuInvoice,
+} from "./sales";
 import { saveSettings } from "./settings";
 import type { ViesChecks } from "../vies";
 
@@ -24,6 +30,8 @@ export interface Scope {
   organizationId: string;
   /** Null for work the server does by itself. */
   userId: string | null;
+  /** Server-side record writer for an enabled organization. Never part of a command. */
+  registerVerifactu?: RegisterVerifactuInvoice;
 }
 
 /**
@@ -71,7 +79,7 @@ async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: Vie
   const { organizationId } = scope;
   switch (command.type) {
     case "issue":
-      await issueInvoice(tx, organizationId, command.data, command.number, viesChecks);
+      await issueInvoice(tx, organizationId, command.data, command.number, viesChecks, scope.registerVerifactu);
       return [{ entity: "sales_document", id: command.data.id }];
     case "closeQuarter": {
       const returns = command.returns ?? [];
