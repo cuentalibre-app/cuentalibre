@@ -69,7 +69,7 @@ describe("VERI*FACTU domestic F1 before numbering", () => {
 
   it.each([
     [{ series: "rectifying" }, "invoiceType"],
-    [{ cashBasis: true }, "regime"],
+    [{ cashBasis: true, operationType: "reverseCharge", lines: [{ ...line, vatRate: 0 }] }, "regime"],
     [{ rental: true }, "regime"],
     [{ lines: [{ ...line, surchargeRate: 0.052 }] }, "regime"],
     [{ lines: [{ ...line, vatRate: 0.05 }] }, "vatRate"],
@@ -180,5 +180,58 @@ describe("VERI*FACTU domestic F1 amounts", () => {
     expect(macrodata(99_999_999.99)).toBe(false);
     expect(macrodata(100_000_000)).toBe(true);
     expect(macrodata(-100_000_000)).toBe(true);
+  });
+});
+
+describe("VERI*FACTU classification", () => {
+  const zero = { ...invoice, lines: [{ ...line, vatRate: 0 }] };
+  it.each([
+    ["exempt", "E1", "01"],
+    ["notSubject", "N2", "01"],
+    ["reverseCharge", "S2", "01"],
+    ["export", "E2", "02"],
+  ] as const)("classifies %s", (operationType, qualification, regimeKey) => {
+    expect(prepareVerifactuInvoice({ ...zero, operationType }, settings, client, today).data).toMatchObject({
+      qualification,
+      regimeKey,
+    });
+  });
+  it("distinguishes EU goods and services and preserves the VAT prefix", () => {
+    const buyer = { name: "Essai", country: "Francia", taxId: "40303265045" };
+    for (const [incomeType, qualification] of [
+      ["700", "E5"],
+      ["705", "N2"],
+    ] as const) {
+      expect(
+        prepareVerifactuInvoice({ ...zero, incomeType, operationType: "intraEu" }, settings, buyer, today).data,
+      ).toMatchObject({ qualification, recipient: { taxId: "FR40303265045", other: { country: "FR", type: "02" } } });
+    }
+  });
+  it("uses the invoice cash basis and rejects incompatible qualifications", () => {
+    expect(prepareVerifactuInvoice({ ...invoice, cashBasis: true }, settings, client, today).data?.regimeKey).toBe(
+      "07",
+    );
+    expect(
+      prepareVerifactuInvoice({ ...zero, cashBasis: true, operationType: "export" }, settings, client, today).problem,
+    ).toBe("regime");
+  });
+  it.each(["R1", "R2", "R3", "R4"] as const)("infers %s from a rectifying invoice", (reason) => {
+    const original = {
+      number: "F1",
+      issuedOn: "2026-03-01",
+      base: cents(10000),
+      vat: cents(2100),
+      surcharge: cents(0),
+      lineCount: 1,
+    };
+    expect(
+      prepareVerifactuInvoice(
+        { ...invoice, series: "rectifying", rectification: { reason, method: "differences" } },
+        settings,
+        client,
+        today,
+        original,
+      ).data,
+    ).toMatchObject({ invoiceType: reason, rectified: { method: "I", number: "F1" } });
   });
 });

@@ -1,0 +1,73 @@
+import { createPrivateKey, X509Certificate } from "node:crypto";
+import { request } from "node:https";
+import { checkSpanishTaxId, type VerifactuEnvironment } from "@cuentalibre/core";
+import type { Credential } from "./authority";
+
+const endpoint = {
+  test: "https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP",
+  production: "https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP",
+};
+
+/** Read the current certificate and key from restricted server storage on every attempt.
+ * The verified fingerprint pins the enrolled credential across rotation. */
+export function certificateCredential(
+  environment: VerifactuEnvironment,
+  cert: Buffer,
+  key: Buffer,
+  fingerprint: string,
+): Credential {
+  const leaf = new X509Certificate(cert);
+  const subject = leaf.toLegacyObject().subject;
+  const id = subject.organizationIdentifier ?? subject.serialNumber;
+  const holder = typeof id === "string" ? id.replace(/^(IDCES-|VATES-)/, "") : "";
+  if (
+    !checkSpanishTaxId(holder).valid ||
+    leaf.fingerprint256 !== fingerprint ||
+    !leaf.checkPrivateKey(createPrivateKey(key))
+  )
+    throw new Error("Invalid VERI*FACTU credential");
+  return {
+    holder,
+    environment,
+    validFrom: leaf.validFromDate,
+    validUntil: leaf.validToDate,
+    send(xml) {
+      return new Promise<string>((resolve, reject) => {
+        const req = request(
+          endpoint[environment],
+          {
+            method: "POST",
+            cert,
+            key,
+            agent: false,
+            signal: AbortSignal.timeout(30_000),
+            headers: {
+              "Content-Type": "text/xml; charset=utf-8",
+              SOAPAction: '""',
+              "Content-Length": Buffer.byteLength(xml),
+            },
+          },
+          (res) => {
+            // A SOAP fault can arrive with HTTP 500. Never redirect a client certificate.
+            if (res.statusCode !== 200 && res.statusCode !== 500) {
+              res.destroy();
+              reject(new Error("AEAT unavailable"));
+              return;
+            }
+            let size = 0;
+            const parts: Buffer[] = [];
+            res.on("data", (part: Buffer) => {
+              size += part.length;
+              if (size > 12 * 1024 * 1024) res.destroy(new Error("Excessive AEAT response"));
+              else parts.push(part);
+            });
+            res.on("error", reject);
+            res.on("end", () => resolve(Buffer.concat(parts).toString("utf8")));
+          },
+        );
+        req.on("error", reject);
+        req.end(xml);
+      });
+    },
+  };
+}

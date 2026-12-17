@@ -30,7 +30,7 @@ import {
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "../db/client";
-import { contact, salesDocument, salesLine, salesPayment } from "../db/schema";
+import { contact, salesDocument, salesLine, salesPayment, verifactuRecord } from "../db/schema";
 import { ApiError } from "../errors";
 import { checkQuarterOpen } from "./closing";
 import { checkAttachments } from "./files";
@@ -300,6 +300,15 @@ export async function updateSalesDocument(
   if ("lines" in changes) await writeLines(tx, organizationId, record);
 }
 
+async function checkUnregistered(tx: Tx, organizationId: string, id: string) {
+  const [record] = await tx
+    .select({ position: verifactuRecord.position })
+    .from(verifactuRecord)
+    .where(and(eq(verifactuRecord.organizationId, organizationId), eq(verifactuRecord.invoiceId, id)))
+    .limit(1);
+  if (record) invalid("A registered invoice can only be rectified.");
+}
+
 /**
  * Rewrites an issued invoice while its quarter is open, like deleting it. Its
  * number and series stay; a new date must keep it in order within them.
@@ -312,6 +321,7 @@ async function reviseInvoice(
   touched: string[],
 ) {
   const settings = await readSettings(tx, organizationId);
+  await checkUnregistered(tx, organizationId, current.id);
   const fixed = touched.find((field) => FIXED_WHEN_REVISED.has(field));
   if (fixed) invalid(`${fixed}: can't be changed on an issued invoice.`);
   await checkQuarterOpen(tx, organizationId, current.issuedOn);
@@ -358,6 +368,7 @@ export async function deleteSalesDocument(tx: Tx, organizationId: string, id: st
   const row = await liveRow(tx, organizationId, id);
   if (!row) notFound();
   if (row.kind === "invoice") {
+    await checkUnregistered(tx, organizationId, id);
     const settings = await readSettings(tx, organizationId);
     await checkQuarterOpen(tx, organizationId, row.issuedOn);
     const series = invoiceSeriesOf(
@@ -425,7 +436,7 @@ export async function issueInvoice(
   const client = (await checkClient(tx, organizationId, record.clientId))!;
   if (record.lines.length === 0) invalid("lines: an invoice needs at least one line.");
   await checkQuarterOpen(tx, organizationId, record.issuedOn);
-  await checkRectified(tx, organizationId, record, number !== undefined);
+  const original = await checkRectified(tx, organizationId, record, number !== undefined);
 
   const settings = await readSettings(tx, organizationId);
   const missing = missingIssuerFields(settings.businessProfile);
@@ -468,9 +479,9 @@ export async function issueInvoice(
   const issuedAt = new Date();
   const prepared =
     register && number === undefined
-      ? prepareVerifactuInvoice(record, settings, client, verifactuToday(issuedAt))
+      ? prepareVerifactuInvoice(record, settings, client, verifactuToday(issuedAt), original)
       : undefined;
-  if (prepared?.problem) invalid(`${prepared.problem}: can't register this invoice as a domestic F1.`);
+  if (prepared?.problem) invalid(`${prepared.problem}: can't register this invoice with VERI*FACTU.`);
 
   const issued = await issuedInvoices(tx, organizationId);
   if (number !== undefined) {
@@ -508,10 +519,13 @@ export async function issueInvoice(
   else await tx.insert(salesDocument).values(values);
   await writeLines(tx, organizationId, invoice);
   await writePayments(tx, organizationId, invoice);
-  const totals = await freezeInvoice(tx, organizationId, invoice, client);
+  const { totals, storedLines } = await freezeInvoice(tx, organizationId, invoice, client);
   if (register && prepared?.data) {
     // Storage rounds unit prices and quantities. Check the definitive amounts too.
-    const amounts = verifactuAmounts(totals);
+    const rectified = prepared.data.rectified;
+    const amounts = verifactuAmounts(
+      rectified?.method === "S" ? invoiceTotals(storedLines.slice(rectified.lineCount)) : totals,
+    );
     if (!amounts) invalid("amount: the stored amounts do not fit the billing record.");
     await register(tx, organizationId, {
       id: invoice.id,
@@ -535,11 +549,8 @@ async function freezeInvoice(
   client: NonNullable<Awaited<ReturnType<typeof checkClient>>>,
 ) {
   const lines = (await detailsOf(tx, organizationId, [invoice.id])).lines.get(invoice.id) ?? [];
-  const totals = invoiceTotals(
-    lines.map((line) => ({ ...line, surchargeRate: line.surchargeRate ?? undefined })),
-    WITHHOLDING_RATES[invoice.withholding],
-    (invoice.supplies ?? 0) as Cents,
-  );
+  const storedLines = lines.map((line) => ({ ...line, surchargeRate: line.surchargeRate ?? undefined }));
+  const totals = invoiceTotals(storedLines, WITHHOLDING_RATES[invoice.withholding], (invoice.supplies ?? 0) as Cents);
   await tx
     .update(salesDocument)
     .set({
@@ -561,7 +572,7 @@ async function freezeInvoice(
       status: collectionStatus(totals.total, invoice.payments),
     })
     .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, invoice.id)));
-  return totals;
+  return { totals, storedLines };
 }
 
 /**
@@ -610,7 +621,15 @@ async function checkRectified(tx: Tx, organizationId: string, record: StoredSale
       "rectified_past_zero",
       `Invoice ${original.number} would go past zero; rectify at most what its rectifying invoices left of it.`,
     );
-  if (record.rectification?.method !== "substitution") return undefined;
+  const reference = {
+    number: original.number!,
+    issuedOn: original.issuedOn,
+    lineCount: lines.length,
+    base: original.totalBase! as Cents,
+    vat: original.totalVat! as Cents,
+    surcharge: original.totalSurcharge! as Cents,
+  };
+  if (record.rectification?.method !== "substitution") return reference;
 
   if (record.withholding !== original.withholding || record.operationType !== original.operationType)
     invalid("A rectifying invoice by substitution keeps the original's withholding and kind of operation.");
@@ -624,14 +643,7 @@ async function checkRectified(tx: Tx, organizationId: string, record: StoredSale
       "already_rectified",
       `Rectifying invoice ${other.number} already corrects this one; rectify by differences instead.`,
     );
-  return {
-    number: original.number!,
-    issuedOn: original.issuedOn,
-    lineCount: lines.length,
-    base: original.totalBase! as Cents,
-    vat: original.totalVat! as Cents,
-    surcharge: original.totalSurcharge! as Cents,
-  };
+  return reference;
 }
 
 /** Invoices that aren't deleted: a deleted invoice frees its number for the next one. */

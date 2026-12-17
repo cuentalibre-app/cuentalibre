@@ -1,5 +1,5 @@
 import { aeatFiler, filerTaxId, type FilerProfile } from "./aeat-files";
-import { checkSpanishTaxId, countryOf, SPAIN } from "./contacts";
+import { COUNTRY_CODES, checkSpanishTaxId, countryOf, SPAIN } from "./contacts";
 import {
   invoiceTotals,
   isSupportedDate,
@@ -11,11 +11,15 @@ import {
   type IssuerProfile,
   type OperationType,
 } from "./invoices";
-import { cents } from "./money";
+import { DEFAULT_RECTIFICATION, type Rectification } from "./rectifying";
+import { viesNumber, viesVatNumber } from "./vies";
+import { cents, type Cents } from "./money";
 
 /** Only the fields needed before assigning a number. A draft can still have its own number. */
 interface InvoiceInput {
   series: InvoiceSeriesKey;
+  rectification?: Rectification;
+  incomeType?: string;
   clientId: string;
   issuedOn: string;
   operationOn: string | null;
@@ -44,36 +48,75 @@ function validText(value: string, limit: number) {
   );
 }
 
-/**
- * Fiscal fields of a domestic F1 under the general VAT regime. Run before numbering
- * a new invoice, with the issuer and client read by the server. Unsupported cases
- * must never silently become ordinary domestic sales. NIF checks are local only.
- *
- * AEAT, Validaciones y errores v1.2.2, section 3.1.3.1 (RegistroAlta).
- */
+interface OriginalInvoice {
+  number: string;
+  issuedOn: string;
+  base: Cents;
+  vat: Cents;
+  surcharge: Cents;
+  lineCount: number;
+}
+
+export const saleOfGoods = (incomeType: string) => incomeType === "700";
+
+/** Usual causes only. Additional exemptions and special regimes require explicit invoice data (#268). */
+function operation(invoice: InvoiceInput) {
+  switch (invoice.operationType) {
+    case "national":
+      return "S1";
+    case "exempt":
+      return "E1";
+    case "notSubject":
+      return "N2";
+    case "reverseCharge":
+      return "S2";
+    case "intraEu":
+      return invoice.incomeType && saleOfGoods(invoice.incomeType) ? "E5" : "N2";
+    case "export":
+      return "E2";
+  }
+}
+
+function recipientId(client: { taxId: string; country?: string | null }, type: OperationType) {
+  const country = countryOf({ country: client.country ?? undefined });
+  if (type === "intraEu") {
+    const vat = viesNumber(client.taxId, country);
+    if (!vat) return null;
+    return { taxId: viesVatNumber(vat), other: { country: COUNTRY_CODES[country]!, type: "02" } } as const;
+  }
+  if (country === SPAIN) return checkSpanishTaxId(client.taxId).valid ? { taxId: filerTaxId(client.taxId) } : null;
+  const code = COUNTRY_CODES[country];
+  if (!code || !(type === "export" || type === "notSubject") || !validText(client.taxId.trim(), 20)) return null;
+  return { taxId: client.taxId.trim(), other: { country: code, type: "04" } } as const;
+}
+
+/** AEAT validations §3.1.3.1. Run before numbering with the server's issuer and client. */
 export function prepareVerifactuInvoice(
   invoice: InvoiceInput,
   { businessProfile: profile, taxSetup }: IssuerSettings,
   client: { name: string; taxId: string; country?: string | null; variousClients?: boolean | null },
   today: string,
+  original?: OriginalInvoice,
 ) {
   if (
-    invoice.series !== "normal" ||
+    (invoice.series === "rectifying" && (!original || original.surcharge !== 0)) ||
     client.variousClients ||
     !invoice.clientId ||
     invoice.clientId === taxSetup.variousClientsId
   )
     return { problem: "invoiceType" } as const;
+  const qualification = operation(invoice);
   if (
-    invoice.operationType !== "national" ||
     profile.country !== SPAIN ||
-    countryOf({ country: client.country ?? undefined }) !== SPAIN
+    (qualification !== "S1" && invoice.lines.some((line) => line.vatRate !== 0)) ||
+    (invoice.operationType === "national" && countryOf({ country: client.country ?? undefined }) !== SPAIN)
   )
     return { problem: "operationType" } as const;
+  const cash = invoice.cashBasis;
   if (
     taxSetup.region !== "peninsula" ||
-    taxSetup.vatRegime !== "general" ||
-    invoice.cashBasis ||
+    (taxSetup.vatRegime !== "general" && !(taxSetup.vatRegime === "cashBasis" && cash)) ||
+    (cash && qualification !== "S1" && qualification !== "E1") ||
     invoice.rental ||
     invoice.lines.some((line) => line.surchargeRate)
   )
@@ -85,8 +128,8 @@ export function prepareVerifactuInvoice(
   const issuerName = [filer.surnames, filer.name].filter(Boolean).join(" ");
   if (!validText(issuerName, 120)) return { problem: "issuer" } as const;
   const recipientName = client.name.trim();
-  if (!validText(recipientName, 120) || !checkSpanishTaxId(client.taxId).valid)
-    return { problem: "recipient" } as const;
+  const identity = recipientId(client, invoice.operationType);
+  if (!validText(recipientName, 120) || !identity) return { problem: "recipient" } as const;
 
   const { issuedOn, operationOn } = invoice;
   if (!isSupportedDate(issuedOn) || issuedOn < "2024-10-28" || issuedOn > today)
@@ -98,7 +141,10 @@ export function prepareVerifactuInvoice(
   if (invoice.lines.some((line) => !VAT_RATES.some((rate) => rate === line.vatRate)))
     return { problem: "vatRate" } as const;
   if (!verifactuAmounts(invoiceTotals([...invoice.lines]))) return { problem: "amount" } as const;
+  const rectification = invoice.series === "rectifying" ? (invoice.rectification ?? DEFAULT_RECTIFICATION) : undefined;
+  const replacement = rectification?.method === "substitution";
   const description = invoice.lines
+    .slice(replacement ? original!.lineCount : 0)
     .map((line) => line.concept.trim())
     .filter(Boolean)
     .join(", ");
@@ -107,15 +153,16 @@ export function prepareVerifactuInvoice(
   return {
     problem: null,
     data: {
-      invoiceType: "F1",
+      invoiceType: rectification?.reason ?? "F1",
+      ...(rectification && original && { rectified: { ...original, method: replacement ? "S" : "I" } }),
       issuer: { name: issuerName, taxId: filerTaxId(profile.taxId) },
-      recipient: { name: recipientName, taxId: filerTaxId(client.taxId) },
+      recipient: { name: recipientName, ...identity },
       issuedOn,
       ...(operationOn && operationOn !== issuedOn && { operationOn }),
       description,
       tax: "01",
-      regimeKey: "01",
-      qualification: "S1",
+      regimeKey: cash ? "07" : invoice.operationType === "export" ? "02" : "01",
+      qualification,
     },
   } as const;
 }
