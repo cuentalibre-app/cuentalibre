@@ -3,7 +3,16 @@ import { model349 } from "./informative-returns";
 import { invoiceTotals } from "./invoices";
 import { cents } from "./money";
 import { model303 } from "./tax-returns";
-import { prepareVerifactuInvoice, verifactuAmounts, verifactuToday } from "./verifactu";
+import {
+  priorRejection,
+  verifactuPeriod,
+  verifactuNeedsAttention,
+  verifactuCorrection,
+  validVerifactuName,
+  prepareVerifactuInvoice,
+  verifactuAmounts,
+  verifactuToday,
+} from "./verifactu";
 
 const businessProfile = {
   kind: "selfEmployed",
@@ -233,5 +242,32 @@ describe("VERI*FACTU classification", () => {
         original,
       ).data,
     ).toMatchObject({ invoiceType: reason, rectified: { method: "I", number: "F1" } });
+  });
+});
+
+describe("VERI*FACTU delivery", () => {
+  it("only allows identity corrections and distinguishes previous registrations", () => {
+    const status = "Incorrecto";
+    expect(verifactuCorrection({ status, code: "1193" }, false)).toBe("recipient");
+    expect(verifactuCorrection({ status, code: "1193" }, true)).toBeUndefined();
+    expect(verifactuCorrection({ status, code: "1109", description: "NIF del emisor" }, false)).toBe("issuer");
+    expect(verifactuCorrection({ status: "AceptadoConErrores", code: "2001" }, false)).toBe("recipient");
+    for (const code of ["2000", "3000", "1176", "1108"])
+      expect(verifactuCorrection({ status, code }, false)).toBeUndefined();
+    expect([
+      priorRejection(true),
+      priorRejection(true, "X"),
+      priorRejection(false),
+      priorRejection(true, "N"),
+      priorRejection(true, "S"),
+    ]).toEqual(["X", "X", "N", "S", "S"]);
+    expect(validVerifactuName("Mal\u0000")).toBe(false);
+  });
+  it("uses the operation period and flags pending work after an hour", () => {
+    expect(verifactuPeriod({ issuedOn: today, operationOn: "2025-12-31" })).toEqual({ year: "2025", month: "12" });
+    const record = { status: "pending", generatedAt: new Date(0).toISOString() };
+    expect(verifactuNeedsAttention(record, 3599999)).toBe(false);
+    expect(verifactuNeedsAttention(record, 3600000)).toBe(true);
+    expect(verifactuNeedsAttention({ ...record, pause: "authorization" }, 1)).toBe(true);
   });
 });

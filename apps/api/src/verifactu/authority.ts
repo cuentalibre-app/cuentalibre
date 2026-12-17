@@ -1,4 +1,5 @@
 import { checkSpanishTaxId, type VerifactuEnvironment } from "@cuentalibre/core";
+import { ApiError } from "../errors";
 import type { Tx } from "../db/client";
 import type { Env } from "../env";
 import { system, type Producer, type Installation } from "./record";
@@ -9,10 +10,13 @@ export interface Credential {
   validFrom: Date;
   validUntil: Date;
   environment: VerifactuEnvironment;
+  census?: (xml: string) => Promise<string>;
   send: (xml: string) => Promise<string>;
 }
 
 interface Activation {
+  /** Changes only after fresh proof of sender authority, including credential replacement. */
+  verificationId: string;
   organizationId: string;
   issuer: string;
   activeFrom: Date;
@@ -29,6 +33,7 @@ interface Activation {
 }
 
 interface Grant {
+  verified: boolean;
   organizationId: string;
   issuer: string;
   proxy: string;
@@ -43,8 +48,6 @@ type Lookup<T> = (tx: Tx, organizationId: string) => Promise<T | null>;
 /** Supplied only by trusted server configuration and the verified activation store (#264, #265, #269). */
 export type Authority = {
   activation: Lookup<Activation>;
-  /** Read verified absence evidence for this exact interrupted attempt (#266). Never do network I/O here. */
-  confirmedAbsent?: (tx: Tx, organizationId: string, attempt: string, positions: number[]) => Promise<boolean>;
 } & (
   | {
       deployment: "cloud";
@@ -55,6 +58,15 @@ export type Authority = {
       proxy: string;
       operator: () => Promise<Credential | null>;
       grant: Lookup<Grant>;
+      censusPermission?: Lookup<{
+        organizationId: string;
+        issuer: string;
+        proxy: string;
+        validFrom: Date;
+        validUntil: Date;
+        verified: boolean;
+        revoked: boolean;
+      }>;
     }
   | {
       deployment: "selfHosted";
@@ -64,8 +76,14 @@ export type Authority = {
     }
 );
 
-function denied(): never {
-  throw new Error("VERI*FACTU authorization unavailable");
+export class AuthorityError extends ApiError {
+  constructor() {
+    super(403, "verifactu_unauthorized", "VERI*FACTU authorization unavailable");
+  }
+}
+
+export function denied(): never {
+  throw new AuthorityError();
 }
 
 export async function authorize(tx: Tx, authority: Authority, organizationId: string, issuer: string, at: Date) {
@@ -74,6 +92,7 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     !active ||
     active.organizationId !== organizationId ||
     active.issuer !== issuer ||
+    !active.verificationId ||
     active.suspended ||
     !(active.activeFrom <= at)
   )
@@ -91,7 +110,7 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
       address: env.VERIFACTU_PRODUCER_ADDRESS ?? "",
     };
     sender = authority.proxy;
-    credential = await authority.operator();
+    credential = await authority.operator().catch(denied);
     const grant = await authority.grant(tx, organizationId);
     const now = new Date();
     if (
@@ -100,6 +119,7 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
       grant.issuer !== issuer ||
       grant.proxy !== sender ||
       grant.power !== "IZ860" ||
+      !grant.verified ||
       grant.revoked ||
       !(grant.validFrom <= now && now < grant.validUntil)
     )
@@ -108,7 +128,7 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     environment = authority.environment;
     producer = await authority.profile(tx);
     sender = issuer;
-    const local = await authority.local(tx, organizationId);
+    const local = await authority.local(tx, organizationId).catch(denied);
     if (!local || local.organizationId !== organizationId) denied();
     credential = local.credential;
   }
@@ -147,5 +167,5 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     producer,
     environment,
   };
-  return { installation, credential };
+  return { installation, credential, verificationId: active.verificationId };
 }

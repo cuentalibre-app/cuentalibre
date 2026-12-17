@@ -23,6 +23,7 @@ import type { AddressSuggestion } from "./address-search-model";
 import type { ContactDraft, DraftErrors } from "./contact-draft";
 import { COUNTRIES, ROLES, contactPath, taxIdWarning } from "./contacts-model";
 import { useContacts } from "./contacts-store";
+import { CensusCheck } from "./census";
 import { ViesField } from "./vies-field";
 
 /* Field groups shared by the contact page and the quick-create dialog. Help icons need a TooltipProvider above. */
@@ -129,6 +130,7 @@ export function IdentityFields({
         {role === "client" && (
           <ClientTypeField value={draft.clientType} onChange={(value) => set("clientType", value)} />
         )}
+        {role === "client" && draft.country === SPAIN && <CensusCheck contact={draft} />}
         {eu && (
           <div className="pb-2">
             <ViesField role={role} draft={draft} set={set} />

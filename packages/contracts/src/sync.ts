@@ -5,6 +5,7 @@ import { contactRoleSchema, contactSchema } from "./contacts";
 import { catalogFamilySchema, stockMovementSchema } from "./core";
 import { organizationSettingsSchema, settingsSectionSchema } from "./organization-settings";
 import { expenseSchema, purchaseInvoiceSchema, purchaseLineSchema } from "./purchases";
+import { correctVerifactuSchema } from "./verifactu";
 import { salesDocumentSchema, salesKindSchema, salesLineSchema } from "./sales";
 import { closedQuarterSchema, filedReturnSchema, paymentMethodSchema, quarterKeySchema, tagSchema } from "./settings";
 import { manualPaymentSchema } from "./treasury";
@@ -134,6 +135,7 @@ export const cursorSchema = z.int().nonnegative();
 
 /** Discriminated by `type`, and creates by `entity`, so a wrong command reports only its own problem. */
 export const commandSchema = z.discriminatedUnion("type", [
+  correctVerifactuSchema,
   z.discriminatedUnion("entity", [
     z.object({ type: z.literal("create"), entity: contactEntitySchema, data: storedContactSchema }),
     z.object({

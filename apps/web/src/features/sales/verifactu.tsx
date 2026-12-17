@@ -1,0 +1,126 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { CircleCheck, CircleX, Clock3, Download, TriangleAlert } from "lucide-react";
+import { checkSpanishTaxId, validVerifactuName } from "@cuentalibre/core";
+import type { SalesDocument, VerifactuState } from "@cuentalibre/contracts";
+import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { Input } from "@cuentalibre/ui/components/input";
+import { cn } from "@cuentalibre/ui/lib/cn";
+import { currentBackend } from "@/data/backend";
+import { salesStore } from "./sales-store";
+import { Field } from "./form-fields";
+
+const styles = {
+  pending: [Clock3, "text-muted-foreground"],
+  accepted: [CircleCheck, "text-success"],
+  warnings: [TriangleAlert, "text-warning"],
+  rejected: [CircleX, "text-destructive"],
+} as const;
+
+export function RecordStatus({ record, compact = false }: { record: VerifactuState; compact?: boolean }) {
+  const { t } = useTranslation();
+  const stopped = record.pause === "authorization" || record.pause === "fault";
+  const [Icon, color] = styles[stopped ? "warnings" : record.status];
+  return (
+    <span
+      className={cn("flex items-center gap-1 font-medium whitespace-nowrap", compact ? "text-xs" : "text-sm", color)}
+    >
+      <Icon className="size-3.5 shrink-0" aria-hidden />
+      {compact && <span>{t("verifactu.aeat")}</span>}
+      {stopped ? t("verifactu.paused") : t(`verifactu.status.${record.status}`)}
+    </span>
+  );
+}
+
+export function RecordDetail({ doc }: { doc: SalesDocument }) {
+  const { t } = useTranslation();
+  const record = doc.verifactu;
+  if (!record) return null;
+  const { code, description, correction, pause, revision, csv } = record;
+  const download = currentBackend().verifactuResponses?.(doc.id);
+  const message = pause
+    ? t(`verifactu.pause.${pause}`)
+    : correction
+      ? t(`verifactu.fix.${correction.target}`)
+      : record.status === "pending"
+        ? t("verifactu.sending")
+        : record.status !== "accepted"
+          ? t("verifactu.review")
+          : null;
+  return (
+    <section className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h3 className="m-0 text-md font-semibold">{t("verifactu.title")}</h3>
+        <RecordStatus record={record} />
+      </div>
+      {message && <p className="m-0">{message}</p>}
+      {(description || code) && (
+        <p className="m-0 break-words text-muted-foreground">
+          {t("verifactu.aeat")} {code} {description}
+        </p>
+      )}
+      {csv && <span className="break-all text-muted-foreground">{t("verifactu.csv", { csv })}</span>}
+      {correction && <Correction key={revision} doc={doc} target={correction} />}
+      {download && record.hasResponse && (
+        <a
+          className={cn(buttonVariants({ variant: "link", size: "sm" }), "inline-flex self-start px-0")}
+          href={download}
+        >
+          <Download aria-hidden />
+          {t("verifactu.download")}
+        </a>
+      )}
+    </section>
+  );
+}
+
+function Correction({ doc, target }: { doc: SalesDocument; target: NonNullable<VerifactuState["correction"]> }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(target.name);
+  const [taxId, setTaxId] = useState(target.target === "recipient" ? target.taxId : "");
+  const invalid =
+    !validVerifactuName(name.trim()) || (target.target === "recipient" && !checkSpanishTaxId(taxId).valid);
+  const unchanged = name.trim() === target.name && (target.target === "issuer" || taxId === target.taxId);
+  if (!open)
+    return (
+      <Button type="button" className="self-start" size="sm" onClick={() => setOpen(true)}>
+        {t("verifactu.correct")}
+      </Button>
+    );
+  return (
+    <div className="flex flex-col gap-3 border-t border-divider pt-3">
+      <p className="m-0">{t("verifactu.explain")}</p>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <Field label={t(`verifactu.name.${target.target}`)}>
+          {(p) => <Input {...p} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
+        </Field>
+        {target.target === "recipient" && (
+          <Field label={t("common.taxId")}>
+            {(p) => (
+              <Input {...p} value={taxId} maxLength={9} onChange={(e) => setTaxId(e.target.value.toUpperCase())} />
+            )}
+          </Field>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          disabled={invalid || unchanged}
+          onClick={() =>
+            salesStore.correct(
+              doc,
+              target.target === "issuer" ? { issuerName: name.trim() } : { recipient: { name: name.trim(), taxId } },
+            )
+          }
+        >
+          {t("verifactu.submit")}
+        </Button>
+        <Button type="button" size="sm" variant="secondary" onClick={() => setOpen(false)}>
+          {t("common.cancel")}
+        </Button>
+      </div>
+    </div>
+  );
+}
