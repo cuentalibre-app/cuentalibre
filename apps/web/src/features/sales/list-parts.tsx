@@ -36,6 +36,7 @@ import {
 } from "@cuentalibre/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
+import { csvTextField } from "@/lib/xlsx";
 
 /* Building blocks shared by the document lists (sales and purchases). Tooltips need a TooltipProvider above. */
 
@@ -420,10 +421,9 @@ export function EmptyState({ message, hint, action }: { message: string; hint: s
 
 /** Semicolon-separated with decimal commas, so Excel in Spanish opens it as-is. Amounts print as euros with two decimals. */
 export function downloadCsv(header: string[], rows: (string | Cents)[][], name: string) {
-  const cell = (c: string | Cents) => (typeof c === "number" ? centsToEuros(c).toFixed(2).replace(".", ",") : c);
-  const lines = [header, ...rows].map((cells) =>
-    cells.map((c) => `"${String(cell(c)).replaceAll('"', '""')}"`).join(";"),
-  );
+  const cell = (c: string | Cents) =>
+    typeof c === "number" ? centsToEuros(c).toFixed(2).replace(".", ",") : csvTextField(c);
+  const lines = [header, ...rows].map((cells) => cells.map(cell).join(";"));
 
   const blob = new Blob([`\uFEFF${lines.join("\n")}`], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
