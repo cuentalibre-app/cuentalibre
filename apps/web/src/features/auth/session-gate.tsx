@@ -59,7 +59,11 @@ export function DemoBanner() {
 
   if (!demo) return null;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-primary-soft px-4 py-2 text-center text-sm text-foreground">
+    // release-news.ts hides it in its screenshots, which show the app as it is
+    <div
+      data-demo-banner
+      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-primary-soft px-4 py-2 text-center text-sm text-foreground"
+    >
       <span>{t("demo.banner")}</span>
       <span className="flex gap-2">
         {API_URL && (
