@@ -21,6 +21,13 @@ const tags = (text: string) => (text.match(/<[^<>]+>/g) ?? []).sort();
 
 const source = flatten(read("es.json"));
 const sourceKeys = new Set([...source.keys()].map(base));
+const pluralKeys = new Set([...source.keys()].filter((key) => base(key) !== key).map(base));
+
+/** The plural forms a language uses for the counts the app shows, as i18next picks them. */
+function pluralForms(language: string) {
+  const rules = new Intl.PluralRules(language);
+  return [...new Set(Array.from({ length: 1001 }, (_, n) => rules.select(n)))];
+}
 const files = Object.keys(locales)
   .map((path) => path.replace("./locales/", ""))
   .filter((file) => file !== "es.json");
@@ -32,11 +39,18 @@ describe("translations", () => {
     }
   });
 
-  // Drafts may lag behind, but a published language must translate every text
+  // Drafts may lag behind, but a published language must translate every text, each plural in every form it uses
   it("translates every text in published languages", () => {
     for (const { code } of LANGUAGES) {
-      const keys = new Set([...flatten(read(`${code}.json`)).keys()].map(base));
-      expect([...sourceKeys].filter((key) => !keys.has(key)), code).toEqual([]);
+      const keys = new Set(flatten(read(`${code}.json`)).keys());
+      const forms = pluralForms(code);
+      const required = [...sourceKeys].flatMap((key) =>
+        pluralKeys.has(key) ? forms.map((form) => `${key}_${form}`) : [key],
+      );
+      expect(
+        required.filter((key) => !keys.has(key)),
+        code,
+      ).toEqual([]);
     }
   });
 
