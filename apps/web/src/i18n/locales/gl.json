@@ -1,0 +1,515 @@
+{
+  "userMenu": {
+    "account": "A túa conta",
+    "accountOf": "Conta de {{name}}",
+    "completeBusiness": "Completa os datos do teu negocio",
+    "settings": "Configuración",
+    "theme": "Tema",
+    "themes": {
+      "light": "Claro",
+      "dark": "Escuro",
+      "system": "Auto"
+    },
+    "language": "Idioma",
+    "signOut": "Pechar sesión",
+    "exitDemo": "Saír da demo"
+  },
+  "navigation": {
+    "labels": {
+      "home": "Inicio",
+      "sales": "Vendas",
+      "issuedInvoices": "Facturas emitidas",
+      "drafts": "Borradores",
+      "deliveryNotes": "Albarás",
+      "quotes": "Orzamentos",
+      "purchases": "Compras",
+      "receivedInvoices": "Facturas recibidas",
+      "assets": "Bens de inversión",
+      "expenses": "Gastos",
+      "taxes": "Impostos",
+      "summary": "Resumo",
+      "taxCalendar": "Calendario fiscal",
+      "vat": "IVE (303, 390)",
+      "incomeTax": "IRPF (130, 100)",
+      "withholding": "Retencións (111, 190)",
+      "rent": "Alugueres (115, 180)",
+      "thirdParties": "Terceiras persoas (347)",
+      "intraCommunity": "Intracomunitarias (349)",
+      "banks": "Bancos",
+      "contacts": "Contactos",
+      "clients": "Clientes",
+      "suppliers": "Provedores",
+      "catalog": "Catálogo",
+      "products": "Produtos",
+      "adjustStock": "Regularizar stock",
+      "reports": "Informes",
+      "profitAndLoss": "Perdas e ganancias",
+      "quarterClosing": "Peche de trimestres",
+      "settings": "Configuración",
+      "shortcuts": "Accesos rápidos",
+      "more": "Máis",
+      "taxSettings": "Configurar impostos",
+      "issuedInvoice": "Factura emitida",
+      "receivedInvoice": "Factura recibida",
+      "expense": "Gasto",
+      "asset": "Ben de inversión",
+      "deliveryNote": "Albará",
+      "quote": "Orzamento",
+      "client": "Cliente",
+      "supplier": "Provedor",
+      "product": "Produto"
+    },
+    "primary": "Principal",
+    "goHome": "Ir ao inicio",
+    "create": "Crear",
+    "expandMenu": "Expandir menú",
+    "collapseMenu": "Contraer menú",
+    "expandSidebar": "Expandir menú lateral",
+    "collapseSidebar": "Contraer menú lateral",
+    "filingsSoon": "presentacións próximas",
+    "moreSections": "Máis seccións"
+  },
+  "home": {
+    "clients": {
+      "title": "Principais clientes",
+      "empty": "Non hai ingresos neste período.",
+      "dependencyWarning": "O {{share}} dos teus ingresos ven de {{name}}. Desde o {{threshold}} poderías ser autónomo economicamente dependente (TRADE)."
+    },
+    "suppliers": {
+      "title": "Principais provedores",
+      "empty": "Non hai gastos neste período."
+    },
+    "overviewHint": "Como vai o teu negocio no período: o facturado, o gastado e o que apartar para impostos.",
+    "uploadExpense": "Subir gasto",
+    "newInvoice": "Nova factura",
+    "metrics": {
+      "change": "respecto ao {{period}}",
+      "income": "Ingresos",
+      "expenses": "Gastos",
+      "profit": "Beneficio",
+      "taxReserve": "Reserva para impostos",
+      "summary": "Resumo do período",
+      "versus": "vs. {{period}}",
+      "margin": "Marxe do {{percent}}"
+    },
+    "invoices": {
+      "status": {
+        "paid": "Cobrada",
+        "pending": "Pendente",
+        "overdue": "Vencida"
+      },
+      "columns": {
+        "number": "Nº",
+        "client": "Cliente",
+        "date": "Data",
+        "total": "Total",
+        "status": "Estado"
+      },
+      "mobileTitle": "Últimas facturas",
+      "title": "Últimas facturas emitidas",
+      "seeAll": "Velas todas"
+    },
+    "collection": {
+      "status": {
+        "paid": "Cobrado",
+        "pending": "Pendente",
+        "overdue": "Vencido"
+      },
+      "total_one": "{{count}} factura · <amount/> con IVE",
+      "total_other": "{{count}} facturas · <amount/> con IVE",
+      "title": "Cobro do período",
+      "empty": "Non hai facturas emitidas neste período."
+    },
+    "notices": {
+      "unread": "Avisos, {{count}} sen ler",
+      "title": "Avisos",
+      "empty": "Non tes avisos pendentes.",
+      "readAll": "Marcar todos como lidos",
+      "viewStock": "Ver o stock no catálogo",
+      "outHeading": "Produto esgotado",
+      "lowHeading": "Pouco stock",
+      "out": "Esgotado",
+      "remaining": "Quedan {{stock}} (mínimo {{minimum}})",
+      "readNamed": "Marcar como lido: {{name}}",
+      "read": "Marcar como lido",
+      "updateHeading": "Actualización dispoñible"
+    },
+    "counterparties": {
+      "other": "Outros",
+      "seeAll": "Velos todos",
+      "withoutVat": "sen IVE"
+    },
+    "takeHome": {
+      "estimatedTaxes": "Impostos estimados",
+      "estimatedNet": "Beneficio neto estimado",
+      "beforeTaxes": "Beneficio antes de impostos",
+      "percentOfInvoiced": "{{percent}} do facturado",
+      "missingFee": "Non inclúe a túa cota de autónomos. <settings>Indícaa en Configuración</settings>",
+      "net": "Neto",
+      "vatDue": "IVE a pagar",
+      "hint": {
+        "title": "Como se estiman os impostos",
+        "unrecordedFee": "Cota de autónomos sen rexistrar",
+        "annualIncome": "Rendemento anual",
+        "rate": "Tipo",
+        "over": "Máis de {{amount}}",
+        "incomeTaxRate": "IRPF (~{{rate}})",
+        "progressive": "O IRPF é <strong>progresivo</strong>: cada tramo do teu rendemento anual paga o seu tipo, así que o tipo medio sube canto máis gañas. Os primeiros {{allowance}} (mínimo persoal) non tributan.",
+        "result": "Rendemento neto de {{year}}, proxectado a todo o ano: <net/>. IRPF do ano: <tax/>, un <rate/> do teu beneficio, que se aplica ao do período.",
+        "adjustedResult": "Rendemento neto de {{year}}, tralos gastos de difícil xustificación, proxectado a todo o ano: <net/>. IRPF do ano: <tax/>, un <rate/> do teu beneficio, que se aplica ao do período.",
+        "approximation": "É unha aproximación: usa a escala estatal máis unha autonómica media (cada comunidade varía un ou dos puntos) e non ten en conta deducións, outros ingresos nin a túa situación familiar. O modelo 130 adianta un 20 %; a diferenza págase ou devólvese na renda."
+      },
+      "remaining": "Quédache",
+      "invoiced": "Facturado"
+    },
+    "chart": {
+      "title": "Ingresos e gastos {{year}}",
+      "view": "Vista",
+      "cumulative": "Beneficio acumulado",
+      "monthly": "Mensual",
+      "empty": "Aínda sen datos",
+      "throughMonth": "Ata {{month}} {{year}}",
+      "monthActivity": "{{month}}: ingresos {{income}}, gastos {{expenses}}",
+      "monthEmpty": "{{month}}: sen datos",
+      "monthCumulative": "{{month}}: beneficio acumulado {{profit}}",
+      "monthlyActivity": "Ingresos e gastos por mes",
+      "label": "Gráfica",
+      "periodCumulative": "Beneficio acumulado en {{period}}: {{profit}}",
+      "periodProfit": "Beneficio, {{period}}",
+      "profitThrough": "Beneficio acumulado ata {{month}}",
+      "monthProfit": "Beneficio de {{month}}"
+    },
+    "calendar": {
+      "vat": "Modelo 303 · IVE {{quarter}}T",
+      "carryForward": "A compensar",
+      "pay": "A ingresar",
+      "incomeTax": "Modelo 130 · IRPF {{quarter}}T",
+      "advance": "Pago fraccionado",
+      "fee": "Cota de autónomos",
+      "socialSecurity": "Seguridade Social · RETA",
+      "annualVat": "Modelo 390 · Resumo IVE",
+      "annual": "Anual {{year}}",
+      "informative": "Informativo",
+      "mobileTitle": "Próximos vencementos",
+      "title": "Calendario fiscal",
+      "view": "Ver calendario",
+      "continueClosing": "Continuar peche de trimestre",
+      "closing": "Peche do {{quarter}}T",
+      "reviewed": "{{reviewed}} de {{total}} revisados",
+      "noMovements": "Sen movementos",
+      "daysLeft_zero": "Vence hoxe",
+      "daysLeft_one": "Queda {{count}} día",
+      "daysLeft_other": "Quedan {{count}} días"
+    }
+  },
+  "period": {
+    "yearLabel": "Ano {{year}}",
+    "year": "Ano",
+    "ofYear": "Período de {{year}}",
+    "chooseYear": "Ano: {{year}}",
+    "yearInSentence": "ano {{year}}",
+    "choose": "Período: {{period}}",
+    "quarter": "{{quarter}}T",
+    "quarterLabel": "{{quarter}}T {{year}}",
+    "quarterCode": "{{year}}-{{quarter}}T"
+  },
+  "demo": {
+    "banner": "Estás na demo: os datos son de exemplo e os cambios non se gardan.",
+    "createAccount": "Crear conta"
+  },
+  "common": {
+    "routeError": {
+      "title": "Algo fallou",
+      "description": "Non se puido mostrar esta pantalla. Volve cargala; se segue fallando, proba máis tarde.",
+      "reload": "Volver cargala",
+      "home": "Ir ao inicio"
+    },
+    "assistant": "Asistente",
+    "moreInformation": "Máis información",
+    "dismissNotice": "Pechar o aviso",
+    "legal": {
+      "label": "Información legal",
+      "notice": "Aviso legal",
+      "privacy": "Privacidade",
+      "cookies": "Cookies",
+      "terms": "Termos"
+    }
+  },
+  "tour": {
+    "steps": {
+      "welcome": {
+        "title": "¡Damoste a benvida!",
+        "body": "O básico nun minuto. Podes saltalo cando queiras."
+      },
+      "home": {
+        "title": "Inicio",
+        "body": "O teu negocio dun vistazo: o que facturas e gastas, o que te queda limpo e os próximos prazos de impostos."
+      },
+      "sales": {
+        "title": "Vendas",
+        "body": "Crea facturas, orzamentos e albarás. Un borrador cámbialo cando queiras; ao emitir a factura recibe o seu número e xa conta para os teus impostos."
+      },
+      "purchases": {
+        "title": "Compras e gastos",
+        "body": "Rexistra un gasto ou unha factura recibida co botón Crear en canto te chegue: resta do teu beneficio e o seu IVE dedúcese."
+      },
+      "taxes": {
+        "title": "Impostos",
+        "body": "O IVE e o IRPF do trimestre, calculados co que rexistras, e o calendario de cada modelo que te toca presentar."
+      },
+      "settings": {
+        "title": "Configuración",
+        "body": "Antes de facturar, completa o teu NIF e a túa dirección."
+      }
+    },
+    "completeBusiness": "Completa os datos da empresa",
+    "progress": "Paso {{step}} de {{total}}",
+    "close": "Pechar o recorrido",
+    "skip": "Saltar",
+    "previous": "Anterior",
+    "finish": "Terminar",
+    "start": "Comezar",
+    "next": "Seguinte",
+    "replay": "Repetir a animación"
+  },
+  "date": {
+    "months": {
+      "january": "Xaneiro",
+      "february": "Febreiro",
+      "march": "Marzo",
+      "april": "Abril",
+      "may": "Maio",
+      "june": "Xuño",
+      "july": "Xullo",
+      "august": "Agosto",
+      "september": "Setembro",
+      "october": "Outubro",
+      "november": "Novembro",
+      "december": "Decembro"
+    },
+    "monthsShort": {
+      "january": "Xan",
+      "february": "Feb",
+      "march": "Mar",
+      "april": "Abr",
+      "may": "Mai",
+      "june": "Xuñ",
+      "july": "Xul",
+      "august": "Ago",
+      "september": "Set",
+      "october": "Out",
+      "november": "Nov",
+      "december": "Dec"
+    },
+    "monthsInSentence": {
+      "january": "xaneiro",
+      "february": "febreiro",
+      "march": "marzo",
+      "april": "abril",
+      "may": "maio",
+      "june": "xuño",
+      "july": "xullo",
+      "august": "agosto",
+      "september": "setembro",
+      "october": "outubro",
+      "november": "novembro",
+      "december": "decembro"
+    }
+  },
+  "billing": {
+    "alreadySubscribed": "A empresa xa ten unha subscrición. Recarga a páxina nun intre."
+  },
+  "profile": {
+    "news": {
+      "title": "Novidades por correo electrónico",
+      "promosByEmail": "Quero recibir novidades e ofertas",
+      "help": "O novo de cuentalibre e as súas ofertas. Daste de baixa aquí ou co enlace que trae cada un deses correos electrónicos. Nunca vendemos nin cedemos o teu correo electrónico.",
+      "verifyFirst": "Verifica o teu correo electrónico para poder recibilas."
+    }
+  },
+  "settings": {
+    "title": "Configuración",
+    "groups": {
+      "user": "O teu usuario",
+      "business": "Empresa",
+      "documents": "Documentos",
+      "records": "Fichas e arquivos",
+      "other": "Outras opcións"
+    }
+  },
+  "help": {
+    "title": "Axuda",
+    "changelog": "Changelog",
+    "version": "Versión {{version}}",
+    "contact": "Escríbenos",
+    "copyEmail": "Copiar correo electrónico",
+    "copied": "Copiado",
+    "guide": "Guía de uso",
+    "website": "Sitio web",
+    "source": "Código fonte",
+    "about": "Contabilidade para autónomos: facturas, gastos, IVE e IRPF nunha app de código aberto.",
+    "contactPrompt": "¿Tes unha dúbida ou atopaches un erro? Escríbenos a",
+    "reportIssue": "Informar dun problema",
+    "discord": "Comunidade en Discord",
+    "update": {
+      "check": "Buscar actualización",
+      "available": "Hai unha versión nova: {{version}}",
+      "how": "Como actualizar",
+      "upToDate": "Tes a última versión",
+      "failed": "Non se puido comprobar. Inténtao máis tarde."
+    }
+  },
+  "linesEditor": {
+    "conceptPlaceholder": "Servizo ou produto",
+    "serviceFrom": "Servizo desde",
+    "serviceFromLine": "Servizo desde, concepto {{n}}",
+    "serviceTo": "Servizo ata",
+    "serviceToLine": "Servizo ata, concepto {{n}}"
+  },
+  "formErrors": {
+    "title": "Non se puido gardar",
+    "lead": "Revisa estes campos",
+    "dismiss": "Pechar o aviso",
+    "fields": {
+      "client": "cliente",
+      "supplier": "provedor",
+      "number": "número",
+      "date": "data",
+      "issuedOn": "data da factura",
+      "bookedOn": "data contable",
+      "rectifies": "factura rectificada",
+      "operationType": "tipo de operación",
+      "lines": "conceptos",
+      "paymentMethod": "método de pago",
+      "collectionMethod": "método de cobro",
+      "imputation": "imputación",
+      "vatImputation": "imputación a IVE",
+      "customsDocument": "número DUA/H7",
+      "payments": "pagos",
+      "asset": "amortización",
+      "concept": "concepto",
+      "amount": "importe",
+      "otherName": "nome do provedor",
+      "paidOn": "data de pago",
+      "taxId": "NIF",
+      "name": "nome",
+      "email": "correo electrónico",
+      "discount": "desconto",
+      "sku": "código",
+      "price": "prezo",
+      "surcharge": "recargo de equivalencia",
+      "cost": "custe",
+      "costSurcharge": "recargo do custe",
+      "initialStock": "stock inicial",
+      "minUnits": "aviso de stock"
+    }
+  },
+  "readingUsage": {
+    "label": "Documentos lidos con IA este mes: {{used}} de {{limit}}",
+    "renews": "Renóvanse o 1 de {{month}}.",
+    "full": "Usaches todos os deste mes. Poderás ler máis desde o 1 de {{month}}."
+  },
+  "bulkReading": {
+    "button": "Importar con IA",
+    "buttonUnavailable": "Este servidor non ten configurado un modelo de IA para ler documentos.",
+    "buttonNeedsAccount": "Dispoñible cunha conta: le os datos dos PDF ou das fotos por ti.",
+    "title": {
+      "invoice": "Importar facturas con IA",
+      "expense": "Importar gastos con IA"
+    },
+    "back": {
+      "invoice": "Voltar a facturas recibidas",
+      "expense": "Voltar a gastos"
+    },
+    "backToBatch": "Voltar a importar",
+    "help": {
+      "invoice": "A IA le cada factura e comproba que cadre e que non estea xa rexistrada. Non se garda nada ata que pulses Gardar.",
+      "expense": "A IA le cada ticket e comproba que non estea xa rexistrado. Non se garda nada ata que pulses Gardar."
+    },
+    "drop": {
+      "invoice": "Arrastra aquí os PDF ou as fotos das túas facturas",
+      "expense": "Arrastra aquí os PDF ou as fotos dos teus tickets"
+    },
+    "dropLabel": "Arquivos para importar",
+    "listLabel": {
+      "invoice": "Facturas lidas",
+      "expense": "Gastos lidos"
+    },
+    "pick": "Elixir arquivos",
+    "formats": "PDF ou fotos. Podes elixir varios á vez.",
+    "addFiles": "Engadir arquivos",
+    "demo": "Na demo non se len documentos. Crea unha conta para importar as túas facturas e tickets con IA.",
+    "progress_one": "Lendo: {{done}} de {{count}}",
+    "progress_other": "Lendo: {{done}} de {{count}}",
+    "toReview_one": "1 necesita revisión",
+    "toReview_other": "{{count}} necesitan revisión",
+    "nothingToSave": "Nada novo que gardar",
+    "save": {
+      "invoice_one": "Gardar 1 factura",
+      "invoice_other": "Gardar {{count}} facturas",
+      "expense_one": "Gardar 1 gasto",
+      "expense_other": "Gardar {{count}} gastos"
+    },
+    "review": "Revisar",
+    "retry": "Volver a intentalo",
+    "remove": "Quitar {{name}}",
+    "status": {
+      "waiting": "En cola",
+      "reading": "Lendo…",
+      "ready": {
+        "invoice": "Lista para gardar",
+        "expense": "Listo para gardar"
+      },
+      "readyNewSupplier": "Lista para gardar; crearase o provedor",
+      "saved": {
+        "invoice": "Gardada",
+        "expense": "Gardado"
+      },
+      "demo": "Necesitas unha conta para lelo"
+    },
+    "problems": {
+      "currency": "Está en {{currency}}: pasa os importes a euros.",
+      "locked": "É do {{quarter}}, que está pechado.",
+      "otherKind": {
+        "invoice": "Parece un ticket: rexístrao como gasto.",
+        "expense": "É unha factura completa: rexístraa como factura recibida."
+      },
+      "foreign": "O provedor non é de España: comproba o tipo de operación.",
+      "operation": "Este provedor non soe facturar como operación interior: revisa o tipo de operación.",
+      "concept": "Non se puido ler o concepto.",
+      "number": "Non se puido ler o número.",
+      "total": "O total do documento non cadra co seu desglose.",
+      "date": "Non se puido ler a data.",
+      "duplicate": {
+        "invoice": "Xa está rexistrada.",
+        "expense": "Xa está rexistrado."
+      }
+    }
+  },
+  "vies": {
+    "registered": "Inscrito no VIES",
+    "notRegistered": "Non consta no VIES",
+    "registeredHelp": "Se {{who}} é empresa ou autónomo con NIF-IVA válido no censo europeo. As súas facturas propóñense como operacións intracomunitarias, sen IVE. Compróbase no VIES ao escribir o NIF-IVA.",
+    "who": {
+      "client": "o cliente",
+      "supplier": "o provedor"
+    },
+    "check": "Comprobar no VIES",
+    "checking": "Comprobando no VIES…",
+    "valid": "Válido o {{date}}",
+    "invalid": "Non válido o {{date}}",
+    "unavailable": "O VIES non responde",
+    "noServer": "Necesita conexión co servidor",
+    "consultation": "Nº de consulta",
+    "issue": {
+      "openDraft": "O VIES non recoñece o NIF-IVA de {{name}}, así que a factura non pode ser intracomunitaria. Abrir o borrador para cambiar o tipo de operación a nacional?",
+      "rejected": "O VIES non recoñece o NIF-IVA do cliente: cambia o tipo de operación a nacional ou corrixe o NIF do cliente.",
+      "fieldError": "O VIES non recoñece o NIF-IVA de {{name}}: cambia o tipo de operación a nacional ou corrixe o NIF do cliente."
+    },
+    "setting": {
+      "section": "Facturas intracomunitarias",
+      "label": "Comprobar o NIF-IVA do cliente no VIES ao emitir",
+      "help": "Se o cliente non se comprobou no trimestre da factura, consúltase antes de emitila, e non se emite como intracomunitaria se o VIES di que o seu NIF-IVA non é válido. Se o VIES non responde, conta a última comprobación."
+    }
+  }
+}
