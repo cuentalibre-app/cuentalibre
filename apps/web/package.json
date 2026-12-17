@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
-    "screens": "node scripts/screens.ts"
+    "screens": "node scripts/screens.ts",
+    "release-news": "node scripts/release-news.ts"
   },
   "dependencies": {
     "@cuentalibre/contracts": "workspace:*",

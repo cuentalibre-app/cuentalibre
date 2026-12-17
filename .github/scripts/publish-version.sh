@@ -34,6 +34,8 @@ git tag "v$version" "$commit"
 git push --quiet origin "refs/tags/v$version"
 gh release create "v$version" --verify-tag --title "v$version" --notes-file "$tmp/notes.md"
 echo "Published v$version (was $last)"
+# The community news draft (promote.yml) is written for a version just published
+[ -z "${GITHUB_OUTPUT:-}" ] || echo "version=v$version" >> "$GITHUB_OUTPUT"
 
 date=$(TZ=Europe/Madrid date +%Y-%m-%d)
 for attempt in 1 2 3; do
