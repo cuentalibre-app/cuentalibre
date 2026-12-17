@@ -1,3 +1,6 @@
+import { dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -41,7 +44,7 @@ import {
   type Action,
 } from "@/features/sales/list-parts";
 import { GroupedSelect } from "@/features/sales/form-fields";
-import { MONTHS, formatDate, formatShortDate, parseEuros, periodCode } from "@/lib/format";
+import { formatDate, formatShortDate, parseEuros, periodCode } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { paymentMethodName } from "@/features/settings/settings-model";
@@ -130,6 +133,7 @@ function matches(r: Row, f: Filters): boolean {
 }
 
 export function ExpensesListPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -186,14 +190,14 @@ export function ExpensesListPage() {
   // On phones the status sits in the filter panel, so the toolbar fits on one line
   const statusFilter = (
     <Select value={filters.status} onValueChange={(v) => set("status", v)}>
-      <SelectTrigger aria-label="Filtrar por estado" className="min-w-44">
+      <SelectTrigger aria-label={t("purchases.expensesList.statusFilter.status")} className="min-w-44">
         <span className="flex-1 text-left">
           <SelectValue />
         </span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>Todos los estados</SelectItem>
+        <SelectItem value={ALL}>{t("purchases.expensesList.statusFilter.message")}</SelectItem>
         {EXPENSE_STATUS_ORDER.map((s) => (
           <SelectItem key={s} value={s}>
             {EXPENSE_STATUS[s].label}
@@ -207,19 +211,14 @@ export function ExpensesListPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <PageHeader
-          title="Gastos"
-          inline={
-            <HelpTip side="bottom">
-              Pagos sin factura: cuota de autónomos, tasas, comisiones, tickets… Si hay factura, va en Facturas
-              recibidas.
-            </HelpTip>
-          }
+          title={t("navigation.labels.expenses")}
+          inline={<HelpTip side="bottom">{t("purchases.expensesList.overview")}</HelpTip>}
           actions={
             <>
               <ImportWithAiButton kind="expense" />
               <Link to={NEW_EXPENSE_PATH} className={cn(buttonVariants(), "max-lg:size-10 max-lg:px-0")}>
                 <Plus strokeWidth={2} aria-hidden="true" />
-                <span className="max-lg:sr-only">Nuevo gasto</span>
+                <span className="max-lg:sr-only">{t("purchases.expensesList.newExpense")}</span>
               </Link>
             </>
           }
@@ -228,7 +227,7 @@ export function ExpensesListPage() {
         <ExpenseSummary rows={periodRows} />
 
         <section
-          aria-label="Listado de gastos"
+          aria-label={t("purchases.expensesList.expensesListPage.listExpenses")}
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
@@ -236,8 +235,12 @@ export function ExpensesListPage() {
             <SearchField
               value={filters.query}
               onChange={(e) => set("query", e.target.value)}
-              placeholder={desktop ? "Concepto, proveedor o NIF" : "Buscar"}
-              aria-label="Buscar"
+              placeholder={
+                desktop
+                  ? t("purchases.expensesList.expensesListPage.conceptSupplierTaxIdPlaceholder")
+                  : t("common.search")
+              }
+              aria-label={t("common.search")}
             />
             <div className="max-lg:hidden">{statusFilter}</div>
             <PeriodSelect
@@ -260,8 +263,8 @@ export function ExpensesListPage() {
             />
             <ToolbarButton
               icon={Download}
-              text="CSV"
-              label="Descargar en CSV"
+              text={t("purchases.expensesList.expensesListPage.text")}
+              label={t("purchases.expensesList.expensesListPage.download")}
               className="max-lg:hidden lg:ml-auto"
               disabled={rows.length === 0}
               onClick={() => exportCsv(rows, exportName)}
@@ -272,7 +275,7 @@ export function ExpensesListPage() {
             <FiltersPanel
               lead={
                 <div className="flex min-w-0 flex-col gap-1 lg:hidden">
-                  <span className="field-label">Estado</span>
+                  <span className="field-label">{t("common.status")}</span>
                   {statusFilter}
                 </div>
               }
@@ -288,15 +291,21 @@ export function ExpensesListPage() {
 
           {rows.length === 0 ? (
             <EmptyState
-              message={filtered ? "Ningún gasto coincide con los filtros." : "No hay gastos en este periodo."}
+              message={
+                filtered
+                  ? t("purchases.expensesList.expensesListPage.expenseFilters")
+                  : t("purchases.expensesList.expensesListPage.expensesPeriod")
+              }
               hint={
-                filtered ? "Prueba con otro término o quita algún filtro." : "Puedes cambiar el periodo en el selector."
+                filtered
+                  ? t("purchases.expensesList.expensesListPage.hint")
+                  : t("purchases.expensesList.expensesListPage.changePeriodHint")
               }
               action={
                 !filtered && (
                   <Link to={NEW_EXPENSE_PATH} className={cn(buttonVariants({ variant: "secondary" }), "mt-3")}>
                     <Plus strokeWidth={2} aria-hidden="true" />
-                    Nuevo gasto
+                    {t("purchases.expensesList.newExpense")}
                   </Link>
                 )
               }
@@ -321,29 +330,34 @@ export function ExpensesListPage() {
 }
 
 function ExpenseSummary({ rows }: { rows: Row[] }) {
-  const count = (n: number) => (n === 1 ? "1 gasto" : `${n} gastos`);
+  const { t } = useTranslation();
+  const count = (n: number) =>
+    n === 1 ? t("purchases.expensesList.count.expense") : t("purchases.expensesList.count.expenses", { n });
   const pending = rows.filter((r) => r.status === "pending");
   const socialSecurity = rows.filter((r) => r.doc.expenseType === SOCIAL_SECURITY_TYPE);
   const stats: { label: string; value: Cents; detail: ReactNode }[] = [
     {
-      label: "Gasto deducible",
+      label: t("purchases.expensesList.stats.expenseDeductible"),
       value: sum(rows, "deductible"),
-      detail: "Tras aplicar la imputación",
+      detail: t("purchases.expensesList.stats.apply"),
     },
     {
-      label: "Total gastos",
+      label: t("purchases.expensesList.stats.totalExpenses"),
       value: sum(rows, "amount"),
-      detail: `${count(rows.length)} · impuestos incluidos`,
+      detail: t("purchases.expensesList.stats.taxes", { value: count(rows.length) }),
     },
     {
-      label: "Cuota de autónomos",
+      label: t("purchases.expensesList.stats.contribution"),
       value: sum(socialSecurity, "amount"),
-      detail: socialSecurity.length === 1 ? "1 cuota en el periodo" : `${socialSecurity.length} cuotas en el periodo`,
+      detail:
+        socialSecurity.length === 1
+          ? t("purchases.expensesList.stats.contributionPeriod")
+          : t("purchases.expensesList.stats.contributionsPeriod", { length: socialSecurity.length }),
     },
     {
-      label: "Pendiente de pago",
+      label: t("purchases.expensesList.stats.pendingPayment"),
       value: sum(pending, "amount"),
-      detail: `${count(pending.length)} sin pagar`,
+      detail: t("purchases.expensesList.stats.withoutPay", { value: count(pending.length) }),
     },
   ];
   // Phones already get these figures on Inicio: the list starts right away
@@ -382,6 +396,7 @@ function FiltersPanel({
   onChange: <K extends keyof Filters>(key: K, value: Filters[K]) => void;
   onClear: () => void;
 }) {
+  const { t } = useTranslation();
   const label = "field-label";
   const all = (text: string) => ({ value: ALL, label: text });
   return (
@@ -391,25 +406,25 @@ function FiltersPanel({
     >
       {lead}
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Proveedor</span>
+        <span className={label}>{t("navigation.labels.supplier")}</span>
         <GroupedSelect
           id="filter-payee"
           value={filters.payee}
           onChange={(v) => onChange("payee", v)}
-          groups={[{ options: [all("Todos"), ...payees] }]}
+          groups={[{ options: [all(t("common.all")), ...payees] }]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Tipo de gasto</span>
+        <span className={label}>{t("purchases.expensesList.filtersPanel.typeExpense")}</span>
         <GroupedSelect
           id="filter-expense-type"
           value={filters.expenseType}
           onChange={(v) => onChange("expenseType", v)}
-          groups={[{ options: [all("Todos")] }, ...EXPENSE_TYPE_GROUPS]}
+          groups={[{ options: [all(t("common.all"))] }, ...EXPENSE_TYPE_GROUPS]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Mes</span>
+        <span className={label}>{t("purchases.expensesList.filtersPanel.month")}</span>
         <GroupedSelect
           id="filter-month"
           value={filters.month}
@@ -417,32 +432,37 @@ function FiltersPanel({
           groups={[
             {
               options: [
-                all("Todo el periodo"),
-                ...periodMonths(period).map((m) => ({ value: String(m), label: MONTHS[m]! })),
+                all(t("common.wholePeriod")),
+                ...periodMonths(period).map((m) => ({ value: String(m), label: dateLabels.month(m) })),
               ],
             },
           ]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Etiqueta</span>
+        <span className={label}>{t("purchases.expensesList.filtersPanel.tag")}</span>
         <GroupedSelect
           id="filter-tag"
           value={filters.tag}
           onChange={(v) => onChange("tag", v)}
           disabled={tags.length === 0}
           groups={[
-            { options: [all(tags.length ? "Todas" : "Sin etiquetas"), ...tags.map((t) => ({ value: t, label: t }))] },
+            {
+              options: [
+                all(tags.length ? t("common.allFeminine") : t("contacts.contactsList.contactsListPage.withoutTags")),
+                ...tags.map((t) => ({ value: t, label: t })),
+              ],
+            },
           ]}
         />
       </label>
       <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-        <legend className={cn(label, "mb-1 p-0")}>Importe entre</legend>
+        <legend className={cn(label, "mb-1 p-0")}>{t("purchases.expensesList.filtersPanel.amount")}</legend>
         <div className="flex items-center gap-1.5">
           <Input
             inputMode="decimal"
-            placeholder="Desde"
-            aria-label="Importe desde"
+            placeholder={t("purchases.expensesList.filtersPanel.placeholder")}
+            aria-label={t("purchases.expensesList.filtersPanel.amount2")}
             value={filters.amountFrom}
             onChange={(e) => onChange("amountFrom", e.target.value)}
             aria-invalid={filters.amountFrom && parseEuros(filters.amountFrom) === null ? true : undefined}
@@ -451,8 +471,8 @@ function FiltersPanel({
           <span className="text-muted-foreground">–</span>
           <Input
             inputMode="decimal"
-            placeholder="Hasta"
-            aria-label="Importe hasta"
+            placeholder={t("purchases.expensesList.filtersPanel.placeholder2")}
+            aria-label={t("purchases.expensesList.filtersPanel.amount3")}
             value={filters.amountTo}
             onChange={(e) => onChange("amountTo", e.target.value)}
             aria-invalid={filters.amountTo && parseEuros(filters.amountTo) === null ? true : undefined}
@@ -462,7 +482,7 @@ function FiltersPanel({
       </fieldset>
       <Button variant="secondary" onClick={onClear} className="justify-self-start">
         <X strokeWidth={1.8} aria-hidden="true" />
-        Quitar filtros
+        {t("common.clearFilters")}
       </Button>
     </div>
   );
@@ -477,13 +497,52 @@ interface Sort {
 
 /** Columns marked `wide` only show when the page is wide, so the table fits on small laptops. */
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean; wide?: boolean }[] = [
-  { key: "date", label: "Fecha" },
-  { key: "concept", label: "Concepto" },
-  { key: "payee", label: "Proveedor" },
-  { key: "type", label: "Tipo de gasto", wide: true },
-  { key: "status", label: "Estado" },
-  { key: "amount", label: "Importe", numeric: true },
-  { key: "deductible", label: "Imputable", numeric: true, wide: true },
+  {
+    key: "date",
+    get label() {
+      return t("common.date");
+    },
+  },
+  {
+    key: "concept",
+    get label() {
+      return t("common.concept");
+    },
+  },
+  {
+    key: "payee",
+    get label() {
+      return t("navigation.labels.supplier");
+    },
+  },
+  {
+    key: "type",
+    get label() {
+      return t("purchases.expensesList.typeLabel");
+    },
+    wide: true,
+  },
+  {
+    key: "status",
+    get label() {
+      return t("common.status");
+    },
+  },
+  {
+    key: "amount",
+    get label() {
+      return t("common.amount");
+    },
+    numeric: true,
+  },
+  {
+    key: "deductible",
+    get label() {
+      return t("purchases.expensesList.deductibleLabel");
+    },
+    numeric: true,
+    wide: true,
+  },
 ];
 const { wideOnly } = table;
 
@@ -523,6 +582,7 @@ function ExpensesTable({
   onSort: (sort: Sort) => void;
   onFilterPayee: (key: string) => void;
 }) {
+  const { t } = useTranslation();
   const th = cn(table.th, "px-2.5");
   const td = cn(table.td, "px-2.5");
   return (
@@ -541,7 +601,7 @@ function ExpensesTable({
               />
             ))}
             <th scope="col" className={cn(th, "text-center")}>
-              Acciones
+              {t("common.actions")}
             </th>
           </tr>
         </thead>
@@ -578,14 +638,14 @@ function ExpensesTable({
                         <Button
                           variant="ghost"
                           size="sm"
-                          aria-label={`Ver solo los gastos de ${r.payee.name}`}
+                          aria-label={t("purchases.expensesList.expensesTable.viewExpenses", { name: r.payee.name })}
                           onClick={() => onFilterPayee(r.payeeKey)}
                           className="absolute -right-1.5 size-7 bg-card px-0 opacity-0 shadow-sm group-hover:opacity-100 focus-visible:opacity-100"
                         >
                           <Filter className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>Filtrar por este proveedor</TooltipContent>
+                      <TooltipContent>{t("purchases.expensesList.expensesTable.supplier")}</TooltipContent>
                     </Tooltip>
                   </div>
                 ) : (
@@ -621,7 +681,10 @@ function ExpensesTable({
         <tfoot>
           <tr className="border-t border-border bg-muted font-semibold">
             <td colSpan={3} className={cn(td, "text-sm text-muted-foreground")}>
-              {rows.length} {rows.length === 1 ? "gasto" : "gastos"}
+              {rows.length}{" "}
+              {rows.length === 1
+                ? t("purchases.expensesList.expensesTable.expense")
+                : t("purchases.expensesList.expensesTable.expenses")}
             </td>
             <td className={cn(td, wideOnly)} />
             <td className={td} />
@@ -640,10 +703,14 @@ function ExpensesTable({
 }
 
 function StatusBadge({ row }: { row: Row }) {
+  const { t } = useTranslation();
   const status = EXPENSE_STATUS[row.status];
   const { payment } = row.doc;
   const detail = payment
-    ? `Pagado el ${formatDate(payment.date)} · ${paymentMethodName(payment.paymentMethodId) ?? "Método eliminado"}.`
+    ? t("purchases.expensesList.detail.paid", {
+        date: formatDate(payment.date),
+        value: paymentMethodName(payment.paymentMethodId) ?? t("purchases.deletedMethod"),
+      })
     : status.hint;
   return (
     <Tooltip>
@@ -658,6 +725,7 @@ function StatusBadge({ row }: { row: Row }) {
 }
 
 function ExpensesList({ rows }: { rows: Row[] }) {
+  const { t } = useTranslation();
   return (
     <ul className="m-0 flex list-none flex-col overflow-hidden surface px-4 py-0 lg:hidden">
       {rows.map((r, i) => (
@@ -687,10 +755,11 @@ function ExpensesList({ rows }: { rows: Row[] }) {
       ))}
       <li className="flex justify-between py-3 text-sm text-muted-foreground">
         <span>
-          {rows.length} {rows.length === 1 ? "gasto" : "gastos"}
+          {rows.length} {rows.length === 1 ? t("purchases.expensesList.expense") : t("purchases.expensesList.expenses")}
         </span>
         <span>
-          Total <AnimatedAmount value={sum(rows, "amount")} className="amount font-semibold text-foreground" />
+          {t("purchases.expensesList.total")}{" "}
+          <AnimatedAmount value={sum(rows, "amount")} className="amount font-semibold text-foreground" />
         </span>
       </li>
     </ul>
@@ -699,6 +768,7 @@ function ExpensesList({ rows }: { rows: Row[] }) {
 
 /** Every operation available on an expense, grouped so the menu can split them with separators. */
 function useExpenseActions(row: Row) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const lockedQuarterOf = useLockedQuarter();
   const { doc } = row;
@@ -707,7 +777,10 @@ function useExpenseActions(row: Row) {
 
   const [dialog, setDialog] = useState<"documents" | "payment" | null>(null);
   const attach: Action = {
-    label: attachments.length > 0 ? `Documentos adjuntos (${attachments.length})` : "Adjuntar documentos",
+    label:
+      attachments.length > 0
+        ? t("purchases.expensesList.attach.documentsAttachments", { length: attachments.length })
+        : t("purchases.expensesList.attach.attachDocuments"),
     icon: Paperclip,
     run: () => setDialog("documents"),
   };
@@ -715,9 +788,9 @@ function useExpenseActions(row: Row) {
   const dialogs =
     dialog === "documents" ? (
       <AttachmentsDialog
-        title={`Documentos del gasto «${doc.concept}»`}
+        title={t("purchases.expensesList.dialogs.documentsExpense", { concept: doc.concept })}
         attachments={attachments}
-        examples="El ticket o el recibo, el justificante de pago…"
+        examples={t("purchases.expensesList.dialogs.examples")}
         onChange={(next) => expensesStore.update(doc.id, { attachments: next })}
         onOpenChange={close}
       />
@@ -727,34 +800,53 @@ function useExpenseActions(row: Row) {
 
   const view: Action = {
     label: viewable
-      ? "Ver justificante"
+      ? t("purchases.expensesList.view.viewReceipt")
       : attachments.length > 0
-        ? "Justificante no disponible en esta sesión"
-        : "Sin justificante adjunto",
+        ? t("purchases.expensesList.view.receiptSession")
+        : t("purchases.expensesList.view.withoutReceiptAttachment"),
     icon: ExternalLink,
     run: viewable ? () => window.open(attachmentUrl(viewable), "_blank", "noopener") : undefined,
   };
 
   // As with issued invoices, the dollar opens the payment: nothing is booked without confirming it
-  const primary: Action = { label: "Gestionar el pago", icon: CircleDollarSign, run: () => setDialog("payment") };
+  const primary: Action = {
+    label: t("purchases.expensesList.primary.payment"),
+    icon: CircleDollarSign,
+    run: () => setDialog("payment"),
+  };
 
   const locked = lockedQuarterOf(doc.date) !== null;
   const groups: Action[][] = [
     [
-      { label: locked ? "Ver gasto" : "Editar gasto", icon: Pencil, run: () => navigate(expensePath(doc)) },
-      { label: "Crear por copia", icon: Copy, run: () => navigate(`${NEW_EXPENSE_PATH}?desde=${doc.id}`) },
+      {
+        label: locked ? t("purchases.expensesList.groups.viewExpense") : t("purchases.expensesList.groups.editExpense"),
+        icon: Pencil,
+        run: () => navigate(expensePath(doc)),
+      },
+      {
+        label: t("purchases.expensesList.groups.create"),
+        icon: Copy,
+        run: () => navigate(`${NEW_EXPENSE_PATH}?desde=${doc.id}`),
+      },
     ],
     [primary, attach, view],
     [
       {
-        label: locked ? "Eliminar gasto (trimestre cerrado)" : "Eliminar gasto",
+        label: locked
+          ? t("purchases.expensesList.groups.deleteExpenseQuarterClosed")
+          : t("purchases.expensesList.groups.deleteExpense"),
         icon: Trash2,
         danger: true,
         run: locked
           ? undefined
           : () => {
               if (
-                window.confirm(`¿Eliminar el gasto «${doc.concept}» de ${formatEUR(doc.amount)}? No se puede deshacer.`)
+                window.confirm(
+                  t("purchases.expensesList.groups.deleteExpense2", {
+                    concept: doc.concept,
+                    eUR: formatEUR(doc.amount),
+                  }),
+                )
               )
                 expensesStore.remove(doc.id);
             },
@@ -772,25 +864,30 @@ function useExpenseActions(row: Row) {
     essentials,
     dialogs,
     attachments: attachments.length,
-    label: `gasto ${doc.concept}`,
+    label: t("purchases.expensesList.expenseActions.expense", { concept: doc.concept }),
   };
 }
 
 /** Desktop: the usual operations one click away, the rest behind the ellipsis. */
 function QuickActions({ row }: { row: Row }) {
+  const { t } = useTranslation();
   const { attach, primary, groups, dialogs, attachments, label } = useExpenseActions(row);
   return (
     <div className="flex items-center justify-center gap-0.5">
       {dialogs}
       <IconAction action={attach} badge={attachments} />
       <IconAction action={primary} />
-      <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label={`Más acciones del ${label}`} tooltip />} />
+      <ActionsMenu
+        groups={groups}
+        trigger={<MoreActionsTrigger label={t("purchases.expensesList.quickActions.label", { label })} tooltip />}
+      />
     </div>
   );
 }
 
 /** Mobile: the everyday actions first, everything else one tap further. */
 function RowActions({ row }: { row: Row }) {
+  const { t } = useTranslation();
   const { groups, essentials, dialogs, label } = useExpenseActions(row);
   return (
     <>
@@ -798,13 +895,14 @@ function RowActions({ row }: { row: Row }) {
       <ActionsMenu
         groups={groups}
         essentials={essentials}
-        trigger={<MoreActionsTrigger label={`Acciones del ${label}`} />}
+        trigger={<MoreActionsTrigger label={t("purchases.expensesList.rowActions.label", { label })} />}
       />
     </>
   );
 }
 
 function exportCsv(rows: Row[], name: string) {
+  // Spanish headers whatever the app language: the expense import reads them back
   downloadCsv(
     [
       "Fecha",
@@ -826,8 +924,8 @@ function exportCsv(rows: Row[], name: string) {
       r.doc.concept,
       r.payee?.name ?? "",
       r.payee?.taxId ?? "",
-      expenseTypeLabel(r.doc.expenseType),
-      EXPENSE_STATUS[r.status].label,
+      expenseTypeLabel(r.doc.expenseType, true),
+      EXPENSE_STATUS[r.status].sourceLabel,
       r.doc.payment?.date ?? "",
       r.doc.payment ? (paymentMethodName(r.doc.payment.paymentMethodId) ?? "") : "",
       r.amount,

@@ -1,47 +1,15 @@
-import { centsToEuros, eurosToCents, type Cents, type Deadline, type Period } from "@cuentalibre/core";
-
-export const MONTHS = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-] as const;
-
-export const MONTHS_SHORT = [
-  "Ene",
-  "Feb",
-  "Mar",
-  "Abr",
-  "May",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dic",
-] as const;
-
-export const MONTHS_INITIAL = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const;
-
-const RANGE = { 1: "ene – mar", 2: "abr – jun", 3: "jul – sep", 4: "oct – dic" } as const;
+import { t } from "@/i18n";
+import { dateLabels } from "@/i18n/dates";
+import { centsToEuros, eurosToCents, type Cents, type Period } from "@cuentalibre/core";
 
 /** "3T 2026" or "Año 2026". */
 export function periodLabel(period: Period): string {
-  return period.quarter === null ? `Año ${period.year}` : `${period.quarter}T ${period.year}`;
+  return dateLabels.periodLabel(period);
 }
 
 /** periodLabel inside a sentence: "3T 2026" or "año 2026". */
 export function periodInSentence(period: Period): string {
-  return period.quarter === null ? `año ${period.year}` : periodLabel(period);
+  return dateLabels.periodInSentence(period);
 }
 
 /** Compact code: "2026-3T" for a quarter, "2026" for a year. */
@@ -51,18 +19,26 @@ export function periodCode(period: Period): string {
 
 /** "3T" or "4T 2025" when it's not the reference year; "2025" for a whole year. */
 export function periodShortLabel(period: Period, referenceYear: number): string {
-  if (period.quarter === null) return String(period.year);
-  return period.year === referenceYear ? `${period.quarter}T` : `${period.quarter}T ${period.year}`;
+  return dateLabels.periodShortLabel(period, referenceYear);
 }
 
 export function periodRange(period: Period): string {
-  return period.quarter === null ? "ene – dic" : RANGE[period.quarter];
+  const first = period.quarter === null ? 0 : (period.quarter - 1) * 3;
+  const last = period.quarter === null ? 11 : first + 2;
+  return t("date.range", {
+    start: dateLabels.monthShort(first).toLowerCase(),
+    end: dateLabels.monthShort(last).toLowerCase(),
+  });
 }
 
 /** "28 sep 2026" */
 export function formatDate(isoDate: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
-  return `${String(d).padStart(2, "0")} ${MONTHS_SHORT[m! - 1]!.toLowerCase()} ${y}`;
+  return t("date.full", {
+    day: String(d).padStart(2, "0"),
+    month: dateLabels.monthShort(m! - 1).toLowerCase(),
+    year: y,
+  });
 }
 
 /** "12 KB", "1,4 MB", "1 GB": a file's size. */
@@ -74,7 +50,11 @@ export function formatFileSize(bytes: number): string {
 
 /** "28 sep" */
 export function formatShortDate(isoDate: string): string {
-  return formatDate(isoDate).slice(0, -5);
+  const [, month, day] = isoDate.split("-").map(Number);
+  return t("date.short", {
+    day: String(day).padStart(2, "0"),
+    month: dateLabels.monthShort(month! - 1).toLowerCase(),
+  });
 }
 
 /** Compact axis label: 0, "4k €", "7,5k €". */
@@ -98,23 +78,8 @@ export function formatPercent(value: number): string {
   return `${Math.round(value)} %`;
 }
 
-export function deadlineTitle(deadline: Deadline): string {
-  switch (deadline.kind) {
-    case "vat-303":
-      return `Modelo 303 · IVA ${deadline.quarter}T`;
-    case "irpf-130":
-      return `Modelo 130 · IRPF ${deadline.quarter}T`;
-    case "vat-390":
-      return "Modelo 390 · Resumen IVA";
-    case "social-security":
-      return "Cuota de autónomos";
-  }
-}
-
 export function daysLeftLabel(days: number): string {
-  if (days === 0) return "Vence hoy";
-  if (days === 1) return "Queda 1 día";
-  return `Quedan ${days} días`;
+  return t("home.calendar.daysLeft", { count: days });
 }
 
 /**

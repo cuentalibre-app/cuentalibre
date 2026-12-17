@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type CSSProperties } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { newId } from "@cuentalibre/core";
@@ -23,14 +24,15 @@ import { TAG_SWATCHES, nextTagColor, tagsStore, useTags } from "./tags-store";
 import { Page } from "@/components/page";
 
 function TagDialog({ tag, onOpenChange }: { tag: Tag | null; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   const [name, setName] = useState(tag?.name ?? "");
   const [color, setColor] = useState(() => tag?.color ?? nextTagColor());
   const [submitted, setSubmitted] = useState(false);
   const clash = tagsStore.find(name);
   const nameError = !name.trim()
-    ? "Ponle un nombre a la etiqueta."
+    ? t("settings.tags.nameError.nameTag")
     : clash && clash.id !== tag?.id
-      ? "Ya tienes una etiqueta con ese nombre."
+      ? t("settings.tags.nameError.tagName")
       : undefined;
 
   const save = () => {
@@ -45,10 +47,10 @@ function TagDialog({ tag, onOpenChange }: { tag: Tag | null; onOpenChange: (open
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogTitle>{tag ? "Modificar etiqueta" : "Crear nueva etiqueta"}</DialogTitle>
-        <DialogDescription>
-          Las etiquetas sirven para clasificar facturas, presupuestos, albaranes, gastos, contactos y productos.
-        </DialogDescription>
+        <DialogTitle>
+          {tag ? t("settings.tags.tagDialog.editTag") : t("settings.tags.tagDialog.createNewTag")}
+        </DialogTitle>
+        <DialogDescription>{t("settings.tags.tagDialog.tagsInvoicesQuotes")}</DialogDescription>
         <form
           className="flex flex-col gap-4"
           noValidate
@@ -58,21 +60,21 @@ function TagDialog({ tag, onOpenChange }: { tag: Tag | null; onOpenChange: (open
           }}
         >
           <Field
-            label="Nombre"
+            label={t("common.name")}
             required
             error={submitted ? nameError : undefined}
-            hint={tag ? "Lo ya etiquetado conserva el nombre anterior." : undefined}
+            hint={tag ? t("settings.tags.tagDialog.namePreviousHint") : undefined}
           >
             {(p) => <Input {...p} autoFocus value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />}
           </Field>
-          <Field label="Color de fondo">
+          <Field label={t("settings.tags.tagDialog.label")}>
             {(p) => (
               <div className="flex flex-wrap items-center gap-2">
                 {TAG_SWATCHES.map((s) => (
                   <button
                     key={s}
                     type="button"
-                    aria-label={`Color ${s}`}
+                    aria-label={t("settings.tags.tagDialog.ariaLabel", { s })}
                     aria-pressed={color === s}
                     onClick={() => setColor(s)}
                     className={cn(
@@ -97,16 +99,16 @@ function TagDialog({ tag, onOpenChange }: { tag: Tag | null; onOpenChange: (open
             )}
           </Field>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            Vista previa:
+            {t("settings.tags.tagDialog.view")}
             <span className="rounded-full tag-color px-2.5 text-sm leading-7 font-medium" style={tagStyle(color)}>
-              {name.trim() || "Etiqueta"}
+              {name.trim() || t("settings.tags.tagDialog.tag")}
             </span>
           </div>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancelar</Button>
+              <Button variant="secondary">{t("common.cancel")}</Button>
             </DialogClose>
-            <Button type="submit">Guardar</Button>
+            <Button type="submit">{t("common.save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -115,6 +117,7 @@ function TagDialog({ tag, onOpenChange }: { tag: Tag | null; onOpenChange: (open
 }
 
 export function TagsPage() {
+  const { t } = useTranslation();
   const tags = useTags();
   const [editing, setEditing] = useState<Tag | "new" | null>(null);
   const [removing, setRemoving] = useState<Tag | null>(null);
@@ -130,10 +133,14 @@ export function TagsPage() {
       <span className="text-sm uppercase tabular-nums">{t.color}</span>
     </span>
   );
-  const operations = (t: Tag) => (
+  const operations = (tag: Tag) => (
     <span className="flex justify-end gap-0.5">
-      <IconAction action={{ label: `Editar etiqueta ${t.name}`, icon: Pencil, run: () => setEditing(t) }} />
-      <IconAction action={{ label: `Eliminar etiqueta ${t.name}`, icon: Trash2, run: () => setRemoving(t) }} />
+      <IconAction
+        action={{ label: t("settings.tags.editTag", { name: tag.name }), icon: Pencil, run: () => setEditing(tag) }}
+      />
+      <IconAction
+        action={{ label: t("settings.tags.deleteTag", { name: tag.name }), icon: Trash2, run: () => setRemoving(tag) }}
+      />
     </span>
   );
 
@@ -141,21 +148,18 @@ export function TagsPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="Gestión de etiquetas"
-          description="Etiquetas para clasificar facturas, presupuestos, albaranes y gastos."
+          title={t("settings.tags.tagsPage.tags")}
+          description={t("settings.tags.tagsPage.tagsInvoicesQuotes")}
         >
           <Button className="max-lg:size-10 max-lg:px-0" onClick={() => setEditing("new")}>
             <Plus aria-hidden="true" />
-            <span className="max-lg:sr-only">Nueva etiqueta</span>
+            <span className="max-lg:sr-only">{t("settings.tags.tagsPage.newTag")}</span>
           </Button>
         </SettingsHeader>
 
         {sorted.length === 0 ? (
           <div className="surface">
-            <EmptyState
-              message="Todavía no tienes etiquetas"
-              hint="Crea una aquí o escríbela al etiquetar un documento."
-            />
+            <EmptyState message={t("settings.tags.tagsPage.tags2")} hint={t("settings.tags.tagsPage.hint")} />
           </div>
         ) : (
           <>
@@ -164,16 +168,16 @@ export function TagsPage() {
                 <thead>
                   <tr className={table.headRow}>
                     <th scope="col" className={table.th}>
-                      Color de fondo
+                      {t("settings.tags.tagsPage.message")}
                     </th>
                     <th scope="col" className={table.th}>
-                      Nombre de la etiqueta
+                      {t("settings.tags.tagsPage.nameTag")}
                     </th>
                     <th scope="col" className={table.th}>
-                      Vista previa
+                      {t("settings.tags.tagsPage.view")}
                     </th>
                     <th scope="col" className={cn(table.th, "w-0")}>
-                      <span className="sr-only">Operaciones</span>
+                      <span className="sr-only">{t("settings.tags.tagsPage.operations")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -219,14 +223,12 @@ export function TagsPage() {
         <ConfirmDialog
           open={removing !== null}
           onOpenChange={(open) => !open && setRemoving(null)}
-          title="Eliminar etiqueta"
-          confirmLabel="Eliminar"
+          title={t("settings.tags.tagsPage.deleteTag")}
+          confirmLabel={t("common.delete")}
           danger
           onConfirm={() => removing && tagsStore.remove(removing.id)}
         >
-          <p className="m-0">
-            Se eliminará «{removing?.name}» de la lista. Lo que ya esté etiquetado la conserva, sin su color.
-          </p>
+          <p className="m-0">{t("settings.tags.tagsPage.description", { name: removing?.name })}</p>
         </ConfirmDialog>
       </Page>
     </TooltipProvider>

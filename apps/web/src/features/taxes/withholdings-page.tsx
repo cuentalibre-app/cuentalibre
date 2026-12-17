@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -31,28 +33,70 @@ import {
   useAeatFile,
   type ResultSummary,
 } from "./tax-form";
-import { COUNT_BOXES_111, LAYOUT_111, modelPath, ONLY_RECORDED, quarterOf, WITHHOLDINGS_PATH } from "./taxes-model";
+import { COUNT_BOXES_111, layout111, modelPath, onlyRecorded, quarterOf, WITHHOLDINGS_PATH } from "./taxes-model";
 import { ModuleBreadcrumb, TaxesBackLink } from "./tax-intro";
 
-const KEY_LABEL = { F: "Rendimientos del trabajo (cursos, conferencias)", G: "Actividades profesionales" };
+const KEY_LABEL = {
+  get F() {
+    return t("taxes.withholdings.keyLabel.work");
+  },
+  get G() {
+    return t("taxes.withholdings.keyLabel.activities");
+  },
+};
 
 const percent = (rate: number | null) =>
-  rate === null ? "Varios" : `${(rate * 100).toLocaleString("es-ES", { maximumFractionDigits: 2 })} %`;
+  rate === null
+    ? t("taxes.withholdings.severalRates")
+    : `${(rate * 100).toLocaleString("es-ES", { maximumFractionDigits: 2 })} %`;
 
 export const PERCEPTOR_COLUMNS: RecordColumn[] = [
-  { label: "NIF" },
-  { label: "Perceptor" },
-  { label: "Provincia", secondary: true },
-  { label: "Clave", secondary: true },
-  { label: "Tipo", secondary: true },
-  { label: "Percepciones íntegras", amount: true },
-  { label: "Retenciones", amount: true },
+  {
+    get label() {
+      return t("common.taxId");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.withholdings.perceptorColumns.label");
+    },
+  },
+  {
+    get label() {
+      return t("common.province");
+    },
+    secondary: true,
+  },
+  {
+    get label() {
+      return t("taxes.withholdings.perceptorColumns.key");
+    },
+    secondary: true,
+  },
+  {
+    get label() {
+      return t("taxes.withholdings.perceptorColumns.type");
+    },
+    secondary: true,
+  },
+  {
+    get label() {
+      return t("taxes.withholdings.perceptorColumns.label2");
+    },
+    amount: true,
+  },
+  {
+    get label() {
+      return t("taxes.withholdings.perceptorColumns.withholdings");
+    },
+    amount: true,
+  },
 ];
 
 export function perceptorRows(books: PartyBooks, perceptors: Perceptor[]): RecordRow[] {
   return perceptors.map((p) => {
     const contact = books.contacts.get(p.contactId);
-    const name = contact?.name ?? "Proveedor eliminado";
+    const name = contact?.name ?? t("taxes.withholdings.name.supplier");
     return {
       id: `${p.contactId}-${p.key}`,
       title: name,
@@ -72,6 +116,7 @@ export function perceptorRows(books: PartyBooks, perceptors: Perceptor[]): Recor
 
 /** Perceptors without a province: the AEAT requires it. */
 export function MissingProvinces({ books, perceptors }: { books: PartyBooks; perceptors: { contactId: string }[] }) {
+  const { t } = useTranslation();
   const missing = [...new Set(perceptors.map((p) => p.contactId))]
     .map((id) => books.contacts.get(id))
     .filter((c) => c && !c.province);
@@ -79,8 +124,7 @@ export function MissingProvinces({ books, perceptors }: { books: PartyBooks; per
   return (
     <Notice>
       <span>
-        La provincia del perceptor es obligatoria y falta en{" "}
-        {missing.length === 1 ? "este proveedor" : "estos proveedores"}:{" "}
+        {t("taxes.withholdings.missingProvinces.province", { count: missing.length })}
         {missing.map((c, i) => (
           <span key={c!.id}>
             {i > 0 && ", "}
@@ -96,6 +140,7 @@ export function MissingProvinces({ books, perceptors }: { books: PartyBooks; per
 }
 
 function Form111({ year, quarter, today }: { year: number; quarter: Quarter; today: Date }) {
+  const { t } = useTranslation();
   const books = usePartyBooks();
   const [showEmpty, setShowEmpty] = useState(false);
   const r = useMemo(() => model111(books.ops, year, quarter), [books, year, quarter]);
@@ -104,14 +149,16 @@ function Form111({ year, quarter, today }: { year: number; quarter: Quarter; tod
   const file = useAeatFile("111", year, quarter, (filer) => file111({ year, quarter, boxes: r.boxes }, filer));
 
   const result: ResultSummary = {
-    label: "Resultado a ingresar [30]",
+    label: t("taxes.withholdings.result.pay"),
     amount,
-    verdict: amount > 0 ? "A ingresar" : "Resultado cero",
+    verdict: amount > 0 ? t("taxes.withholdings.result.pay2") : t("taxes.withholdings.result.verdict"),
     tone: amount > 0 ? "danger" : "neutral",
     detail:
       amount > 0
-        ? `${r.perceptors.length === 1 ? "1 perceptor" : `${r.perceptors.length} perceptores`} con retención en el trimestre.`
-        : "Sin retenciones: si estás dado de alta en el 111, preséntalo igualmente como «Sin actividad / resultado cero».",
+        ? t("taxes.withholdings.result.withholdingQuarter", {
+            value: r.perceptors.length === 1 ? "1 perceptor" : `${r.perceptors.length} perceptores`,
+          })
+        : t("taxes.withholdings.result.withoutWithholdingsRegistration"),
   };
 
   return (
@@ -127,29 +174,29 @@ function Form111({ year, quarter, today }: { year: number; quarter: Quarter; tod
       />
       <MissingProvinces books={books} perceptors={r.perceptors} />
       <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">Casillas del modelo 111</h2>
+        <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.withholdings.form111.boxesForm")}</h2>
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
-      <FormSections sections={LAYOUT_111} boxes={r.boxes} countBoxes={COUNT_BOXES_111} showEmpty={showEmpty} />
-      <section aria-label="Perceptores del trimestre" className="flex flex-col gap-3">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">Perceptores del trimestre</h2>
+      <FormSections sections={layout111()} boxes={r.boxes} countBoxes={COUNT_BOXES_111} showEmpty={showEmpty} />
+      <section aria-label={t("taxes.withholdings.form111.quarter")} className="flex flex-col gap-3">
+        <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.withholdings.form111.quarter")}</h2>
         <RecordsTable
-          label="Perceptores del trimestre"
+          label={t("taxes.withholdings.form111.quarter")}
           columns={PERCEPTOR_COLUMNS}
           rows={perceptorRows(books, r.perceptors)}
           books={books}
-          empty="No hay facturas recibidas con retención en este trimestre."
+          empty={t("taxes.withholdings.form111.invoicesReceivedWithholding")}
         />
       </section>
       <FormInfo form="111" />
       <Assumptions
         items={[
-          "Solo declara las retenciones de las facturas recibidas que no son alquileres (esas van al 115). Si tienes trabajadores o pagas premios, añade sus retenciones a mano en la sede de la AEAT.",
-          "Las facturas con la cuenta 6231 (servicios esporádicos: cursos, conferencias, seminarios) se declaran como rendimientos del trabajo; el resto, como actividades económicas.",
-          "Cuenta la fecha de contabilización de cada factura recibida.",
-          "La provincia de cada proveedor es obligatoria.",
-          ONLY_RECORDED,
-          "Se calcula como una única declaración, sin complementarias.",
+          t("taxes.assumptions.111.onlyReceived"),
+          t("taxes.assumptions.111.account6231"),
+          t("taxes.assumptions.111.bookedOn"),
+          t("taxes.assumptions.supplierProvince"),
+          onlyRecorded(),
+          t("taxes.assumptions.singleReturn"),
         ]}
       />
     </>
@@ -157,20 +204,24 @@ function Form111({ year, quarter, today }: { year: number; quarter: Quarter; tod
 }
 
 function Form190({ year, today }: { year: number; today: Date }) {
+  const { t } = useTranslation();
   const books = usePartyBooks();
   const r = useMemo(() => model190(books.ops, year), [books, year]);
   const paid = sumCents(r.paid);
   const mismatch = paid !== r.withholding;
 
   const result: ResultSummary = {
-    label: "Total de retenciones del año",
+    label: t("taxes.withholdings.result.totalWithholdings"),
     amount: r.withholding,
-    verdict: "Informativo",
+    verdict: t("taxes.withholdings.result.informative"),
     tone: "neutral",
     detail:
       r.perceptors.length === 0
-        ? "No tienes perceptores con retención este año."
-        : `${r.perceptors.length === 1 ? "1 registro" : `${r.perceptors.length} registros`} · base ${formatEUR(r.base)}`,
+        ? t("taxes.withholdings.result.withholding")
+        : t("taxes.withholdings.result.base", {
+            value: r.perceptors.length === 1 ? "1 registro" : `${r.perceptors.length} registros`,
+            eUR: formatEUR(r.base),
+          }),
   };
 
   return (
@@ -192,38 +243,37 @@ function Form190({ year, today }: { year: number; today: Date }) {
       />
       {mismatch && (
         <Notice>
-          Los 111 del año suman {formatEUR(paid)} y las retenciones de los perceptores {formatEUR(r.withholding)}. Si
-          corregiste un 111 ya presentado, el 190 debe recoger lo realmente ingresado.
+          {t("taxes.withholdings.form190.withholdings", { eUR: formatEUR(paid), eUR2: formatEUR(r.withholding) })}
         </Notice>
       )}
       <MissingProvinces books={books} perceptors={r.perceptors} />
-      <section aria-label="Perceptores del año" className="flex flex-col gap-3">
+      <section aria-label={t("taxes.withholdings.form190.ariaLabel")} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="m-0 text-lg font-semibold tracking-tight">Perceptores</h2>
+          <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.withholdings.form190.heading")}</h2>
           <span className="text-xs text-muted-foreground">
-            Clave{" "}
+            {t("taxes.withholdings.form190.key")}
             {Object.entries(KEY_LABEL)
               .map(([k, v]) => `${k}: ${v.toLowerCase()}`)
               .join(" · ")}
           </span>
         </div>
         <RecordsTable
-          label="Perceptores del año"
+          label={t("taxes.withholdings.form190.ariaLabel")}
           columns={PERCEPTOR_COLUMNS}
           rows={perceptorRows(books, r.perceptors)}
           books={books}
-          empty="No hay perceptores con retención este año."
+          empty={t("taxes.withholdings.form190.withholding")}
         />
       </section>
       <FormInfo form="190" />
       <Assumptions
         items={[
-          "Para actividades económicas en estimación directa (normal o simplificada) con criterio de devengo, distintas de las agrícolas, ganaderas, forestales y pesqueras.",
-          "Solo recoge las retenciones de facturas recibidas. Las de trabajadores u otros perceptores se añaden a mano en la sede de la AEAT.",
-          "Las facturas con la cuenta 6231 se declaran con la clave F (cursos y conferencias); el resto, con la clave G (actividades profesionales). La subclave sale del tipo de retención: G01 general, G02 profesionales en sus primeros años, G04 Ceuta y Melilla.",
-          "Se calcula como una única declaración, sin complementarias ni sustitutivas.",
-          "La provincia de cada proveedor es obligatoria.",
-          ONLY_RECORDED,
+          t("taxes.assumptions.190.scope"),
+          t("taxes.assumptions.190.onlyReceived"),
+          t("taxes.assumptions.190.keys"),
+          t("taxes.assumptions.singleReturnNoReplacement"),
+          t("taxes.assumptions.supplierProvince"),
+          onlyRecorded(),
         ]}
       />
     </>
@@ -231,6 +281,7 @@ function Form190({ year, today }: { year: number; today: Date }) {
 }
 
 export function WithholdingsPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -242,12 +293,12 @@ export function WithholdingsPage() {
         <PageHeader
           eyebrow={<ModuleBreadcrumb module="withholdings" form={annual ? "190" : "111"} />}
           back={<TaxesBackLink />}
-          title="Retenciones"
+          title={t("taxes.withholdings.withholdingsPage.withholdings")}
           inline={
             <HelpTip side="bottom">
               {annual
-                ? "Modelo 190: resumen anual de las retenciones practicadas, perceptor por perceptor."
-                : "Modelo 111: lo que has retenido a los profesionales que te facturan, a ingresar en Hacienda."}
+                ? t("taxes.withholdings.withholdingsPage.help190")
+                : t("taxes.withholdings.withholdingsPage.help111")}
             </HelpTip>
           }
           actions={

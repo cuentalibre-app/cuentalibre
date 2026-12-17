@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { Link } from "react-router";
 import { cents, countryOf, eurosToCents, lineBase, type Cents, type InvoiceTotals } from "@cuentalibre/core";
@@ -60,19 +62,19 @@ export function DetailList({ items }: { items: [label: string, value: ReactNode]
   );
 }
 
-export const yesNo = (value: boolean) => (value ? "Sí" : "No");
+export const yesNo = (value: boolean) => (value ? t("common.yes") : t("common.no"));
 
 export function ContactDetails({ contact }: { contact: Contact }) {
   return (
     <DetailList
       items={[
-        ["Nombre o razón social", contact.name],
-        ["NIF", contact.taxId && <span className="tabular-nums">{contact.taxId}</span>],
-        ["Dirección", contact.address],
-        ["Código postal", contact.postalCode],
-        ["Población", contact.city],
-        ["Provincia", contact.province],
-        ["País", contact.id ? countryOf(contact) : ""],
+        [t("contacts.contactFields.identityFields.nameLegal"), contact.name],
+        [t("common.taxId"), contact.taxId && <span className="tabular-nums">{contact.taxId}</span>],
+        [t("common.address"), contact.address],
+        [t("common.postalCode"), contact.postalCode],
+        [t("common.city"), contact.city],
+        [t("common.province"), contact.province],
+        [t("common.country"), contact.id ? countryOf(contact) : ""],
       ]}
     />
   );
@@ -80,6 +82,7 @@ export function ContactDetails({ contact }: { contact: Contact }) {
 
 /** The document's lines, with the base and VAT rate of each one. */
 export function LinesTable({ lines }: { lines: SalesLine[] }) {
+  const { t } = useTranslation();
   const th = cn(table.th, "px-2.5 first:pl-3 last:pr-3");
   const td = cn(table.td, "px-2.5 first:pl-3 last:pr-3");
   return (
@@ -88,22 +91,22 @@ export function LinesTable({ lines }: { lines: SalesLine[] }) {
         <thead>
           <tr className={table.headRow}>
             <th scope="col" className={th}>
-              Concepto
+              {t("common.concept")}
             </th>
             <th scope="col" className={cn(th, "text-right")}>
-              Precio
+              {t("sales.detailParts.linesTable.price")}
             </th>
             <th scope="col" className={cn(th, "text-right")}>
-              Cant.
+              {t("sales.detailParts.linesTable.message")}
             </th>
             <th scope="col" className={cn(th, "text-right")}>
-              Dto.
+              {t("sales.detailParts.linesTable.message2")}
             </th>
             <th scope="col" className={cn(th, "text-right")}>
-              Base
+              {t("common.base")}
             </th>
             <th scope="col" className={cn(th, "text-right")}>
-              IVA
+              {t("common.vat")}
             </th>
           </tr>
         </thead>
@@ -115,7 +118,10 @@ export function LinesTable({ lines }: { lines: SalesLine[] }) {
                 {line.detail && <span className="block text-xs text-muted-foreground">{line.detail}</span>}
                 {line.serviceFrom && line.serviceTo && (
                   <span className="block text-xs text-muted-foreground">
-                    Del {formatDate(line.serviceFrom)} al {formatDate(line.serviceTo)}
+                    {t("sales.detailParts.linesTable.message3", {
+                      date: formatDate(line.serviceFrom),
+                      date2: formatDate(line.serviceTo),
+                    })}
                   </span>
                 )}
               </td>
@@ -143,12 +149,15 @@ export function LinesTable({ lines }: { lines: SalesLine[] }) {
 
 /** Subtotal, VAT per rate and what is added or taken off, down to the total. */
 export function TotalsList({ totals }: { totals: InvoiceTotals }) {
+  const { t } = useTranslation();
   const rows: [string, Cents][] = [
-    ["Base imponible", totals.base],
-    ...totals.vatBreakdown.filter((r) => r.rate > 0).map((r): [string, Cents] => [`IVA ${ratePercent(r.rate)}`, r.vat]),
-    ...(totals.surcharge ? [["Recargo de equivalencia", totals.surcharge] as [string, Cents]] : []),
-    ...(totals.withholding ? [["Retención", cents(-totals.withholding)] as [string, Cents]] : []),
-    ...(totals.supplies ? [["Suplidos", totals.supplies] as [string, Cents]] : []),
+    [t("common.taxableBase"), totals.base],
+    ...totals.vatBreakdown
+      .filter((r) => r.rate > 0)
+      .map((r): [string, Cents] => [t("sales.detailParts.rows.vat", { ratePercent: ratePercent(r.rate) }), r.vat]),
+    ...(totals.surcharge ? [[t("sales.detailParts.rows.surcharge"), totals.surcharge] as [string, Cents]] : []),
+    ...(totals.withholding ? [[t("common.withholding"), cents(-totals.withholding)] as [string, Cents]] : []),
+    ...(totals.supplies ? [[t("sales.documentEditor.totals.message2"), totals.supplies] as [string, Cents]] : []),
   ];
   return (
     <dl className="m-0 ml-auto flex w-full max-w-72 flex-col gap-1 text-sm">
@@ -159,7 +168,7 @@ export function TotalsList({ totals }: { totals: InvoiceTotals }) {
         </div>
       ))}
       <div className="mt-1 flex justify-between gap-6 border-t border-border pt-1.5 font-semibold">
-        <dt>Total</dt>
+        <dt>{t("common.total")}</dt>
         <dd className="m-0 amount">{formatEUR(totals.total)}</dd>
       </div>
     </dl>
@@ -168,6 +177,7 @@ export function TotalsList({ totals }: { totals: InvoiceTotals }) {
 
 /** Payments of a received invoice or collections of an issued one, oldest first. */
 export function PaymentsTable({ payments, empty }: { payments: Payment[]; empty: string }) {
+  const { t } = useTranslation();
   if (payments.length === 0) return <p className="m-0 text-sm text-muted-foreground">{empty}</p>;
   const td = cn(table.td, "px-2.5 first:pl-3 last:pr-3");
   return (
@@ -176,13 +186,13 @@ export function PaymentsTable({ payments, empty }: { payments: Payment[]; empty:
         <thead>
           <tr className={table.headRow}>
             <th scope="col" className={cn(table.th, "px-2.5 first:pl-3 last:pr-3")}>
-              Fecha
+              {t("common.date")}
             </th>
             <th scope="col" className={cn(table.th, "px-2.5 first:pl-3 last:pr-3")}>
-              Método de pago
+              {t("sales.detailParts.paymentsTable.methodPayment")}
             </th>
             <th scope="col" className={cn(table.th, "px-2.5 text-right first:pl-3 last:pr-3")}>
-              Cantidad
+              {t("sales.detailParts.paymentsTable.quantity")}
             </th>
           </tr>
         </thead>
@@ -190,7 +200,9 @@ export function PaymentsTable({ payments, empty }: { payments: Payment[]; empty:
           {payments.map((p) => (
             <tr key={p.id} className="border-b border-border last:border-b-0">
               <td className={cn(td, "whitespace-nowrap")}>{formatDate(p.date)}</td>
-              <td className={td}>{paymentMethodName(p.paymentMethodId) ?? "Método eliminado"}</td>
+              <td className={td}>
+                {paymentMethodName(p.paymentMethodId) ?? t("sales.detailParts.paymentsTable.method")}
+              </td>
               <td className={cn(td, "text-right amount")}>{formatEUR(p.amount)}</td>
             </tr>
           ))}
@@ -202,12 +214,21 @@ export function PaymentsTable({ payments, empty }: { payments: Payment[]; empty:
 
 /** The files kept with the record, to open them from the detail. */
 export function AttachmentsSection({ attachments = [] }: { attachments?: Attachment[] }) {
+  const { t } = useTranslation();
   return (
-    <DetailSection title={attachments.length ? `Documentos adjuntos (${attachments.length})` : "Documentos adjuntos"}>
+    <DetailSection
+      title={
+        attachments.length
+          ? t("sales.detailParts.attachmentsSection.documentsAttachments", { length: attachments.length })
+          : t("sales.detailParts.attachmentsSection.documentsAttachments2")
+      }
+    >
       {attachments.length ? (
         <AttachmentList attachments={attachments} />
       ) : (
-        <p className="m-0 text-sm text-muted-foreground">No hay documentos adjuntos.</p>
+        <p className="m-0 text-sm text-muted-foreground">
+          {t("sales.detailParts.attachmentsSection.documentsAttachments3")}
+        </p>
       )}
     </DetailSection>
   );

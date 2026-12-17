@@ -23,19 +23,12 @@ import { defaultNumberFormat } from "@/features/sales/invoice-locale";
 import { WITHHOLDING_GROUPS } from "@/features/sales/sales-model";
 import { paymentMethodOptions } from "@/features/settings/settings-model";
 import { filesAreStored, useDiscardOnLeave } from "@/data/files";
-import {
-  NO_DEFAULT,
-  fromDraft,
-  toDraft,
-  validateDraft,
-  type ContactDraft,
-} from "./contact-draft";
+import { NO_DEFAULT, fromDraft, toDraft, validateDraft, type ContactDraft } from "./contact-draft";
 import { AddressFields, IdentityFields } from "./contact-fields";
 import { useCustomFieldLabels } from "./contact-settings-store";
 import { ROLES, contactPath } from "./contacts-model";
 import { contactsStore } from "./contacts-store";
 import { scrollPageTo } from "@/lib/page-scroll";
-
 
 export function ContactFormPage({ role }: { role: ContactRole }) {
   const { id } = useParams();
@@ -62,15 +55,18 @@ export function ContactFormPage({ role }: { role: ContactRole }) {
 }
 
 export function ContactNotFound({ role }: { role: ContactRole }) {
+  const { t } = useTranslation();
   const config = ROLES[role];
   return (
     <Page>
       <PageHeader
-        title="No encontrado"
-        description={`Este ${config.singular.toLowerCase()} no existe o se ha eliminado.`}
+        title={t("contacts.contactForm.contactNotFound.title")}
+        description={t("contacts.contactForm.contactNotFound.description", {
+          lowerCase: config.singular.toLowerCase(),
+        })}
       />
       <Link to={config.path} className={cn(buttonVariants({ variant: "secondary" }), "self-start")}>
-        Volver a {config.title.toLowerCase()}
+        {t("contacts.contactForm.contactNotFound.back", { lowerCase: config.title.toLowerCase() })}
       </Link>
     </Page>
   );
@@ -132,23 +128,25 @@ function ContactForm({
     save();
   };
 
-  const title = existing ? `Editar ${config.singular.toLowerCase()}` : `Nuevo ${config.singular.toLowerCase()}`;
+  const title = existing
+    ? t("contacts.contactForm.title.edit", { lowerCase: config.singular.toLowerCase() })
+    : t("contacts.contactForm.title.new", { lowerCase: config.singular.toLowerCase() });
   const back = existing ? contactPath(role, existing.id) : config.path;
 
   const actions = (className?: string) => (
     <div className={cn("flex gap-2.5", className)}>
       {existing ? (
         <Button type="submit" className="flex-1 lg:flex-none">
-          Guardar cambios
+          {t("common.saveChanges")}
         </Button>
       ) : (
         <div className="flex flex-1 lg:flex-none">
           <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
-            Crear {config.singular.toLowerCase()}
+            {t("contacts.contactForm.actions.create", { lowerCase: config.singular.toLowerCase() })}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label="Más formas de crear"
+              aria-label={t("contacts.contactForm.actions.methodsCreate")}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "rounded-l-none border-l border-primary-foreground/25 px-2.5",
@@ -159,7 +157,7 @@ function ContactForm({
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => save("another")}>
                 <FilePlus2 aria-hidden="true" />
-                Crear y añadir otro
+                {t("contacts.contactForm.actions.createAdd")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -178,7 +176,11 @@ function ContactForm({
             back={
               <BackLink
                 to={back}
-                label={existing ? `Volver a la ficha de ${existing.name}` : `Volver a ${config.title.toLowerCase()}`}
+                label={
+                  existing
+                    ? t("contacts.contactForm.back", { name: existing.name })
+                    : t("contacts.contactForm.back2", { lowerCase: config.title.toLowerCase() })
+                }
               />
             }
             actions={actions("hidden lg:flex")}
@@ -186,20 +188,24 @@ function ContactForm({
 
           {justSaved && !source && (
             <Notice role="status" tone="success">
-              {config.singular} «{justSaved.name}» creado. Ya puedes añadir el siguiente.
+              {t("contacts.contactForm.createdAdd", { singular: config.singular, name: justSaved.name })}
             </Notice>
           )}
 
           {source && (
             <Notice>
               {sourceRole === role
-                ? `Copiado de «${source.name}». Cambia el NIF y el nombre antes de crearlo.`
-                : `Datos copiados del ${ROLES[sourceRole].singular.toLowerCase()} «${source.name}». Revísalos y crea el ${config.singular.toLowerCase()}.`}
+                ? t("contacts.contactForm.taxId", { name: source.name })
+                : t("contacts.contactForm.details", {
+                    lowerCase: ROLES[sourceRole].singular.toLowerCase(),
+                    name: source.name,
+                    lowerCase2: config.singular.toLowerCase(),
+                  })}
             </Notice>
           )}
 
           <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
-            <Section title="Datos de facturación" index={1}>
+            <Section title={t("contacts.contactForm.details2")} index={1}>
               <IdentityFields
                 role={role}
                 contactId={existing?.id}
@@ -210,17 +216,17 @@ function ContactForm({
               />
             </Section>
 
-            <Section title="Dirección" index={2}>
+            <Section title={t("common.address")} index={2}>
               <AddressFields draft={draft} set={set} />
             </Section>
 
-            <Section title="Datos de contacto" index={3}>
+            <Section title={t("contacts.contactForm.detailsContact")} index={3}>
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
                 <Field
-                  label="Email"
+                  label={t("common.email")}
                   name="email"
                   error={errors.email}
-                  help={isClient ? "Al que se envían las facturas." : undefined}
+                  help={isClient ? t("contacts.contactForm.invoicesHelp") : undefined}
                 >
                   {(p) => (
                     <Input
@@ -232,26 +238,26 @@ function ContactForm({
                     />
                   )}
                 </Field>
-                <Field label="Teléfono">
+                <Field label={t("common.phone")}>
                   {(p) => (
                     <Input {...p} type="tel" value={draft.phone} onChange={(e) => set("phone", e.target.value)} />
                   )}
                 </Field>
-                <Field label="Móvil">
+                <Field label={t("contacts.contactForm.label")}>
                   {(p) => (
                     <Input {...p} type="tel" value={draft.mobile} onChange={(e) => set("mobile", e.target.value)} />
                   )}
                 </Field>
-                <Field label="Fax">
+                <Field label={t("contacts.contactForm.label2")}>
                   {(p) => <Input {...p} type="tel" value={draft.fax} onChange={(e) => set("fax", e.target.value)} />}
                 </Field>
-                <Field label="Web">
+                <Field label={t("contacts.contactForm.label3")}>
                   {(p) => (
                     <Input
                       {...p}
                       type="url"
                       inputMode="url"
-                      placeholder="www.ejemplo.es"
+                      placeholder={t("contacts.contactForm.samplePlaceholder")}
                       value={draft.website}
                       onChange={(e) => set("website", e.target.value)}
                     />
@@ -260,41 +266,47 @@ function ContactForm({
               </div>
             </Section>
 
-            <Section title="Condiciones por defecto" index={4}>
+            <Section title={t("contacts.contactForm.default")} index={4}>
               <p className="m-0 text-sm text-muted-foreground">
-                Se proponen al elegir {config.noun} en{" "}
-                {isClient ? "una factura, presupuesto o albarán" : "una factura recibida o un gasto"}; puedes cambiarlas
-                en cada documento.
+                {t("contacts.contactForm.description", {
+                  noun: config.noun,
+                  value: isClient
+                    ? t("contacts.contactForm.clientDocuments")
+                    : t("contacts.contactForm.supplierDocuments"),
+                })}
               </p>
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
                 <Field
-                  label="Descuento"
+                  label={t("contacts.contactForm.discount")}
                   name="discount"
                   error={errors.discount}
-                  help="Se aplica a cada concepto nuevo del documento."
+                  help={t("contacts.contactForm.conceptNewHelp")}
                 >
                   {(p) => (
                     <PercentInput {...p} value={draft.discount} placeholder="0" onChange={(v) => set("discount", v)} />
                   )}
                 </Field>
                 <Field
-                  label="Retención"
-                  help={
-                    isClient
-                      ? "IRPF que te retiene este cliente. Las empresas y autónomos retienen a los profesionales; los particulares no."
-                      : "IRPF que retienes a este proveedor, por ejemplo a un profesional como tu gestor."
-                  }
+                  label={t("common.withholding")}
+                  help={isClient ? t("contacts.contactForm.clientHelp") : t("contacts.contactForm.supplierHelp")}
                 >
                   {(p) => (
                     <GroupedSelect
                       {...p}
                       value={draft.withholding}
                       onChange={(v) => set("withholding", v)}
-                      groups={[{ options: [{ value: NO_DEFAULT, label: "La del documento" }] }, ...WITHHOLDING_GROUPS]}
+                      groups={[
+                        { options: [{ value: NO_DEFAULT, label: t("contacts.contactForm.useDocumentWithholding") }] },
+                        ...WITHHOLDING_GROUPS,
+                      ]}
                     />
                   )}
                 </Field>
-                <Field label={isClient ? "Método de cobro" : "Método de pago"}>
+                <Field
+                  label={
+                    isClient ? t("contacts.contactForm.methodCollection") : t("contacts.contactForm.methodPayment")
+                  }
+                >
                   {(p) => (
                     <GroupedSelect
                       {...p}
@@ -303,7 +315,7 @@ function ContactForm({
                       groups={[
                         {
                           options: [
-                            { value: NO_DEFAULT, label: "El del documento" },
+                            { value: NO_DEFAULT, label: t("contacts.contactForm.documentMethod") },
                             ...paymentMethodOptions(draft.paymentMethodId),
                           ],
                         },
@@ -314,14 +326,14 @@ function ContactForm({
               </div>
               {isClient && (
                 <div className="flex flex-col gap-3 border-t border-divider pt-4">
-                  <h3 className="m-0 text-sm font-semibold">Idioma y formato numérico de sus documentos</h3>
+                  <h3 className="m-0 text-sm font-semibold">{t("contacts.contactForm.languageFormatDocuments")}</h3>
                   <LocaleFields
                     language={draft.language}
                     numberFormat={draft.numberFormat}
                     defaultLabels={{
-                      language: "Idioma por defecto del documento",
-                      format: "Formato por defecto del documento",
-                      note: "Se usa el idioma y formato de la configuración de facturas.",
+                      language: t("contacts.contactForm.defaultLanguage"),
+                      format: t("contacts.contactForm.defaultFormat"),
+                      note: t("contacts.contactForm.defaultLocaleNote"),
                     }}
                     onLanguageChange={(v) => {
                       const language = v === CLIENT_DEFAULT ? "" : v;
@@ -333,11 +345,11 @@ function ContactForm({
               )}
             </Section>
 
-            <Section title="Datos bancarios" index={5} defaultOpen={draft.bankAccounts.length > 0}>
+            <Section title={t("contacts.contactForm.details3")} index={5} defaultOpen={draft.bankAccounts.length > 0}>
               <BankAccounts accounts={draft.bankAccounts} onChange={(a) => set("bankAccounts", a)} />
             </Section>
 
-            <Section title="Otros" index={6}>
+            <Section title={t("contacts.contactForm.other")} index={6}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={customLabels[0]}>
                   {(p) => <Input {...p} value={draft.custom1} onChange={(e) => set("custom1", e.target.value)} />}
@@ -345,7 +357,7 @@ function ContactForm({
                 <Field label={customLabels[1]}>
                   {(p) => <Input {...p} value={draft.custom2} onChange={(e) => set("custom2", e.target.value)} />}
                 </Field>
-                <Field label="Notas" help="Solo las ves tú.">
+                <Field label={t("contacts.contactForm.notes")} help={t("contacts.contactForm.help")}>
                   {(p) => (
                     <Textarea {...p} rows={3} value={draft.notes} onChange={(e) => set("notes", e.target.value)} />
                   )}
@@ -355,17 +367,19 @@ function ContactForm({
             </Section>
 
             {isClient && (
-              <Section title="Factura electrónica" index={7} defaultOpen={Object.values(draft.eInvoice).some(Boolean)}>
-                <p className="m-0 text-sm text-muted-foreground">
-                  Solo para administraciones públicas: los códigos DIR3 que piden para recibir facturas por FACe.
-                </p>
+              <Section
+                title={t("contacts.contactForm.invoice")}
+                index={7}
+                defaultOpen={Object.values(draft.eInvoice).some(Boolean)}
+              >
+                <p className="m-0 text-sm text-muted-foreground">{t("contacts.contactForm.description2")}</p>
                 <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-4">
                   {(
                     [
-                      ["accountingOffice", "Oficina contable"],
-                      ["managementBody", "Órgano gestor"],
-                      ["processingUnit", "Unidad tramitadora"],
-                      ["proposingBody", "Órgano proponente"],
+                      ["accountingOffice", t("contacts.contactForm.message")],
+                      ["managementBody", t("contacts.contactForm.message2")],
+                      ["processingUnit", t("contacts.contactForm.unit")],
+                      ["proposingBody", t("contacts.contactForm.message3")],
                     ] as const
                   ).map(([key, label]) => (
                     <Field key={key} label={label}>
@@ -384,14 +398,18 @@ function ContactForm({
               </Section>
             )}
 
-            <Section title="Documentos adjuntos" index={8} defaultOpen={draft.attachments.length > 0}>
+            <Section
+              title={t("contacts.contactForm.documentsAttachments")}
+              index={8}
+              defaultOpen={draft.attachments.length > 0}
+            >
               <ReceiptDrop
                 attachments={draft.attachments}
                 onChange={(a) => set("attachments", a)}
-                label="Documentos adjuntos"
-                pickLabel="Adjuntar documentos"
-                prompt="Arrastra aquí contratos, mandatos SEPA u otros documentos"
-                note={filesAreStored() ? "Cualquier tipo de archivo." : "Se guardan solo en esta sesión."}
+                label={t("contacts.contactForm.documentsAttachments")}
+                pickLabel={t("contacts.attachments.attach")}
+                prompt={t("contacts.attachments.drop")}
+                note={filesAreStored() ? t("contacts.attachments.formats") : t("common.filesSessionOnly")}
                 accept=""
               />
             </Section>
@@ -409,6 +427,7 @@ const EMPTY_ACCOUNT = { iban: "", bic: "", notes: "", isDefault: false };
 
 /** The contact's bank accounts: one is the default, used for direct debits. */
 function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChange: (a: BankAccount[]) => void }) {
+  const { t } = useTranslation();
   const [adding, setAdding] = useState<typeof EMPTY_ACCOUNT | null>(null);
   const [error, setError] = useState<{ iban?: string; bic?: string }>({});
 
@@ -417,9 +436,9 @@ function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChang
     const iban = normalizeTaxId(adding.iban);
     const bic = normalizeTaxId(adding.bic);
     const next: typeof error = {};
-    if (!isValidIban(iban)) next.iban = "El IBAN no es correcto. Revisa los dígitos de control.";
-    else if (accounts.some((a) => a.iban === iban)) next.iban = "Esta cuenta ya está añadida.";
-    if (bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) next.bic = "El BIC tiene 8 u 11 caracteres.";
+    if (!isValidIban(iban)) next.iban = t("contacts.contactForm.add.message");
+    else if (accounts.some((a) => a.iban === iban)) next.iban = t("contacts.contactForm.add.account");
+    if (bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) next.bic = t("contacts.contactForm.add.message2");
     setError(next);
     if (next.iban || next.bic) return;
     const isDefault = adding.isDefault || accounts.length === 0;
@@ -441,7 +460,7 @@ function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChang
   return (
     <div className="flex flex-col gap-3">
       {accounts.length === 0 && !adding && (
-        <p className="m-0 text-sm text-muted-foreground">No hay cuentas bancarias.</p>
+        <p className="m-0 text-sm text-muted-foreground">{t("contacts.contactForm.bankAccounts.accounts")}</p>
       )}
       {accounts.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -452,17 +471,19 @@ function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChang
               {a.notes && <span className="min-w-0 truncate text-sm text-muted-foreground">{a.notes}</span>}
               <span className="ml-auto flex items-center gap-1">
                 {a.isDefault ? (
-                  <span className="text-xs font-semibold text-primary">Por defecto</span>
+                  <span className="text-xs font-semibold text-primary">
+                    {t("contacts.contactForm.bankAccounts.default")}
+                  </span>
                 ) : (
                   <Button variant="secondary" size="sm" onClick={() => makeDefault(a.id)}>
                     <Star strokeWidth={1.8} aria-hidden="true" />
-                    Usar por defecto
+                    {t("contacts.contactForm.bankAccounts.default2")}
                   </Button>
                 )}
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Quitar la cuenta ${formatIban(a.iban)}`}
+                  aria-label={t("contacts.contactForm.bankAccounts.removeAccount", { iban: formatIban(a.iban) })}
                   onClick={() => remove(a.id)}
                   className="hover:text-destructive"
                 >
@@ -484,7 +505,7 @@ function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChang
           }}
           className="grid gap-4 rounded-lg bg-muted p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]"
         >
-          <Field label="IBAN" required error={error.iban}>
+          <Field label={t("contacts.contactForm.bankAccounts.label")} required error={error.iban}>
             {(p) => (
               <Input
                 {...p}
@@ -499,7 +520,7 @@ function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChang
               />
             )}
           </Field>
-          <Field label="BIC" error={error.bic}>
+          <Field label={t("contacts.contactForm.bankAccounts.label2")} error={error.bic}>
             {(p) => (
               <Input
                 {...p}
@@ -512,7 +533,7 @@ function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChang
               />
             )}
           </Field>
-          <Field label="Notas" className="sm:col-span-2 @5xl:col-span-1">
+          <Field label={t("contacts.contactForm.bankAccounts.notes")} className="sm:col-span-2 @5xl:col-span-1">
             {(p) => (
               <Input {...p} value={adding.notes} onChange={(e) => setAdding({ ...adding, notes: e.target.value })} />
             )}
@@ -524,15 +545,15 @@ function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChang
                   checked={adding.isDefault}
                   onChange={(e) => setAdding({ ...adding, isDefault: e.target.checked })}
                 />
-                Cuenta por defecto
+                {t("contacts.contactForm.bankAccounts.accountDefault")}
               </label>
             )}
             <span className="ml-auto flex gap-2">
               <Button variant="secondary" onClick={() => setAdding(null)}>
-                Cancelar
+                {t("common.cancel")}
               </Button>
               <Button variant="secondary" onClick={add}>
-                Añadir cuenta
+                {t("contacts.contactForm.bankAccounts.addAccount")}
               </Button>
             </span>
           </div>
@@ -540,7 +561,7 @@ function BankAccounts({ accounts, onChange }: { accounts: BankAccount[]; onChang
       ) : (
         <Button variant="secondary" className="self-start" onClick={() => setAdding(EMPTY_ACCOUNT)}>
           <Plus strokeWidth={2} aria-hidden="true" />
-          Añadir cuenta bancaria
+          {t("contacts.contactForm.bankAccounts.addAccount2")}
         </Button>
       )}
     </div>

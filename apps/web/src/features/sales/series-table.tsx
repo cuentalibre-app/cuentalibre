@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { MoreHorizontal, Pencil, Plus, Power, Star, Trash2 } from "lucide-react";
 import { isBuiltInSeries, type InvoiceSeriesDefinition } from "@cuentalibre/contracts";
@@ -14,7 +16,13 @@ import { useSalesDocuments } from "./sales-store";
 import { SERIES_TYPES, SeriesDialog } from "./series-dialog";
 
 // One "Por defecto" column: the type beside it says which kind of invoice the series is the default for
-const HEADERS = ["Estado", "Tipo", "Nombre", "Por defecto", "Máscara"];
+const seriesHeaders = () => [
+  t("common.status"),
+  t("sales.seriesTable.headers.type"),
+  t("common.name"),
+  t("sales.seriesTable.headers.default"),
+  t("sales.seriesTable.headers.message"),
+];
 
 /**
  * The invoice series with their actions. Changes are saved at once. A series
@@ -23,6 +31,7 @@ const HEADERS = ["Estado", "Tipo", "Nombre", "Por defecto", "Máscara"];
  * removed.
  */
 export function SeriesTable() {
+  const { t } = useTranslation();
   const { series: stored, defaultSeries } = useInvoiceSettings();
   const docs = useSalesDocuments();
   const all = invoiceSeriesList(stored);
@@ -46,13 +55,13 @@ export function SeriesTable() {
     return [
       [
         {
-          label: "Establecer por defecto",
+          label: t("sales.seriesTable.actions.default"),
           icon: Star,
           run: isDefault(s) || !active ? undefined : () => void invoiceSettingsStore.setDefaultSeries(s),
         },
-        { label: "Editar serie", icon: Pencil, run: () => setEditing(s) },
+        { label: t("sales.seriesTable.actions.editSeries"), icon: Pencil, run: () => setEditing(s) },
         {
-          label: active ? "Desactivar serie" : "Activar serie",
+          label: active ? t("sales.seriesTable.actions.series") : t("sales.seriesTable.actions.series2"),
           icon: Power,
           // New invoices take the default series, so it stays active
           run: isDefault(s) ? undefined : active ? () => setDeactivating(s) : () => setActive(s, true),
@@ -60,7 +69,7 @@ export function SeriesTable() {
       ],
       [
         {
-          label: "Eliminar serie",
+          label: t("sales.seriesTable.actions.deleteSeries"),
           icon: Trash2,
           danger: true,
           run: isBuiltInSeries(s.id) || isDefault(s) ? undefined : () => askRemove(s),
@@ -71,12 +80,22 @@ export function SeriesTable() {
 
   const seriesActions = (series: InvoiceSeriesDefinition) => (
     <span className="flex shrink-0 justify-end gap-0.5">
-      <IconAction action={{ label: `Editar serie ${series.name}`, icon: Pencil, run: () => setEditing(series) }} />
+      <IconAction
+        action={{
+          label: t("sales.seriesTable.editSeriesNamed", { name: series.name }),
+          icon: Pencil,
+          run: () => setEditing(series),
+        }}
+      />
       <ActionsMenu
         groups={actions(series)}
         trigger={
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label={`Más acciones de la serie ${series.name}`}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("sales.seriesTable.seriesActions.series", { name: series.name })}
+            >
               <MoreHorizontal strokeWidth={1.8} aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
@@ -95,8 +114,8 @@ export function SeriesTable() {
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className={cn("font-medium", !active && "text-muted-foreground")}>{s.name}</span>
-                  {!active && <Badge>Inactiva</Badge>}
-                  {isDefault(s) && <Badge tone="primary">Por defecto</Badge>}
+                  {!active && <Badge>{t("sales.seriesTable.badge")}</Badge>}
+                  {isDefault(s) && <Badge tone="primary">{t("sales.seriesTable.default")}</Badge>}
                 </span>
                 <span className="text-sm text-muted-foreground">
                   {SERIES_TYPES.find((t) => t.value === s.type)!.label} · <span className="tabular-nums">{s.mask}</span>
@@ -111,13 +130,13 @@ export function SeriesTable() {
         <table className="w-full min-w-[40rem] border-collapse text-left text-sm whitespace-nowrap">
           <thead className="text-xs text-foreground">
             <tr>
-              {HEADERS.map((h) => (
+              {seriesHeaders().map((h) => (
                 <th key={h} scope="col" className="border-l border-border px-3 py-2.5 font-semibold first:border-l-0">
                   {h}
                 </th>
               ))}
               <th scope="col" className="border-l border-border px-3 py-2.5 font-semibold first:border-l-0">
-                <span className="sr-only">Acciones</span>
+                <span className="sr-only">{t("common.actions")}</span>
               </th>
             </tr>
           </thead>
@@ -127,7 +146,9 @@ export function SeriesTable() {
               return (
                 <tr key={s.id} className="border-t border-divider">
                   <td className="border-l border-border px-3 py-2.5 first:border-l-0">
-                    <Badge tone={active ? "success" : "neutral"}>{active ? "Activa" : "Inactiva"}</Badge>
+                    <Badge tone={active ? "success" : "neutral"}>
+                      {active ? t("sales.seriesTable.badge2") : t("sales.seriesTable.badge")}
+                    </Badge>
                   </td>
                   <td className="border-l border-border px-3 py-2.5 first:border-l-0">
                     {SERIES_TYPES.find((t) => t.value === s.type)!.label}
@@ -153,7 +174,7 @@ export function SeriesTable() {
       </div>
       <Button variant="secondary" className="self-start" onClick={() => setEditing("new")}>
         <Plus aria-hidden="true" />
-        Nueva serie
+        {t("sales.seriesTable.newSeries")}
       </Button>
 
       {editing && (
@@ -166,37 +187,33 @@ export function SeriesTable() {
       <ConfirmDialog
         open={deactivating !== null}
         onOpenChange={(open) => !open && setDeactivating(null)}
-        title="Desactivar serie"
-        confirmLabel="Desactivar"
+        title={t("sales.seriesTable.series")}
+        confirmLabel={t("sales.seriesTable.confirmLabel")}
         onConfirm={() => deactivating && setActive(deactivating, false)}
       >
-        <p className="m-0">
-          La serie «{deactivating?.name}» se desactivará y ya no se podrán crear facturas en ella. Las que ya tiene la
-          conservan, y puedes volver a activarla cuando quieras.
-        </p>
+        <p className="m-0">{t("sales.seriesTable.series2", { name: deactivating?.name })}</p>
       </ConfirmDialog>
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
-        title="Eliminar serie"
-        confirmLabel="Eliminar"
+        title={t("sales.seriesTable.deleteSeries")}
+        confirmLabel={t("common.delete")}
         danger
         onConfirm={() => removing && void invoiceSettingsStore.removeSeries(removing.id)}
       >
-        <p className="m-0">Se eliminará la serie «{removing?.name}». No numera ninguna factura ni borrador.</p>
+        <p className="m-0">{t("sales.seriesTable.series3", { name: removing?.name })}</p>
       </ConfirmDialog>
       <ConfirmDialog
         open={blocked !== null}
         onOpenChange={(open) => !open && setBlocked(null)}
-        title="Esta serie está en uso"
-        confirmLabel="Desactivar"
+        title={t("sales.seriesTable.series4")}
+        confirmLabel={t("sales.seriesTable.confirmLabel")}
         onConfirm={() => blocked && setActive(blocked.series, false)}
       >
         <p className="m-0">
-          «{blocked?.series.name}» numera {blocked?.uses}{" "}
-          {blocked?.uses === 1 ? "factura o borrador" : "facturas o borradores"}, así que no se puede eliminar.
+          {t("sales.seriesTable.delete", { count: blocked?.uses ?? 0, name: blocked?.series.name })}
         </p>
-        <p className="m-0">Desactivada, no admite facturas nuevas; las existentes se mantienen.</p>
+        <p className="m-0">{t("sales.seriesTable.invoices")}</p>
       </ConfirmDialog>
     </>
   );

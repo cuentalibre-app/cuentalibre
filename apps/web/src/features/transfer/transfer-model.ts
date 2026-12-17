@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 export const EXPORT_PATH = "/configuracion/exportaciones";
 export const IMPORT_PATH = "/configuracion/importaciones";
 
@@ -10,6 +11,16 @@ export const CATALOG_STOCK_IMPORT_PATH = `${IMPORT_PATH}?tipo=${CATALOG_IMPORT_P
 export const CATALOG_EXPORT_PATH = `${EXPORT_PATH}#catalogo`;
 
 export const FORMAT_OPTIONS = [
-  { value: "xlsx", label: "Excel 2007 o superior (.xlsx)" },
-  { value: "csv", label: "CSV separado por punto y coma (.csv)" },
+  {
+    value: "xlsx",
+    get label() {
+      return t("transfer.transfer.formatOptions.xlsxLabel");
+    },
+  },
+  {
+    value: "csv",
+    get label() {
+      return t("transfer.transfer.formatOptions.csvLabel");
+    },
+  },
 ];

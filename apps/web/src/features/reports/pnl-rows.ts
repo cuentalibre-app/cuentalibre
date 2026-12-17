@@ -1,15 +1,15 @@
+import { t } from "@/i18n";
 import {
   cents,
   PNL_EXPENSE_LINES,
   PNL_FINANCIAL_LINES,
   PNL_INCOME_LINES,
-  PNL_LABELS,
   pnlLine,
   type Cents,
   type PnlLine,
   type ProfitAndLoss,
 } from "@cuentalibre/core";
-import { accountLabel } from "./reports-model";
+import { accountLabel, pnlGroupLabel } from "./reports-model";
 
 /** One row of the report, with its amount in the selected year and the one before. */
 export type PnlRow =
@@ -25,7 +25,7 @@ export function pnlRows(current: ProfitAndLoss, previous: ProfitAndLoss, extende
 
   const lines = (keys: readonly PnlLine[]): PnlRow[] =>
     keys.flatMap((key) => {
-      const row: PnlRow = { kind: "line", label: `${key}. ${PNL_LABELS[key]}`, values: both((p) => p.lines[key]) };
+      const row: PnlRow = { kind: "line", label: pnlGroupLabel(key), values: both((p) => p.lines[key]) };
       if (!extended) return [row];
       const detail = accounts
         .filter((a) => pnlLine(a) === key)
@@ -38,15 +38,15 @@ export function pnlRows(current: ProfitAndLoss, previous: ProfitAndLoss, extende
     });
 
   return [
-    { kind: "section", label: "1 - Ventas y otros ingresos", values: both((p) => p.income) },
+    { kind: "section", label: t("reports.pnlRows.salesOtherIncome"), values: both((p) => p.income) },
     ...lines(PNL_INCOME_LINES),
-    { kind: "section", label: "2 - Compras y otros gastos", values: both((p) => p.expenses) },
+    { kind: "section", label: t("reports.pnlRows.purchasesOtherExpenses"), values: both((p) => p.expenses) },
     ...lines(PNL_EXPENSE_LINES),
-    { kind: "result", label: "A - Resultado operativo", values: both((p) => p.operating) },
+    { kind: "result", label: t("reports.pnlRows.label"), values: both((p) => p.operating) },
     ...lines(["68"]),
-    { kind: "result", label: "B - Resultado de la explotación", values: both((p) => p.exploitation) },
-    { kind: "section", label: "3 - Ingresos y gastos financieros", values: both((p) => p.financial) },
+    { kind: "result", label: t("reports.pnlRows.label2"), values: both((p) => p.exploitation) },
+    { kind: "section", label: t("reports.pnlRows.incomeExpenses"), values: both((p) => p.financial) },
     ...lines(PNL_FINANCIAL_LINES),
-    { kind: "result", label: "Resultado del ejercicio", values: both((p) => p.result), final: true },
+    { kind: "result", label: t("reports.pnlRows.year"), values: both((p) => p.result), final: true },
   ];
 }

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import {
   isInPeriod,
@@ -21,12 +23,12 @@ export const CLOSING_PATH = "/cierre-trimestre";
 
 /** "3T 2026" */
 export function quarterName(period: Period): string {
-  return `${period.quarter}T ${period.year}`;
+  return t("period.quarterLabel", { quarter: period.quarter, year: period.year });
 }
 
 /** Shown wherever a closed quarter blocks a change. */
 export function lockedMessage(period: Period): string {
-  return `El ${quarterName(period)} está cerrado. Reábrelo en Cierre de trimestres para hacer cambios.`;
+  return t("closing.closing.lockedMessage.closedClosing", { quarterName: quarterName(period) });
 }
 
 export function closingPath(period: Period): string {
@@ -46,9 +48,8 @@ export interface QuarterCheck {
   to?: string;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 export function useQuarterChecks(period: Period): QuarterCheck[] {
+  const { t } = useTranslation();
   const documents = useSalesDocuments();
   const purchases = usePurchaseInvoices();
   const expenses = useExpenses();
@@ -80,54 +81,67 @@ export function useQuarterChecks(period: Period): QuarterCheck[] {
         ? {
             id: "drafts",
             tone: "warning",
-            title: plural(drafts.length, "borrador con fecha del trimestre", "borradores con fecha del trimestre"),
-            detail: "Un borrador no cuenta en los impuestos. Emítelo o cámbiale la fecha antes de cerrar.",
+            title: t("closing.closing.quarterChecks.draftsTitle", { count: drafts.length }),
+            detail: t("closing.closing.quarterChecks.draftsDetail"),
             to: `${KINDS.draft.path}?periodo=${key}`,
           }
         : {
             id: "drafts",
             tone: "ok",
-            title: "Sin borradores pendientes",
-            detail: "Todas las facturas del trimestre están emitidas.",
+            title: t("closing.closing.quarterChecks.draftsTitle3"),
+            detail: t("closing.closing.quarterChecks.draftsDetail2"),
           },
       gaps.length
         ? {
             id: "numbering",
             tone: "warning",
-            title: plural(gaps.length, "número de factura sin usar", "números de factura sin usar"),
-            detail: `La numeración debe ser correlativa. Falta${gaps.length === 1 ? "" : "n"}: ${gaps.slice(0, 5).join(", ")}${gaps.length > 5 ? "…" : ""}.`,
+            title: t("closing.closing.quarterChecks.numberingTitle", { count: gaps.length }),
+            detail: t("closing.closing.quarterChecks.numberingDetail", {
+              count: gaps.length,
+              numbers: gaps.slice(0, 5).join(", ") + (gaps.length > 5 ? "…" : ""),
+            }),
             to: `${KINDS.invoice.path}?periodo=${key}`,
           }
         : {
             id: "numbering",
             tone: "ok",
-            title: "Numeración correlativa",
-            detail: "No faltan números en las series de facturas.",
+            title: t("closing.closing.quarterChecks.numberingTitle3"),
+            detail: t("closing.closing.quarterChecks.numberingDetail2"),
           },
       uncollected.length
         ? {
             id: "uncollected",
             tone: "notice",
-            title: plural(uncollected.length, "factura emitida sin cobrar", "facturas emitidas sin cobrar"),
-            detail: "Puedes cerrar igualmente y marcarlas como cobradas después.",
+            title: t("closing.closing.quarterChecks.uncollectedTitle", { count: uncollected.length }),
+            detail: t("closing.closing.quarterChecks.uncollectedDetail"),
             to: `${KINDS.invoice.path}?periodo=${key}`,
           }
-        : { id: "uncollected", tone: "ok", title: "Facturas emitidas cobradas", detail: "No hay cobros pendientes." },
+        : {
+            id: "uncollected",
+            tone: "ok",
+            title: t("closing.closing.quarterChecks.uncollectedTitle3"),
+            detail: t("closing.closing.quarterChecks.uncollectedDetail2"),
+          },
       unpaid.length
         ? {
             id: "unpaid",
             tone: "notice",
-            title: plural(unpaid.length, "factura recibida sin pagar", "facturas recibidas sin pagar"),
-            detail: "Puedes cerrar igualmente y marcarlas como pagadas después.",
+            title: t("closing.closing.quarterChecks.unpaidTitle", { count: unpaid.length }),
+            detail: t("closing.closing.quarterChecks.unpaidDetail"),
             to: `${PURCHASES_PATH}?periodo=${key}`,
           }
-        : { id: "unpaid", tone: "ok", title: "Facturas recibidas pagadas", detail: "No hay pagos pendientes." },
+        : {
+            id: "unpaid",
+            tone: "ok",
+            title: t("closing.closing.quarterChecks.unpaidTitle3"),
+            detail: t("closing.closing.quarterChecks.unpaidDetail2"),
+          },
       withoutReceipt
         ? {
             id: "receipts",
             tone: "notice",
-            title: plural(withoutReceipt, "compra sin justificante adjunto", "compras sin justificante adjunto"),
-            detail: "Guarda las facturas y tiques: Hacienda puede pedirlos durante cuatro años.",
+            title: t("closing.closing.quarterChecks.receiptsTitle", { count: withoutReceipt }),
+            detail: t("closing.closing.quarterChecks.receiptsDetail"),
             to: quarterPurchases.some((p) => !p.attachments?.length)
               ? `${PURCHASES_PATH}?periodo=${key}`
               : `${EXPENSES_PATH}?periodo=${key}`,
@@ -135,11 +149,11 @@ export function useQuarterChecks(period: Period): QuarterCheck[] {
         : {
             id: "receipts",
             tone: "ok",
-            title: "Justificantes adjuntos",
-            detail: "Todas las compras tienen su justificante.",
+            title: t("closing.closing.quarterChecks.receiptsTitle3"),
+            detail: t("closing.closing.quarterChecks.receiptsDetail2"),
           },
     ] satisfies QuarterCheck[];
-  }, [documents, purchases, expenses, period]);
+  }, [t, documents, purchases, expenses, period]);
 }
 
 /** True when nothing has been recorded in the quarter yet: no invoices, drafts, purchases or expenses. */

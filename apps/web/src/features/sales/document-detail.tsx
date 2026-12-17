@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { FileDown, Pencil } from "lucide-react";
@@ -68,6 +69,7 @@ export function SalesDocumentDialog({
   doc: SalesDocument;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   // Follows the store, so a collection registered from the list shows up while it is open
   const documents = useSalesDocuments();
   const current = documents.find((d) => d.id === doc.id) ?? doc;
@@ -86,7 +88,7 @@ export function SalesDocumentDialog({
       <DialogContent className="max-w-3xl gap-5" onOpenAutoFocus={focusPanel}>
         <div className="flex flex-col gap-1">
           <DialogTitle className="flex flex-wrap items-center gap-2">
-            {config.singular} {current.number ?? "sin número"}
+            {config.singular} {current.number ?? t("sales.documentDetail.salesDocumentDialog.withoutNumber")}
             <Badge tone={status.tone}>{status.label}</Badge>
           </DialogTitle>
           <DialogDescription>
@@ -95,48 +97,64 @@ export function SalesDocumentDialog({
         </div>
 
         <DetailSection
-          title={`Información ${config.noun.startsWith("el ") ? `del ${config.noun.slice(3)}` : `de ${config.noun}`}`}
+          title={t("sales.documentDetail.salesDocumentDialog.information", {
+            value: config.noun.startsWith("el ") ? `del ${config.noun.slice(3)}` : `de ${config.noun}`,
+          })}
         >
           <DetailList
             items={[
-              ["Periodo", periodCode(quarterOfDate(current.issuedOn))],
-              ["Número", current.number && <span className="tabular-nums">{current.number}</span>],
-              ["Fecha", formatDate(current.issuedOn)],
+              [t("closing.quarterClose.closedList.period"), periodCode(quarterOfDate(current.issuedOn))],
+              [t("common.numberFull"), current.number && <span className="tabular-nums">{current.number}</span>],
+              [t("common.date"), formatDate(current.issuedOn)],
               ...(config.dueLabel
                 ? [[config.dueLabel, current.dueOn && formatDate(current.dueOn)] as [string, ReactNode]]
                 : []),
-              ...(rectified ? [["Rectifica a", rectified.number] as [string, ReactNode]] : []),
+              ...(rectified ? [[t("sales.documentDetail.rectifies"), rectified.number] as [string, ReactNode]] : []),
               ...(current.rectification
                 ? ([
-                    ["Motivo", RECTIFICATION_REASONS.find((r) => r.value === current.rectification!.reason)?.label],
-                    ["Tipo", RECTIFICATION_METHODS.find((m) => m.value === current.rectification!.method)?.label],
+                    [
+                      t("sales.salesForm.reason"),
+                      RECTIFICATION_REASONS.find((r) => r.value === current.rectification!.reason)?.label,
+                    ],
+                    [
+                      t("sales.documentDetail.rectificationType"),
+                      RECTIFICATION_METHODS.find((m) => m.value === current.rectification!.method)?.label,
+                    ],
                   ] as [string, ReactNode][])
                 : []),
-              ["Tipo de ingreso", optionLabel(INCOME_TYPE_GROUPS, current.incomeType)],
-              ["Retención", optionLabel(WITHHOLDING_GROUPS, current.withholding)],
-              ["Tipo de operación", OPERATION_TYPES.find((o) => o.value === current.operationType)?.label],
-              ["Fecha de operación", current.operationOn && formatDate(current.operationOn)],
-              ["Criterio de caja", yesNo(current.cashBasis)],
-              ["Idioma", language?.label ?? "El del cliente"],
-              ...(numberFormat ? [["Formato numérico", numberFormat.label] as [string, ReactNode]] : []),
-              ["Notas en el documento", current.publicNotes.trim()],
-              ["Notas privadas", current.privateNotes.trim()],
+              [t("sales.incomeType"), optionLabel(INCOME_TYPE_GROUPS, current.incomeType)],
+              [t("common.withholding"), optionLabel(WITHHOLDING_GROUPS, current.withholding)],
+              [t("sales.operationType"), OPERATION_TYPES.find((o) => o.value === current.operationType)?.label],
+              [t("sales.salesForm.dateOperation"), current.operationOn && formatDate(current.operationOn)],
+              [t("taxes.taxes.layout303.cash"), yesNo(current.cashBasis)],
+              [
+                t("sales.formFields.localeFields.language"),
+                language?.label ?? t("sales.documentDetail.clientLanguage"),
+              ],
+              ...(numberFormat
+                ? [[t("sales.formFields.localeFields.format"), numberFormat.label] as [string, ReactNode]]
+                : []),
+              [t("sales.documentDetail.publicNotes"), current.publicNotes.trim()],
+              [t("sales.salesForm.notes3"), current.privateNotes.trim()],
             ]}
           />
         </DetailSection>
 
-        <DetailSection title="Cliente">
+        <DetailSection title={t("navigation.labels.client")}>
           <ContactDetails contact={client} />
         </DetailSection>
 
-        <DetailSection title="Conceptos">
+        <DetailSection title={t("sales.documentDetail.salesDocumentDialog.concepts")}>
           <LinesTable lines={printed.lines} />
           <TotalsList totals={documentTotals(printed)} />
         </DetailSection>
 
         {isInvoice && (
-          <DetailSection title="Cobros">
-            <PaymentsTable payments={current.payments ?? []} empty="No se ha registrado ningún cobro." />
+          <DetailSection title={t("sales.documentDetail.salesDocumentDialog.collections")}>
+            <PaymentsTable
+              payments={current.payments ?? []}
+              empty={t("sales.documentDetail.salesDocumentDialog.collection")}
+            />
           </DetailSection>
         )}
 
@@ -144,18 +162,20 @@ export function SalesDocumentDialog({
 
         <DetailFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cerrar</Button>
+            <Button variant="secondary">{t("common.close")}</Button>
           </DialogClose>
           <Button
             variant="secondary"
             onClick={() => void import("./sales-pdf").then((m) => m.downloadDocumentPdf(current))}
           >
             <FileDown strokeWidth={1.8} aria-hidden="true" />
-            Descargar PDF
+            {t("sales.documentDetail.salesDocumentDialog.download")}
           </Button>
           <Link to={`${config.path}/${current.id}`} className={buttonVariants()}>
             <Pencil strokeWidth={1.8} aria-hidden="true" />
-            {isInvoice ? "Ver los datos de la factura" : `Editar ${config.singular.toLowerCase()}`}
+            {isInvoice
+              ? t("sales.documentDetail.salesDocumentDialog.viewDetailsInvoice")
+              : t("sales.documentDetail.salesDocumentDialog.edit", { lowerCase: config.singular.toLowerCase() })}
           </Link>
         </DetailFooter>
       </DialogContent>

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -14,7 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { countryOf, sumBy, type Cents } from "@cuentalibre/core";
+import { countryOf, SPAIN, sumBy, type Cents } from "@cuentalibre/core";
 import type { Contact, ContactRole } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { SearchField } from "@cuentalibre/ui/components/input";
@@ -89,6 +91,7 @@ function matches(r: Row, f: Filters): boolean {
 }
 
 export function ContactsListPage({ role }: { role: ContactRole }) {
+  const { t } = useTranslation();
   const desktop = useIsDesktop();
   const config = ROLES[role];
   const today = useMemo(() => new Date(), []);
@@ -149,20 +152,20 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
           inline={
             <HelpTip side="bottom">
               {role === "client"
-                ? "A quién facturas. Sus datos fiscales aparecen en las facturas que emites."
-                : "A quién compras. Sus datos fiscales se usan en las facturas recibidas y los gastos."}
+                ? t("contacts.contactsList.contactsListPage.helpClients")
+                : t("contacts.contactsList.contactsListPage.helpSuppliers")}
             </HelpTip>
           }
           actions={
             <Link to={config.newPath} className={cn(buttonVariants(), "hidden lg:inline-flex")}>
               <Plus strokeWidth={2} aria-hidden="true" />
-              Nuevo {config.singular.toLowerCase()}
+              {t("contacts.contactsList.contactsListPage.new", { lowerCase: config.singular.toLowerCase() })}
             </Link>
           }
         />
 
         <section
-          aria-label={`Listado de ${config.title.toLowerCase()}`}
+          aria-label={t("contacts.contactsList.contactsListPage.list", { lowerCase: config.title.toLowerCase() })}
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
@@ -170,8 +173,10 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
             <SearchField
               value={filters.query}
               onChange={(e) => set("query", e.target.value)}
-              placeholder={desktop ? "Nombre, NIF, email o teléfono" : "Buscar"}
-              aria-label="Buscar"
+              placeholder={
+                desktop ? t("contacts.contactsList.contactsListPage.nameTaxIdPhonePlaceholder") : t("common.search")
+              }
+              aria-label={t("common.search")}
             />
             <FiltersButton
               open={showFilters}
@@ -181,8 +186,8 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
             />
             <ToolbarButton
               icon={Download}
-              text="CSV"
-              label="Descargar en CSV"
+              text={t("contacts.contactsList.contactsListPage.text")}
+              label={t("contacts.contactsList.contactsListPage.download")}
               className="lg:ml-auto"
               disabled={rows.length === 0}
               onClick={() => exportCsv(role, rows)}
@@ -196,9 +201,16 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
             >
               {(
                 [
-                  ["country", "País", countries, "Todos"],
-                  ["province", "Provincia", provinces, "Todas"],
-                  ["tag", "Etiqueta", tags, tags.length ? "Todas" : "Sin etiquetas"],
+                  ["country", t("common.country"), countries, t("common.all")],
+                  ["province", t("common.province"), provinces, t("contacts.contactsList.contactsListPage.message")],
+                  [
+                    "tag",
+                    t("contacts.contactsList.contactsListPage.tag"),
+                    tags,
+                    tags.length
+                      ? t("contacts.contactsList.contactsListPage.message")
+                      : t("contacts.contactsList.contactsListPage.withoutTags"),
+                  ],
                 ] as const
               ).map(([key, label, values, allLabel]) => (
                 <label key={key} className="flex min-w-0 flex-col gap-1">
@@ -220,7 +232,7 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
                 className="justify-self-start"
               >
                 <X strokeWidth={1.8} aria-hidden="true" />
-                Quitar filtros
+                {t("common.clearFilters")}
               </Button>
             </div>
           </FiltersSheet>
@@ -229,19 +241,24 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
             <EmptyState
               message={
                 filtered
-                  ? `Ningún ${config.singular.toLowerCase()} coincide con la búsqueda.`
-                  : `Todavía no tienes ${config.title.toLowerCase()}.`
+                  ? t("contacts.contactsList.contactsListPage.message2", { lowerCase: config.singular.toLowerCase() })
+                  : t("contacts.contactsList.contactsListPage.message3", { lowerCase: config.title.toLowerCase() })
               }
               hint={
                 filtered
-                  ? "Prueba con otro término o quita algún filtro."
-                  : `Añádelos aquí o al crear ${role === "client" ? "una factura" : "una factura recibida o un gasto"}.`
+                  ? t("contacts.contactsList.contactsListPage.hint")
+                  : t("contacts.contactsList.contactsListPage.createHint", {
+                      value:
+                        role === "client"
+                          ? t("contacts.contactsList.clientDocuments")
+                          : t("contacts.contactForm.supplierDocuments"),
+                    })
               }
               action={
                 !filtered && (
                   <Link to={config.newPath} className={cn(buttonVariants({ variant: "secondary" }), "mt-3")}>
                     <Plus strokeWidth={2} aria-hidden="true" />
-                    Nuevo {config.singular.toLowerCase()}
+                    {t("contacts.contactsList.contactsListPage.new", { lowerCase: config.singular.toLowerCase() })}
                   </Link>
                 )
               }
@@ -307,17 +324,22 @@ function ContactsTable({
   onSort: (sort: Sort) => void;
   onTags: (contact: Contact) => void;
 }) {
+  const { t } = useTranslation();
   const th = cn(table.th, "px-2.5");
   const td = cn(table.td, "px-2.5");
   const { wideOnly } = table;
   // Columns marked `wide` only show when the page is wide, so the table fits on small laptops
   const columns: { key: SortKey; label: string; numeric?: boolean; wide?: boolean }[] = [
-    { key: "name", label: "Nombre" },
-    { key: "taxId", label: "NIF" },
-    { key: "place", label: "Dirección", wide: true },
-    { key: "phone", label: "Teléfono", wide: true },
-    { key: "email", label: "Email" },
-    { key: "billed", label: role === "client" ? "Facturado" : "Gastado", numeric: true },
+    { key: "name", label: t("common.name") },
+    { key: "taxId", label: t("common.taxId") },
+    { key: "place", label: t("common.address"), wide: true },
+    { key: "phone", label: t("common.phone"), wide: true },
+    { key: "email", label: t("common.email") },
+    {
+      key: "billed",
+      label: role === "client" ? t("contacts.contactsList.billedLabel") : t("contacts.contactsList.billedLabel2"),
+      numeric: true,
+    },
   ];
   return (
     <div className="hidden overflow-x-auto lg:block">
@@ -335,7 +357,7 @@ function ContactsTable({
               />
             ))}
             <th scope="col" className={cn(th, "text-center")}>
-              Acciones
+              {t("common.actions")}
             </th>
           </tr>
         </thead>
@@ -361,7 +383,7 @@ function ContactsTable({
                   <span className="block max-w-56 truncate" title={r.address}>
                     {r.place || countryOf(c)}
                   </span>
-                  {r.place && countryOf(c) !== "España" && (
+                  {r.place && countryOf(c) !== SPAIN && (
                     <span className="block text-xs text-muted-foreground">{countryOf(c)}</span>
                   )}
                 </td>
@@ -393,7 +415,9 @@ function ContactsTable({
                 <td className={cn(td, "text-right")}>
                   <span className={cn("amount", r.billed === 0 && "text-muted-foreground")}>{formatEUR(r.billed)}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {r.activity.length === 1 ? "1 documento" : `${r.activity.length} documentos`}
+                    {r.activity.length === 1
+                      ? t("contacts.contactsList.contactsTable.document")
+                      : t("contacts.contactsList.contactsTable.documents", { length: r.activity.length })}
                   </span>
                 </td>
                 <td className={cn(td, "px-1.5 first:pl-1.5 last:pr-1.5")}>
@@ -460,13 +484,17 @@ export function useContactActions(
   documents: number,
   onTags?: (c: Contact) => void,
 ) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const config = ROLES[role];
   const opposite = ROLES[config.opposite];
   const attachments = contact.attachments ?? [];
 
   const attach: Action = {
-    label: attachments.length > 0 ? `Adjuntar archivos (${attachments.length})` : "Adjuntar archivos",
+    label:
+      attachments.length > 0
+        ? t("contacts.contactsList.attach.attachFiles", { length: attachments.length })
+        : t("contacts.contactsList.attach.attachFiles2"),
     icon: Paperclip,
     run: () =>
       pickFiles((files) => {
@@ -476,17 +504,21 @@ export function useContactActions(
       }),
   };
 
-  const view: Action = { label: "Ver ficha", icon: Eye, run: () => navigate(contactPath(role, contact.id)) };
+  const view: Action = {
+    label: t("contacts.contactsList.view.view"),
+    icon: Eye,
+    run: () => navigate(contactPath(role, contact.id)),
+  };
 
   const newDocument: Action =
     role === "client"
       ? {
-          label: "Nueva factura",
+          label: t("contacts.contactsList.newDocument.newInvoice"),
           icon: FilePlus2,
           run: () => navigate(`${KINDS.invoice.newPath}?cliente=${contact.id}`),
         }
       : {
-          label: "Nueva factura recibida",
+          label: t("contacts.contactsList.newDocument.newInvoiceReceived"),
           icon: FilePlus2,
           run: () => navigate(`${NEW_PURCHASE_PATH}?proveedor=${contact.id}`),
         };
@@ -495,30 +527,39 @@ export function useContactActions(
     role === "client"
       ? [
           {
-            label: "Nuevo presupuesto",
+            label: t("contacts.contactsList.secondaryDocuments.newQuote"),
             icon: FilePlus2,
             run: () => navigate(`${KINDS.quote.newPath}?cliente=${contact.id}`),
           },
           {
-            label: "Nuevo albarán",
+            label: t("contacts.contactsList.secondaryDocuments.new"),
             icon: FilePlus2,
             run: () => navigate(`${KINDS.deliveryNote.newPath}?cliente=${contact.id}`),
           },
         ]
-      : [{ label: "Nuevo gasto", icon: FilePlus2, run: () => navigate(`${NEW_EXPENSE_PATH}?proveedor=${contact.id}`) }];
+      : [
+          {
+            label: t("contacts.contactsList.secondaryDocuments.newExpense"),
+            icon: FilePlus2,
+            run: () => navigate(`${NEW_EXPENSE_PATH}?proveedor=${contact.id}`),
+          },
+        ];
 
   const remove: Action = {
-    label: "Eliminar contacto",
+    label: t("contacts.contactsList.remove.deleteContact"),
     icon: Trash2,
     danger: true,
     run: () => {
       if (documents > 0) {
         window.alert(
-          `No se puede eliminar «${contact.name}»: tiene ${documents === 1 ? "1 documento" : `${documents} documentos`}. Elimínalos antes o deja el contacto.`,
+          t("contacts.contactsList.remove.delete", {
+            name: contact.name,
+            value: documents === 1 ? "1 documento" : `${documents} documentos`,
+          }),
         );
         return;
       }
-      if (window.confirm(`¿Eliminar ${config.noun} «${contact.name}»? No se puede deshacer.`)) {
+      if (window.confirm(t("contacts.contactsList.remove.delete2", { noun: config.noun, name: contact.name }))) {
         contactsStore.remove(role, contact.id);
         navigate(config.path);
       }
@@ -526,15 +567,26 @@ export function useContactActions(
   };
 
   const groups: Action[][] = [
-    [view, { label: "Editar contacto", icon: Pencil, run: () => navigate(editContactPath(role, contact.id)) }],
+    [
+      view,
+      {
+        label: t("contacts.contactsList.groups.editContact"),
+        icon: Pencil,
+        run: () => navigate(editContactPath(role, contact.id)),
+      },
+    ],
     [newDocument, ...secondaryDocuments],
     [
       attach,
-      { label: "Gestionar etiquetas", icon: Tags, run: onTags ? () => onTags(contact) : undefined },
-      { label: "Descargar vCard", icon: ContactIcon, run: () => downloadVCard(contact) },
-      { label: "Crear por copia", icon: Copy, run: () => navigate(`${config.newPath}?desde=${contact.id}`) },
+      { label: t("contacts.contactsList.groups.tags"), icon: Tags, run: onTags ? () => onTags(contact) : undefined },
+      { label: t("contacts.contactsList.groups.download"), icon: ContactIcon, run: () => downloadVCard(contact) },
       {
-        label: `Copiar como ${opposite.singular.toLowerCase()}`,
+        label: t("contacts.contactsList.groups.create"),
+        icon: Copy,
+        run: () => navigate(`${config.newPath}?desde=${contact.id}`),
+      },
+      {
+        label: t("contacts.contactsList.groups.copy", { lowerCase: opposite.singular.toLowerCase() }),
         icon: ArrowLeftRight,
         run: () => navigate(`${opposite.newPath}?desde=${contact.id}&de=opuesto`),
       },
@@ -546,6 +598,7 @@ export function useContactActions(
 }
 
 function QuickActions({ role, row, onTags }: { role: ContactRole; row: Row; onTags: (c: Contact) => void }) {
+  const { t } = useTranslation();
   const { attach, newDocument, groups, attachments } = useContactActions(
     role,
     row.contact,
@@ -558,15 +611,26 @@ function QuickActions({ role, row, onTags }: { role: ContactRole; row: Row; onTa
       <IconAction action={newDocument} />
       <ActionsMenu
         groups={groups}
-        trigger={<MoreActionsTrigger label={`Más acciones de ${row.contact.name}`} tooltip />}
+        trigger={
+          <MoreActionsTrigger
+            label={t("contacts.contactsList.quickActions.label", { name: row.contact.name })}
+            tooltip
+          />
+        }
       />
     </div>
   );
 }
 
 function RowActions({ role, row, onTags }: { role: ContactRole; row: Row; onTags: (c: Contact) => void }) {
+  const { t } = useTranslation();
   const { groups } = useContactActions(role, row.contact, row.activity.length, onTags);
-  return <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label={`Acciones de ${row.contact.name}`} />} />;
+  return (
+    <ActionsMenu
+      groups={groups}
+      trigger={<MoreActionsTrigger label={t("contacts.contactsList.rowActions.label", { name: row.contact.name })} />}
+    />
+  );
 }
 
 /** "Gestionar etiquetas" without leaving the list. */
@@ -589,18 +653,19 @@ export function TagsDialog({
 }
 
 function TagsEditor({ role, contact, onClose }: { role: ContactRole; contact: Contact; onClose: () => void }) {
+  const { t } = useTranslation();
   const [tags, setTags] = useState(contact.tags ?? []);
   const used = [...new Set(contactsStore.all(role).flatMap((c) => c.tags ?? []))]
     .filter((t) => !tags.includes(t))
     .sort();
   return (
     <>
-      <DialogTitle>Etiquetas</DialogTitle>
+      <DialogTitle>{t("contacts.contactsList.tagsEditor.tags")}</DialogTitle>
       <DialogDescription>{contact.name}</DialogDescription>
       <TagsField tags={tags} onChange={setTags} />
       {used.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-sm text-muted-foreground">Usadas:</span>
+          <span className="mr-1 text-sm text-muted-foreground">{t("contacts.contactsList.tagsEditor.message")}</span>
           {used.map((t) => (
             <Button key={t} variant="chip" onClick={() => setTags([...tags, t])}>
               + {t}
@@ -610,7 +675,7 @@ function TagsEditor({ role, contact, onClose }: { role: ContactRole; contact: Co
       )}
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>
-          Cancelar
+          {t("common.cancel")}
         </Button>
         <Button
           onClick={() => {
@@ -618,7 +683,7 @@ function TagsEditor({ role, contact, onClose }: { role: ContactRole; contact: Co
             onClose();
           }}
         >
-          Guardar
+          {t("common.save")}
         </Button>
       </DialogFooter>
     </>
@@ -628,21 +693,21 @@ function TagsEditor({ role, contact, onClose }: { role: ContactRole; contact: Co
 function exportCsv(role: ContactRole, rows: Row[]) {
   downloadCsv(
     [
-      "Nombre",
-      "NIF",
-      "Dirección",
-      "Código postal",
-      "Población",
-      "Provincia",
-      "País",
-      "Teléfono",
-      "Móvil",
-      "Email",
-      "Web",
-      "Etiquetas",
+      t("common.name"),
+      t("common.taxId"),
+      t("common.address"),
+      t("common.postalCode"),
+      t("common.city"),
+      t("common.province"),
+      t("common.country"),
+      t("common.phone"),
+      t("contacts.contactsList.exportCsv.message"),
+      t("common.email"),
+      t("contacts.contactForm.label3"),
+      t("contacts.contactsList.exportCsv.tags"),
       ...customFieldLabels(),
-      "Notas",
-      role === "client" ? "Facturado" : "Gastado",
+      t("contacts.contactsList.exportCsv.notes"),
+      role === "client" ? t("contacts.contactsList.billedLabel") : t("contacts.contactsList.billedLabel2"),
     ],
     rows.map(({ contact: c, billed }) => [
       c.name,

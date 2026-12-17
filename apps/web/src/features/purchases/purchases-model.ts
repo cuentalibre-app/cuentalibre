@@ -1,3 +1,5 @@
+import type { ParseKeys } from "i18next";
+import { localizedOption, sourceT, t, type LocalizedOption, type LocalizedOptionGroup } from "@/i18n";
 import {
   ASSET_CATEGORIES,
   WITHHOLDING_RATES,
@@ -20,7 +22,6 @@ import {
 import type { Contact, ExpenseType, PurchaseInvoice } from "@cuentalibre/contracts";
 import type { BadgeProps } from "@cuentalibre/ui/components/badge";
 import { contactsStore } from "@/features/contacts/contacts-store";
-import type { OptionGroup } from "@/features/sales/sales-model";
 
 export const PURCHASES_PATH = "/compras/facturas";
 export const NEW_PURCHASE_PATH = "/compras/facturas/nueva";
@@ -34,11 +35,58 @@ export const purchasePath = (doc: Pick<PurchaseInvoice, "id" | "asset">) =>
 /** What the list shows: the payment status, with "overdue" derived from the due date. */
 export type PurchaseStatus = "pending" | "partial" | "paid" | "overdue";
 
-export const PURCHASE_STATUS: Record<PurchaseStatus, { label: string; tone: BadgeProps["tone"]; hint: string }> = {
-  pending: { label: "Pendiente", tone: "primary", hint: "Sin pagos registrados." },
-  partial: { label: "Pago parcial", tone: "warning", hint: "Se ha pagado una parte del total." },
-  paid: { label: "Pagada", tone: "success", hint: "Los pagos cubren el total de la factura." },
-  overdue: { label: "Vencida", tone: "danger", hint: "Ha pasado el vencimiento y no está pagada del todo." },
+export const PURCHASE_STATUS: Record<
+  PurchaseStatus,
+  { label: string; sourceLabel: string; tone: BadgeProps["tone"]; hint: string }
+> = {
+  pending: {
+    get label() {
+      return t("common.pending");
+    },
+    get sourceLabel() {
+      return sourceT("common.pending");
+    },
+    tone: "primary",
+    get hint() {
+      return t("purchases.purchases.purchaseStatus.pendingHint");
+    },
+  },
+  partial: {
+    get label() {
+      return t("purchases.purchases.purchaseStatus.partialLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.purchaseStatus.partialLabel");
+    },
+    tone: "warning",
+    get hint() {
+      return t("purchases.purchases.purchaseStatus.partialHint");
+    },
+  },
+  paid: {
+    get label() {
+      return t("purchases.purchases.purchaseStatus.paidLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.purchaseStatus.paidLabel");
+    },
+    tone: "success",
+    get hint() {
+      return t("purchases.purchases.purchaseStatus.paidHint");
+    },
+  },
+  overdue: {
+    get label() {
+      return t("purchases.purchases.purchaseStatus.overdueLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.purchaseStatus.overdueLabel");
+    },
+    tone: "danger",
+    get hint() {
+      return t("purchases.purchases.purchaseStatus.overdueHint");
+    },
+  },
 };
 
 export const PURCHASE_STATUS_ORDER: PurchaseStatus[] = ["pending", "partial", "overdue", "paid"];
@@ -89,132 +137,203 @@ export function assetOf(doc: PurchaseInvoice): AmortizedAsset {
   };
 }
 
-/** Labels of the simplified amortization table, in its order. */
-export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
-  buildings: "Edificios y otras construcciones",
-  installations: "Instalaciones, mobiliario y enseres",
-  machinery: "Maquinaria",
-  transport: "Elementos de transporte",
-  itEquipment: "Equipos para el tratamiento de la información y sistemas y programas informáticos",
-  software: "Sistemas y programas de información",
-  tools: "Útiles y herramientas",
-  cattle: "Ganado vacuno, porcino y ovino",
-  horses: "Ganado equino, frutales no cítricos",
-  citrus: "Frutales cítricos, viñedos",
-  olives: "Olivar",
-  research: "Gastos de investigación",
-  development: "Desarrollo",
-  concessions: "Concesiones administrativas",
-  industrialProperty: "Propiedad industrial",
-  goodwill: "Fondo de comercio",
-  leaseRights: "Derechos de traspaso",
-};
+/** Labels of the simplified amortization table; the Spanish ones for spreadsheets that are read back. */
+const ASSET_CATEGORY_KEYS = {
+  buildings: "purchases.purchases.assetCategoryLabels.buildings",
+  installations: "purchases.purchases.assetCategoryLabels.installations",
+  machinery: "purchases.purchases.assetCategoryLabels.machinery",
+  transport: "purchases.purchases.assetCategoryLabels.transport",
+  itEquipment: "purchases.purchases.assetCategoryLabels.information",
+  software: "purchases.purchases.assetCategoryLabels.information2",
+  tools: "purchases.purchases.assetCategoryLabels.tools",
+  cattle: "purchases.purchases.assetCategoryLabels.cattle",
+  horses: "purchases.purchases.assetCategoryLabels.horses",
+  citrus: "purchases.purchases.assetCategoryLabels.citrus",
+  olives: "purchases.purchases.assetCategoryLabels.olives",
+  research: "purchases.purchases.assetCategoryLabels.expenses",
+  development: "purchases.purchases.assetCategoryLabels.development",
+  concessions: "purchases.purchases.assetCategoryLabels.concessions",
+  industrialProperty: "purchases.purchases.assetCategoryLabels.industrialProperty",
+  goodwill: "purchases.purchases.assetCategoryLabels.goodwill",
+  leaseRights: "purchases.purchases.assetCategoryLabels.leaseRights",
+} as const satisfies Record<AssetCategory, ParseKeys>;
+
+export const assetCategoryLabel = (category: AssetCategory, sourceLanguage = false) =>
+  (sourceLanguage ? sourceT : t)(ASSET_CATEGORY_KEYS[category]);
 
 export const ASSET_CATEGORY_ORDER = Object.keys(ASSET_CATEGORIES) as AssetCategory[];
 
-export const ASSET_CONDITIONS: { value: AssetCondition; label: string; hint: string }[] = [
-  { value: "new", label: "Nuevo", hint: "Se amortiza con los coeficientes de la tabla." },
+export const ASSET_CONDITIONS: { value: AssetCondition; label: string; sourceLabel: string; hint: string }[] = [
+  {
+    value: "new",
+    get label() {
+      return t("purchases.purchases.assetConditions.newLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.newLabel");
+    },
+    get hint() {
+      return t("purchases.purchases.assetConditions.newHint");
+    },
+  },
   {
     value: "used",
-    label: "Segunda mano",
-    hint: "Puedes aplicar hasta el doble del coeficiente máximo de la tabla.",
+    get label() {
+      return t("purchases.purchases.assetConditions.usedLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.usedLabel");
+    },
+    get hint() {
+      return t("purchases.purchases.assetConditions.usedHint");
+    },
   },
   {
     value: "accelerated",
-    label: "Amortización acelerada",
-    hint: "Para empresas de reducida dimensión: hasta el doble del coeficiente máximo.",
+    get label() {
+      return t("purchases.purchases.assetConditions.acceleratedLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.acceleratedLabel");
+    },
+    get hint() {
+      return t("purchases.purchases.assetConditions.acceleratedHint");
+    },
   },
   {
     value: "lowValue",
-    label: "Bienes de escaso valor",
-    hint: "Elementos de hasta 300 € cada uno (25.000 € al año): se amortizan del todo el año de compra.",
+    get label() {
+      return t("purchases.purchases.assetConditions.lowValueLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.lowValueLabel");
+    },
+    get hint() {
+      return t("purchases.purchases.assetConditions.lowValueHint");
+    },
   },
   {
     value: "free",
-    label: "Libertad de amortización",
-    hint: "Casos que permite la ley (I+D, creación de empleo…): se amortiza del todo el año de compra.",
+    get label() {
+      return t("purchases.purchases.assetConditions.freeLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.freeLabel");
+    },
+    get hint() {
+      return t("purchases.purchases.assetConditions.freeHint");
+    },
   },
 ];
 
 export const AMORTIZATION_METHODS: { value: AmortizationMethod; label: string }[] = [
-  { value: "rate", label: "Por coeficiente (valor de amortización anual)" },
-  { value: "years", label: "Por período (número de años)" },
+  {
+    value: "rate",
+    get label() {
+      return t("purchases.purchases.amortizationMethods.rateLabel");
+    },
+  },
+  {
+    value: "years",
+    get label() {
+      return t("purchases.purchases.amortizationMethods.yearsLabel");
+    },
+  },
 ];
 
 export function supplierOf(doc: Pick<PurchaseInvoice, "supplierId">): Contact {
   return (
-    contactsStore.get("supplier", doc.supplierId) ?? { id: doc.supplierId, name: "Proveedor eliminado", taxId: "" }
+    contactsStore.get("supplier", doc.supplierId) ?? {
+      id: doc.supplierId,
+      name: t("purchases.purchases.supplierOf.supplier"),
+      taxId: "",
+    }
   );
 }
 
 /** Accounts of group 6 of the PGC, under their subgroup. */
-export const EXPENSE_TYPE_GROUPS: OptionGroup<ExpenseType>[] = [
+export const EXPENSE_TYPE_GROUPS: LocalizedOptionGroup<ExpenseType>[] = [
   {
-    label: "60. Compras",
+    get label() {
+      return t("purchases.purchases.expenseTypeGroups.purchases");
+    },
     options: [
-      { value: "600", label: "600. Compras de mercaderías (materiales)" },
-      { value: "602", label: "602. Otros aprovisionamientos" },
-      { value: "607", label: "607. Trabajos realizados por otras empresas (no profesionales independientes)" },
+      localizedOption("600", "purchases.purchases.expenseTypeGroups.code600Label"),
+      localizedOption("602", "purchases.purchases.expenseTypeGroups.code602Label"),
+      localizedOption("607", "purchases.purchases.expenseTypeGroups.code607Label"),
     ],
   },
   {
-    label: "62. Servicios exteriores",
+    get label() {
+      return t("purchases.purchases.expenseTypeGroups.services");
+    },
     options: [
-      { value: "621", label: "621. Arrendamientos y cánones (alquileres)" },
-      { value: "622", label: "622. Reparaciones y conservación" },
-      { value: "623", label: "623. Servicios de profesionales independientes" },
-      {
-        value: "6231",
-        label: "6231. Servicios de profesionales sin alta en actividad económica (cursos, conferencias…)",
-      },
-      { value: "624", label: "624. Transportes (gasolina, abono de transporte…)" },
-      { value: "625", label: "625. Primas de seguros" },
-      { value: "626", label: "626. Servicios bancarios y similares (comisiones TPV, transferencias…)" },
-      { value: "627", label: "627. Publicidad, propaganda y relaciones públicas (comidas de empresa…)" },
-      { value: "628", label: "628. Suministros (agua, luz, gas)" },
-      { value: "629", label: "629. Otros servicios" },
-      { value: "6291", label: "6291. Comunicaciones (internet, móvil…)" },
-      { value: "6292", label: "6292. Viajes, estancias y desplazamientos" },
-      { value: "6293", label: "6293. Material de oficina" },
-      { value: "6294", label: "6294. Material informático" },
-      { value: "6295", label: "6295. Gastos de manutención del autónomo pagados electrónicamente" },
-      { value: "6297", label: "6297. Afiliaciones (colegios profesionales, revistas y suscripciones)" },
-    ],
-  },
-  { label: "63. Tributos", options: [{ value: "631", label: "631. Otros tributos (IBI, tasa de basuras…)" }] },
-  {
-    label: "64. Gastos de personal",
-    options: [
-      { value: "640", label: "640. Sueldos y salarios (de los empleados)" },
-      { value: "641", label: "641. Indemnizaciones" },
-      { value: "642", label: "642. Seguridad Social a cargo de la empresa" },
-      { value: "6421", label: "6421. Seguridad Social de los empleados" },
-      { value: "6422", label: "6422. Seguridad Social del titular (y aportaciones a mutualidades)" },
-      { value: "649", label: "649. Otros gastos sociales" },
+      localizedOption("621", "purchases.purchases.expenseTypeGroups.code621Label"),
+      localizedOption("622", "purchases.purchases.expenseTypeGroups.code622Label"),
+      localizedOption("623", "purchases.purchases.expenseTypeGroups.code623Label"),
+      localizedOption("6231", "purchases.purchases.expenseTypeGroups.code6231Label"),
+      localizedOption("624", "purchases.purchases.expenseTypeGroups.code624Label"),
+      localizedOption("625", "purchases.purchases.expenseTypeGroups.code625Label"),
+      localizedOption("626", "purchases.purchases.expenseTypeGroups.code626Label"),
+      localizedOption("627", "purchases.purchases.expenseTypeGroups.code627Label"),
+      localizedOption("628", "purchases.purchases.expenseTypeGroups.code628Label"),
+      localizedOption("629", "purchases.purchases.expenseTypeGroups.code629Label"),
+      localizedOption("6291", "purchases.purchases.expenseTypeGroups.code6291Label"),
+      localizedOption("6292", "purchases.purchases.expenseTypeGroups.code6292Label"),
+      localizedOption("6293", "purchases.purchases.expenseTypeGroups.code6293Label"),
+      localizedOption("6294", "purchases.purchases.expenseTypeGroups.code6294Label"),
+      localizedOption("6295", "purchases.purchases.expenseTypeGroups.code6295Label"),
+      localizedOption("6297", "purchases.purchases.expenseTypeGroups.code6297Label"),
     ],
   },
   {
-    label: "66. Gastos financieros",
+    get label() {
+      return t("purchases.purchases.expenseTypeGroups.label");
+    },
+    options: [localizedOption("631", "purchases.purchases.expenseTypeGroups.code631Label")],
+  },
+  {
+    get label() {
+      return t("purchases.purchases.expenseTypeGroups.expenses");
+    },
     options: [
-      { value: "660", label: "660. Gastos financieros (intereses y comisiones de préstamos)" },
-      { value: "662", label: "662. Intereses de deudas a largo plazo" },
-      { value: "663", label: "663. Intereses de deudas a corto plazo" },
+      localizedOption("640", "purchases.purchases.expenseTypeGroups.code640Label"),
+      localizedOption("641", "purchases.purchases.expenseTypeGroups.code641Label"),
+      localizedOption("642", "purchases.purchases.expenseTypeGroups.code642Label"),
+      localizedOption("6421", "purchases.purchases.expenseTypeGroups.code6421Label"),
+      localizedOption("6422", "purchases.purchases.expenseTypeGroups.code6422Label"),
+      localizedOption("649", "purchases.purchases.expenseTypeGroups.code649Label"),
     ],
   },
   {
-    label: "68. Dotaciones para amortizaciones",
+    get label() {
+      return t("purchases.purchases.expenseTypeGroups.expenses2");
+    },
     options: [
-      { value: "680", label: "680. Amortización del inmovilizado intangible" },
-      { value: "681", label: "681. Amortización del inmovilizado material" },
-      { value: "682", label: "682. Amortización de las inversiones inmobiliarias" },
+      localizedOption("660", "purchases.purchases.expenseTypeGroups.code660Label"),
+      localizedOption("662", "purchases.purchases.expenseTypeGroups.code662Label"),
+      localizedOption("663", "purchases.purchases.expenseTypeGroups.code663Label"),
+    ],
+  },
+  {
+    get label() {
+      return t("purchases.purchases.expenseTypeGroups.label2");
+    },
+    options: [
+      localizedOption("680", "purchases.purchases.expenseTypeGroups.code680Label"),
+      localizedOption("681", "purchases.purchases.expenseTypeGroups.code681Label"),
+      localizedOption("682", "purchases.purchases.expenseTypeGroups.code682Label"),
     ],
   },
 ];
 
-const EXPENSE_TYPE_LABELS = new Map(EXPENSE_TYPE_GROUPS.flatMap((g) => g.options.map((o) => [o.value, o.label])));
+const EXPENSE_TYPE_LABELS = new Map(EXPENSE_TYPE_GROUPS.flatMap((g) => g.options.map((o) => [o.value, o])));
 
 /** "6291. Comunicaciones (internet, móvil…)" */
-export const expenseTypeLabel = (type: ExpenseType) => EXPENSE_TYPE_LABELS.get(type) ?? type;
+export function expenseTypeLabel(type: ExpenseType, sourceLanguage = false) {
+  const option = EXPENSE_TYPE_LABELS.get(type);
+  return (sourceLanguage ? option?.sourceLabel : option?.label) ?? type;
+}
 
 /** "Comunicaciones", without the account number or the examples. */
 export const expenseTypeShortLabel = (type: ExpenseType) =>
@@ -222,29 +341,37 @@ export const expenseTypeShortLabel = (type: ExpenseType) =>
     .replace(/^\d+\.\s*/, "")
     .replace(/\s*\(.*\)$/, "");
 
-export const PURCHASE_OPERATION_TYPES: { value: PurchaseOperationType; label: string; hint: string }[] = [
-  { value: "national", label: "Nacional", hint: "Si el proveedor tiene el domicilio social en España." },
-  {
-    value: "exempt",
-    label: "Nacional exenta",
-    hint: "Si la actividad del proveedor está exenta de IVA: medicina, enseñanza reglada, seguros, etc.",
-  },
-  { value: "notSubject", label: "Nacional no sujeta", hint: "Si la operación no está sujeta a IVA." },
-  {
-    value: "reverseCharge",
-    label: "Inversión del sujeto pasivo",
-    hint: "El proveedor factura sin IVA y lo autorrepercutes tú: servicios de fuera de España, ejecuciones de obra, chatarra…",
-  },
-  {
-    value: "intraEu",
-    label: "Intracomunitaria",
-    hint: "Si el proveedor está inscrito en el VIES y tiene domicilio fiscal en otro país de la UE.",
-  },
-  {
-    value: "import",
-    label: "Importación",
-    hint: "Si el proveedor está en Canarias, Ceuta, Melilla o fuera de la UE. El IVA se paga en aduana con el DUA.",
-  },
+export const PURCHASE_OPERATION_TYPES: (LocalizedOption<PurchaseOperationType> & { hint: string })[] = [
+  localizedOption(
+    "national",
+    "purchases.purchases.purchaseOperationTypes.nationalLabel",
+    "purchases.purchases.purchaseOperationTypes.nationalHint",
+  ),
+  localizedOption(
+    "exempt",
+    "purchases.purchases.purchaseOperationTypes.exemptLabel",
+    "purchases.purchases.purchaseOperationTypes.exemptHint",
+  ),
+  localizedOption(
+    "notSubject",
+    "purchases.purchases.purchaseOperationTypes.notSubjectLabel",
+    "purchases.purchases.purchaseOperationTypes.notSubjectHint",
+  ),
+  localizedOption(
+    "reverseCharge",
+    "purchases.purchases.purchaseOperationTypes.reverseChargeLabel",
+    "purchases.purchases.purchaseOperationTypes.reverseChargeHint",
+  ),
+  localizedOption(
+    "intraEu",
+    "purchases.purchases.purchaseOperationTypes.intraEuLabel",
+    "purchases.purchases.purchaseOperationTypes.intraEuHint",
+  ),
+  localizedOption(
+    "import",
+    "purchases.purchases.purchaseOperationTypes.importLabel",
+    "purchases.purchases.purchaseOperationTypes.importHint",
+  ),
 ];
 
 /** The expense type last used with a supplier, to prefill the next invoice. */

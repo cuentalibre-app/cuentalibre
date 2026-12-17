@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Pencil } from "lucide-react";
@@ -24,7 +25,7 @@ import {
 import { WITHHOLDING_GROUPS } from "@/features/sales/sales-model";
 import { formatDate, periodCode } from "@/lib/format";
 import {
-  ASSET_CATEGORY_LABELS,
+  assetCategoryLabel,
   PURCHASE_OPERATION_TYPES,
   PURCHASE_STATUS,
   deductible,
@@ -59,6 +60,7 @@ export function PurchaseLink({
 
 /** Basic information of a received invoice or investment good. */
 export function PurchaseDialog({ doc, onOpenChange }: { doc: PurchaseInvoice; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   // Follows the store, so a payment registered from the list shows up while it is open
   const invoices = usePurchaseInvoices();
   const current = invoices.find((d) => d.id === doc.id) ?? doc;
@@ -74,7 +76,7 @@ export function PurchaseDialog({ doc, onOpenChange }: { doc: PurchaseInvoice; on
       <DialogContent className="max-w-3xl gap-5" onOpenAutoFocus={focusPanel}>
         <div className="flex flex-col gap-1">
           <DialogTitle className="flex flex-wrap items-center gap-2">
-            {current.asset ? "Bien de inversión" : "Factura recibida"} {current.number}
+            {current.asset ? t("navigation.labels.asset") : t("navigation.labels.receivedInvoice")} {current.number}
             <Badge tone={status.tone}>{status.label}</Badge>
           </DialogTitle>
           <DialogDescription>
@@ -82,63 +84,79 @@ export function PurchaseDialog({ doc, onOpenChange }: { doc: PurchaseInvoice; on
           </DialogDescription>
         </div>
 
-        <DetailSection title="Información de la factura">
+        <DetailSection title={t("purchases.purchaseDetail.purchaseDialog.informationInvoice")}>
           <DetailList
             items={[
-              ["Periodo", periodCode(quarterOfDate(current.bookedOn))],
-              ["Número", <span className="tabular-nums">{current.number}</span>],
-              ["Fecha de factura", formatDate(current.issuedOn)],
+              [t("closing.quarterClose.closedList.period"), periodCode(quarterOfDate(current.bookedOn))],
+              [t("common.numberFull"), <span className="tabular-nums">{current.number}</span>],
+              [t("purchases.purchaseDetail.invoiceDate"), formatDate(current.issuedOn)],
               ...(current.bookedOn !== current.issuedOn
-                ? [["Fecha contable", formatDate(current.bookedOn)] as [string, ReactNode]]
+                ? [[t("purchases.purchaseForm.date"), formatDate(current.bookedOn)] as [string, ReactNode]]
                 : []),
-              ["Vencimiento", current.dueOn && formatDate(current.dueOn)],
-              ...(rectified ? [["Abono de", rectified.number] as [string, ReactNode]] : []),
+              [t("purchases.purchaseForm.dueDate"), current.dueOn && formatDate(current.dueOn)],
+              ...(rectified
+                ? [[t("purchases.purchaseDetail.creditFor"), rectified.number] as [string, ReactNode]]
+                : []),
               ...(current.asset
-                ? [["Tipo de bien", ASSET_CATEGORY_LABELS[current.asset.category]] as [string, ReactNode]]
+                ? [
+                    [t("purchases.assetFields.assetSection.type"), assetCategoryLabel(current.asset.category)] as [
+                      string,
+                      ReactNode,
+                    ],
+                  ]
                 : []),
-              ["Tipo de gasto", expenseTypeLabel(current.expenseType)],
+              [t("purchases.expenseType"), expenseTypeLabel(current.expenseType)],
               [
-                "Retención",
+                t("common.withholding"),
                 WITHHOLDING_GROUPS.flatMap((g) => g.options).find((o) => o.value === current.withholding)?.label,
               ],
-              ["Imputación", `${current.imputation} %`],
-              ["Imputación a IVA", `${current.vatImputation ?? current.imputation} %`],
-              ["Tipo de operación", PURCHASE_OPERATION_TYPES.find((o) => o.value === current.operationType)?.label],
-              ["Fecha de operación", current.operationOn && formatDate(current.operationOn)],
-              ["Criterio de caja", yesNo(current.cashBasis)],
-              ["Notas privadas", current.privateNotes.trim()],
+              [t("purchases.purchaseForm.label"), `${current.imputation} %`],
+              [t("purchases.purchaseForm.vat"), `${current.vatImputation ?? current.imputation} %`],
+              [
+                t("purchases.operationType"),
+                PURCHASE_OPERATION_TYPES.find((o) => o.value === current.operationType)?.label,
+              ],
+              [t("purchases.purchaseForm.dateOperation"), current.operationOn && formatDate(current.operationOn)],
+              [t("taxes.taxes.layout303.cash"), yesNo(current.cashBasis)],
+              [t("purchases.purchaseForm.notes2"), current.privateNotes.trim()],
             ]}
           />
         </DetailSection>
 
-        <DetailSection title="Proveedor">
+        <DetailSection title={t("navigation.labels.supplier")}>
           <ContactDetails contact={supplier} />
         </DetailSection>
 
-        <DetailSection title="Conceptos">
+        <DetailSection title={t("purchases.purchaseDetail.purchaseDialog.concepts")}>
           <LinesTable lines={current.lines} />
           <TotalsList totals={purchaseTotals(current)} />
           {partial && (
             <p className="m-0 text-right text-sm text-muted-foreground">
-              Deducible: base <span className="amount">{formatEUR(amounts.base)}</span> · IVA{" "}
-              <span className="amount">{formatEUR(amounts.vat)}</span>
+              <Trans
+                t={t}
+                i18nKey="purchases.purchaseDetail.purchaseDialog.deductibleBaseVat"
+                values={{ eUR: formatEUR(amounts.base), eUR2: formatEUR(amounts.vat) }}
+                components={{ span: <span className="amount" />, span2: <span className="amount" /> }}
+              />
             </p>
           )}
         </DetailSection>
 
-        <DetailSection title="Pagos">
-          <PaymentsTable payments={current.payments} empty="No se ha registrado ningún pago." />
+        <DetailSection title={t("purchases.purchaseDetail.purchaseDialog.payments")}>
+          <PaymentsTable payments={current.payments} empty={t("purchases.purchaseDetail.purchaseDialog.payment")} />
         </DetailSection>
 
         <AttachmentsSection attachments={current.attachments} />
 
         <DetailFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cerrar</Button>
+            <Button variant="secondary">{t("common.close")}</Button>
           </DialogClose>
           <Link to={purchasePath(current)} className={buttonVariants()}>
             <Pencil strokeWidth={1.8} aria-hidden="true" />
-            {locked ? "Ver factura" : "Editar factura"}
+            {locked
+              ? t("purchases.purchaseDetail.purchaseDialog.viewInvoice")
+              : t("purchases.purchaseDetail.purchaseDialog.editInvoice")}
           </Link>
         </DetailFooter>
       </DialogContent>

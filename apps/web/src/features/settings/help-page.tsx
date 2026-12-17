@@ -45,7 +45,9 @@ export function HelpPage() {
             <LogoMark className="h-6" />
           </span>
           <div className="flex min-w-0 flex-col">
-            <h2 className="m-0 font-brand text-lg font-semibold tracking-[-0.01em]">cuentalibre</h2>
+            <h2 className="m-0 font-brand text-lg font-semibold tracking-[-0.01em]">
+              {t("settings.help.helpPage.heading")}
+            </h2>
             {version && <span className="text-sm text-muted-foreground">{version}</span>}
             {CAN_CHECK_UPDATES && (
               <span role="status" className="text-sm empty:hidden">
@@ -126,7 +128,10 @@ export function HelpPage() {
 function UpdateNotice({ version }: { version: string }) {
   const { t } = useTranslation();
   return (
-    <div role="status" className="flex items-start gap-3 rounded-xl bg-primary-soft px-3.5 py-3 text-primary-soft-foreground">
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-xl bg-primary-soft px-3.5 py-3 text-primary-soft-foreground"
+    >
       <CircleArrowUp className="mt-0.5 size-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-0.5">
         <strong className="font-semibold">{t("help.update.available", { version })}</strong>

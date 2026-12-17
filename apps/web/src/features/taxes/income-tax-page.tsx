@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
   aeatFiler,
@@ -40,12 +41,13 @@ import {
   type ResultSummary,
 } from "./tax-form";
 import { recordBooksFile } from "./record-books";
-import { ACTIVITY_SCOPE, answers100, LAYOUT_130, layout100, ONLY_RECORDED, quarterOf } from "./taxes-model";
+import { activityScope, answers100, layout130, layout100, onlyRecorded, quarterOf } from "./taxes-model";
 import { FormInfo } from "./form-info";
 import { ModuleBreadcrumb, TaxesBackLink } from "./tax-intro";
 
 /** Documents from January to the end of `lastMonth` (0-based) of a year. */
 function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
+  const { t } = useTranslation();
   const documents = useSalesDocuments();
   const purchases = usePurchaseInvoices();
   const expenses = useExpenses();
@@ -55,9 +57,9 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
     return [
       {
         key: "income",
-        label: "Ingresos",
-        columns: ["Base", "Retención"],
-        empty: "No hay facturas emitidas en este periodo.",
+        label: t("taxes.incomeTax.incomeDocuments.incomeLabel"),
+        columns: [t("common.base"), t("common.withholding")],
+        empty: t("taxes.incomeTax.incomeDocuments.incomeEmpty"),
         rows: byDate(
           documents
             .filter((d) => d.kind === "invoice" && within(d.issuedOn))
@@ -69,7 +71,7 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
                 date: d.issuedOn,
                 number: d.number ?? "",
                 contact: clientOf(d).name,
-                tag: d.series === "rectifying" ? "Rectificativa" : undefined,
+                tag: d.series === "rectifying" ? t("taxes.incomeTax.incomeDocuments.rowsTag") : undefined,
                 amounts: [totals.base, totals.withholding],
               };
             }),
@@ -77,9 +79,9 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
       },
       {
         key: "purchases",
-        label: "Facturas recibidas",
-        columns: ["Gasto deducible"],
-        empty: "No hay facturas recibidas en este periodo.",
+        label: t("navigation.labels.receivedInvoices"),
+        columns: [t("purchases.purchasesList.stats.expenseDeductible")],
+        empty: t("taxes.incomeTax.incomeDocuments.purchasesEmpty"),
         rows: byDate(
           purchases
             .filter((p) => within(p.bookedOn))
@@ -96,9 +98,9 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
       },
       {
         key: "expenses",
-        label: "Gastos",
-        columns: ["Gasto deducible"],
-        empty: "No hay gastos en este periodo.",
+        label: t("navigation.labels.expenses"),
+        columns: [t("purchases.purchasesList.stats.expenseDeductible")],
+        empty: t("taxes.incomeTax.incomeDocuments.expensesEmpty"),
         rows: byDate(
           expenses
             .filter((e) => within(e.date))
@@ -114,10 +116,11 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
         ),
       },
     ];
-  }, [documents, purchases, expenses, year, lastMonth]);
+  }, [t, documents, purchases, expenses, year, lastMonth]);
 }
 
 function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter; today: Date }) {
+  const { t } = useTranslation();
   const books = useTaxBooks();
   const [showEmpty, setShowEmpty] = useState(false);
   const annual = useMemo(() => incomeTaxYear(books, year, TAX_OPTIONS), [books, year]);
@@ -138,16 +141,16 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
   const documents = useIncomeDocuments(year, quarter * 3 - 1);
 
   const result: ResultSummary = {
-    label: "Resultado de la declaración [19]",
+    label: t("taxes.incomeTax.result.label"),
     amount: cents(Math.max(0, r.result)),
-    verdict: r.result > 0 ? "A ingresar" : "Negativa",
+    verdict: r.result > 0 ? t("taxes.incomeTax.result.pay") : t("taxes.incomeTax.result.negative"),
     tone: r.result > 0 ? "danger" : "neutral",
     detail:
       r.result > 0
-        ? "20 % del rendimiento acumulado, menos retenciones y pagos anteriores."
+        ? t("taxes.incomeTax.result.incomeWithholdingsPayments")
         : r.result < 0
-          ? `Sale ${formatEUR(r.result)}: se presenta como negativa y no pagas nada.`
-          : "Se presenta igualmente, aunque no haya que pagar.",
+          ? t("taxes.incomeTax.result.detail", { eUR: formatEUR(r.result) })
+          : t("taxes.incomeTax.result.detail2"),
   };
 
   const file = useAeatFile("130", year, quarter, (filer) => file130(r, filer));
@@ -164,11 +167,11 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
         file={file}
       />
       <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">Casillas del modelo 130</h2>
+        <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.incomeTax.incomeTax130.boxesForm")}</h2>
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
       <FormSections
-        sections={LAYOUT_130.map((s, i) =>
+        sections={layout130().map((s, i) =>
           i === 0 && r.hardToJustify > 0
             ? {
                 ...s,
@@ -176,7 +179,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
                   row.cells[0] === "02"
                     ? {
                         ...row,
-                        hint: `Incluye ${formatEUR(r.hardToJustify)} de gastos de difícil justificación (5 %, máximo 2.000 € al año).`,
+                        hint: t("taxes.incomeTax.incomeTax130.hardToJustify", { amount: formatEUR(r.hardToJustify) }),
                       }
                     : row,
                 ),
@@ -187,24 +190,26 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
         showEmpty={showEmpty}
         editable={{ "05": paidBox, "13": reductionBox, "15": negativeBox, "16": mortgageBox }}
       />
-      <DocumentsPanel title="Documentos desde el 1 de enero" groups={documents} />
+      <DocumentsPanel title={t("taxes.incomeTax.incomeTax130.documents")} groups={documents} />
       <FormInfo form="130" />
       <Assumptions
         items={[
-          "Estimación directa con criterio de devengo: las cifras se acumulan desde el 1 de enero hasta el final del trimestre.",
-          TAX_OPTIONS.simplified
-            ? "Estimación directa simplificada: los gastos incluyen un 5 % de gastos de difícil justificación, con un máximo de 2.000 € al año."
-            : "Estimación directa normal: no se añaden gastos de difícil justificación.",
+          t("taxes.assumptions.130.accrual"),
+          TAX_OPTIONS.simplified ? t("taxes.assumptions.130.simplified") : t("taxes.assumptions.130.normal"),
           annual.previousNet === null
-            ? "La minoración de la casilla 13 queda a cero: indícala a mano si te corresponde."
+            ? t("taxes.assumptions.130.reductionUnknown")
             : annual.suggestedReduction > 0
-              ? `La minoración de la casilla 13 queda a cero: indícala a mano si quieres aplicarla. Con tu rendimiento neto de ${year - 1} (${formatEUR(annual.previousNet)}) te corresponderían ${formatEUR(annual.suggestedReduction)} por trimestre.`
-              : `La minoración de la casilla 13 queda a cero: con tu rendimiento neto de ${year - 1} (${formatEUR(annual.previousNet)}) no te corresponde.`,
-          "Las facturas recibidas y los gastos cuentan por su parte deducible. La cuota de autónomos cuenta como gasto.",
-          "Si más del 70 % de tus ingresos llevan retención puedes pedir no presentar el 130 (modelo 036 o 037).",
-          ACTIVITY_SCOPE,
-          ONLY_RECORDED,
-          "Se calcula como una única declaración, sin complementarias.",
+              ? t("taxes.assumptions.130.reductionSuggested", {
+                  year: year - 1,
+                  net: formatEUR(annual.previousNet),
+                  reduction: formatEUR(annual.suggestedReduction),
+                })
+              : t("taxes.assumptions.130.reductionNone", { year: year - 1, net: formatEUR(annual.previousNet) }),
+          t("taxes.assumptions.130.deductible"),
+          t("taxes.assumptions.130.withheldIncome"),
+          activityScope(),
+          onlyRecorded(),
+          t("taxes.assumptions.singleReturn"),
         ]}
       />
     </>
@@ -213,6 +218,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
 
 /** The record books Renta WEB imports, for the year and the main activity. */
 function useRecordBooks(year: number): AeatFile {
+  const { t } = useTranslation();
   const documents = useSalesDocuments();
   const purchases = usePurchaseInvoices();
   const expenses = useExpenses();
@@ -225,17 +231,18 @@ function useRecordBooks(year: number): AeatFile {
   const filer = aeatFiler(profile);
   return {
     name: filer ? recordBooksFileName(year, filer) : "",
-    label: "Libros para Renta WEB",
+    label: t("taxes.incomeTax.recordBooks.booksIncomeTax"),
     build: () => blob!,
     missing: !filer
-      ? "Para generar los libros, completa tu NIF, nombre y apellidos en Configuración › Datos de la empresa."
+      ? t("taxes.incomeTax.recordBooks.booksTaxId")
       : !activity
-        ? "Para generar los libros, añade tu actividad económica en Configuración › Impuestos."
+        ? t("taxes.incomeTax.recordBooks.booksActivity")
         : undefined,
   };
 }
 
 function IncomeTax100({ year, today }: { year: number; today: Date }) {
+  const { t } = useTranslation();
   const books = useTaxBooks();
   const { tax } = useSettings();
   const file = useRecordBooks(year);
@@ -245,11 +252,11 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
   const paid = cents(annual.boxes["0598"]! + annual.boxes["0599"]! + annual.boxes["0604"]!);
 
   const result: ResultSummary = {
-    label: "Rendimiento neto de la actividad [0224]",
+    label: t("taxes.incomeTax.result.incomeActivity"),
     amount: annual.netIncome,
-    verdict: "Para la renta",
+    verdict: t("taxes.incomeTax.result.incomeTax"),
     tone: "neutral",
-    detail: `Retenciones y pagos a cuenta: ${formatEUR(paid)}`,
+    detail: t("taxes.incomeTax.result.withholdingsPaymentsAccount", { eUR: formatEUR(paid) }),
   };
 
   return (
@@ -259,27 +266,29 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
         year={year}
         quarter={null}
         deadline={null}
-        deadlineText={`Campaña de la renta ${year}: de abril a finales de junio de ${year + 1}`}
+        deadlineText={t("taxes.incomeTax.incomeTax100.campaign", { year, next: year + 1 })}
         today={today}
         result={result}
         file={file}
       />
       <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">Apartado D1 y pagos a cuenta</h2>
+        <h2 className="m-0 text-lg font-semibold tracking-tight">
+          {t("taxes.incomeTax.incomeTax100.paymentsAccount")}
+        </h2>
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
-      <FormAnswers title="Actividades realizadas" rows={answers100(tax)} />
+      <FormAnswers title={t("taxes.incomeTax.incomeTax100.activities")} rows={answers100(tax)} />
       <FormSections sections={layout100(TAX_OPTIONS.simplified)} boxes={annual.boxes} showEmpty={showEmpty} />
-      <DocumentsPanel title="Documentos del año" groups={documents} />
+      <DocumentsPanel title={t("taxes.incomeTax.incomeTax100.documents")} groups={documents} />
       <FormInfo form="100" />
       <Assumptions
         items={[
-          "Solo el apartado de la actividad económica (D1) y sus retenciones: el resto de la renta (trabajo, ahorro, deducciones…) se completa en Renta WEB.",
-          "Una sola actividad. Cada gasto va a la casilla que le corresponde por su tipo de gasto.",
-          "La reducción por inicio de actividad y las de discapacidad no se aplican: márcalas en Renta WEB si te corresponden (la de discapacidad, en las casillas 0231 a 0235).",
-          "La casilla 0165 (quién realiza la actividad) la rellena Renta WEB al elegir la modalidad, después de indicar el código de actividad en la 0166.",
-          ACTIVITY_SCOPE,
-          ONLY_RECORDED,
+          t("taxes.assumptions.100.onlyActivity"),
+          t("taxes.assumptions.100.singleActivity"),
+          t("taxes.assumptions.100.reductions"),
+          t("taxes.assumptions.100.box0165"),
+          activityScope(),
+          onlyRecorded(),
         ]}
       />
     </>
@@ -287,6 +296,7 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
 }
 
 export function IncomeTaxPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -298,12 +308,10 @@ export function IncomeTaxPage() {
         <PageHeader
           eyebrow={<ModuleBreadcrumb module="incomeTax" form={annual ? "100" : "130"} />}
           back={<TaxesBackLink />}
-          title="IRPF"
+          title={t("common.incomeTax")}
           inline={
             <HelpTip side="bottom">
-              {annual
-                ? "Modelo 100: lo que tu actividad aporta a la declaración de la renta."
-                : "Modelo 130: pago a cuenta del 20 % de lo que llevas ganado en el año."}
+              {annual ? t("taxes.incomeTax.incomeTaxPage.help100") : t("taxes.incomeTax.incomeTaxPage.help130")}
             </HelpTip>
           }
           actions={

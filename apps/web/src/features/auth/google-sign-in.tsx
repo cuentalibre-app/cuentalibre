@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Button } from "@cuentalibre/ui/components/button";
 import { authErrorMessage, signInMethods, signInWithGoogle } from "./auth-api";
@@ -17,6 +18,7 @@ interface GoogleSignInProps {
  * It creates the account if there is none, so signing in says what that accepts.
  */
 export function GoogleSignIn({ intent, returnPath, onError }: GoogleSignInProps) {
+  const { t } = useTranslation();
   const [available, setAvailable] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -51,15 +53,16 @@ export function GoogleSignIn({ intent, returnPath, onError }: GoogleSignInProps)
         onClick={() => void start()}
       >
         <GoogleLogo />
-        {pending ? "Un momento…" : "Continuar con Google"}
+        {pending ? t("auth.googleSignIn.action") : t("auth.googleSignIn.action2")}
       </Button>
       {intent === "sign-in" && (
         <div className="-mt-2 text-center">
-          <LegalConsent lead="Si no tienes cuenta, se crea y aceptas los" />
+          <LegalConsent lead={t("auth.googleSignIn.consent")} />
         </div>
       )}
       <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />o con tu email
+        <span className="h-px flex-1 bg-border" />
+        {t("auth.googleSignIn.message")}
         <span className="h-px flex-1 bg-border" />
       </div>
     </div>

@@ -73,7 +73,7 @@ function QuickForm({
       email: t("formErrors.fields.email"),
       discount: t("formErrors.fields.discount"),
     },
-    { within: "[role=dialog]" },
+    { within: t("contacts.newContactDialog.formErrors.within") },
   );
   const errors = formErrors.current(() => validateDraft(draft));
   const set = <K extends keyof ContactDraft>(key: K, value: ContactDraft[K]) => {
@@ -93,22 +93,24 @@ function QuickForm({
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <DialogTitle>Nuevo {config.singular.toLowerCase()}</DialogTitle>
-        <DialogDescription>
-          Los datos que aparecen en la factura. El resto puedes completarlo después en su ficha.
-        </DialogDescription>
+        <DialogTitle>
+          {t("contacts.newContactDialog.quickForm.new", { lowerCase: config.singular.toLowerCase() })}
+        </DialogTitle>
+        <DialogDescription>{t("contacts.newContactDialog.quickForm.detailsInvoice")}</DialogDescription>
       </div>
       <IdentityFields role={role} draft={draft} errors={errors} set={set} autoFocus onUseExisting={onCreated} />
       <AddressFields draft={draft} set={set} />
-      <Field label="Email" name="email" error={errors.email}>
+      <Field label={t("common.email")} name="email" error={errors.email}>
         {(p) => <Input {...p} type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} />}
       </Field>
       {formErrors.render(errors, { floating: false })}
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
-          Cancelar
+          {t("common.cancel")}
         </Button>
-        <Button type="submit">Crear {config.singular.toLowerCase()}</Button>
+        <Button type="submit">
+          {t("contacts.newContactDialog.quickForm.create", { lowerCase: config.singular.toLowerCase() })}
+        </Button>
       </DialogFooter>
     </form>
   );

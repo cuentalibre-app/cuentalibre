@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ContactSettings } from "@cuentalibre/contracts";
 import { Input } from "@cuentalibre/ui/components/input";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
@@ -12,6 +13,7 @@ import { Page } from "@/components/page";
 
 /** Options for clients and suppliers: the names of the two free fields. */
 export function ContactSettingsPage() {
+  const { t } = useTranslation();
   const saved = useContactSettings();
   const { draft, set, dirty, justSaved, markSaved } = useDraft<ContactSettings>(saved);
   const setName = (index: 0 | 1, value: string) =>
@@ -31,24 +33,21 @@ export function ContactSettingsPage() {
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
-        <SettingsHeader title="Clientes y proveedores" description="Opciones de las fichas de clientes y proveedores.">
+        <SettingsHeader
+          title={t("settings.contactSettings.contactSettingsPage.clientsSuppliers")}
+          description={t("settings.contactSettings.contactSettingsPage.clients")}
+        >
           <SaveButton dirty={dirty} justSaved={justSaved} onSave={save} />
         </SettingsHeader>
 
-        <Section title="Campos personalizados" index={0}>
+        <Section title={t("settings.contactSettings.contactSettingsPage.fields")} index={0}>
           <div className="flex max-w-3xl flex-col gap-2 text-muted-foreground">
-            <p className="m-0">
-              Define dos campos propios para cada cliente o proveedor. Escribe aquí su nombre y lo verás en la ficha
-              cada vez que la consultes o la modifiques.
-            </p>
-            <p className="m-0">
-              Por ejemplo, llama «Segundo email» al personalizado 1 para guardar un dato que cuentalibre no pide por
-              defecto.
-            </p>
+            <p className="m-0">{t("settings.contactSettings.contactSettingsPage.fieldsClient")}</p>
+            <p className="m-0">{t("settings.contactSettings.contactSettingsPage.sample")}</p>
           </div>
           <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
             {([0, 1] as const).map((i) => (
-              <Field key={i} label={`Nombre del campo personalizado ${i + 1}`}>
+              <Field key={i} label={t("settings.contactSettings.contactSettingsPage.nameField", { value: i + 1 })}>
                 {(p) => (
                   <Input
                     {...p}

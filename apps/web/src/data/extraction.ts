@@ -1,4 +1,6 @@
 import type { Attachment, PurchaseExtraction } from "@cuentalibre/contracts";
+import { t } from "@/i18n";
+import { dateLabels } from "@/i18n/dates";
 import { ApiError } from "./api";
 import { currentBackend } from "./backend";
 import { storeNow } from "./files";
@@ -19,8 +21,7 @@ export async function readAttachment(attachment: Attachment): Promise<PurchaseEx
 
 /** "diciembre": the month after `today`'s, when the monthly limit starts afresh. */
 export function nextMonthName(today = new Date()): string {
-  const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-  return next.toLocaleDateString("es-ES", { month: "long" });
+  return dateLabels.monthInSentence((today.getMonth() + 1) % 12);
 }
 
 /** Whether trying the same reading again may work: not when the month's limit is reached, nor for a document too long. */
@@ -32,16 +33,16 @@ export function readingError(error: unknown): string {
   const code = error instanceof ApiError ? error.code : null;
   switch (code) {
     case "ai_quota_exceeded":
-      return `Has leído con IA todos los documentos de este mes. Podrás leer más desde el 1 de ${nextMonthName()}; mientras, rellena los datos a mano.`;
+      return t("readingUsage.errors.quota", { month: nextMonthName() });
     case "unsupported_file":
-      return "No se puede leer este archivo: tiene que ser un PDF o una foto.";
+      return t("readingUsage.errors.unsupported");
     case "document_too_long":
-      return "El documento es demasiado largo para leerlo con IA. Rellena los datos a mano.";
+      return t("readingUsage.errors.tooLong");
     case "file_too_large":
-      return "El archivo es demasiado grande para guardarlo.";
+      return t("readingUsage.errors.tooLarge");
     case "ai_unavailable":
-      return "Este servidor no tiene configurada la lectura con IA.";
+      return t("readingUsage.errors.unavailable");
     default:
-      return "No se han podido leer los datos. Vuelve a intentarlo o rellénalos a mano.";
+      return t("readingUsage.errors.failed");
   }
 }

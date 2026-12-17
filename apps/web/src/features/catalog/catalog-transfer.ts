@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   familyPath,
   isCatalogUnit,
@@ -57,8 +58,18 @@ export const STOCK_COLUMNS = [
 export type CatalogImportKind = "products" | "productsStock";
 
 export const IMPORT_KIND_OPTIONS: { value: CatalogImportKind; label: string }[] = [
-  { value: "products", label: "Productos sin stock" },
-  { value: "productsStock", label: "Productos con stock" },
+  {
+    value: "products",
+    get label() {
+      return t("transfer.import.productsWithoutStock");
+    },
+  },
+  {
+    value: "productsStock",
+    get label() {
+      return t("transfer.import.productsWithStock");
+    },
+  },
 ];
 
 const SAMPLE: Cell[] = [
@@ -236,9 +247,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
       kind,
       rows: [],
       newFamilies: 0,
-      fileErrors: [
-        `Faltan columnas obligatorias: ${missing.join(", ")}. Descarga el Excel de ejemplo para ver el formato.`,
-      ],
+      fileErrors: [t("catalog.spreadsheet.missingColumns", { columns: missing.join(", ") })],
     };
 
   const withStock = kind === "productsStock";
@@ -256,62 +265,61 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
     const sku = get(cells, "Código de producto");
     const existing = sku ? products.find((p) => p.sku.toLowerCase() === sku.toLowerCase()) : undefined;
 
-    if (!name) errors.push("Falta el nombre.");
-    else if (name.length > MAX_TEXT.name) errors.push("El nombre supera los 2.048 caracteres.");
-    if (sku.length > MAX_TEXT.code) errors.push("El código de producto supera los 128 caracteres.");
+    if (!name) errors.push(t("catalog.spreadsheet.nameMissing"));
+    else if (name.length > MAX_TEXT.name) errors.push(t("catalog.spreadsheet.nameTooLong"));
+    if (sku.length > MAX_TEXT.code) errors.push(t("catalog.spreadsheet.codeTooLong"));
     if (sku) {
       const key = sku.toLowerCase();
-      if (seenSku.has(key)) errors.push(`El código ${sku} ya aparece en la fila ${seenSku.get(key)}.`);
+      if (seenSku.has(key)) errors.push(t("catalog.spreadsheet.duplicateCode", { code: sku, row: seenSku.get(key) }));
       else seenSku.set(key, rowNo);
     }
     const description = get(cells, "Descripción");
     const privateNotes = get(cells, "Notas privadas");
     if (description.length > MAX_TEXT.long || privateNotes.length > MAX_TEXT.long)
-      errors.push("La descripción o las notas superan los 4.096 caracteres.");
+      errors.push(t("catalog.spreadsheet.descriptionTooLong"));
     const supplierRef = get(cells, "Referencia proveedor");
-    if (supplierRef.length > MAX_TEXT.code) errors.push("La referencia del proveedor supera los 128 caracteres.");
+    if (supplierRef.length > MAX_TEXT.code) errors.push(t("catalog.spreadsheet.supplierRefTooLong"));
 
     const unitText = get(cells, "Tipo de unidad");
     const unit = unitText ? (isCatalogUnit(unitText) ? unitText : undefined) : null;
-    if (unit === undefined) errors.push(`Tipo de unidad desconocido: «${unitText}».`);
+    if (unit === undefined) errors.push(t("catalog.spreadsheet.unknownUnit", { value: unitText }));
 
     const visible = parseYesNo(get(cells, "Visible (activo)"));
-    if (visible === undefined) errors.push("«Visible (activo)» debe ser Sí o No.");
+    if (visible === undefined) errors.push(t("catalog.spreadsheet.invalidVisibility"));
 
     const priceText = get(cells, "Precio venta - Base imponible");
     const price = parseAmount(priceText);
-    if (!priceText) errors.push("Falta el precio de venta.");
-    else if (price === null) errors.push(`Precio de venta no válido: «${priceText}».`);
+    if (!priceText) errors.push(t("catalog.spreadsheet.priceMissing"));
+    else if (price === null) errors.push(t("catalog.spreadsheet.invalidPrice", { value: priceText }));
 
     const discountText = get(cells, "Precio venta - % Descuento");
     const discount = discountText ? parsePercent(discountText) : 0;
-    if (discount === null || discount < 0 || discount > 100) errors.push("El descuento debe estar entre 0 y 100.");
+    if (discount === null || discount < 0 || discount > 100) errors.push(t("catalog.spreadsheet.invalidDiscount"));
 
     const rate = (column: string, required: boolean, fallback: number, parse: (p: number) => number | null) => {
       const text = get(cells, column);
       if (!text) {
-        if (required) errors.push(`Falta «${column}».`);
+        if (required) errors.push(t("catalog.spreadsheet.columnMissing", { column }));
         return fallback;
       }
       const percent = parsePercent(text);
       const value = percent === null ? null : parse(percent);
       if (value === null) {
-        errors.push(`«${column}» no es un tipo válido: ${text}.`);
+        errors.push(t("catalog.spreadsheet.invalidRate", { column, value: text }));
         return fallback;
       }
       return value;
     };
     const vatRate = rate("Precio venta - % IVA", true, 0.21, vatRateFromPercent);
     const surchargeRate = rate("Precio venta - % RE", false, 0, surchargeRateFromPercent);
-    if (!surchargeFitsVat(vatRate, surchargeRate)) errors.push("El recargo de venta no corresponde a su tipo de IVA.");
+    if (!surchargeFitsVat(vatRate, surchargeRate)) errors.push(t("catalog.spreadsheet.priceSurchargeMismatch"));
 
     const costText = get(cells, "Coste adquisición - Base imponible");
     const cost = costText ? parseAmount(costText) : null;
-    if (costText && cost === null) errors.push(`Coste no válido: «${costText}».`);
+    if (costText && cost === null) errors.push(t("catalog.spreadsheet.invalidCost", { value: costText }));
     const costVatRate = rate("Coste adquisición - % IVA", false, 0.21, vatRateFromPercent);
     const costSurchargeRate = rate("Coste adquisición - % RE", false, 0, surchargeRateFromPercent);
-    if (!surchargeFitsVat(costVatRate, costSurchargeRate))
-      errors.push("El recargo del coste no corresponde a su tipo de IVA.");
+    if (!surchargeFitsVat(costVatRate, costSurchargeRate)) errors.push(t("catalog.spreadsheet.costSurchargeMismatch"));
 
     const familyNames = get(cells, "Familia/Subfamilia")
       .split("|")
@@ -328,7 +336,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
     if (withStock) {
       const yn = (column: string, fallback: boolean) => {
         const v = parseYesNo(get(cells, column));
-        if (v === undefined) errors.push(`«${column}» debe ser Sí o No.`);
+        if (v === undefined) errors.push(t("catalog.spreadsheet.yesNo", { column }));
         return v ?? fallback;
       };
       const enabled = yn("Controlar stock", existing ? !!existing.stock : defaults.enabled);
@@ -336,18 +344,17 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
       const relText = get(cells, "Stock relativo");
       const absolute = absText ? parseAmount(absText) : null;
       const relative = relText ? parseAmount(relText) : null;
-      if (absText && absolute === null) errors.push(`Stock absoluto no válido: «${absText}».`);
-      if (relText && relative === null) errors.push(`Stock relativo no válido: «${relText}».`);
+      if (absText && absolute === null) errors.push(t("catalog.spreadsheet.invalidAbsoluteStock", { value: absText }));
+      if (relText && relative === null) errors.push(t("catalog.spreadsheet.invalidRelativeStock", { value: relText }));
       if (enabled) {
-        if (!sku) errors.push("Con control de stock el código de producto es obligatorio.");
-        if (absText && relText) errors.push("Rellena el stock absoluto o el relativo, no los dos.");
-        if (relText && !existing?.stock)
-          errors.push("El stock relativo solo sirve para productos que ya tienen control de stock.");
+        if (!sku) errors.push(t("catalog.spreadsheet.stockCodeRequired"));
+        if (absText && relText) errors.push(t("catalog.spreadsheet.bothStocks"));
+        if (relText && !existing?.stock) errors.push(t("catalog.spreadsheet.relativeStockNeedsControl"));
         const alarmOn = yn("Activar alarma de stock", existing?.stock ? !!existing.stock.alarm : defaults.alarmOn);
         const base = existing?.stock?.alarm ?? defaults.alarm;
         const minText = get(cells, "Avisar cuando el número de unidades sea inferior a");
         const minUnits = minText ? parseAmount(minText) : (base?.minUnits ?? 0);
-        if (minText && minUnits === null) errors.push(`Unidades mínimas no válidas: «${minText}».`);
+        if (minText && minUnits === null) errors.push(t("catalog.spreadsheet.invalidMinUnits", { value: minText }));
         const alarm = alarmOn ? { minUnits: minUnits ?? 0 } : null;
         stock = {
           allowWithoutStock: yn(
@@ -360,7 +367,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
         const current = existing?.stock ? stockOf(catalogStore.get().movements, existing.id) : 0;
         stockChange = absolute !== null ? absolute - current : relative;
       } else {
-        if (absText || relText) warnings.push("Sin control de stock, las columnas de stock no se usan.");
+        if (absText || relText) warnings.push(t("catalog.spreadsheet.stockColumnsIgnored"));
         stock = null;
       }
     }
@@ -411,7 +418,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
     kind,
     rows,
     newFamilies: newFamilyKeys.size,
-    fileErrors: rows.length ? [] : ["El archivo no tiene ninguna fila con datos."],
+    fileErrors: rows.length ? [] : [t("catalog.spreadsheet.noRows")],
   };
 }
 

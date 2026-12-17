@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useState } from "react";
 import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { Link } from "react-router";
@@ -9,6 +10,7 @@ import { AuthForm, AuthLayout, runAction } from "./auth-layout";
 import { SIGN_IN_PATH } from "./session";
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -28,11 +30,11 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      title="¿Has olvidado tu contraseña?"
-      description="Escribe tu email y te enviaremos un enlace para elegir una nueva."
+      title={t("auth.forgotPassword.forgotPasswordPage.password")}
+      description={t("auth.forgotPassword.forgotPasswordPage.description")}
       footer={
         <Link to={SIGN_IN_PATH} className={buttonVariants({ variant: "link" })}>
-          Volver a entrar
+          {t("auth.forgotPassword.backToSignIn")}
         </Link>
       }
     >
@@ -40,13 +42,22 @@ export function ForgotPasswordPage() {
         <p role="status" className="m-0 flex gap-2 text-md text-pretty">
           <Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />
           <span>
-            Si hay una cuenta con <span className="font-medium break-all">{sentTo}</span>, te hemos enviado el enlace.
-            Caduca en una hora; mira también en la carpeta de spam.
+            <Trans
+              t={t}
+              i18nKey="auth.forgotPassword.forgotPasswordPage.account"
+              values={{ sentTo }}
+              components={{ span: <span className="font-medium break-all" /> }}
+            />
           </span>
         </p>
       ) : (
-        <AuthForm onSubmit={submit} submitLabel="Enviar enlace" pending={pending} error={error}>
-          <Field label="Email">
+        <AuthForm
+          onSubmit={submit}
+          submitLabel={t("auth.forgotPassword.forgotPasswordPage.send")}
+          pending={pending}
+          error={error}
+        >
+          <Field label={t("common.email")}>
             {(props) => (
               <Input
                 {...props}

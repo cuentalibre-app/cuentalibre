@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { toIsoDate, type Cents } from "@cuentalibre/core";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -32,6 +33,7 @@ export function SignedAmount({ value, className }: { value: Cents; className?: s
 /* ─────────────────────────────── Manual payment ─────────────────────────────── */
 
 export function ManualPaymentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(toIsoDate(new Date()));
   const [methodId, setMethodId] = useState(defaultPaymentMethodId());
@@ -40,10 +42,10 @@ export function ManualPaymentDialog({ open, onOpenChange }: { open: boolean; onO
 
   const value = parseEuros(amount);
   const errors = {
-    amount: value === null || value === 0 ? "Introduce un importe distinto de cero." : undefined,
-    date: date ? undefined : "Indica la fecha.",
-    method: methodId ? undefined : "Elige el método de cobro o pago.",
-    description: description.trim() ? undefined : "Describe el cobro o pago.",
+    amount: value === null || value === 0 ? t("treasury.treasuryParts.errors.enterAmount") : undefined,
+    date: date ? undefined : t("treasury.treasuryParts.errors.date"),
+    method: methodId ? undefined : t("treasury.treasuryParts.errors.method"),
+    description: description.trim() ? undefined : t("treasury.treasuryParts.errors.collectionPayment"),
   };
   const show = (key: keyof typeof errors) => (submitted ? errors[key] : undefined);
 
@@ -62,11 +64,8 @@ export function ManualPaymentDialog({ open, onOpenChange }: { open: boolean; onO
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
-        <DialogTitle>Nuevo cobro / pago manual</DialogTitle>
-        <DialogDescription>
-          Para dinero que entra o sale sin factura ni gasto detrás: un préstamo, un traspaso entre cuentas, un ajuste…
-          Positivo para cobros y negativo para pagos.
-        </DialogDescription>
+        <DialogTitle>{t("treasury.treasuryParts.manualPaymentDialog.newCollectionPaymentManual")}</DialogTitle>
+        <DialogDescription>{t("treasury.treasuryParts.manualPaymentDialog.without")}</DialogDescription>
         <form
           noValidate
           className="flex flex-col gap-4"
@@ -77,7 +76,7 @@ export function ManualPaymentDialog({ open, onOpenChange }: { open: boolean; onO
         >
           {/* Side by side on phones too, so the sheet fits without scrolling */}
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Cantidad" required error={show("amount")}>
+            <Field label={t("treasury.treasuryParts.manualPaymentDialog.quantity")} required error={show("amount")}>
               {(p) => (
                 <Input
                   {...p}
@@ -89,11 +88,15 @@ export function ManualPaymentDialog({ open, onOpenChange }: { open: boolean; onO
                 />
               )}
             </Field>
-            <Field label="Fecha" required error={show("date")}>
+            <Field label={t("common.date")} required error={show("date")}>
               {(p) => <Input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
             </Field>
           </div>
-          <Field label="Método de cobro / pago" required error={show("method")}>
+          <Field
+            label={t("treasury.treasuryParts.manualPaymentDialog.methodCollectionPayment")}
+            required
+            error={show("method")}
+          >
             {(p) => (
               <GroupedSelect
                 {...p}
@@ -103,14 +106,14 @@ export function ManualPaymentDialog({ open, onOpenChange }: { open: boolean; onO
               />
             )}
           </Field>
-          <Field label="Descripción" required error={show("description")}>
+          <Field label={t("common.description")} required error={show("description")}>
             {(p) => <Textarea {...p} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />}
           </Field>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancelar</Button>
+              <Button variant="secondary">{t("common.cancel")}</Button>
             </DialogClose>
-            <Button type="submit">Guardar</Button>
+            <Button type="submit">{t("common.save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

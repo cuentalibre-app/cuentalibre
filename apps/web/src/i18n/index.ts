@@ -1,4 +1,4 @@
-import i18n from "i18next";
+import i18n, { type ParseKeys } from "i18next";
 import { initReactI18next } from "react-i18next";
 import es from "./locales/es.json";
 
@@ -9,9 +9,7 @@ import es from "./locales/es.json";
  */
 
 /** Published languages, each named in itself. Draft translations live in `locales/`. */
-export const LANGUAGES = [
-  { code: "es", name: "Español" },
-] as const;
+export const LANGUAGES = [{ code: "es", name: "Español" }] as const;
 
 export type Language = (typeof LANGUAGES)[number]["code"];
 
@@ -40,21 +38,60 @@ async function load(language: Language) {
   if (module) i18n.addResourceBundle(language, "translation", module.default);
 }
 
-i18n.on("languageChanged", (language) => {
-  document.documentElement.lang = language;
+// Non-React code can read the bundled source language as soon as the module is loaded.
+void i18n.use(initReactI18next).init({
+  lng: SOURCE_LANGUAGE,
+  fallbackLng: SOURCE_LANGUAGE,
+  resources: { es: { translation: es } },
+  partialBundledLanguages: true,
+  initAsync: false,
+  // React already escapes what it renders
+  interpolation: { escapeValue: false },
 });
+
+export const t = i18n.t.bind(i18n) as typeof i18n.t;
+/** Text that leaves the app in Spanish whatever the device language: emails, re-importable files. */
+export const sourceT = i18n.getFixedT(SOURCE_LANGUAGE, "translation");
+
+export interface LocalizedOption<Value extends string> {
+  value: Value;
+  label: string;
+  sourceLabel: string;
+}
+
+export interface LocalizedOptionGroup<Value extends string> {
+  label?: string;
+  options: LocalizedOption<Value>[];
+}
+
+/** Keep the Spanish label available for spreadsheet formats that read and write it. */
+export function localizedOption<Value extends string>(value: Value, key: ParseKeys): LocalizedOption<Value>;
+export function localizedOption<Value extends string>(
+  value: Value,
+  key: ParseKeys,
+  hint: ParseKeys,
+): LocalizedOption<Value> & { hint: string };
+export function localizedOption<Value extends string>(value: Value, key: ParseKeys, hint?: ParseKeys) {
+  return {
+    value,
+    get label() {
+      return t(key);
+    },
+    get sourceLabel() {
+      return sourceT(key);
+    },
+    get hint() {
+      return hint && t(hint);
+    },
+  };
+}
 
 /** Starts translation in the stored language; the app renders once it's ready. */
 export async function startI18n() {
-  const language = readStorage();
-  await i18n.use(initReactI18next).init({
-    lng: SOURCE_LANGUAGE,
-    fallbackLng: SOURCE_LANGUAGE,
-    resources: { es: { translation: es } },
-    partialBundledLanguages: true,
-    // React already escapes what it renders
-    interpolation: { escapeValue: false },
+  i18n.on("languageChanged", (language) => {
+    document.documentElement.lang = language;
   });
+  const language = readStorage();
   if (language !== SOURCE_LANGUAGE) await setLanguage(language);
 }
 

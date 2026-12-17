@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Period } from "@cuentalibre/core";
+import { t as translate } from "./index";
 import type es from "./locales/es.json";
 
 type MonthKey = keyof typeof es.date.months;
@@ -20,13 +21,8 @@ export const MONTH_KEYS: readonly MonthKey[] = [
   "december",
 ];
 
-/**
- * Month and period names in the app's language, for translated screens. Screens not translated yet keep
- * the Spanish helpers in `@/lib/format`; invoices and exports never use these, as they follow the
- * document's language.
- */
-export function useDateLabels() {
-  const { t } = useTranslation();
+/** Month and period names for the app. Document formats can supply their own language. */
+export function createDateLabels(t: typeof translate) {
   const quarterLabel = (year: number, quarter: NonNullable<Period["quarter"]>) =>
     t("period.quarterLabel", { quarter, year });
 
@@ -54,4 +50,11 @@ export function useDateLabels() {
     periodCode: ({ year, quarter }: Period) =>
       quarter === null ? String(year) : t("period.quarterCode", { quarter, year }),
   };
+}
+
+export const dateLabels = createDateLabels(translate);
+
+export function useDateLabels() {
+  const { t } = useTranslation();
+  return createDateLabels(t);
 }

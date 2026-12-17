@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   documentTakesStock,
   newId,
@@ -252,7 +253,14 @@ export function syncDocumentStock(doc: SalesDocument, origin?: StockDocumentKind
     ? controlledQuantities(doc.lines)
     : new Map();
   const kind = doc.kind === "deliveryNote" ? "deliveryNote" : "invoice";
-  const label = `${doc.kind === "deliveryNote" ? "Albarán" : "Factura"} ${doc.number ?? ""}`.trim();
+  const label = t(
+    doc.kind === "deliveryNote"
+      ? "catalog.catalog.stockComments.deliveryNote"
+      : "catalog.catalog.stockComments.invoice",
+    {
+      number: doc.number ?? "",
+    },
+  ).trim();
   const added = [...stockChanges(before, after)].map(([productId, quantity]) =>
     movement(productId, quantity, { kind, documentId: doc.id, comments: label }),
   );
@@ -275,7 +283,12 @@ export function releaseDocumentStock(doc: SalesDocument) {
     movement(productId, quantity, {
       kind: doc.kind === "deliveryNote" ? "deliveryNote" : "invoice",
       documentId: doc.id,
-      comments: `Eliminación de ${doc.kind === "deliveryNote" ? "albarán" : "factura"} ${doc.number ?? ""}`.trim(),
+      comments: t(
+        doc.kind === "deliveryNote"
+          ? "catalog.catalog.stockComments.deletedDeliveryNote"
+          : "catalog.catalog.stockComments.deletedInvoice",
+        { number: doc.number ?? "" },
+      ).trim(),
     }),
   );
   const { movements } = catalog.get();
@@ -310,7 +323,11 @@ export function stockShortageMessage(
   return short
     .map((s) => {
       const p = catalogStore.product(s.productId);
-      return `No hay stock suficiente de «${p?.name}»: quedan ${s.available.toLocaleString("es-ES")}${p?.unit ? ` ${p.unit}` : ""}.`;
+      return t("catalog.catalogStore.stockShortageMessage.stock", {
+        name: p?.name,
+        localeString: s.available.toLocaleString("es-ES"),
+        value: p?.unit ? ` ${p.unit}` : "",
+      });
     })
     .join(" ");
 }

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { MailCheck, MoreHorizontal, Pencil, Plus, Power, Send, Trash2, UserRound } from "lucide-react";
 import { newId } from "@cuentalibre/core";
@@ -31,29 +33,65 @@ import { Page, WithHelpTip } from "@/components/page";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const KINDS: { value: UserKind; label: string }[] = [
-  { value: "member", label: "Usuario de la empresa" },
-  { value: "advisor", label: "Gestor o asesor" },
+  {
+    value: "member",
+    get label() {
+      return t("settings.users.kinds.memberLabel");
+    },
+  },
+  {
+    value: "advisor",
+    get label() {
+      return t("settings.users.kinds.advisorLabel");
+    },
+  },
 ];
 
 // Fixed widths so the users and advisors tables line up
 const COLUMNS = [
-  { label: "Usuario", width: undefined },
-  { label: "Acceso a la empresa", width: "w-40" },
-  { label: "Último acceso", width: "w-36", demoOnly: true },
-  { label: "Fecha expiración", width: "w-36" },
-  { label: "Rol", width: "w-36" },
+  {
+    get label() {
+      return t("settings.users.user");
+    },
+    width: undefined,
+  },
+  {
+    get label() {
+      return t("settings.users.accessBusiness");
+    },
+    width: "w-40",
+  },
+  {
+    get label() {
+      return t("settings.users.access");
+    },
+    width: "w-36",
+    demoOnly: true,
+  },
+  {
+    get label() {
+      return t("settings.users.date");
+    },
+    width: "w-36",
+  },
+  {
+    get label() {
+      return t("settings.users.role");
+    },
+    width: "w-36",
+  },
 ];
 
 function accessStatus(user: CompanyUser): { label: string; tone: BadgeProps["tone"] } {
-  if (!user.enabled) return { label: "Desactivado", tone: "neutral" };
-  if (isExpired(user)) return { label: "Caducado", tone: "danger" };
-  if (user.invited) return { label: "Invitación pendiente", tone: "warning" };
-  return { label: "Activo", tone: "success" };
+  if (!user.enabled) return { label: t("settings.users.accessStatus.label"), tone: "neutral" };
+  if (isExpired(user)) return { label: t("settings.users.accessStatus.label2"), tone: "danger" };
+  if (user.invited) return { label: t("settings.users.accessStatus.pending"), tone: "warning" };
+  return { label: t("common.active"), tone: "success" };
 }
 
 /** "17 oct 2026, 19:29" */
 function formatAccess(at: string | null): string {
-  if (!at) return "Nunca";
+  if (!at) return t("settings.apiKeys.expiry.neverLabel");
   const [date, time] = at.split("T");
   return `${formatDate(date!)}, ${time!.slice(0, 5)}`;
 }
@@ -70,6 +108,7 @@ function UserDialog({
   /** Kind of a new user, from the table it was created from. */
   kind: UserKind;
 }) {
+  const { t } = useTranslation();
   const users = useUsers();
   const [form, setForm] = useState({
     kind: user?.kind ?? kind,
@@ -87,13 +126,13 @@ function UserDialog({
 
   const email = form.email.trim().toLowerCase();
   const errors = {
-    name: form.name.trim() ? undefined : "Escribe su nombre o el de la gestoría.",
+    name: form.name.trim() ? undefined : t("settings.users.errors.name"),
     email: !email
-      ? "Escribe el email al que enviaremos la invitación."
+      ? t("settings.users.errors.email")
       : !EMAIL_RE.test(email)
-        ? "El email no es válido."
+        ? t("settings.users.errors.email2")
         : users.some((u) => u.id !== user?.id && u.email.toLowerCase() === email)
-          ? "Ya hay un usuario con este email."
+          ? t("settings.users.errors.user")
           : undefined,
   };
 
@@ -122,11 +161,11 @@ function UserDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
-        <DialogTitle>{user ? "Modificar usuario" : "Nuevo usuario"}</DialogTitle>
+        <DialogTitle>
+          {user ? t("settings.users.userDialog.editUser") : t("settings.users.userDialog.newUser")}
+        </DialogTitle>
         <DialogDescription>
-          {user
-            ? "Cambia su rol o hasta cuándo puede acceder a tu empresa."
-            : "Le enviaremos una invitación por email."}
+          {user ? t("settings.users.userDialog.role") : t("settings.users.userDialog.dialogDescription")}
         </DialogDescription>
         <form
           className="flex flex-col gap-4"
@@ -138,7 +177,7 @@ function UserDialog({
         >
           {!owner && (
             <SegmentedControl
-              label="Tipo de acceso"
+              label={t("settings.users.userDialog.typeAccess")}
               options={KINDS}
               value={form.kind}
               onChange={(v) => set("kind", v)}
@@ -146,22 +185,26 @@ function UserDialog({
             />
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Nombre" required error={submitted ? errors.name : undefined}>
+            <Field label={t("common.name")} required error={submitted ? errors.name : undefined}>
               {(p) => (
                 <Input
                   {...p}
                   autoFocus
                   value={form.name}
-                  placeholder={form.kind === "advisor" ? "Asesoría Pérez" : "Nombre y apellidos"}
+                  placeholder={
+                    form.kind === "advisor"
+                      ? t("settings.users.userDialog.placeholder")
+                      : t("settings.users.userDialog.namePlaceholder")
+                  }
                   onChange={(e) => set("name", e.target.value)}
                 />
               )}
             </Field>
             <Field
-              label="Email"
+              label={t("common.email")}
               required
               error={submitted ? errors.email : undefined}
-              hint={emailLocked ? "Es con el que accede: solo puede cambiarlo esa persona." : undefined}
+              hint={emailLocked ? t("settings.users.userDialog.hint") : undefined}
             >
               {(p) => (
                 <Input
@@ -176,10 +219,8 @@ function UserDialog({
             </Field>
           </div>
           <Field
-            label="Rol"
-            hint={
-              owner ? "Quien creó la empresa es siempre administrador." : ROLES.find((r) => r.value === form.role)?.hint
-            }
+            label={t("settings.users.userDialog.role2")}
+            hint={owner ? t("settings.users.userDialog.businessHint") : ROLES.find((r) => r.value === form.role)?.hint}
           >
             {(p) => (
               <GroupedSelect
@@ -192,7 +233,7 @@ function UserDialog({
             )}
           </Field>
           {!owner && (
-            <Field label="Fecha de expiración" hint="Último día con acceso. Déjala vacía para que no expire.">
+            <Field label={t("settings.users.userDialog.date")} hint={t("settings.users.userDialog.accessHint")}>
               {(p) => (
                 <Input
                   {...p}
@@ -206,9 +247,9 @@ function UserDialog({
           )}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancelar</Button>
+              <Button variant="secondary">{t("common.cancel")}</Button>
             </DialogClose>
-            <Button type="submit">{user ? "Guardar" : "Enviar invitación"}</Button>
+            <Button type="submit">{user ? t("common.save") : t("settings.users.userDialog.send")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -237,6 +278,7 @@ function UsersTable({
   /** Signed in, members can't be managed yet, and the last access isn't tracked. */
   readOnly?: boolean;
 }) {
+  const { t } = useTranslation();
   const you = useUserSettings().profile.email.toLowerCase();
   const columns = COLUMNS.filter((c) => !(readOnly && c.demoOnly));
   const menu = (u: CompanyUser, size: string) => (
@@ -244,7 +286,12 @@ function UsersTable({
       groups={actions(u)}
       trigger={
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Más opciones de ${u.name}`} className={size}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("settings.users.menu.ariaLabel", { name: u.name })}
+            className={size}
+          >
             <MoreHorizontal strokeWidth={1.8} aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
@@ -279,7 +326,7 @@ function UsersTable({
                   ))}
                   {!readOnly && (
                     <th scope="col" className={cn(table.th, "w-24")}>
-                      <span className="sr-only">Operaciones</span>
+                      <span className="sr-only">{t("settings.users.usersTable.operations")}</span>
                     </th>
                   )}
                 </tr>
@@ -294,7 +341,9 @@ function UsersTable({
                           <span className="flex min-w-0 items-center gap-2 font-medium">
                             <span className="truncate">{u.name}</span>
                             {u.email.toLowerCase() === you && (
-                              <span className="shrink-0 text-xs font-normal text-muted-foreground">(tú)</span>
+                              <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                                {t("settings.users.usersTable.message")}
+                              </span>
                             )}
                           </span>
                           <span className="truncate text-sm text-muted-foreground">{u.email}</span>
@@ -310,14 +359,20 @@ function UsersTable({
                         {u.expiresOn ? (
                           formatDate(u.expiresOn)
                         ) : (
-                          <span className="text-muted-foreground">No expira</span>
+                          <span className="text-muted-foreground">{t("settings.users.usersTable.message2")}</span>
                         )}
                       </td>
                       <td className={table.td}>{roleLabel(u.role)}</td>
                       {!readOnly && (
                         <td className={cn(table.td, "whitespace-nowrap")}>
                           <span className="flex justify-end gap-0.5">
-                            <IconAction action={{ label: "Editar usuario", icon: Pencil, run: () => onEdit(u) }} />
+                            <IconAction
+                              action={{
+                                label: t("settings.users.actions.editUser"),
+                                icon: Pencil,
+                                run: () => onEdit(u),
+                              }}
+                            />
                             {menu(u, "")}
                           </span>
                         </td>
@@ -344,12 +399,14 @@ function UsersTable({
                       {roleLabel(u.role)}
                       <span className="text-muted-foreground">
                         {" · "}
-                        {u.expiresOn ? `Expira el ${formatDate(u.expiresOn)}` : "No expira"}
+                        {u.expiresOn
+                          ? t("settings.users.usersTable.message3", { date: formatDate(u.expiresOn) })
+                          : t("settings.users.usersTable.message2")}
                       </span>
                     </span>
                     {!readOnly && (
                       <span className="text-xs text-muted-foreground">
-                        Último acceso: {formatAccess(u.lastAccessAt)}
+                        {t("settings.users.usersTable.access", { access: formatAccess(u.lastAccessAt) })}
                       </span>
                     )}
                   </div>
@@ -374,6 +431,7 @@ export function UsersPage() {
 }
 
 function MembersPage() {
+  const { t } = useTranslation();
   const [members, setMembers] = useState<CompanyUser[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -386,21 +444,24 @@ function MembersPage() {
 
   return (
     <Page>
-      <SettingsHeader title="Gestión de usuarios" description="Las personas que tienen acceso a tu empresa." />
+      <SettingsHeader
+        title={t("settings.users.membersPage.users")}
+        description={t("settings.users.membersPage.access")}
+      />
       {error && (
         <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
-          No se han podido cargar los usuarios. Recarga la página.
+          {t("settings.users.membersPage.users2")}
         </p>
       )}
       {members && (
         <UsersTable
           index={0}
           readOnly
-          title="Usuarios con acceso a la empresa"
+          title={t("settings.users.membersPage.usersAccessBusiness")}
           users={members}
           actions={() => []}
           onEdit={() => {}}
-          empty={{ message: "No hay usuarios", hint: "Invita a quien trabaje contigo." }}
+          empty={{ message: t("settings.users.membersPage.users3"), hint: t("settings.users.membersPage.hintEmpty") }}
         />
       )}
     </Page>
@@ -408,6 +469,7 @@ function MembersPage() {
 }
 
 function DemoUsersPage() {
+  const { t } = useTranslation();
   const users = useUsers();
   const [editing, setEditing] = useState<{ user: CompanyUser | null; kind: UserKind } | null>(null);
   const [removing, setRemoving] = useState<CompanyUser | null>(null);
@@ -415,19 +477,26 @@ function DemoUsersPage() {
 
   const actions = (u: CompanyUser): Action[][] => [
     [
-      { label: "Editar usuario", icon: Pencil, run: () => setEditing({ user: u, kind: u.kind }) },
+      { label: t("settings.users.actions.editUser"), icon: Pencil, run: () => setEditing({ user: u, kind: u.kind }) },
       {
-        label: "Reenviar invitación",
+        label: t("settings.users.actions.label"),
         icon: Send,
         run: u.invited && u.enabled ? () => setResent(u.email) : undefined,
       },
       {
-        label: u.enabled ? "Desactivar acceso" : "Activar acceso",
+        label: u.enabled ? t("settings.users.actions.access") : t("settings.users.actions.access2"),
         icon: Power,
         run: u.owner ? undefined : () => usersStore.updateUser(u.id, { enabled: !u.enabled }),
       },
     ],
-    [{ label: "Quitar acceso", icon: Trash2, danger: true, run: u.owner ? undefined : () => setRemoving(u) }],
+    [
+      {
+        label: t("settings.users.actions.removeAccess"),
+        icon: Trash2,
+        danger: true,
+        run: u.owner ? undefined : () => setRemoving(u),
+      },
+    ],
   ];
 
   const members = users.filter((u) => u.kind === "member");
@@ -436,43 +505,49 @@ function DemoUsersPage() {
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
-        <SettingsHeader title="Gestión de usuarios" description="Las personas que tienen acceso a tu empresa.">
+        <SettingsHeader
+          title={t("settings.users.demoUsersPage.users")}
+          description={t("settings.users.demoUsersPage.access")}
+        >
           <Button onClick={() => setEditing({ user: null, kind: "member" })} className="max-lg:size-10 max-lg:px-0">
             <Plus aria-hidden="true" />
-            <span className="max-lg:sr-only">Nuevo usuario</span>
+            <span className="max-lg:sr-only">{t("settings.users.demoUsersPage.newUser")}</span>
           </Button>
         </SettingsHeader>
 
         {resent && (
           <p role="status" className="m-0 flex gap-2 rounded-xl bg-success-soft px-3.5 py-3 text-sm">
             <MailCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-            Hemos reenviado la invitación a {resent}.
+            {t("settings.users.demoUsersPage.description", { resent })}
           </p>
         )}
 
         <UsersTable
           index={0}
-          title="Usuarios con acceso a la empresa"
+          title={t("settings.users.demoUsersPage.usersAccessBusiness")}
           users={members}
           actions={actions}
           onEdit={(u) => setEditing({ user: u, kind: u.kind })}
-          empty={{ message: "No hay usuarios", hint: "Invita a quien trabaje contigo." }}
+          empty={{
+            message: t("settings.users.demoUsersPage.users2"),
+            hint: t("settings.users.demoUsersPage.hintEmpty"),
+          }}
         />
 
         <UsersTable
           index={1}
-          title="Gestores con acceso a la empresa"
-          description="Tu gestoría entra con su propio usuario, sin pedirte archivos."
+          title={t("settings.users.demoUsersPage.accessBusiness")}
+          description={t("settings.users.demoUsersPage.user")}
           users={advisors}
           actions={actions}
           onEdit={(u) => setEditing({ user: u, kind: u.kind })}
           empty={{
-            message: "Ningún gestor tiene acceso",
-            hint: "Invita a tu gestoría para que trabaje con tus datos.",
+            message: t("settings.users.demoUsersPage.access2"),
+            hint: t("settings.users.demoUsersPage.hintEmpty2"),
             action: (
               <Button variant="secondary" onClick={() => setEditing({ user: null, kind: "advisor" })}>
                 <UserRound aria-hidden="true" />
-                Invitar a un gestor
+                {t("settings.users.demoUsersPage.actionEmpty")}
               </Button>
             ),
           }}
@@ -490,14 +565,13 @@ function DemoUsersPage() {
         <ConfirmDialog
           open={removing !== null}
           onOpenChange={(open) => !open && setRemoving(null)}
-          title="Quitar acceso"
-          confirmLabel="Quitar acceso"
+          title={t("settings.users.demoUsersPage.removeAccess")}
+          confirmLabel={t("settings.users.demoUsersPage.removeAccess")}
           danger
           onConfirm={() => removing && usersStore.removeUser(removing.id)}
         >
           <p className="m-0">
-            {removing?.name} ({removing?.email}) dejará de poder entrar en tu empresa. Sus documentos y cambios se
-            conservan.
+            {t("settings.users.demoUsersPage.business", { name: removing?.name, email: removing?.email })}
           </p>
         </ConfirmDialog>
       </Page>

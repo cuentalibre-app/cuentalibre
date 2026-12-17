@@ -1,3 +1,6 @@
+import { MONTH_KEYS, dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ChartColumn, FileBarChart } from "lucide-react";
@@ -24,14 +27,18 @@ import { PeriodSelect } from "@/components/period-select";
 import { TopCounterparties } from "@/features/home/top-counterparties";
 import { PURCHASES_PATH } from "@/features/purchases/purchases-model";
 import { KINDS } from "@/features/sales/sales-model";
-import { formatPercent, formatThousands, MONTHS, MONTHS_SHORT, periodLabel } from "@/lib/format";
+import { formatPercent, formatThousands } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { PNL_PATH, useReportSources } from "./reports-model";
 
 /** "en 2026" or "en el 3T de 2026". */
 const periodPhrase = (period: Period) =>
-  period.quarter === null ? `en ${period.year}` : `en el ${periodLabel(period).replace(/ (\d{4})$/, " de $1")}`;
+  period.quarter === null
+    ? t("reports.reportsSummary.periodPhrase.message", { year: period.year })
+    : t("reports.reportsSummary.periodPhrase.message2", {
+        replace: t("date.quarterInYear", { quarter: dateLabels.quarter(period.quarter), year: period.year }),
+      });
 
 /** Months that haven't started yet have nothing to show. */
 const isFuture = (year: number, month: number, today: Date) =>
@@ -41,7 +48,13 @@ const isFuture = (year: number, month: number, today: Date) =>
 const yearBefore = (period: Period): Period => ({ ...period, year: period.year - 1 });
 
 function Change({ value, inverse, year }: { value: number | null; inverse?: boolean; year: number }) {
-  if (value === null) return <span className="text-sm text-muted-foreground">Sin datos de {year - 1}</span>;
+  const { t } = useTranslation();
+  if (value === null)
+    return (
+      <span className="text-sm text-muted-foreground">
+        {t("reports.reportsSummary.change.withoutDetails", { value: year - 1 })}
+      </span>
+    );
   const up = value >= 0;
   const good = inverse ? !up : up;
   return (
@@ -50,8 +63,8 @@ function Change({ value, inverse, year }: { value: number | null; inverse?: bool
         {up ? "↑" : "↓"} {formatPercent(Math.abs(value) * 100)}
       </span>{" "}
       {/* Phones: the short form, so the line fits in a half-width card */}
-      <span className="lg:hidden">vs. {year - 1}</span>
-      <span className="max-lg:hidden">respecto al año anterior</span>
+      <span className="lg:hidden">{t("reports.reportsSummary.change.message", { value: year - 1 })}</span>
+      <span className="max-lg:hidden">{t("reports.reportsSummary.change.previous")}</span>
     </span>
   );
 }
@@ -93,6 +106,7 @@ const barClass =
 
 /** Income and expenses per month of the year, with the selected period highlighted. */
 function MonthlyChart({ year, months, inPeriod }: { year: number; months: MonthResult[]; inPeriod: number[] }) {
+  const { t } = useTranslation();
   // Start on the period's last month with figures, not on an empty future month
   const [selected, setSelected] = useState(
     [...inPeriod].reverse().find((m) => months[m]!.income || months[m]!.expenses) ?? inPeriod[0] ?? 0,
@@ -102,24 +116,26 @@ function MonthlyChart({ year, months, inPeriod }: { year: number; months: MonthR
   const max = cents(Math.max(200_000, Math.ceil(peak / 200_000) * 200_000));
   const current = months[selected]!;
   // A small amount still rises clearly above the axis instead of blending into it
-  const height = (v: number) => ({ height: v > 0 ? `max(4px, ${(v / max) * 100}%)` : "0" });
+  const height = (v: number) => ({
+    height: v > 0 ? t("reports.reportsSummary.height.message", { value: (v / max) * 100 }) : "0",
+  });
 
   return (
     <Card aria-labelledby="monthly-title" className="gap-4 p-0">
       <div className={cn("px-4 pt-4", cardHeaderClass)}>
         <h2 id="monthly-title" className={cardTitleClass}>
           <ChartColumn className={cardIconClass} strokeWidth={1.8} aria-hidden="true" />
-          Ingresos y gastos por mes · {year}
+          {t("reports.reportsSummary.monthlyChart.incomeExpensesMonth", { year })}
         </h2>
       </div>
       <div className="flex flex-col gap-4 px-4 pb-4">
         <div aria-live="polite" className="flex min-h-[22px] flex-wrap items-baseline gap-x-[18px] gap-y-1.5 text-sm">
-          <span className="font-semibold">{MONTHS[selected]}</span>
+          <span className="font-semibold">{dateLabels.month(selected)}</span>
           {(
             [
-              ["Ingresos", current.income, "bg-chart-income"],
-              ["Gastos", current.expenses, "bg-chart-expense"],
-              ["Resultado", current.profit, "bg-foreground"],
+              [t("reports.reportsSummary.monthlyChart.income"), current.income, "bg-chart-income"],
+              [t("navigation.labels.expenses"), current.expenses, "bg-chart-expense"],
+              [t("reports.reportsSummary.monthlyChart.message"), current.profit, "bg-foreground"],
             ] as const
           ).map(([label, value, dot]) => (
             <span key={label} className="inline-flex items-center gap-1.5 text-muted-foreground">
@@ -149,7 +165,11 @@ function MonthlyChart({ year, months, inPeriod }: { year: number; months: MonthR
                   <button
                     key={m.month}
                     type="button"
-                    aria-label={`${MONTHS[i]}: ingresos ${formatEUR(m.income)}, gastos ${formatEUR(m.expenses)}`}
+                    aria-label={t("reports.reportsSummary.monthlyChart.incomeExpenses", {
+                      value: dateLabels.month(i),
+                      eUR: formatEUR(m.income),
+                      eUR2: formatEUR(m.expenses),
+                    })}
                     aria-pressed={i === selected}
                     onClick={() => setSelected(i)}
                     onMouseEnter={() => setSelected(i)}
@@ -173,7 +193,7 @@ function MonthlyChart({ year, months, inPeriod }: { year: number; months: MonthR
               </div>
             </div>
             <div aria-hidden="true" className="flex gap-1 sm:gap-1.5">
-              {MONTHS_SHORT.map((label, i) => (
+              {MONTH_KEYS.map((_, index) => dateLabels.monthShort(index)).map((label, i) => (
                 <span
                   key={label}
                   className={cn(
@@ -192,11 +212,11 @@ function MonthlyChart({ year, months, inPeriod }: { year: number; months: MonthR
         <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-chart-income" aria-hidden="true" />
-            Ingresos (base imponible)
+            {t("reports.reportsSummary.monthlyChart.incomeBase")}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-chart-expense" aria-hidden="true" />
-            Gastos deducibles
+            {t("reports.reportsSummary.monthlyChart.expenses")}
           </span>
         </div>
       </div>
@@ -205,6 +225,7 @@ function MonthlyChart({ year, months, inPeriod }: { year: number; months: MonthR
 }
 
 function MonthsTable({ months }: { months: MonthResult[] }) {
+  const { t } = useTranslation();
   const totals = {
     income: sumBy(months, (m) => m.income),
     expenses: sumBy(months, (m) => m.expenses),
@@ -224,26 +245,26 @@ function MonthsTable({ months }: { months: MonthResult[] }) {
       style={{ "--i": 5 } as CSSProperties}
     >
       <h2 id="months-title" className="m-0 text-lg font-semibold tracking-tight">
-        Detalle por meses
+        {t("reports.reportsSummary.monthsTable.detailsMonths")}
       </h2>
       <div className="overflow-x-auto surface">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className={table.headRow}>
               <th scope="col" className={th}>
-                Mes
+                {t("reports.reportsSummary.monthsTable.month")}
               </th>
               <th scope="col" className={th}>
-                Ingresos
+                {t("reports.reportsSummary.monthsTable.income")}
               </th>
               <th scope="col" className={th}>
-                Gastos
+                {t("navigation.labels.expenses")}
               </th>
               <th scope="col" className={th}>
-                Resultado
+                {t("reports.reportsSummary.monthsTable.message")}
               </th>
               <th scope="col" className={cn(th, "hidden sm:table-cell")}>
-                Margen
+                {t("reports.reportsSummary.monthsTable.message2")}
               </th>
             </tr>
           </thead>
@@ -251,8 +272,8 @@ function MonthsTable({ months }: { months: MonthResult[] }) {
             {months.map((m) => (
               <tr key={m.month} className={table.row}>
                 <th scope="row" className={cn(rowHead, "font-medium")}>
-                  <span className="sm:hidden">{MONTHS_SHORT[m.month]}</span>
-                  <span className="hidden sm:inline">{MONTHS[m.month]}</span>
+                  <span className="sm:hidden">{dateLabels.monthShort(m.month)}</span>
+                  <span className="hidden sm:inline">{dateLabels.month(m.month)}</span>
                 </th>
                 <td className={td}>{formatEUR(m.income)}</td>
                 <td className={td}>{formatEUR(m.expenses)}</td>
@@ -264,7 +285,7 @@ function MonthsTable({ months }: { months: MonthResult[] }) {
           <tfoot>
             <tr className="border-t border-border bg-muted/50 font-semibold">
               <th scope="row" className={rowHead}>
-                Total
+                {t("common.total")}
               </th>
               <td className={td}>{formatEUR(totals.income)}</td>
               <td className={td}>{formatEUR(totals.expenses)}</td>
@@ -279,6 +300,7 @@ function MonthsTable({ months }: { months: MonthResult[] }) {
 }
 
 export function ReportsSummaryPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -310,9 +332,11 @@ export function ReportsSummaryPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <PageHeader
-          title="Informes"
+          title={t("navigation.labels.reports")}
           inline={
-            <HelpTip side="bottom">{`Cómo va tu negocio ${periodPhrase(period)}: ingresos sin IVA y gastos deducibles.`}</HelpTip>
+            <HelpTip side="bottom">
+              {t("reports.reportsSummary.periodOverview", { period: periodPhrase(period) })}
+            </HelpTip>
           }
           // Phones: the report link and the period share one line under the title
           actionsClassName="max-lg:w-full max-lg:flex-nowrap max-lg:[&>a]:flex-1"
@@ -320,23 +344,26 @@ export function ReportsSummaryPage() {
             <>
               <Link to={PNL_PATH} className={buttonVariants({ variant: "secondary" })}>
                 <FileBarChart strokeWidth={1.8} aria-hidden="true" />
-                Pérdidas y ganancias
+                {t("navigation.labels.profitAndLoss")}
               </Link>
               <PeriodSelect value={period} onChange={setPeriod} years={availableYears} today={today} compact />
             </>
           }
         />
 
-        <section aria-label="Cifras del periodo" className="grid grid-cols-2 gap-3 @5xl:grid-cols-4">
+        <section
+          aria-label={t("reports.reportsSummary.reportsSummaryPage.period")}
+          className="grid grid-cols-2 gap-3 @5xl:grid-cols-4"
+        >
           <Kpi
-            label="Ingresos"
+            label={t("reports.reportsSummary.reportsSummaryPage.income")}
             value={formatEUR(data.pnl.income)}
             change={data.changes.income}
             year={period.year}
             index={0}
           />
           <Kpi
-            label="Gastos"
+            label={t("navigation.labels.expenses")}
             value={formatEUR(data.pnl.expenses)}
             change={data.changes.expenses}
             inverse
@@ -344,19 +371,21 @@ export function ReportsSummaryPage() {
             index={1}
           />
           <Kpi
-            label="Resultado"
+            label={t("reports.reportsSummary.reportsSummaryPage.label")}
             value={formatEUR(data.pnl.operating)}
             change={data.changes.result}
             year={period.year}
             index={2}
           />
           <Kpi
-            label="Margen"
+            label={t("reports.reportsSummary.reportsSummaryPage.label2")}
             value={data.margin === null ? "—" : formatPercent(data.margin * 100)}
             year={period.year}
             index={3}
           >
-            <span className="text-sm text-muted-foreground">del resultado sobre los ingresos</span>
+            <span className="text-sm text-muted-foreground">
+              {t("reports.reportsSummary.reportsSummaryPage.income2")}
+            </span>
           </Kpi>
         </section>
 
@@ -371,36 +400,36 @@ export function ReportsSummaryPage() {
         <MonthsTable months={inPeriod.filter((m) => !isFuture(period.year, m, today)).map((m) => data.months[m]!)} />
 
         <section
-          aria-label="Desglose"
+          aria-label={t("reports.reportsSummary.reportsSummaryPage.ariaLabel")}
           className="grid animate-rise-in grid-cols-1 gap-4 lg:grid-cols-3"
           style={{ "--i": 6 } as CSSProperties}
         >
           <TopCounterparties
             id="by-client"
-            title="Ingresos por cliente"
+            title={t("reports.reportsSummary.reportsSummaryPage.incomeClient")}
             noun="clientes"
             ranking={data.breakdowns.clients}
             barClass="bg-chart-income"
             href={KINDS.invoice.path}
-            empty="No hay facturas emitidas en este periodo."
+            empty={t("reports.reportsSummary.reportsSummaryPage.invoicesIssuedPeriod")}
           />
           <TopCounterparties
             id="by-category"
-            title="Gastos por categoría"
+            title={t("reports.reportsSummary.reportsSummaryPage.expensesCategory")}
             noun="categorías"
             ranking={data.breakdowns.categories}
             barClass="bg-chart-expense"
             href={PNL_PATH}
-            empty="No hay gastos en este periodo."
+            empty={t("reports.reportsSummary.reportsSummaryPage.expensesPeriod")}
           />
           <TopCounterparties
             id="by-supplier"
-            title="Gastos por proveedor"
+            title={t("reports.reportsSummary.reportsSummaryPage.expensesSupplier")}
             noun="proveedores"
             ranking={data.breakdowns.suppliers}
             barClass="bg-chart-expense"
             href={PURCHASES_PATH}
-            empty="No hay gastos en este periodo."
+            empty={t("reports.reportsSummary.reportsSummaryPage.expensesPeriod")}
           />
         </section>
       </Page>

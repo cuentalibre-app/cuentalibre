@@ -1,3 +1,6 @@
+import { dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation, Trans } from "react-i18next";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ExternalLink, MapPin, MoreHorizontal, Pencil } from "lucide-react";
@@ -29,7 +32,7 @@ import { LANGUAGES, NUMBER_FORMATS } from "@/features/sales/invoice-locale";
 import { ActionsMenu, EmptyState } from "@/features/sales/list-parts";
 import { WITHHOLDING_GROUPS } from "@/features/sales/sales-model";
 import { useSalesDocuments } from "@/features/sales/sales-store";
-import { MONTHS_SHORT, formatDate, periodCode } from "@/lib/format";
+import { formatDate, periodCode } from "@/lib/format";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { paymentMethodName } from "@/features/settings/settings-model";
 import { TagChip } from "@/features/settings/tag-chip";
@@ -60,6 +63,7 @@ export function ContactDetailPage({ role }: { role: ContactRole }) {
 }
 
 function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }) {
+  const { t } = useTranslation();
   const config = ROLES[role];
   const today = useMemo(() => new Date(), []);
   const [params, setParams] = useSearchParams();
@@ -83,10 +87,28 @@ function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }
 
   // Phones get a segmented control with the short labels, so all four sections fit on one line
   const tabs: { value: Tab; label: string; short: string; count?: number }[] = [
-    { value: "ficha", label: "Información básica", short: "Datos" },
-    { value: "documentos", label: "Documentos", short: "Documentos", count: activity.length },
-    { value: "facturacion", label: "Informes de facturación", short: "Informes" },
-    { value: "adjuntos", label: "Documentos adjuntos", short: "Adjuntos", count: contact.attachments?.length ?? 0 },
+    {
+      value: "ficha",
+      label: t("contacts.contactDetail.tabs.fichaLabel"),
+      short: t("contacts.contactDetail.tabs.fichaShort"),
+    },
+    {
+      value: "documentos",
+      label: t("contacts.contactDetail.tabs.documentosLabel"),
+      short: t("contacts.contactDetail.tabs.documentosLabel"),
+      count: activity.length,
+    },
+    {
+      value: "facturacion",
+      label: t("contacts.contactDetail.tabs.facturacionLabel"),
+      short: t("navigation.labels.reports"),
+    },
+    {
+      value: "adjuntos",
+      label: t("contacts.contactDetail.tabs.adjuntosLabel"),
+      short: t("contacts.contactDetail.tabs.adjuntosShort"),
+      count: contact.attachments?.length ?? 0,
+    },
   ];
   const selectTab = (value: Tab) =>
     setParams(
@@ -104,7 +126,12 @@ function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }
         <PageHeader
           eyebrow={<span className="text-sm text-muted-foreground">{config.singular}</span>}
           title={<span className="block truncate">{contact.name}</span>}
-          back={<BackLink to={config.path} label={`Volver a ${config.title.toLowerCase()}`} />}
+          back={
+            <BackLink
+              to={config.path}
+              label={t("contacts.contactDetail.contactSheet.back", { lowerCase: config.title.toLowerCase() })}
+            />
+          }
           actionsClassName="max-sm:w-full max-sm:flex-nowrap max-sm:*:not-first:flex-1"
           actions={
             <>
@@ -112,7 +139,7 @@ function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }
                 groups={groups}
                 trigger={
                   <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" size="icon" aria-label="Más acciones">
+                    <Button variant="secondary" size="icon" aria-label={t("common.moreActions")}>
                       <MoreHorizontal strokeWidth={1.8} aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -124,7 +151,7 @@ function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }
               </Button>
               <Link to={editContactPath(role, contact.id)} className={buttonVariants()}>
                 <Pencil strokeWidth={1.8} aria-hidden="true" />
-                Editar
+                {t("common.edit")}
               </Link>
             </>
           }
@@ -132,16 +159,22 @@ function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }
 
         {twin && (
           <Notice>
-            También es {ROLES[config.opposite].singular.toLowerCase()}.{" "}
-            <Link to={contactPath(config.opposite, twin.id)} className={buttonVariants({ variant: "link" })}>
-              Ver su ficha de {ROLES[config.opposite].singular.toLowerCase()}
-            </Link>
+            <Trans
+              t={t}
+              i18nKey="contacts.contactDetail.contactSheet.view"
+              values={{ lowerCase: ROLES[config.opposite].singular.toLowerCase() }}
+              components={{
+                action: (
+                  <Link to={contactPath(config.opposite, twin.id)} className={buttonVariants({ variant: "link" })} />
+                ),
+              }}
+            />
           </Notice>
         )}
 
         <div
           role="tablist"
-          aria-label="Secciones de la ficha"
+          aria-label={t("contacts.contactDetail.contactSheet.ariaLabel")}
           className="flex gap-1 overflow-x-auto border-b border-border max-sm:hidden"
         >
           {tabs.map((t) => (
@@ -169,7 +202,7 @@ function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }
         </div>
 
         <SegmentedControl
-          label="Secciones de la ficha"
+          label={t("contacts.contactDetail.contactSheet.ariaLabel")}
           value={tab}
           onChange={selectTab}
           options={tabs.map((t) => ({ value: t.value, label: t.short }))}
@@ -184,10 +217,10 @@ function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }
             <ReceiptDrop
               attachments={contact.attachments ?? []}
               onChange={(a) => contactsStore.update(role, contact.id, { attachments: a.length ? a : undefined })}
-              label="Documentos adjuntos"
-              pickLabel="Adjuntar documentos"
-              prompt="Arrastra aquí contratos, mandatos SEPA u otros documentos"
-              note={filesAreStored() ? "Cualquier tipo de archivo." : "Se guardan solo en esta sesión."}
+              label={t("contacts.contactDetail.contactSheet.documentsAttachments")}
+              pickLabel={t("contacts.attachments.attach")}
+              prompt={t("contacts.attachments.drop")}
+              note={filesAreStored() ? t("contacts.attachments.formats") : t("common.filesSessionOnly")}
               accept=""
             />
           )}
@@ -233,10 +266,20 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-const TAX_ID_KIND = { nif: "NIF", nie: "NIE", cif: "CIF", foreign: "Extranjero" } as const;
-const withholdingLabel = new Map(WITHHOLDING_GROUPS.flatMap((g) => g.options.map((o) => [o.value, o.label])));
+const TAX_ID_KIND = {
+  get nif() {
+    return t("common.taxId");
+  },
+  nie: "NIE",
+  cif: "CIF",
+  get foreign() {
+    return t("contacts.contactDetail.taxIdForeign");
+  },
+} as const;
+const withholdingLabel = new Map(WITHHOLDING_GROUPS.flatMap((g) => g.options.map((o) => [o.value, o])));
 
 function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
+  const { t } = useTranslation();
   const country = countryOf(contact);
   const check = checkTaxId(contact.taxId, country);
   const address = formatAddress(contact);
@@ -255,37 +298,39 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <InfoCard title="Datos de facturación" index={0}>
+      <InfoCard title={t("contacts.contactDetail.basicInfo.details")} index={0}>
         <Rows
           rows={[
-            ["Razón social", contact.name],
+            [t("settings.business.businessPage.legal"), contact.name],
             [
-              "NIF",
+              t("common.taxId"),
               <span className="flex flex-wrap items-center gap-2">
                 <span className="tabular-nums">{contact.taxId}</span>
                 {check.valid ? (
                   <Badge tone="neutral">{TAX_ID_KIND[check.kind]}</Badge>
                 ) : (
-                  <Badge tone="danger">No válido</Badge>
+                  <Badge tone="danger">{t("contacts.contactDetail.invalid")}</Badge>
                 )}
               </span>,
             ],
-            ["País", country],
+            [t("common.country"), country],
             ...(isOtherEuCountry(country)
-              ? ([["Operador intracomunitario", <ViesStatus role={role} contact={contact} />]] as [string, ReactNode][])
+              ? ([
+                  [t("contacts.contactDetail.basicInfo.intraEuOperator"), <ViesStatus role={role} contact={contact} />],
+                ] as [string, ReactNode][])
               : []),
           ]}
         />
       </InfoCard>
 
-      <InfoCard title="Dirección" index={1}>
+      <InfoCard title={t("common.address")} index={1}>
         <Rows
           rows={[
-            ["Dirección", contact.address],
-            ["Código postal", contact.postalCode],
-            ["Población", contact.city],
-            ["Provincia", contact.province],
-            ["País", country],
+            [t("common.address"), contact.address],
+            [t("common.postalCode"), contact.postalCode],
+            [t("common.city"), contact.city],
+            [t("common.province"), contact.province],
+            [t("common.country"), country],
           ]}
         />
         {(contact.address || contact.city) && (
@@ -296,27 +341,27 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
             className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start")}
           >
             <MapPin strokeWidth={1.8} aria-hidden="true" />
-            Ver en el mapa
+            {t("contacts.contactDetail.basicInfo.view")}
           </a>
         )}
       </InfoCard>
 
-      <InfoCard title="Datos de contacto" index={2}>
+      <InfoCard title={t("contacts.contactDetail.basicInfo.detailsContact")} index={2}>
         <Rows
           rows={[
             [
-              "Email",
+              t("common.email"),
               contact.email && (
                 <a href={`mailto:${contact.email}`} className="text-foreground no-underline hover:text-primary">
                   {contact.email}
                 </a>
               ),
             ],
-            ["Teléfono", tel(contact.phone)],
-            ["Móvil", tel(contact.mobile)],
-            ["Fax", contact.fax],
+            [t("common.phone"), tel(contact.phone)],
+            [t("contacts.contactForm.label"), tel(contact.mobile)],
+            [t("contacts.contactForm.label2"), contact.fax],
             [
-              "Web",
+              t("contacts.contactForm.label3"),
               contact.website && (
                 <a
                   href={/^https?:\/\//.test(contact.website) ? contact.website : `https://${contact.website}`}
@@ -333,34 +378,43 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
         />
       </InfoCard>
 
-      <InfoCard title="Condiciones por defecto" index={3}>
+      <InfoCard title={t("contacts.contactDetail.basicInfo.default")} index={3}>
         <Rows
           rows={[
-            ["Descuento", contact.discount ? <span className="amount">{contact.discount} %</span> : null],
-            ["Retención", contact.withholding && withholdingLabel.get(contact.withholding)],
             [
-              role === "client" ? "Método de cobro" : "Método de pago",
+              t("contacts.contactForm.discount"),
+              contact.discount ? <span className="amount">{contact.discount} %</span> : null,
+            ],
+            [t("common.withholding"), contact.withholding && withholdingLabel.get(contact.withholding)?.label],
+            [
+              role === "client" ? t("contacts.contactForm.methodCollection") : t("contacts.contactForm.methodPayment"),
               contact.paymentMethodId && paymentMethodName(contact.paymentMethodId),
             ],
             ...(role === "client"
               ? ([
-                  ["Idioma", language ?? "Por defecto del documento"],
-                  ["Formato numérico", numberFormat ?? "Por defecto del documento"],
+                  [
+                    t("sales.formFields.localeFields.language"),
+                    language ?? t("contacts.contactDetail.basicInfo.documentDefault"),
+                  ],
+                  [
+                    t("sales.formFields.localeFields.format"),
+                    numberFormat ?? t("contacts.contactDetail.basicInfo.documentDefault"),
+                  ],
                 ] as [string, ReactNode][])
               : []),
           ]}
         />
       </InfoCard>
 
-      <InfoCard title="Datos bancarios" index={4}>
+      <InfoCard title={t("contacts.contactDetail.basicInfo.details2")} index={4}>
         {contact.bankAccounts?.length ? (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className={table.headRow}>
-                  <th className={table.th}>IBAN</th>
-                  <th className={table.th}>BIC</th>
-                  <th className={table.th}>Notas</th>
+                  <th className={table.th}>{t("contacts.contactDetail.basicInfo.message")}</th>
+                  <th className={table.th}>{t("contacts.contactDetail.basicInfo.message2")}</th>
+                  <th className={table.th}>{t("contacts.contactDetail.basicInfo.notes")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -369,7 +423,9 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
                     <td className={cn(table.td, "whitespace-nowrap tabular-nums")}>
                       {formatIban(a.iban)}
                       {a.isDefault && (
-                        <span className="ml-2 font-sans text-xs font-semibold text-primary">Por defecto</span>
+                        <span className="ml-2 font-sans text-xs font-semibold text-primary">
+                          {t("contacts.contactDetail.basicInfo.default2")}
+                        </span>
                       )}
                     </td>
                     <td className={cn(table.td, "tabular-nums")}>{a.bic ?? "—"}</td>
@@ -380,17 +436,17 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
             </table>
           </div>
         ) : (
-          <p className="m-0 text-sm text-muted-foreground">No hay cuentas bancarias.</p>
+          <p className="m-0 text-sm text-muted-foreground">{t("contacts.contactDetail.basicInfo.accounts")}</p>
         )}
       </InfoCard>
 
-      <InfoCard title="Otros" index={5}>
+      <InfoCard title={t("contacts.contactDetail.basicInfo.other")} index={5}>
         <Rows
           rows={[
             [customLabels[0], contact.custom1],
             [customLabels[1], contact.custom2],
             [
-              "Etiquetas",
+              t("contacts.contactsList.tagsEditor.tags"),
               contact.tags?.length ? (
                 <span className="flex flex-wrap gap-1">
                   {contact.tags.map((t) => (
@@ -399,19 +455,34 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
                 </span>
               ) : null,
             ],
-            ["Notas", contact.notes && <span className="whitespace-pre-line">{contact.notes}</span>],
+            [
+              t("contacts.contactDetail.basicInfo.notes"),
+              contact.notes && <span className="whitespace-pre-line">{contact.notes}</span>,
+            ],
           ]}
         />
       </InfoCard>
 
       {role === "client" && e && (
-        <InfoCard title="Factura electrónica" index={6}>
+        <InfoCard title={t("contacts.contactDetail.basicInfo.invoice")} index={6}>
           <Rows
             rows={[
-              ["Oficina contable", e.accountingOffice && <span className="tabular-nums">{e.accountingOffice}</span>],
-              ["Órgano gestor", e.managementBody && <span className="tabular-nums">{e.managementBody}</span>],
-              ["Unidad tramitadora", e.processingUnit && <span className="tabular-nums">{e.processingUnit}</span>],
-              ["Órgano proponente", e.proposingBody && <span className="tabular-nums">{e.proposingBody}</span>],
+              [
+                t("contacts.contactForm.message"),
+                e.accountingOffice && <span className="tabular-nums">{e.accountingOffice}</span>,
+              ],
+              [
+                t("contacts.contactForm.message2"),
+                e.managementBody && <span className="tabular-nums">{e.managementBody}</span>,
+              ],
+              [
+                t("contacts.contactForm.unit"),
+                e.processingUnit && <span className="tabular-nums">{e.processingUnit}</span>,
+              ],
+              [
+                t("contacts.contactForm.message3"),
+                e.proposingBody && <span className="tabular-nums">{e.proposingBody}</span>,
+              ],
             ]}
           />
         </InfoCard>
@@ -423,6 +494,7 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
 const ALL = "all";
 
 function Documents({ role, rows }: { role: ContactRole; rows: ActivityRow[] }) {
+  const { t } = useTranslation();
   const [kind, setKind] = useState<ActivityKind | typeof ALL>(ALL);
   const kinds = [...new Set(rows.map((r) => r.kind))];
   const shown = kind === ALL ? rows : rows.filter((r) => r.kind === kind);
@@ -430,11 +502,11 @@ function Documents({ role, rows }: { role: ContactRole; rows: ActivityRow[] }) {
   if (rows.length === 0)
     return (
       <EmptyState
-        message="Todavía no hay documentos."
+        message={t("contacts.contactDetail.documents.documents")}
         hint={
           role === "client"
-            ? "Aquí aparecerán sus facturas, presupuestos y albaranes."
-            : "Aquí aparecerán sus facturas recibidas y gastos."
+            ? t("contacts.contactDetail.documents.invoicesQuotesHint")
+            : t("contacts.contactDetail.documents.invoicesReceivedExpensesHint")
         }
       />
     );
@@ -442,7 +514,11 @@ function Documents({ role, rows }: { role: ContactRole; rows: ActivityRow[] }) {
   return (
     <section className="flex animate-rise-in flex-col gap-3 lg:overflow-hidden lg:surface">
       {kinds.length > 1 && (
-        <div role="group" aria-label="Tipo de documento" className="flex flex-wrap gap-1.5 lg:px-4 lg:pt-3">
+        <div
+          role="group"
+          aria-label={t("contacts.contactDetail.documents.typeDocument")}
+          className="flex flex-wrap gap-1.5 lg:px-4 lg:pt-3"
+        >
           {[ALL, ...kinds].map((k) => (
             <Button
               key={k}
@@ -450,7 +526,7 @@ function Documents({ role, rows }: { role: ContactRole; rows: ActivityRow[] }) {
               aria-pressed={kind === k}
               onClick={() => setKind(k as ActivityKind | typeof ALL)}
             >
-              {k === ALL ? "Todos" : ACTIVITY_KIND_LABELS[k as ActivityKind]} ·{" "}
+              {k === ALL ? t("common.all") : ACTIVITY_KIND_LABELS[k as ActivityKind]} ·{" "}
               {k === ALL ? rows.length : rows.filter((r) => r.kind === k).length}
             </Button>
           ))}
@@ -485,11 +561,11 @@ function Documents({ role, rows }: { role: ContactRole; rows: ActivityRow[] }) {
         <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr className={table.headRow}>
-              <th className={table.th}>Fecha</th>
-              <th className={table.th}>Tipo</th>
-              <th className={table.th}>Número</th>
-              <th className={table.th}>Estado</th>
-              <th className={cn(table.th, "text-right")}>Total</th>
+              <th className={table.th}>{t("common.date")}</th>
+              <th className={table.th}>{t("contacts.contactDetail.documents.type")}</th>
+              <th className={table.th}>{t("contacts.contactDetail.documents.number")}</th>
+              <th className={table.th}>{t("common.status")}</th>
+              <th className={cn(table.th, "text-right")}>{t("common.total")}</th>
             </tr>
           </thead>
           <tbody>
@@ -523,6 +599,7 @@ function Documents({ role, rows }: { role: ContactRole; rows: ActivityRow[] }) {
 }
 
 function Billing({ role, rows, today }: { role: ContactRole; rows: ActivityRow[]; today: Date }) {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const [period, setPeriod] = useState<Period>(() => defaultPeriod(today));
   const all = summarizeActivity(rows);
@@ -532,30 +609,36 @@ function Billing({ role, rows, today }: { role: ContactRole; rows: ActivityRow[]
 
   return (
     <div className="flex flex-col gap-4">
-      <InfoCard title="Eficiencia" index={0}>
+      <InfoCard title={t("contacts.contactDetail.billing.title")} index={0}>
         <div className="flex flex-col gap-3">
           {role === "client" && (
             <Ratio
-              label="Facturado sobre presupuestado"
+              label={t("contacts.contactDetail.billing.label")}
               value={all.invoicedOverQuoted}
-              help="Lo facturado frente a lo presupuestado a este cliente."
-              empty="Sin presupuestos"
+              help={t("contacts.contactDetail.billing.help")}
+              empty={t("contacts.contactDetail.billing.withoutQuotes")}
             />
           )}
           <Ratio
-            label={role === "client" ? "Cobrado sobre facturado" : "Pagado sobre facturado"}
+            label={
+              role === "client"
+                ? t("contacts.contactDetail.billing.collected")
+                : t("contacts.contactDetail.billing.paid")
+            }
             value={all.settledRatio}
             help={
               role === "client"
-                ? "Facturas cobradas frente al total facturado."
-                : "Lo que le has pagado frente al total de sus facturas y gastos."
+                ? t("contacts.contactDetail.billing.invoicesTotalHelp")
+                : t("contacts.contactDetail.billing.paidHelp")
             }
-            empty="Sin facturas"
+            empty={t("contacts.contactDetail.billing.withoutInvoices")}
           />
           {all.outstanding > 0 && (
             <p className="m-0 text-sm">
               <span className="text-muted-foreground">
-                {role === "client" ? "Pendiente de cobro: " : "Pendiente de pago: "}
+                {role === "client"
+                  ? t("contacts.contactDetail.billing.pendingCollection")
+                  : t("contacts.contactDetail.billing.pendingPayment")}
               </span>
               <span className="amount font-semibold">{formatEUR(all.outstanding)}</span>
             </p>
@@ -564,10 +647,10 @@ function Billing({ role, rows, today }: { role: ContactRole; rows: ActivityRow[]
       </InfoCard>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <InfoCard title="Toda la relación" index={1}>
+        <InfoCard title={t("contacts.contactDetail.billing.related")} index={1}>
           <SummaryTable summary={all} kinds={kinds} />
         </InfoCard>
-        <InfoCard title={`Periodo ${periodCode(period)}`} index={2}>
+        <InfoCard title={t("contacts.contactDetail.billing.period", { periodCode: periodCode(period) })} index={2}>
           <PeriodSelect
             value={period}
             onChange={setPeriod}
@@ -614,14 +697,15 @@ function Ratio({ label, value, help, empty }: { label: string; value: number | n
 }
 
 function SummaryTable({ summary, kinds }: { summary: ActivitySummary; kinds: ActivityKind[] }) {
+  const { t } = useTranslation();
   return (
     <div className="overflow-hidden rounded-lg border border-border">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className={table.headRow}>
-            <th className={table.th}>Documento</th>
-            <th className={cn(table.th, "text-right")}>Número</th>
-            <th className={cn(table.th, "text-right")}>Importe</th>
+            <th className={table.th}>{t("contacts.contactDetail.summaryTable.document")}</th>
+            <th className={cn(table.th, "text-right")}>{t("contacts.contactDetail.summaryTable.number")}</th>
+            <th className={cn(table.th, "text-right")}>{t("common.amount")}</th>
           </tr>
         </thead>
         <tbody>
@@ -640,6 +724,7 @@ function SummaryTable({ summary, kinds }: { summary: ActivitySummary; kinds: Act
 
 /** Invoiced (or spent) per month of the period. */
 function MonthlyBars({ role, rows, period }: { role: ContactRole; rows: ActivityRow[]; period: Period }) {
+  const { t } = useTranslation();
   const counted: ActivityKind[] = role === "client" ? ["invoice"] : ["purchase", "expense"];
   const months = periodMonths(period).map((m) => ({
     month: m,
@@ -656,13 +741,20 @@ function MonthlyBars({ role, rows, period }: { role: ContactRole; rows: Activity
   if (max <= 0)
     return (
       <p className="m-0 text-sm text-muted-foreground">
-        Sin {role === "client" ? "facturación" : "gastos"} en este periodo.
+        {t("contacts.contactDetail.monthlyBars.withoutPeriod", {
+          value:
+            role === "client"
+              ? t("contacts.contactDetail.billedActivity")
+              : t("contacts.contactDetail.expenseActivity"),
+        })}
       </p>
     );
   return (
     <figure className="m-0 flex flex-col gap-1">
       <figcaption className="text-xs font-medium text-muted-foreground">
-        {role === "client" ? "Facturado por mes" : "Gastado por mes"}
+        {role === "client"
+          ? t("contacts.contactDetail.monthlyBars.month")
+          : t("contacts.contactDetail.monthlyBars.month2")}
       </figcaption>
       <ol className="m-0 flex h-32 list-none items-end gap-1.5 p-0">
         {months.map((m, i) => (
@@ -671,7 +763,7 @@ function MonthlyBars({ role, rows, period }: { role: ContactRole; rows: Activity
               <TooltipTrigger asChild>
                 <span
                   tabIndex={0}
-                  aria-label={`${MONTHS_SHORT[m.month]}: ${formatEUR(m.total)}`}
+                  aria-label={`${dateLabels.monthShort(m.month)}: ${formatEUR(m.total)}`}
                   className={cn(
                     "w-full max-w-10 origin-bottom animate-grow-up rounded-t-sm",
                     role === "client" ? "bg-chart-income" : "bg-chart-expense",
@@ -680,10 +772,10 @@ function MonthlyBars({ role, rows, period }: { role: ContactRole; rows: Activity
                 />
               </TooltipTrigger>
               <TooltipContent>
-                {MONTHS_SHORT[m.month]} · <span className="amount">{formatEUR(m.total)}</span>
+                {dateLabels.monthShort(m.month)} · <span className="amount">{formatEUR(m.total)}</span>
               </TooltipContent>
             </Tooltip>
-            <span className="text-2xs text-muted-foreground">{MONTHS_SHORT[m.month]}</span>
+            <span className="text-2xs text-muted-foreground">{dateLabels.monthShort(m.month)}</span>
           </li>
         ))}
       </ol>

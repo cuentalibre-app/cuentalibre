@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { WITHHOLDING_RATES, cents, sumBy, type Cents, type WithholdingKind } from "@cuentalibre/core";
 import type { ExtractedPurchase, ExtractionIssue } from "@cuentalibre/contracts";
 import type { ContactDraft } from "@/features/contacts/contact-draft";
@@ -52,19 +53,41 @@ export type ExpenseFlag = "date" | "amount" | "payee";
 
 const INVOICE_MESSAGES: Record<InvoiceFlag, Partial<Record<ExtractionIssue["code"], string>>> = {
   supplierId: {
-    missing: "No se ha podido leer el proveedor.",
-    invalid: "El NIF leído no es válido: compáralo con el documento.",
+    get missing() {
+      return t("purchases.reading.invoiceMessages.supplierIdMissing");
+    },
+    get invalid() {
+      return t("purchases.reading.invoiceMessages.supplierIdInvalid");
+    },
   },
-  number: { missing: "No se ha podido leer el número." },
-  issuedOn: { missing: "No se ha podido leer la fecha." },
+  number: {
+    get missing() {
+      return t("purchases.reading.invoiceMessages.numberMissing");
+    },
+  },
+  issuedOn: {
+    get missing() {
+      return t("purchases.reading.invoiceMessages.issuedOnMissing");
+    },
+  },
   lines: {
-    missing: "No se ha podido leer el desglose de IVA.",
-    invalid: "Hay un tipo de IVA o recargo que no existe en España.",
-    mismatch: "El IVA leído no cuadra con la base.",
+    get missing() {
+      return t("purchases.reading.invoiceMessages.linesMissing");
+    },
+    get invalid() {
+      return t("purchases.reading.invoiceMessages.linesInvalid");
+    },
+    get mismatch() {
+      return t("purchases.reading.invoiceMessages.linesMismatch");
+    },
   },
   withholding: {
-    invalid: "La retención leída no es un tipo habitual.",
-    mismatch: "La retención leída no cuadra con la base.",
+    get invalid() {
+      return t("purchases.reading.invoiceMessages.withholdingInvalid");
+    },
+    get mismatch() {
+      return t("purchases.reading.invoiceMessages.withholdingMismatch");
+    },
   },
 };
 
@@ -103,11 +126,10 @@ export function expenseFlags(
   const flags: Partial<Record<ExpenseFlag, string>> = {};
   const has = (field: string, code?: ExtractionIssue["code"]) =>
     issues.some((i) => i.field === field && (!code || i.code === code));
-  if (has("issuedOn")) flags.date = "No se ha podido leer la fecha.";
-  if (draftTotal(draft) === null) flags.amount = "No se ha podido leer el importe.";
-  else if (issues.some((i) => i.code === "mismatch")) flags.amount = "Los importes del documento no cuadran: revísalo.";
-  if (!supplierMatched && has("supplier.taxId", "invalid"))
-    flags.payee = "El NIF leído no es válido: compáralo con el documento.";
+  if (has("issuedOn")) flags.date = t("purchases.reading.expenseFlags.readDate");
+  if (draftTotal(draft) === null) flags.amount = t("purchases.reading.expenseFlags.readAmount");
+  else if (issues.some((i) => i.code === "mismatch")) flags.amount = t("purchases.reading.expenseFlags.document");
+  if (!supplierMatched && has("supplier.taxId", "invalid")) flags.payee = t("purchases.reading.expenseFlags.taxId");
   return flags;
 }
 

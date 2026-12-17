@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { newId } from "@cuentalibre/core";
 import type { BillingPeriod, SyncCommand } from "@cuentalibre/contracts";
 import { API_URL, ONBOARDING_PATH, RESET_PASSWORD_PATH, SIGN_UP_PATH, signInPath } from "./session";
@@ -221,37 +222,87 @@ export function slugFor(name: string) {
 export const MIN_PASSWORD_LENGTH = 8;
 
 const MESSAGES: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "El email o la contraseña no son correctos.",
-  USER_ALREADY_EXISTS: "Ya hay una cuenta con este email. Entra con tu contraseña.",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Ya hay una cuenta con este email. Entra con tu contraseña.",
-  INVALID_EMAIL: "El email no es válido.",
-  PASSWORD_TOO_SHORT: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
-  PASSWORD_TOO_LONG: "La contraseña es demasiado larga.",
-  PASSWORD_COMPROMISED: "Esta contraseña es muy común y fácil de adivinar. Elige otra.",
-  wrong_password: "La contraseña no es correcta.",
-  INVALID_PASSWORD: "La contraseña actual no es correcta.",
-  session_not_fresh: "Por seguridad, sal y vuelve a entrar con Google. Después tendrás 10 minutos para hacerlo.",
-  password_already_set: "Ya tienes contraseña. Recarga la página para cambiarla.",
+  get INVALID_EMAIL_OR_PASSWORD() {
+    return t("auth.authApi.messages.password");
+  },
+  get USER_ALREADY_EXISTS() {
+    return t("auth.authApi.messages.account");
+  },
+  get USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL() {
+    return t("auth.authApi.messages.account");
+  },
+  get INVALID_EMAIL() {
+    return t("auth.authApi.messages.invalidEmail");
+  },
+  get PASSWORD_TOO_SHORT() {
+    return t("auth.authApi.messages.password2", { MIN_PASSWORD_LENGTH });
+  },
+  get PASSWORD_TOO_LONG() {
+    return t("auth.authApi.messages.password3");
+  },
+  get PASSWORD_COMPROMISED() {
+    return t("auth.authApi.messages.password4");
+  },
+  get wrong_password() {
+    return t("auth.authApi.messages.password5");
+  },
+  get INVALID_PASSWORD() {
+    return t("auth.authApi.messages.password6");
+  },
+  get session_not_fresh() {
+    return t("auth.authApi.messages.sessionNotFresh");
+  },
+  get password_already_set() {
+    return t("auth.authApi.messages.password7");
+  },
   // Google sign-in sends these back in the URL
-  signup_disabled: "No hay ninguna cuenta con esta cuenta de Google. Créala primero.",
-  account_not_linked:
-    "Ya tienes cuenta con este email. Entra con tu contraseña y vincula Google desde Configuración › Credenciales de acceso.",
-  email_does_not_match: "Esa cuenta de Google usa otro email. Vincula la que tenga el mismo email que tu cuenta.",
-  account_already_linked_to_different_user: "Esa cuenta de Google ya está vinculada a otro usuario.",
-  FAILED_TO_UNLINK_LAST_ACCOUNT: "Es tu única forma de entrar, así que no puedes desvincularla.",
-  SESSION_NOT_FRESH: "Por seguridad, sal y vuelve a entrar antes de desvincularla.",
+  get signup_disabled() {
+    return t("auth.authApi.messages.accountAccount");
+  },
+  get account_not_linked() {
+    return t("auth.authApi.messages.account2");
+  },
+  get email_does_not_match() {
+    return t("auth.authApi.messages.account3");
+  },
+  get account_already_linked_to_different_user() {
+    return t("auth.authApi.messages.account4");
+  },
+  get FAILED_TO_UNLINK_LAST_ACCOUNT() {
+    return t("auth.authApi.messages.method");
+  },
+  get SESSION_NOT_FRESH() {
+    return t("auth.authApi.messages.sessionNotFresh2");
+  },
   // The link to reset a password sends these back
-  INVALID_TOKEN: "El enlace no es válido o ya se ha usado. Pide otro.",
-  TOKEN_EXPIRED: "El enlace ha caducado. Pide otro.",
-  EMAIL_ALREADY_VERIFIED: "Tu email ya está verificado.",
+  get INVALID_TOKEN() {
+    return t("auth.authApi.messages.invalidToken");
+  },
+  get TOKEN_EXPIRED() {
+    return t("auth.authApi.messages.tokenExpired");
+  },
+  get EMAIL_ALREADY_VERIFIED() {
+    return t("auth.authApi.messages.emailAlreadyVerified");
+  },
   // Codes to verify an email
-  INVALID_OTP: "El código no es correcto. Revísalo o pide otro.",
-  OTP_EXPIRED: "El código ha caducado. Pide otro.",
-  TOO_MANY_ATTEMPTS: "Has fallado el código demasiadas veces. Pide otro.",
-  RESET_PASSWORD_DISABLED: "Este servidor no puede enviar emails, así que no puede restablecer contraseñas.",
-  VERIFICATION_EMAIL_NOT_ENABLED: "Este servidor no puede enviar emails.",
-  sole_owner:
-    "Eres el único propietario de una empresa que tiene más usuarios. Quítalos o haz propietario a otro antes de eliminar tu cuenta.",
+  get INVALID_OTP() {
+    return t("auth.authApi.messages.code");
+  },
+  get OTP_EXPIRED() {
+    return t("auth.authApi.messages.code2");
+  },
+  get TOO_MANY_ATTEMPTS() {
+    return t("auth.authApi.messages.code3");
+  },
+  get RESET_PASSWORD_DISABLED() {
+    return t("auth.authApi.messages.send");
+  },
+  get VERIFICATION_EMAIL_NOT_ENABLED() {
+    return t("auth.authApi.messages.send2");
+  },
+  get sole_owner() {
+    return t("auth.authApi.messages.business");
+  },
 };
 
 /** What to tell the user when Google, or the link to reset a password, sent them back with `?error=`; nothing if they cancelled. */
@@ -262,6 +313,6 @@ export function oauthErrorMessage(code: string | null): string | null {
 
 /** What to tell the user when signing in, signing up or creating the organization fails. */
 export function authErrorMessage(error: unknown): string {
-  if (error instanceof AuthError) return MESSAGES[error.code] ?? "Algo ha ido mal. Inténtalo de nuevo.";
-  return "No se puede conectar con el servidor. Inténtalo de nuevo.";
+  if (error instanceof AuthError) return MESSAGES[error.code] ?? t("auth.authApi.authErrorMessage.new");
+  return t("auth.authApi.authErrorMessage.message");
 }

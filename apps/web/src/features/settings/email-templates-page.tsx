@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useRef, useState, type CSSProperties } from "react";
 import { Braces, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { newId, unknownPlaceholders } from "@cuentalibre/core";
@@ -34,9 +36,15 @@ const KIND_ORDER: SalesKind[] = ["invoice", "quote", "deliveryNote", "draft"];
 
 /** "Usarla por defecto al enviar facturas". */
 const PLURALS: Record<SalesKind, string> = {
-  invoice: "facturas",
-  draft: "facturas borrador",
-  quote: "presupuestos",
+  get invoice() {
+    return t("settings.emailTemplates.plurals.invoices");
+  },
+  get draft() {
+    return t("settings.emailTemplates.plurals.invoicesDraft");
+  },
+  get quote() {
+    return t("settings.emailTemplates.plurals.quotes");
+  },
   deliveryNote: "albaranes",
 };
 
@@ -52,6 +60,7 @@ function TemplateDialog({
   isDefault: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<Draft>(
     () => template ?? { name: "", kind: "invoice", ...builtInEmailTemplate("invoice") },
   );
@@ -65,11 +74,13 @@ function TemplateDialog({
 
   const unknown = (text: string) => {
     const names = unknownPlaceholders(text, EMAIL_PLACEHOLDER_NAMES);
-    return names.length > 0 ? `No existe el dato ${names.map((n) => `{{${n}}}`).join(", ")}.` : undefined;
+    return names.length > 0
+      ? t("settings.emailTemplates.unknown.message", { join: names.map((n) => `{{${n}}}`).join(", ") })
+      : undefined;
   };
   const errors = {
-    name: draft.name.trim() ? undefined : "Ponle un nombre a la plantilla.",
-    subject: draft.subject.trim() ? unknown(draft.subject) : "Escribe un asunto.",
+    name: draft.name.trim() ? undefined : t("settings.emailTemplates.errors.nameTemplate"),
+    subject: draft.subject.trim() ? unknown(draft.subject) : t("settings.emailTemplates.errors.subject"),
     body: unknown(draft.body),
   };
   const shown: Partial<typeof errors> = submitted ? errors : {};
@@ -102,8 +113,12 @@ function TemplateDialog({
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
-        <DialogTitle>{template ? "Modificar plantilla" : "Nueva plantilla de correo"}</DialogTitle>
-        <DialogDescription>El asunto y el mensaje con los que envías un tipo de documento.</DialogDescription>
+        <DialogTitle>
+          {template
+            ? t("settings.emailTemplates.templateDialog.editTemplate")
+            : t("settings.emailTemplates.templateDialog.newTemplateEmail")}
+        </DialogTitle>
+        <DialogDescription>{t("settings.emailTemplates.templateDialog.dialogDescription")}</DialogDescription>
         <form
           className="flex flex-col gap-4"
           noValidate
@@ -113,7 +128,7 @@ function TemplateDialog({
           }}
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Nombre" required error={shown.name}>
+            <Field label={t("common.name")} required error={shown.name}>
               {(p) => (
                 <Input
                   {...p}
@@ -124,7 +139,7 @@ function TemplateDialog({
                 />
               )}
             </Field>
-            <Field label="Documento">
+            <Field label={t("settings.emailTemplates.templateDialog.document")}>
               {(p) => (
                 <GroupedSelect
                   {...p}
@@ -141,7 +156,7 @@ function TemplateDialog({
               )}
             </Field>
           </div>
-          <Field label="Asunto" required error={shown.subject}>
+          <Field label={t("settings.emailTemplates.templateDialog.label")} required error={shown.subject}>
             {(p) => (
               <Input
                 {...p}
@@ -154,15 +169,15 @@ function TemplateDialog({
             )}
           </Field>
           <Field
-            label="Mensaje"
+            label={t("settings.emailTemplates.templateDialog.label2")}
             error={shown.body}
-            help="Los datos entre llaves, como {{numero}}, se rellenan con los del documento al enviarlo."
+            help={t("settings.emailTemplates.templateDialog.detailsHelp")}
             action={
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="secondary" size="sm">
                     <Braces strokeWidth={1.8} aria-hidden="true" />
-                    Insertar dato
+                    {t("settings.emailTemplates.insertPlaceholder")}
                     <ChevronDown strokeWidth={1.8} aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -189,15 +204,15 @@ function TemplateDialog({
             )}
           </Field>
           <CheckField
-            label={`Usarla por defecto al enviar ${PLURALS[draft.kind]}`}
+            label={t("settings.emailTemplates.templateDialog.defaultSend", { value: PLURALS[draft.kind] })}
             checked={isDefault}
             onChange={setIsDefault}
           />
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancelar</Button>
+              <Button variant="secondary">{t("common.cancel")}</Button>
             </DialogClose>
-            <Button type="submit">Guardar</Button>
+            <Button type="submit">{t("common.save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -207,6 +222,7 @@ function TemplateDialog({
 
 /** Configuración › Plantillas de correo: subjects and messages for emailing sales documents. */
 export function EmailTemplatesPage() {
+  const { t } = useTranslation();
   const { templates, defaults } = useEmailTemplates();
   const [editing, setEditing] = useState<EmailTemplate | "new" | null>(null);
   const [removing, setRemoving] = useState<EmailTemplate | null>(null);
@@ -215,16 +231,28 @@ export function EmailTemplatesPage() {
   );
   const isDefault = (t: EmailTemplate) => defaults[t.kind] === t.id;
 
-  const name = (t: EmailTemplate) => (
+  const name = (template: EmailTemplate) => (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="font-medium">{t.name}</span>
-      {isDefault(t) && <Badge tone="primary">Por defecto</Badge>}
+      <span className="font-medium">{template.name}</span>
+      {isDefault(template) && <Badge tone="primary">{t("settings.emailTemplates.name.default")}</Badge>}
     </span>
   );
-  const operations = (t: EmailTemplate) => (
+  const operations = (template: EmailTemplate) => (
     <span className="flex justify-end gap-0.5">
-      <IconAction action={{ label: `Editar plantilla ${t.name}`, icon: Pencil, run: () => setEditing(t) }} />
-      <IconAction action={{ label: `Eliminar plantilla ${t.name}`, icon: Trash2, run: () => setRemoving(t) }} />
+      <IconAction
+        action={{
+          label: t("settings.emailTemplates.editNamed", { name: template.name }),
+          icon: Pencil,
+          run: () => setEditing(template),
+        }}
+      />
+      <IconAction
+        action={{
+          label: t("settings.emailTemplates.removeNamed", { name: template.name }),
+          icon: Trash2,
+          run: () => setRemoving(template),
+        }}
+      />
     </span>
   );
 
@@ -232,20 +260,20 @@ export function EmailTemplatesPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="Plantillas de correo"
-          description="El asunto y el mensaje con los que envías facturas, presupuestos y albaranes."
+          title={t("settings.emailTemplates.emailTemplatesPage.templatesEmail")}
+          description={t("settings.emailTemplates.emailTemplatesPage.description")}
         >
           <Button className="max-lg:size-10 max-lg:px-0" onClick={() => setEditing("new")}>
             <Plus aria-hidden="true" />
-            <span className="max-lg:sr-only">Nueva plantilla</span>
+            <span className="max-lg:sr-only">{t("settings.emailTemplates.emailTemplatesPage.newTemplate")}</span>
           </Button>
         </SettingsHeader>
 
         {sorted.length === 0 ? (
           <div className="surface">
             <EmptyState
-              message="Todavía no tienes plantillas"
-              hint="Mientras tanto, los correos llevan el texto de cuentalibre."
+              message={t("settings.emailTemplates.emailTemplatesPage.templates")}
+              hint={t("settings.emailTemplates.emailTemplatesPage.hint")}
             />
           </div>
         ) : (
@@ -255,16 +283,16 @@ export function EmailTemplatesPage() {
                 <thead>
                   <tr className={table.headRow}>
                     <th scope="col" className={table.th}>
-                      Nombre
+                      {t("common.name")}
                     </th>
                     <th scope="col" className={table.th}>
-                      Documento
+                      {t("settings.emailTemplates.emailTemplatesPage.document")}
                     </th>
                     <th scope="col" className={table.th}>
-                      Asunto
+                      {t("settings.emailTemplates.emailTemplatesPage.message")}
                     </th>
                     <th scope="col" className={cn(table.th, "w-0")}>
-                      <span className="sr-only">Operaciones</span>
+                      <span className="sr-only">{t("settings.emailTemplates.emailTemplatesPage.operations")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -311,14 +339,14 @@ export function EmailTemplatesPage() {
         <ConfirmDialog
           open={removing !== null}
           onOpenChange={(open) => !open && setRemoving(null)}
-          title="Eliminar plantilla"
-          confirmLabel="Eliminar"
+          title={t("settings.emailTemplates.emailTemplatesPage.deleteTemplate")}
+          confirmLabel={t("common.delete")}
           danger
           onConfirm={() => removing && emailTemplatesStore.remove(removing.id)}
         >
           <p className="m-0">
-            Se eliminará «{removing?.name}».
-            {removing && isDefault(removing) && " Los correos volverán a llevar el texto de cuentalibre."}
+            {t("settings.emailTemplates.emailTemplatesPage.description2", { name: removing?.name })}
+            {removing && isDefault(removing) && t("settings.emailTemplates.emailTemplatesPage.description3")}
           </p>
         </ConfirmDialog>
       </Page>

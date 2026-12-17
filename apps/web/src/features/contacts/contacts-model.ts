@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { SPAIN, checkTaxId, countryOf, hasEuVatPrefix, isOtherEuCountry } from "@cuentalibre/core";
 import type { Contact, ContactRole } from "@cuentalibre/contracts";
 
@@ -16,17 +17,29 @@ export interface RoleConfig {
 
 export const ROLES: Record<ContactRole, RoleConfig> = {
   client: {
-    title: "Clientes",
-    singular: "Cliente",
-    noun: "el cliente",
+    get title() {
+      return t("navigation.labels.clients");
+    },
+    get singular() {
+      return t("navigation.labels.client");
+    },
+    get noun() {
+      return t("contacts.contacts.roles.clientNoun");
+    },
     path: "/contactos/clientes",
     newPath: "/contactos/clientes/nuevo",
     opposite: "supplier",
   },
   supplier: {
-    title: "Proveedores",
-    singular: "Proveedor",
-    noun: "el proveedor",
+    get title() {
+      return t("navigation.labels.suppliers");
+    },
+    get singular() {
+      return t("navigation.labels.supplier");
+    },
+    get noun() {
+      return t("contacts.contacts.roles.supplierNoun");
+    },
     path: "/contactos/proveedores",
     newPath: "/contactos/proveedores/nuevo",
     opposite: "client",
@@ -40,7 +53,9 @@ export const editContactPath = (role: ContactRole, id: string) => `${contactPath
 export const COUNTRIES: { label?: string; options: string[] }[] = [
   { options: [SPAIN] },
   {
-    label: "Unión Europea",
+    get label() {
+      return t("contacts.countries.eu");
+    },
     options: [
       "Alemania",
       "Austria",
@@ -71,7 +86,9 @@ export const COUNTRIES: { label?: string; options: string[] }[] = [
     ],
   },
   {
-    label: "Resto del mundo",
+    get label() {
+      return t("contacts.countries.rest");
+    },
     options: [
       "Andorra",
       "Arabia Saudí",
@@ -131,17 +148,14 @@ export const COUNTRIES: { label?: string; options: string[] }[] = [
 export function taxIdError(taxId: string, country: string): string | undefined {
   const check = checkTaxId(taxId, country);
   if (check.valid) return undefined;
-  if (check.reason === "empty") return "Introduce un NIF.";
-  if (check.reason === "checksum") return "La letra o el dígito de control no es correcto. Revisa el NIF.";
-  return country === SPAIN
-    ? "Formato de NIF no válido. Ej.: 12345678Z, X1234567L o B12345674."
-    : "Solo letras, números y &, hasta 30 caracteres.";
+  if (check.reason === "empty") return t("contacts.contacts.taxIdError.enterTaxId");
+  if (check.reason === "checksum") return t("contacts.contacts.taxIdError.message");
+  return country === SPAIN ? t("contacts.contacts.taxIdError.formatTaxId") : t("contacts.contacts.taxIdError.message2");
 }
 
 /** Advice that doesn't block saving: what intra-EU invoices need. */
 export function taxIdWarning(taxId: string, country: string): string | undefined {
-  if (hasEuVatPrefix(taxId, country) === false)
-    return "Para operaciones intracomunitarias, el NIF-IVA empieza por el código del país.";
+  if (hasEuVatPrefix(taxId, country) === false) return t("contacts.contacts.taxIdWarning.operationsIntraEuTaxIdVat");
   return undefined;
 }
 

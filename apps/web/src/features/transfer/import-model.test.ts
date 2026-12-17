@@ -1,4 +1,6 @@
+import i18n from "i18next";
 import { describe, expect, it } from "vitest";
+import { OPERATION_TYPES } from "@/features/sales/sales-model";
 import { previewImport } from "./import-model";
 
 const ctx = { isLocked: () => null };
@@ -20,6 +22,27 @@ const sale = (number: string, taxId: string, name: string, country = "") => [
 ];
 
 describe("previewImport", () => {
+  it("reads Spanish spreadsheet labels while the app uses another language", async () => {
+    i18n.addResource("en", "translation", "sales.sales.operationTypes.nationalLabel", "Domestic");
+    i18n.addResource("en", "translation", "sales.sales.incomeTypeGroups.code705Label", "705. Services");
+    await i18n.changeLanguage("en");
+    try {
+      expect(OPERATION_TYPES.find(({ value }) => value === "national")?.label).toBe("Domestic");
+      const { items } = previewImport(
+        "sales",
+        [
+          [...HEADER, "Tipo operación", "Tipo ingreso"],
+          [...sale("IMP-1", "B22222228", "Bien S.L."), "Nacional", "Prestación de servicios"],
+        ],
+        ctx,
+      );
+      expect(items[0]?.errors).toEqual([]);
+    } finally {
+      await i18n.changeLanguage("es");
+      i18n.removeResourceBundle("en", "translation");
+    }
+  });
+
   it("only creates contacts with a valid tax ID", () => {
     const preview = previewImport(
       "sales",

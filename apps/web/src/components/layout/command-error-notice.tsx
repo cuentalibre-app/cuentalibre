@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import i18n from "i18next";
 import { CircleAlert, X } from "lucide-react";
@@ -8,26 +10,46 @@ import { refreshBilling } from "@/features/settings/billing-store";
 
 /** What the user reads when the server rejects a change, by the API's error code. */
 const MESSAGES: Record<string, string> = {
-  quarter_closed: "El trimestre de esa fecha está cerrado. Reábrelo para registrar o cambiar documentos en él.",
-  date_out_of_order: "La serie ya tiene una factura con fecha posterior.",
-  number_taken: "Ya existe una factura con ese número.",
-  already_issued: "Esa factura ya estaba emitida.",
-  issuer_missing:
-    "Para emitir facturas, tu empresa necesita su NIF, su nombre fiscal y su dirección. Complétalos en Configuración › Datos de la empresa.",
-  invalid_attachment: "No se ha podido subir uno de los archivos adjuntos. Vuelve a adjuntarlo.",
-  file_too_large: "Uno de los archivos adjuntos es demasiado grande para subirlo.",
-  storage_quota_exceeded: "Tu empresa ha llegado al límite de espacio para archivos y no caben más adjuntos.",
-  subscription_required: "Tu empresa está en solo lectura. Suscríbete para volver a guardar cambios.",
+  get quarter_closed() {
+    return t("common.commandErrorNotice.messages.quarterDateClosed");
+  },
+  get date_out_of_order() {
+    return t("common.commandErrorNotice.messages.seriesInvoice");
+  },
+  get number_taken() {
+    return t("common.commandErrorNotice.messages.invoiceNumber");
+  },
+  get already_issued() {
+    return t("common.commandErrorNotice.messages.invoiceIssued");
+  },
+  get issuer_missing() {
+    return t("common.commandErrorNotice.messages.issueInvoicesBusiness");
+  },
+  get invalid_attachment() {
+    return t("common.commandErrorNotice.messages.upload");
+  },
+  get file_too_large() {
+    return t("common.commandErrorNotice.messages.filesAttachments");
+  },
+  get storage_quota_exceeded() {
+    return t("common.commandErrorNotice.messages.businessLimit");
+  },
+  get subscription_required() {
+    return t("common.commandErrorNotice.messages.businessReading");
+  },
 };
 
 function messageOf(error: unknown) {
   const code = error instanceof ApiError ? error.code : undefined;
   const detail = code === "vies_invalid" ? i18n.t("vies.issue.rejected") : code ? MESSAGES[code] : undefined;
-  return `No se ha guardado el último cambio y se ha deshecho. ${detail ?? "Revisa los datos e inténtalo de nuevo."}`;
+  return t("common.commandErrorNotice.messageOf.message", {
+    value: detail ?? t("common.commandErrorNotice.reviewData"),
+  });
 }
 
 /** Tells the user that a change was rejected by the server and undone, instead of letting it vanish. */
 export function CommandErrorNotice() {
+  const { t } = useTranslation();
   const [message, setMessage] = useState<string | null>(null);
   useEffect(
     () =>
@@ -50,7 +72,7 @@ export function CommandErrorNotice() {
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Cerrar el aviso"
+        aria-label={t("common.commandErrorNotice.closeNotice")}
         onClick={() => setMessage(null)}
         className="-my-1.5"
       >

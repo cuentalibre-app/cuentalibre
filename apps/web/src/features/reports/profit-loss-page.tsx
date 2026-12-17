@@ -1,9 +1,11 @@
+import { dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Download } from "lucide-react";
 import {
   PNL_EXPENSE_LINES,
   PNL_INCOME_LINES,
-  PNL_LABELS,
   profitAndLoss,
   rankCounterparties,
   relativeChange,
@@ -23,11 +25,11 @@ import { PeriodSelect } from "@/components/period-select";
 import { TopCounterparties } from "@/features/home/top-counterparties";
 import { businessName } from "@/features/settings/settings-model";
 import { useSettings } from "@/features/settings/settings-store";
-import { formatDate, formatPercent, MONTHS } from "@/lib/format";
+import { formatDate, formatPercent } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { pnlRows, type PnlRow } from "./pnl-rows";
-import { REPORTS_PATH, useReportSources } from "./reports-model";
+import { pnlGroupLabel, REPORTS_PATH, useReportSources } from "./reports-model";
 
 type Version = "summary" | "extended";
 
@@ -37,7 +39,7 @@ const lastQuarter = (period: Period) => period.quarter ?? 4;
 /** "1 de enero – 30 de septiembre de 2026" */
 function rangeLabel(to: string): string {
   const [year, month, day] = to.split("-").map(Number);
-  return `1 de enero – ${day} de ${MONTHS[month! - 1]!.toLowerCase()} de ${year}`;
+  return t("reports.profitLoss.rangeLabel.message", { day, lowerCase: dateLabels.monthInSentence(month! - 1), year });
 }
 
 function Variation({ current, previous }: { current: number; previous: number }) {
@@ -61,6 +63,7 @@ const phoneLabel = "max-sm:col-span-2 max-sm:border-l-0";
 const phoneYear = "max-sm:border-l-0";
 
 function ReportTable({ rows, years }: { rows: PnlRow[]; years: [number, number] }) {
+  const { t } = useTranslation();
   return (
     <table className="w-full border-collapse text-sm max-sm:block sm:text-base">
       <thead className="max-sm:block">
@@ -69,7 +72,7 @@ function ReportTable({ rows, years }: { rows: PnlRow[]; years: [number, number] 
             scope="col"
             className="border-l border-border px-3 py-2 text-left font-semibold first:border-l-0 max-sm:hidden"
           >
-            <span className="sr-only">Concepto</span>
+            <span className="sr-only">{t("common.concept")}</span>
           </th>
           {years.map((y) => (
             <th
@@ -87,7 +90,7 @@ function ReportTable({ rows, years }: { rows: PnlRow[]; years: [number, number] 
             scope="col"
             className="hidden w-20 border-l border-border px-3 py-2 text-right text-xs font-medium first:border-l-0 sm:table-cell"
           >
-            Var.
+            {t("reports.profitLoss.reportTable.message")}
           </th>
         </tr>
       </thead>
@@ -150,34 +153,36 @@ function ReportTable({ rows, years }: { rows: PnlRow[]; years: [number, number] 
 
 /** The report's lines as ranked bars, readable on a phone. */
 function Distribution({ pnl, year }: { pnl: ProfitAndLoss; year: number }) {
+  const { t } = useTranslation();
   const ranking = (keys: readonly PnlLine[]) =>
     rankCounterparties(
-      keys.map((k) => ({ name: `${k}. ${PNL_LABELS[k]}`, amount: pnl.lines[k] })),
+      keys.map((k) => ({ name: pnlGroupLabel(k), amount: pnl.lines[k] })),
       6,
     );
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <TopCounterparties
         id="income-distribution"
-        title={`Distribución de ingresos ${year}`}
+        title={t("reports.profitLoss.distribution.income", { year })}
         noun="partidas"
         ranking={ranking([...PNL_INCOME_LINES, "76"])}
         barClass="bg-chart-income"
-        empty={`No hay ingresos en ${year}.`}
+        empty={t("reports.profitLoss.distribution.income2", { year })}
       />
       <TopCounterparties
         id="expense-distribution"
-        title={`Distribución de gastos ${year}`}
+        title={t("reports.profitLoss.distribution.expenses", { year })}
         noun="partidas"
         ranking={ranking([...PNL_EXPENSE_LINES, "68", "66"])}
         barClass="bg-chart-expense"
-        empty={`No hay gastos en ${year}.`}
+        empty={t("reports.profitLoss.distribution.expenses2", { year })}
       />
     </div>
   );
 }
 
 export function ProfitLossPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -196,7 +201,7 @@ export function ProfitLossPage() {
     const current = profitAndLoss(books, now.from, now.to);
     const previous = profitAndLoss(books, before.from, before.to);
     return { current, previous, rows: pnlRows(current, previous, version === "extended") };
-  }, [books, year, quarter, version]);
+  }, [books, year, quarter, version, t]);
 
   const range = yearToQuarter(year, quarter);
   const generatedOn = formatDate(toIsoDate(today));
@@ -219,29 +224,25 @@ export function ProfitLossPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <PageHeader
-          back={<BackLink to={REPORTS_PATH} label="Volver a informes" />}
-          title="Pérdidas y ganancias"
-          inline={
-            <HelpTip side="bottom">
-              Ingresos menos gastos desde enero hasta el periodo elegido, comparados con el año anterior.
-            </HelpTip>
-          }
+          back={<BackLink to={REPORTS_PATH} label={t("reports.profitLoss.profitLossPage.backReports")} />}
+          title={t("navigation.labels.profitAndLoss")}
+          inline={<HelpTip side="bottom">{t("reports.profitLoss.overview")}</HelpTip>}
           actions={
             <>
               <SegmentedControl
-                label="Versión del informe"
+                label={t("reports.profitLoss.profitLossPage.versionReport")}
                 value={version}
                 onChange={setVersion}
                 options={[
-                  { value: "summary", label: "Resumida" },
-                  { value: "extended", label: "Extendida" },
+                  { value: "summary", label: t("reports.profitLoss.profitLossPage.summary") },
+                  { value: "extended", label: t("reports.profitLoss.profitLossPage.extended") },
                 ]}
               />
               <PeriodSelect value={period} onChange={setPeriod} years={availableYears} today={today} compact />
               {/* An icon on phones, so the version, the period and the export share the row under the title */}
               <Button variant="secondary" onClick={exportPdf} className="max-lg:size-10 max-lg:px-0">
                 <Download strokeWidth={1.8} aria-hidden="true" />
-                <span className="max-lg:sr-only">Exportar PDF</span>
+                <span className="max-lg:sr-only">{t("reports.profitLoss.exportPdf")}</span>
               </Button>
             </>
           }
@@ -250,23 +251,23 @@ export function ProfitLossPage() {
         <article aria-labelledby="pnl-title" className="flex animate-rise-in flex-col gap-5 surface p-4 sm:p-6 lg:p-8">
           <div className="flex flex-col gap-2 border-b border-foreground pb-3">
             <h2 id="pnl-title" className="m-0 text-lg font-semibold tracking-tight">
-              Informe de pérdidas y ganancias
+              {t("reports.profitLoss.profitLossPage.reportLosses")}
             </h2>
             <dl className="m-0 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               <div className="flex gap-1.5">
-                <dt className="text-muted-foreground">Empresa:</dt>
+                <dt className="text-muted-foreground">{t("reports.profitLoss.profitLossPage.business")}</dt>
                 <dd className="m-0 font-medium">{businessName(profile)}</dd>
               </div>
               <div className="flex gap-1.5 sm:justify-end">
-                <dt className="text-muted-foreground">Generado el</dt>
+                <dt className="text-muted-foreground">{t("reports.profitLoss.profitLossPage.message")}</dt>
                 <dd className="m-0 font-medium">{generatedOn}</dd>
               </div>
               <div className="flex gap-1.5">
-                <dt className="text-muted-foreground">NIF:</dt>
+                <dt className="text-muted-foreground">{t("reports.profitLoss.profitLossPage.taxId")}</dt>
                 <dd className="m-0 font-medium tabular-nums">{profile.taxId}</dd>
               </div>
               <div className="flex gap-1.5 sm:justify-end">
-                <dt className="text-muted-foreground">Periodo:</dt>
+                <dt className="text-muted-foreground">{t("reports.profitLoss.profitLossPage.period")}</dt>
                 <dd className="m-0 font-medium">{rangeLabel(range.to)}</dd>
               </div>
             </dl>
@@ -274,7 +275,7 @@ export function ProfitLossPage() {
 
           {empty ? (
             <p className="m-0 py-10 text-center text-muted-foreground">
-              No hay facturas ni gastos entre el 1 de enero y el final del periodo, ni en {year} ni en {year - 1}.
+              {t("reports.profitLoss.profitLossPage.invoicesExpenses", { year, value: year - 1 })}
             </p>
           ) : (
             // Scrolls only sideways: the rows' entrance slides them up from below, and Chrome keeps that overflow
@@ -284,21 +285,22 @@ export function ProfitLossPage() {
             </div>
           )}
           <p className="m-0 text-xs text-muted-foreground">
-            Ingresos por su base imponible y gastos por su parte deducible, como en los modelos 130 y 100. No incluye
-            los gastos de difícil justificación de la estimación directa simplificada.
+            {t("reports.profitLoss.profitLossPage.incomeBaseExpenses")}
           </p>
         </article>
 
         {!empty && (
           <section
-            aria-label="Distribución"
+            aria-label={t("reports.profitLoss.profitLossPage.ariaLabel")}
             className="flex animate-rise-in flex-col gap-3"
             style={{ "--i": 2 } as CSSProperties}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="m-0 text-lg font-semibold tracking-tight">Distribución en el ejercicio</h2>
+              <h2 className="m-0 text-lg font-semibold tracking-tight">
+                {t("reports.profitLoss.profitLossPage.year")}
+              </h2>
               <SegmentedControl
-                label="Ejercicio"
+                label={t("reports.profitLoss.profitLossPage.year2")}
                 value={chartYear}
                 onChange={setChartYear}
                 options={[

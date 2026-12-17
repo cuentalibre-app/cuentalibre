@@ -1,3 +1,6 @@
+import { MONTH_KEYS, dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { Calendar, ChevronDown, ChevronRight } from "lucide-react";
@@ -21,7 +24,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuent
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { HelpTip, Page, PageHeader } from "@/components/page";
-import { MONTHS, MONTHS_SHORT } from "@/lib/format";
+
 import { usePeriod } from "@/lib/use-period";
 import { useSettings } from "@/features/settings/settings-store";
 import { useAvailableYears } from "@/lib/use-available-years";
@@ -55,90 +58,208 @@ interface FormInfo {
 }
 
 const FORMS: Record<CalendarForm, FormInfo> = {
-  "303": { name: "IVA", row: "Trimestral", path: VAT_PATH, applies: true },
-  "390": { name: "Resumen anual de IVA", row: "Resumen anual", path: VAT_PATH, applies: true },
-  "130": { name: "IRPF", row: "Pago fraccionado", path: INCOME_TAX_PATH, applies: true },
-  "100": { name: "Renta", row: "Renta anual", path: INCOME_TAX_PATH, applies: true },
+  "303": {
+    get name() {
+      return t("common.vat");
+    },
+    get row() {
+      return t("taxes.intraEu.intraEuPage.quarterly");
+    },
+    path: VAT_PATH,
+    applies: true,
+  },
+  "390": {
+    get name() {
+      return t("taxes.fiscalCalendar.forms.390Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.390Row");
+    },
+    path: VAT_PATH,
+    applies: true,
+  },
+  "130": {
+    get name() {
+      return t("common.incomeTax");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.130Row");
+    },
+    path: INCOME_TAX_PATH,
+    applies: true,
+  },
+  "100": {
+    get name() {
+      return t("taxes.fiscalCalendar.forms.100Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.100Row");
+    },
+    path: INCOME_TAX_PATH,
+    applies: true,
+  },
   "115": {
-    name: "Retenciones de alquileres",
-    row: "Alquileres · trimestral",
+    get name() {
+      return t("taxes.fiscalCalendar.forms.115Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.115Row");
+    },
     path: RENTALS_PATH,
     applies: "rentals",
-    condition: "Si alquilas un local u oficina para tu actividad.",
+    get condition() {
+      return t("taxes.fiscalCalendar.forms.115Condition");
+    },
   },
   "180": {
-    name: "Resumen anual de alquileres",
-    row: "Alquileres · anual",
+    get name() {
+      return t("taxes.fiscalCalendar.forms.180Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.180Row");
+    },
     path: RENTALS_PATH,
     applies: "rentals",
-    condition: "Si alquilas un local u oficina para tu actividad.",
+    get condition() {
+      return t("taxes.fiscalCalendar.forms.115Condition");
+    },
   },
   "111": {
-    name: "Retenciones de profesionales",
-    row: "Profesionales · trimestral",
+    get name() {
+      return t("taxes.fiscalCalendar.forms.111Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.111Row");
+    },
     path: WITHHOLDINGS_PATH,
     applies: "withholdings",
-    condition: "Si pagas a profesionales que te aplican retención.",
+    get condition() {
+      return t("taxes.fiscalCalendar.forms.111Condition");
+    },
   },
   "190": {
-    name: "Resumen anual de retenciones",
-    row: "Profesionales · anual",
+    get name() {
+      return t("taxes.fiscalCalendar.forms.190Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.190Row");
+    },
     path: WITHHOLDINGS_PATH,
     applies: "withholdings",
-    condition: "Si pagas a profesionales que te aplican retención.",
+    get condition() {
+      return t("taxes.fiscalCalendar.forms.111Condition");
+    },
   },
   "347": {
-    name: "Operaciones con terceros",
-    row: "Operaciones con terceros",
+    get name() {
+      return t("taxes.fiscalCalendar.forms.347Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.347Name");
+    },
     path: THIRD_PARTIES_PATH,
     applies: "thirdParties",
-    condition: "Si con un cliente o proveedor superas 3.005,06 € en el año (IVA incluido).",
+    get condition() {
+      return t("taxes.fiscalCalendar.forms.347Condition");
+    },
   },
   "349": {
-    name: "Operaciones intracomunitarias",
-    row: "Operaciones intracomunitarias",
+    get name() {
+      return t("taxes.fiscalCalendar.forms.349Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.349Name");
+    },
     path: INTRA_EU_PATH,
     applies: "intraEu",
-    condition: "Si vendes o compras a empresas de otros países de la UE. Mensual si superas 50.000 € al trimestre.",
+    get condition() {
+      return t("taxes.fiscalCalendar.forms.349Condition");
+    },
   },
-  reta: { name: "Cuota de autónomos", row: "Cuota de autónomos", applies: true },
+  reta: {
+    get name() {
+      return t("taxes.fiscalCalendar.forms.retaName");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.retaName");
+    },
+    applies: true,
+  },
 };
 
 const GROUPS: { title: string; forms: CalendarForm[] }[] = [
-  { title: "IVA", forms: ["303", "390"] },
-  { title: "IRPF", forms: ["130", "100"] },
-  { title: "Retenciones", forms: ["115", "180", "111", "190"] },
-  { title: "Declaraciones informativas", forms: ["347", "349"] },
-  { title: "Seguridad Social", forms: ["reta"] },
+  {
+    get title() {
+      return t("common.vat");
+    },
+    forms: ["303", "390"],
+  },
+  {
+    get title() {
+      return t("common.incomeTax");
+    },
+    forms: ["130", "100"],
+  },
+  {
+    get title() {
+      return t("taxes.fiscalCalendar.groups.withholdings");
+    },
+    forms: ["115", "180", "111", "190"],
+  },
+  {
+    get title() {
+      return t("taxes.fiscalCalendar.groups.title");
+    },
+    forms: ["347", "349"],
+  },
+  {
+    get title() {
+      return t("taxes.fiscalCalendar.groups.title2");
+    },
+    forms: ["reta"],
+  },
 ];
 
 type Scope = "mine" | "all";
 type View = "grid" | "list";
 
-const day = (date: Date) => `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]!.toLowerCase()}`;
+const day = (date: Date) => `${date.getDate()} ${dateLabels.monthShort(date.getMonth()).toLowerCase()}`;
 
 function entryTitle(entry: CalendarEntry, calendarYear: number): string {
   const { form, year, quarter, month } = entry;
-  if (form === "reta") return `${FORMS.reta.name} · ${MONTHS[month!]!.toLowerCase()}`;
-  const period = quarter === null ? String(year) : year === calendarYear ? `${quarter}T` : `${quarter}T ${year}`;
-  return `Modelo ${form} · ${FORMS[form].name} ${period}`;
+  if (form === "reta") return `${FORMS.reta.name} · ${dateLabels.monthInSentence(month!)}`;
+  const period =
+    quarter === null
+      ? String(year)
+      : year === calendarYear
+        ? `${quarter}T`
+        : t("taxes.fiscalCalendar.period.message", { quarter, year });
+  return t("taxes.fiscalCalendar.entryTitle.form", { form, name: FORMS[form].name, period });
 }
 
 /** "IVA 3T", "Resumen anual de IVA 2025" or "Cuota de autónomos": the form's chip and the month say the rest. */
 function shortTitle(entry: CalendarEntry, calendarYear: number): string {
   const { form, year, quarter } = entry;
   if (form === "reta") return FORMS.reta.name;
-  const period = quarter === null ? String(year) : year === calendarYear ? `${quarter}T` : `${quarter}T ${year}`;
+  const period =
+    quarter === null
+      ? String(year)
+      : year === calendarYear
+        ? `${quarter}T`
+        : t("taxes.fiscalCalendar.period.message", { quarter, year });
   return `${FORMS[form].name} ${period}`;
 }
 
 /** "Del 1 al 20 oct", "Del 1 ene al 2 feb", or how the fee and the income tax campaign work. */
 function windowLabel(entry: CalendarEntry): string {
   const { form, opensOn, dueOn } = entry;
-  if (form === "reta") return `Cargo domiciliado el ${day(dueOn)}`;
-  if (form === "100") return `Campaña de la renta: de abril al ${day(dueOn)}`;
+  if (form === "reta") return t("taxes.fiscalCalendar.windowLabel.charge", { day: day(dueOn) });
+  if (form === "100") return t("taxes.fiscalCalendar.windowLabel.incomeTax", { day: day(dueOn) });
   const sameMonth = opensOn.getMonth() === dueOn.getMonth();
-  return `Del ${sameMonth ? opensOn.getDate() : day(opensOn)} al ${day(dueOn)}`;
+  return t("taxes.fiscalCalendar.windowLabel.message", {
+    value: sameMonth ? opensOn.getDate() : day(opensOn),
+    day: day(dueOn),
+  });
 }
 
 function entryKey(entry: CalendarEntry): string {
@@ -198,12 +319,13 @@ function StatusBadge({ entry, today }: { entry: CalendarEntry; today: Date }) {
 }
 
 function Amount({ amount, form }: { amount: Cents | null; form: CalendarForm }) {
+  const { t } = useTranslation();
   if (amount === null) return null;
   if (form === "303" && amount < 0) {
     return (
       <span className="flex flex-col items-end">
         <span className="amount text-success">{formatEUR(amount)}</span>
-        <span className="text-2xs text-muted-foreground">a compensar</span>
+        <span className="text-2xs text-muted-foreground">{t("taxes.fiscalCalendar.amount.offset")}</span>
       </span>
     );
   }
@@ -238,17 +360,19 @@ function GridCell({
   amount: Cents | null;
   applies: boolean | null;
 }) {
+  const { t } = useTranslation();
   const status = calendarStatus(entry, today);
   const statusInfo = (entry.form === "reta" ? CHARGE_STATUS : CALENDAR_STATUS)[status];
   const to = entryLink(entry);
-  const tag = entry.form === "reta" ? null : entry.quarter === null ? "Anual" : `${entry.quarter}T`;
+  const tag =
+    entry.form === "reta" ? null : entry.quarter === null ? t("taxes.fiscalCalendar.tag.annual") : `${entry.quarter}T`;
   /* The row and the column already say the form and the due date; the tooltip adds what they don't. */
   const period =
     entry.form === "reta"
-      ? MONTHS[entry.month!]
+      ? dateLabels.month(entry.month!)
       : entry.quarter === null
-        ? `Ejercicio ${entry.year}`
-        : `${entry.quarter}T ${entry.year}`;
+        ? t("taxes.fiscalCalendar.period.year", { year: entry.year })
+        : t("taxes.fiscalCalendar.period.message", { quarter: entry.quarter, year: entry.year });
   const className = cn(
     "flex h-10 w-full flex-col items-center justify-center rounded-md border border-border text-sm leading-tight no-underline transition-[background-color,scale] duration-150",
     CELL_TONE[status],
@@ -314,6 +438,7 @@ function CalendarGrid({
   today: Date;
   scope: Scope;
 }) {
+  const { t } = useTranslation();
   const amountOf = useAmounts(calendarYear);
   const appliesTo = useApplies();
   const currentMonth = today.getFullYear() === calendarYear ? today.getMonth() : -1;
@@ -340,9 +465,9 @@ function CalendarGrid({
           <tr className="text-xs text-muted-foreground">
             {/* Narrower on small laptops, so the twelve months still fit without scrolling */}
             <th scope="col" className="sticky left-0 z-10 w-56 bg-muted px-4 py-2 text-left font-medium @5xl:w-96">
-              Modelo
+              {t("taxes.fiscalCalendar.calendarGrid.form")}
             </th>
-            {MONTHS_SHORT.map((label, month) => (
+            {MONTH_KEYS.map((_, index) => dateLabels.monthShort(index)).map((label, month) => (
               <th
                 key={label}
                 scope="col"
@@ -366,7 +491,7 @@ function CalendarGrid({
               >
                 {group.title}
               </th>
-              {MONTHS_SHORT.map((label, month) => (
+              {MONTH_KEYS.map((_, index) => dateLabels.monthShort(index)).map((label, month) => (
                 <td key={label} className={monthCol(month)} aria-hidden="true" />
               ))}
             </tr>
@@ -375,7 +500,7 @@ function CalendarGrid({
                 <th scope="row" className="sticky left-0 z-10 bg-background px-4 py-1 text-left font-normal">
                   <RowLabel form={row.form} applies={row.applies} />
                 </th>
-                {MONTHS_SHORT.map((label, month) => {
+                {MONTH_KEYS.map((_, index) => dateLabels.monthShort(index)).map((label, month) => {
                   const inMonth = row.entries.filter((e) => e.dueOn.getMonth() === month);
                   return (
                     <td key={label} className={monthCol(month)}>
@@ -418,6 +543,7 @@ function AgendaItem({
   amount: Cents | null;
   applies: boolean | null;
 }) {
+  const { t } = useTranslation();
   const to = entryLink(entry);
   const closed = calendarStatus(entry, today) === "closed";
   const info = FORMS[entry.form];
@@ -425,24 +551,24 @@ function AgendaItem({
     <>
       <div className={cn("flex w-9 shrink-0 flex-col items-center", closed && "text-muted-foreground")}>
         <span className="text-lg leading-tight font-semibold tabular-nums">{entry.dueOn.getDate()}</span>
-        <span className="text-2xs text-muted-foreground uppercase">{MONTHS_SHORT[entry.dueOn.getMonth()]}</span>
+        <span className="text-2xs text-muted-foreground uppercase">
+          {dateLabels.monthShort(entry.dueOn.getMonth())}
+        </span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className={cn("font-medium", closed && "text-muted-foreground")}>
-          {shortTitle(entry, calendarYear)}
-        </span>
+        <span className={cn("font-medium", closed && "text-muted-foreground")}>{shortTitle(entry, calendarYear)}</span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
           {entry.form !== "reta" && <FormCode code={entry.form} muted={applies !== true || closed} />}
           {/* On phones the date column already says when the fee is charged */}
           {entry.form === "reta" ? (
             <>
-              <span className="sm:hidden">Domiciliada</span>
+              <span className="sm:hidden">{t("taxes.fiscalCalendar.body.message")}</span>
               <span className="max-sm:hidden">{windowLabel(entry)}</span>
             </>
           ) : (
             <span>
               {windowLabel(entry)}
-              {!to && <span className="hidden sm:inline"> · Se prepara en la sede de la AEAT</span>}
+              {!to && <span className="hidden sm:inline"> {t("taxes.fiscalCalendar.body.portal")}</span>}
             </span>
           )}
         </span>
@@ -485,6 +611,7 @@ function CalendarList({
   today: Date;
   className?: string;
 }) {
+  const { t } = useTranslation();
   const amountOf = useAmounts(calendarYear);
   const appliesTo = useApplies();
   const isCurrentYear = today.getFullYear() === calendarYear;
@@ -512,14 +639,19 @@ function CalendarList({
             className={cn("transition-transform duration-150", showPast && "rotate-180")}
             aria-hidden="true"
           />
-          {showPast ? "Ocultar" : "Mostrar"} plazos anteriores ({pastCount})
+          {t("taxes.fiscalCalendar.calendarList.action", {
+            value: showPast ? t("common.hide") : t("common.showAll"),
+            pastCount,
+          })}
         </Button>
       )}
       {months.map(({ month, entries: monthEntries }) => (
         <section key={month} aria-labelledby={`month-${month}`} className="flex flex-col gap-2">
           <h2 id={`month-${month}`} className="m-0 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            {MONTHS[month]} {calendarYear}
-            {isCurrentYear && month === today.getMonth() && <Badge tone="primary">Este mes</Badge>}
+            {dateLabels.month(month)} {calendarYear}
+            {isCurrentYear && month === today.getMonth() && (
+              <Badge tone="primary">{t("taxes.fiscalCalendar.calendarList.month")}</Badge>
+            )}
           </h2>
           <ul className="m-0 list-none overflow-hidden surface p-0">
             {monthEntries.map((entry) => (
@@ -540,6 +672,7 @@ function CalendarList({
 }
 
 export function FiscalCalendarPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -563,7 +696,7 @@ export function FiscalCalendarPage() {
   const yearSelect = (
     <Select value={String(year)} onValueChange={(y) => setPeriod({ year: Number(y), quarter: period.quarter })}>
       <SelectTrigger
-        aria-label={`Año ${year}`}
+        aria-label={t("taxes.fiscalCalendar.yearSelect.ariaLabel", { year })}
         // A quiet control at the end of the row on phones, so it fits beside the models; a full field on desktop
         className="ml-auto min-w-32 max-lg:min-w-0 max-lg:border-transparent max-lg:bg-transparent max-lg:px-0 max-lg:shadow-none lg:ml-0"
       >
@@ -587,29 +720,27 @@ export function FiscalCalendarPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <PageHeader
-          title="Calendario fiscal"
+          title={t("navigation.labels.taxCalendar")}
           back={<TaxesBackLink />}
-          inline={
-            <HelpTip side="bottom">{`Plazos de cada modelo en ${year}. Si un plazo acaba en fin de semana, pasa al lunes; los festivos aún no se tienen en cuenta.`}</HelpTip>
-          }
+          inline={<HelpTip side="bottom">{t("taxes.fiscalCalendar.fiscalCalendarPage.help", { year })}</HelpTip>}
         />
 
         <div className="flex items-center gap-2 lg:flex-wrap lg:gap-3">
           <SegmentedControl<Scope>
-            label="Modelos"
+            label={t("taxes.fiscalCalendar.fiscalCalendarPage.forms")}
             options={[
-              { value: "mine", label: "Mis modelos" },
-              { value: "all", label: "Todos los modelos" },
+              { value: "mine", label: t("taxes.fiscalCalendar.fiscalCalendarPage.mine") },
+              { value: "all", label: t("taxes.fiscalCalendar.fiscalCalendarPage.all") },
             ]}
             value={scope}
             onChange={setScope}
           />
           <SegmentedControl<View>
-            label="Vista"
+            label={t("common.view")}
             className="hidden lg:ml-auto lg:flex"
             options={[
-              { value: "grid", label: "Cuadrícula" },
-              { value: "list", label: "Lista" },
+              { value: "grid", label: t("taxes.fiscalCalendar.fiscalCalendarPage.grid") },
+              { value: "list", label: t("taxes.fiscalCalendar.fiscalCalendarPage.list") },
             ]}
             value={view}
             onChange={setView}

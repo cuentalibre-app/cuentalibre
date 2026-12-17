@@ -1,18 +1,13 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Languages, LogOut, Monitor, Moon, Settings, Sun, type LucideIcon } from "lucide-react";
+import { LogOut, Monitor, Moon, Settings, Sun, type LucideIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@cuentalibre/ui/components/dropdown-menu";
 import { cn } from "@cuentalibre/ui/lib/cn";
@@ -24,7 +19,6 @@ import { signOut } from "@/features/auth/auth-api";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
 import { SIGN_IN_PATH, canExitDemo, exitDemo, reloadAt, sessionState } from "@/features/auth/session";
 import { THEMES, setAppearance, useAppearance, type Theme } from "@/lib/appearance";
-import { LANGUAGES, parseLanguage, setLanguage } from "@/i18n";
 
 interface UserMenuProps {
   /** Custom trigger, a single button; defaults to the round avatar. */
@@ -39,7 +33,7 @@ const THEME_ICONS: Record<Theme, LucideIcon> = { light: Sun, dark: Moon, system:
 /** Keeps the menu open, so trying a theme shows it behind the menu. */
 const stayOpen = (event: Event) => event.preventDefault();
 
-/** The account's shortcuts (settings, the look of the app, signing out), from the avatar or the sidebar. */
+/** The account's shortcuts (settings, the theme, signing out), from the avatar or the sidebar. */
 export function UserMenu({ children, side = "bottom", align = "end", className }: UserMenuProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -77,7 +71,6 @@ export function UserMenu({ children, side = "bottom", align = "end", className }
           <Settings strokeWidth={1.8} aria-hidden="true" />
           {t("userMenu.settings")}
         </DropdownMenuItem>
-        {LANGUAGES.length > 1 && <LanguageOptions />}
         <DropdownMenuSeparator />
         <AppearanceOptions />
         <DropdownMenuSeparator />
@@ -100,31 +93,6 @@ export function UserMenu({ children, side = "bottom", align = "end", className }
         )}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function LanguageOptions() {
-  const { t, i18n } = useTranslation();
-
-  return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <Languages strokeWidth={1.8} aria-hidden="true" />
-        {t("userMenu.language")}
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent>
-        <DropdownMenuRadioGroup
-          value={parseLanguage(i18n.language)}
-          onValueChange={(code) => void setLanguage(parseLanguage(code))}
-        >
-          {LANGUAGES.map(({ code, name }) => (
-            <DropdownMenuRadioItem key={code} value={code} lang={code}>
-              {name}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
   );
 }
 

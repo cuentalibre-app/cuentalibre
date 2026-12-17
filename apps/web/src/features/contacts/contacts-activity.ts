@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { cents, isInPeriod, sumBy, sumCents, type Cents, type Period } from "@cuentalibre/core";
 import type { ContactRole, Expense, PurchaseInvoice, SalesDocument, SalesKind } from "@cuentalibre/contracts";
 import type { BadgeProps } from "@cuentalibre/ui/components/badge";
@@ -9,12 +10,24 @@ import { KINDS, STATUS, displayStatus, documentTotals } from "@/features/sales/s
 export type ActivityKind = SalesKind | "purchase" | "expense";
 
 export const ACTIVITY_KIND_LABELS: Record<ActivityKind, string> = {
-  invoice: "Factura emitida",
-  draft: "Borrador",
-  quote: "Presupuesto",
-  deliveryNote: "Albarán",
-  purchase: "Factura recibida",
-  expense: "Gasto",
+  get invoice() {
+    return t("navigation.labels.issuedInvoice");
+  },
+  get draft() {
+    return t("contacts.contactsActivity.activityKindLabels.draft");
+  },
+  get quote() {
+    return t("navigation.labels.quote");
+  },
+  get deliveryNote() {
+    return t("navigation.labels.deliveryNote");
+  },
+  get purchase() {
+    return t("navigation.labels.receivedInvoice");
+  },
+  get expense() {
+    return t("navigation.labels.expense");
+  },
 };
 
 /** One document of the contact, as the sheet lists it. */
@@ -48,7 +61,7 @@ export function contactActivity(role: ContactRole, id: string, sources: Sources,
             return {
               id: d.id,
               kind: d.kind,
-              number: d.number ?? "Sin número",
+              number: d.number ?? t("contacts.contactsActivity.rows.withoutNumber"),
               date: d.issuedOn,
               total,
               settled: d.kind === "invoice" && d.status === "paid" ? total : cents(0),

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Check, ChevronRight, Copy } from "lucide-react";
@@ -37,6 +39,7 @@ export interface RecordRow {
 const isAmount = (v: RecordValue): v is { amount: Cents } => "amount" in v;
 
 function CopyValue({ value, copied, onCopy }: { value: RecordValue; copied: boolean; onCopy: () => void }) {
+  const { t } = useTranslation();
   const text = isAmount(value) ? formatEUR(value.amount) : value.text;
   if (!isAmount(value) && !value.text) return <span className="text-muted-foreground">—</span>;
   return (
@@ -46,7 +49,7 @@ function CopyValue({ value, copied, onCopy }: { value: RecordValue; copied: bool
         e.stopPropagation();
         onCopy();
       }}
-      aria-label={`Copiar ${text}`}
+      aria-label={t("taxes.recordsTable.copyValue.copy", { text })}
       className={cn(
         "group inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-left transition-colors duration-150 hover:bg-accent",
         isAmount(value) && "amount",
@@ -73,6 +76,7 @@ function CopyValue({ value, copied, onCopy }: { value: RecordValue; copied: bool
 const copyText = (v: RecordValue) => (isAmount(v) ? clipboardValue(v.amount) : (v.copy ?? v.text));
 
 function DocumentList({ books, ids }: { books: PartyBooks; ids: string[] }) {
+  const { t } = useTranslation();
   const docs = ids
     .map((id) => books.documents.get(id))
     .filter((d) => d !== undefined)
@@ -91,12 +95,16 @@ function DocumentList({ books, ids }: { books: PartyBooks; ids: string[] }) {
               <span className="text-muted-foreground">{formatDate(d.date)}</span>
               <span className="truncate">
                 <span className="text-muted-foreground">{d.kind}</span>{" "}
-                <span className="font-medium tabular-nums">{d.number || "sin número"}</span>
+                <span className="font-medium tabular-nums">
+                  {d.number || t("taxes.recordsTable.documentList.withoutNumber")}
+                </span>
               </span>
               {op && (
                 <span className="amount text-muted-foreground">
                   {formatEUR(op.base)}
-                  {op.withholding !== 0 && <> · ret. {formatEUR(op.withholding)}</>}
+                  {op.withholding !== 0 && (
+                    <>{t("taxes.recordsTable.documentList.message", { eUR: formatEUR(op.withholding) })}</>
+                  )}
                 </span>
               )}
             </Link>
@@ -113,7 +121,7 @@ export function RecordsTable({
   rows,
   books,
   empty,
-  footerLabel = "Total",
+  footerLabel = t("common.total"),
 }: {
   label: string;
   columns: RecordColumn[];
@@ -122,6 +130,7 @@ export function RecordsTable({
   empty: ReactNode;
   footerLabel?: string;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [copied, copy] = useCopied();
   const toggle = (id: string) =>
@@ -155,7 +164,7 @@ export function RecordsTable({
           <thead>
             <tr className={table.headRow}>
               <th scope="col" className={cn(th, "w-8")}>
-                <span className="sr-only">Documentos</span>
+                <span className="sr-only">{t("taxes.recordsTable.documents")}</span>
               </th>
               {columns.map((c) => (
                 <th key={c.label} scope="col" className={cn(th, c.amount && "text-right")}>
@@ -178,7 +187,11 @@ export function RecordsTable({
                       <button
                         type="button"
                         aria-expanded={expanded}
-                        aria-label={`${expanded ? "Ocultar" : "Ver"} los ${r.documentIds.length} documentos de ${r.title}`}
+                        aria-label={t("taxes.recordsTable.documents2", {
+                          value: expanded ? t("common.hide") : t("common.show"),
+                          length: r.documentIds.length,
+                          title: r.title,
+                        })}
                         onClick={(e) => {
                           e.stopPropagation();
                           toggle(r.id);
@@ -262,7 +275,9 @@ export function RecordsTable({
                   strokeWidth={1.8}
                   aria-hidden="true"
                 />
-                {r.documentIds.length === 1 ? "1 documento" : `${r.documentIds.length} documentos`}
+                {r.documentIds.length === 1
+                  ? t("taxes.recordsTable.document")
+                  : t("taxes.recordsTable.documents3", { length: r.documentIds.length })}
               </Button>
               {expanded && <DocumentList books={books} ids={r.documentIds} />}
             </li>

@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useMemo } from "react";
 import { cents, partyKey, SPAIN, sumBy, WITHHOLDING_RATES, type PartyOperation } from "@cuentalibre/core";
 import type { Contact, Expense, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
@@ -144,7 +145,7 @@ export function usePartyBooks(): PartyBooks {
         to: `${KINDS.invoice.path}/${d.id}`,
         date: d.issuedOn,
         number: d.number ?? "",
-        kind: "Factura emitida",
+        kind: t("navigation.labels.issuedInvoice"),
         contactId: d.clientId,
       });
     }
@@ -154,7 +155,7 @@ export function usePartyBooks(): PartyBooks {
         to: `${PURCHASES_PATH}/${p.id}`,
         date: p.bookedOn,
         number: p.number,
-        kind: "Factura recibida",
+        kind: t("navigation.labels.receivedInvoice"),
         contactId: p.supplierId,
       });
     }
@@ -164,7 +165,7 @@ export function usePartyBooks(): PartyBooks {
         to: `${EXPENSES_PATH}/${e.id}`,
         date: e.date,
         number: e.number,
-        kind: "Gasto",
+        kind: t("navigation.labels.expense"),
         contactId: e.supplierId ?? "",
         payee: e.otherPayee?.name || e.concept,
       });
@@ -181,6 +182,10 @@ export function usePartyBooks(): PartyBooks {
 }
 
 /** Name of a contact, or of the payee of an expense paid to someone not saved. */
-export function contactName(books: PartyBooks, contactId: string, fallback = "Sin contacto"): string {
+export function contactName(
+  books: PartyBooks,
+  contactId: string,
+  fallback = t("taxes.partyOperations.contactName.withoutContact"),
+): string {
   return books.contacts.get(contactId)?.name ?? fallback;
 }

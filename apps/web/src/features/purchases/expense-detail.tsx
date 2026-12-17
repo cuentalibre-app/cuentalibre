@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Pencil } from "lucide-react";
@@ -49,6 +50,7 @@ export function ExpenseLink({
 
 /** Basic information of an expense, laid out like a received invoice's. */
 export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   // Follows the store, so marking it as paid from the list shows up while it is open
   const current = useExpenses().find((e) => e.id === doc.id) ?? doc;
   const locked = useLockedQuarter()(current.date) !== null;
@@ -71,44 +73,52 @@ export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChang
           <DialogDescription>{[payee?.name, formatDate(current.date)].filter(Boolean).join(" · ")}</DialogDescription>
         </div>
 
-        <DetailSection title="Información del gasto">
+        <DetailSection title={t("purchases.expenseDetail.expenseDialog.informationExpense")}>
           <DetailList
             items={[
-              ["Periodo", periodCode(quarterOfDate(current.date))],
-              ["Número de recibo", current.number && <span className="tabular-nums">{current.number}</span>],
-              ["Fecha", formatDate(current.date)],
-              ["Concepto", current.concept],
-              ["Tipo de gasto", expenseTypeLabel(current.expenseType)],
-              ["Importe", <span className="amount font-semibold">{formatEUR(current.amount)}</span>],
+              [t("closing.quarterClose.closedList.period"), periodCode(quarterOfDate(current.date))],
               [
-                "Imputación",
+                t("purchases.expenseDetail.receiptNumber"),
+                current.number && <span className="tabular-nums">{current.number}</span>,
+              ],
+              [t("common.date"), formatDate(current.date)],
+              [t("common.concept"), current.concept],
+              [t("purchases.expenseType"), expenseTypeLabel(current.expenseType)],
+              [t("common.amount"), <span className="amount font-semibold">{formatEUR(current.amount)}</span>],
+              [
+                t("purchases.expenseForm.label"),
                 <>
                   {current.imputation} % (<span className="amount">{formatEUR(deductibleOf(current))}</span>)
                 </>,
               ],
               [
-                "Pago",
+                t("purchases.expenseForm.payment"),
                 payment
-                  ? `${formatDate(payment.date)} · ${paymentMethodName(payment.paymentMethodId) ?? "Método eliminado"}`
-                  : "Pendiente de pago",
+                  ? `${formatDate(payment.date)} · ${paymentMethodName(payment.paymentMethodId) ?? t("purchases.deletedMethod")}`
+                  : t("purchases.expensesList.stats.pendingPayment"),
               ],
               ...(current.rental
-                ? [["Arrendamiento de inmueble", current.cadastralRef || "Sí"] as [string, ReactNode]]
+                ? [
+                    [t("purchases.expenseDetail.rental"), current.cadastralRef || t("common.yes")] as [
+                      string,
+                      ReactNode,
+                    ],
+                  ]
                 : []),
-              ["Notas privadas", current.privateNotes.trim()],
+              [t("purchases.expenseForm.notes2"), current.privateNotes.trim()],
             ]}
           />
         </DetailSection>
 
         {payee && (
-          <DetailSection title="Proveedor">
+          <DetailSection title={t("navigation.labels.supplier")}>
             {supplier ? (
               <ContactDetails contact={supplier} />
             ) : (
               <DetailList
                 items={[
-                  ["Nombre o razón social", payee.name],
-                  ["NIF", payee.taxId && <span className="tabular-nums">{payee.taxId}</span>],
+                  [t("contacts.contactFields.identityFields.nameLegal"), payee.name],
+                  [t("common.taxId"), payee.taxId && <span className="tabular-nums">{payee.taxId}</span>],
                 ]}
               />
             )}
@@ -119,11 +129,13 @@ export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChang
 
         <DetailFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cerrar</Button>
+            <Button variant="secondary">{t("common.close")}</Button>
           </DialogClose>
           <Link to={expensePath(current)} className={buttonVariants()}>
             <Pencil strokeWidth={1.8} aria-hidden="true" />
-            {locked ? "Ver gasto" : "Editar gasto"}
+            {locked
+              ? t("purchases.expenseDetail.expenseDialog.viewExpense")
+              : t("purchases.expenseDetail.expenseDialog.editExpense")}
           </Link>
         </DetailFooter>
       </DialogContent>

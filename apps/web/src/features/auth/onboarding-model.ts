@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { normalizeTaxId } from "@cuentalibre/core";
 import {
   DEFAULT_ORGANIZATION_SETTINGS,
@@ -32,44 +33,80 @@ export interface OnboardingStep {
 export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     key: "email",
-    label: "Email",
-    title: "Confirma tu email",
-    description: "Para recuperar tu cuenta si olvidas la contraseña.",
+    get label() {
+      return t("common.email");
+    },
+    get title() {
+      return t("auth.onboarding.onboardingSteps.emailTitle");
+    },
+    get description() {
+      return t("auth.onboarding.onboardingSteps.emailDescription");
+    },
     optional: true,
   },
   {
     key: "regime",
-    label: "Régimen fiscal",
-    title: "Tu régimen fiscal",
-    description: "Decide qué impuestos presentas y cómo se calculan. Si no lo sabes, deja lo que viene marcado.",
+    get label() {
+      return t("auth.onboarding.onboardingSteps.regimeLabel");
+    },
+    get title() {
+      return t("auth.onboarding.onboardingSteps.regimeTitle");
+    },
+    get description() {
+      return t("auth.onboarding.onboardingSteps.regimeDescription");
+    },
     optional: false,
   },
   {
     key: "identity",
-    label: "Datos fiscales",
-    title: "Tus datos fiscales",
-    description: "Toda factura lleva el nombre y el NIF de quien la emite.",
+    get label() {
+      return t("auth.onboarding.onboardingSteps.identityLabel");
+    },
+    get title() {
+      return t("auth.onboarding.onboardingSteps.identityTitle");
+    },
+    get description() {
+      return t("auth.onboarding.onboardingSteps.identityDescription");
+    },
     optional: false,
   },
   {
     key: "address",
-    label: "Dirección",
-    title: "Tu dirección fiscal",
-    description: "La de tu alta en Hacienda. Hace falta para emitir facturas completas.",
+    get label() {
+      return t("common.address");
+    },
+    get title() {
+      return t("auth.onboarding.onboardingSteps.addressTitle");
+    },
+    get description() {
+      return t("auth.onboarding.onboardingSteps.addressDescription");
+    },
     optional: true,
   },
   {
     key: "activity",
-    label: "Actividad",
-    title: "¿A qué te dedicas?",
-    description: "Tu actividad principal, con el epígrafe del IAE de tu alta (modelo 036 o 037).",
+    get label() {
+      return t("auth.onboarding.onboardingSteps.activityLabel");
+    },
+    get title() {
+      return t("auth.onboarding.onboardingSteps.activityTitle");
+    },
+    get description() {
+      return t("auth.onboarding.onboardingSteps.activityDescription");
+    },
     optional: true,
   },
   {
     key: "plan",
-    label: "Plan",
-    title: "Tienes 30 días gratis",
-    description: "Pruébalo todo gratis o suscríbete ya.",
+    get label() {
+      return t("auth.onboarding.onboardingSteps.planLabel");
+    },
+    get title() {
+      return t("auth.onboarding.onboardingSteps.planTitle");
+    },
+    get description() {
+      return t("auth.onboarding.onboardingSteps.planDescription");
+    },
     optional: false,
   },
 ];

@@ -105,18 +105,15 @@ export function ReadingNotice({
   tone: "success" | "warning";
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   if (state.status === "reading")
     return (
       <Notice role="status" tone="muted" icon={Loader2} className="[&>svg]:animate-spin">
-        Leyendo {state.attachment.name}…
+        {t("purchases.reading.readingNotice.message", { name: state.attachment.name })}
       </Notice>
     );
   if (state.status === "failed" && sessionState() === "demo")
-    return (
-      <DemoNotice>
-        En la demo no se leen documentos. Crea una cuenta para que la IA rellene los datos por ti.
-      </DemoNotice>
-    );
+    return <DemoNotice>{t("purchases.reading.readingNotice.documents")}</DemoNotice>;
   if (state.status === "failed")
     return (
       <Notice role="alert" tone="danger">
@@ -125,7 +122,7 @@ export function ReadingNotice({
           <>
             {" "}
             <Button variant="link" onClick={onRetry}>
-              Volver a intentarlo
+              {t("purchases.reading.readingNotice.back")}
             </Button>
           </>
         )}
@@ -145,10 +142,11 @@ export function ReadingNotice({
  * was read when it marked none.
  */
 export function ReadSummary({ name, fields }: { name: string; fields: { field: string; label: string }[] }) {
-  if (fields.length === 0) return <>Datos leídos de {name}. Revísalos antes de registrar.</>;
+  const { t } = useTranslation();
+  if (fields.length === 0) return <>{t("purchases.reading.readSummary.detailsRecord", { name })}</>;
   return (
     <>
-      Datos leídos de {name}. Revisa los siguientes campos marcados antes de registrar:
+      {t("purchases.reading.readSummary.detailsFields", { name })}
       <ul className="m-0 mt-1 list-disc pl-5">
         {fields.map(({ field, label }) => (
           <li key={field}>

@@ -1,5 +1,7 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useCallback, useMemo } from "react";
-import { rankCounterparties, type CounterpartyRanking } from "@cuentalibre/core";
+import { rankCounterparties, type CounterpartyRanking, type PnlLine } from "@cuentalibre/core";
 import type { ExpenseType } from "@cuentalibre/contracts";
 import { deductibleOf, payeeOf } from "@/features/purchases/expenses-model";
 import { useExpenses } from "@/features/purchases/expenses-store";
@@ -12,13 +14,17 @@ import { amortizationExpenses, toTaxBooks } from "@/features/taxes/tax-books";
 export const REPORTS_PATH = "/informes";
 export const PNL_PATH = "/informes/perdidas-y-ganancias";
 
-const INCOME_LABELS = new Map(INCOME_TYPE_GROUPS.flatMap((g) => g.options.map((o) => [o.value as string, o.label])));
+const INCOME_LABELS = new Map(INCOME_TYPE_GROUPS.flatMap((g) => g.options.map((o) => [o.value as string, o])));
 
 /** "Prestación de servicios", "Suministros"…: an account's name without its number. */
 export function accountLabel(account: string): string {
-  const income = INCOME_LABELS.get(account);
+  const income = INCOME_LABELS.get(account)?.label;
   if (income) return income.replace(/^\d+\.\s*/, "");
   return expenseTypeShortLabel(account as ExpenseType);
+}
+
+export function pnlGroupLabel(line: PnlLine): string {
+  return `${line}. ${t(`reports.accountGroups.${line}`)}`;
 }
 
 export interface Range {
@@ -36,6 +42,7 @@ export interface Breakdowns {
 
 /** Everything the reports need, from the same stores as the tax pages. */
 export function useReportSources() {
+  const { t } = useTranslation();
   const documents = useSalesDocuments();
   const purchases = usePurchaseInvoices();
   const expenses = useExpenses();
@@ -62,7 +69,10 @@ export function useReportSources() {
           [
             ...bought.map((p) => ({ name: supplierOf(p).name, amount: deductible(p).base })),
             ...amortized.map((a) => ({ name: supplierOf(a.doc).name, amount: a.amount })),
-            ...spent.map((e) => ({ name: payeeOf(e)?.name ?? "Sin proveedor", amount: deductibleOf(e) })),
+            ...spent.map((e) => ({
+              name: payeeOf(e)?.name ?? t("reports.reports.breakdowns.suppliersName"),
+              amount: deductibleOf(e),
+            })),
           ],
           limit,
         ),
@@ -76,7 +86,7 @@ export function useReportSources() {
         ),
       };
     },
-    [documents, purchases, expenses],
+    [t, documents, purchases, expenses],
   );
 
   return { books, breakdowns };

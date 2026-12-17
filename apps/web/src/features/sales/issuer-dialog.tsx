@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { missingIssuerFields, normalizeTaxId } from "@cuentalibre/core";
 import type { BusinessProfile } from "@cuentalibre/contracts";
@@ -49,6 +50,7 @@ export function IssuerDialog({
 }
 
 function IssuerForm({ issues, onCancel, onSaved }: { issues: boolean; onCancel: () => void; onSaved: () => void }) {
+  const { t } = useTranslation();
   const saved = settingsStore.get().profile;
   const [draft, setDraft] = useState(saved);
   const [submitted, setSubmitted] = useState(false);
@@ -79,16 +81,19 @@ function IssuerForm({ issues, onCancel, onSaved }: { issues: boolean; onCancel: 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <DialogTitle>Faltan datos de tu empresa</DialogTitle>
+        <DialogTitle>{t("sales.issuerDialog.issuerForm.detailsBusiness")}</DialogTitle>
         <DialogDescription>
-          Toda factura lleva el NIF, el nombre fiscal y la dirección de quien la emite. A tu empresa le{" "}
-          {missingIssuerData(saved)}. Se guardará en Configuración › Datos de la empresa.
+          {t("sales.issuerDialog.issuerForm.invoiceTaxIdName", { missingIssuerData: missingIssuerData(saved) })}
         </DialogDescription>
       </div>
 
       {asks.identity && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={company ? "CIF" : "NIF"} required error={errors.taxId}>
+          <Field
+            label={company ? t("sales.issuerDialog.issuerForm.label") : t("common.taxId")}
+            required
+            error={errors.taxId}
+          >
             {(p) => (
               <Input
                 {...p}
@@ -102,7 +107,7 @@ function IssuerForm({ issues, onCancel, onSaved }: { issues: boolean; onCancel: 
             )}
           </Field>
           {company ? (
-            <Field label="Razón social" required error={errors.legalName}>
+            <Field label={t("sales.issuerDialog.issuerForm.legal")} required error={errors.legalName}>
               {(p) => (
                 <Input
                   {...p}
@@ -114,7 +119,7 @@ function IssuerForm({ issues, onCancel, onSaved }: { issues: boolean; onCancel: 
             </Field>
           ) : (
             <>
-              <Field label="Nombre" required error={errors.firstName}>
+              <Field label={t("common.name")} required error={errors.firstName}>
                 {(p) => (
                   <Input
                     {...p}
@@ -124,7 +129,7 @@ function IssuerForm({ issues, onCancel, onSaved }: { issues: boolean; onCancel: 
                   />
                 )}
               </Field>
-              <Field label="Primer apellido" required error={errors.lastName}>
+              <Field label={t("sales.issuerDialog.issuerForm.label2")} required error={errors.lastName}>
                 {(p) => (
                   <Input
                     {...p}
@@ -152,9 +157,9 @@ function IssuerForm({ issues, onCancel, onSaved }: { issues: boolean; onCancel: 
 
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
-          Cancelar
+          {t("common.cancel")}
         </Button>
-        <Button type="submit">{issues ? "Guardar y emitir" : "Guardar"}</Button>
+        <Button type="submit">{issues ? t("sales.issuerDialog.issuerForm.saveIssue") : t("common.save")}</Button>
       </DialogFooter>
     </form>
   );

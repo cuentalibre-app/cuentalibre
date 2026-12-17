@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   SPAIN,
   countryOf,
@@ -138,12 +139,12 @@ export function validateDraft(draft: ContactDraft): DraftErrors {
   const errors: DraftErrors = {};
   const exempt = draft.variousClients && !normalizeTaxId(draft.taxId);
   errors.taxId = exempt ? undefined : taxIdError(draft.taxId, draft.country);
-  if (!draft.name.trim()) errors.name = "Introduce un nombre.";
-  if (draft.email.trim() && !isValidEmail(draft.email)) errors.email = "El email no es correcto.";
+  if (!draft.name.trim()) errors.name = t("contacts.contactDraft.validateDraft.enterName");
+  if (draft.email.trim() && !isValidEmail(draft.email)) errors.email = t("contacts.contactDraft.validateDraft.message");
   if (draft.discount.trim()) {
     const discount = parseDecimal(draft.discount);
     if (discount === null || discount < 0 || discount > 100)
-      errors.discount = "El valor tiene que estar entre 0 y 100.";
+      errors.discount = t("contacts.contactDraft.validateDraft.value");
   }
   return errors;
 }

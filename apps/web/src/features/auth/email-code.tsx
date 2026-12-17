@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -37,6 +38,7 @@ interface EmailCodeProps {
  * again or, if the email is wrong, to switch to another one with a code sent there.
  */
 export function EmailCode({ email, onVerified, sendFirst = false, onLater, large = false }: EmailCodeProps) {
+  const { t } = useTranslation();
   // Where the code went: the account's email, or the one the user is switching to
   const [target, setTarget] = useState(email);
   const [changing, setChanging] = useState(false);
@@ -71,7 +73,7 @@ export function EmailCode({ email, onVerified, sendFirst = false, onLater, large
     } catch (failure) {
       setError(
         failure instanceof AuthError && failure.code === "SESSION_NOT_FRESH"
-          ? "Por seguridad, sal y vuelve a entrar para cambiar tu email."
+          ? t("auth.emailCode.run.message")
           : authErrorMessage(failure),
       );
     }
@@ -101,14 +103,14 @@ export function EmailCode({ email, onVerified, sendFirst = false, onLater, large
     run(async () => {
       await (switching ? requestEmailChange(target) : sendVerificationEmail(target));
       setWait(RESEND_AFTER);
-      setNotice("Te hemos enviado un código nuevo.");
+      setNotice(t("auth.emailCode.resend.codeNew"));
       input.current?.focus();
     });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (code.length < CODE_LENGTH) {
-      setError(`Escribe las ${CODE_LENGTH} cifras del código.`);
+      setError(t("auth.emailCode.submit.code", { CODE_LENGTH }));
       input.current?.focus();
     } else void verify(code);
   };
@@ -135,13 +137,17 @@ export function EmailCode({ email, onVerified, sendFirst = false, onLater, large
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <p className="m-0 text-pretty">
-        Te hemos enviado un código de {CODE_LENGTH} cifras a <strong className="break-all">{target}</strong>. Si no lo
-        ves, mira en la carpeta de spam.{" "}
+        <Trans
+          t={t}
+          i18nKey="auth.emailCode.code"
+          values={{ CODE_LENGTH, target }}
+          components={{ strong: <strong className="break-all" /> }}
+        />
         <Button variant="link" disabled={pending} onClick={() => setChanging(true)}>
-          ¿No es tu email? Cámbialo
+          {t("auth.emailCode.action")}
         </Button>
       </p>
-      <Field label="Código" error={error ?? undefined}>
+      <Field label={t("auth.emailCode.code2")} error={error ?? undefined}>
         {(p) => (
           <Input
             {...p}
@@ -165,15 +171,15 @@ export function EmailCode({ email, onVerified, sendFirst = false, onLater, large
         </p>
       )}
       <Submit type="submit" disabled={pending} className={cn(large && "mt-1")}>
-        {pending ? "Un momento…" : "Verificar email"}
+        {pending ? t("auth.emailCode.message") : t("auth.emailCode.message2")}
       </Submit>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Button variant="secondary" size="sm" disabled={pending || wait > 0} onClick={() => void resend()}>
-          {wait > 0 ? `Reenviar código (${wait} s)` : "Reenviar código"}
+          {wait > 0 ? t("auth.emailCode.code3", { wait }) : t("auth.emailCode.code4")}
         </Button>
         {onLater && (
           <Button variant="secondary" size="sm" disabled={pending} onClick={onLater}>
-            Lo haré más tarde
+            {t("auth.emailCode.action2")}
           </Button>
         )}
       </div>
@@ -193,6 +199,7 @@ function ChangeEmail({
   onCancel: () => void;
   onSent: (email: string) => void;
 }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -200,8 +207,8 @@ function ChangeEmail({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const next = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) return setError("Escribe un email válido.");
-    if (next === current.toLowerCase()) return setError("Es el mismo email que ya tienes.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) return setError(t("auth.emailCode.submit.message"));
+    if (next === current.toLowerCase()) return setError(t("auth.emailCode.submit.message2"));
     setPending(true);
     setError(null);
     try {
@@ -210,7 +217,7 @@ function ChangeEmail({
     } catch (failure) {
       setError(
         failure instanceof AuthError && failure.code === "SESSION_NOT_FRESH"
-          ? "Por seguridad, sal y vuelve a entrar para cambiar tu email."
+          ? t("auth.emailCode.submit.message3")
           : authErrorMessage(failure),
       );
       setPending(false);
@@ -222,9 +229,14 @@ function ChangeEmail({
   return (
     <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
       <p className="m-0 text-pretty">
-        Ahora usas <strong className="break-all">{current}</strong>. Te enviaremos un código al nuevo para confirmarlo.
+        <Trans
+          t={t}
+          i18nKey="auth.emailCode.changeEmail.code"
+          values={{ current }}
+          components={{ strong: <strong className="break-all" /> }}
+        />
       </p>
-      <Field label="Email correcto" error={error ?? undefined}>
+      <Field label={t("auth.emailCode.changeEmail.label")} error={error ?? undefined}>
         {(p) => (
           <Input
             {...p}
@@ -237,10 +249,10 @@ function ChangeEmail({
         )}
       </Field>
       <Submit type="submit" disabled={pending} className={cn(large && "mt-1")}>
-        {pending ? "Enviando…" : "Enviar código"}
+        {pending ? t("auth.emailCode.changeEmail.message") : t("auth.emailCode.changeEmail.sendCode")}
       </Submit>
       <Button variant="secondary" size="sm" disabled={pending} onClick={onCancel} className="self-start">
-        Cancelar
+        {t("common.cancel")}
       </Button>
     </form>
   );
@@ -258,13 +270,12 @@ export function VerifyEmailDialog({
   onOpenChange: (open: boolean) => void;
   onVerified: (email: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogTitle>Verifica tu email</DialogTitle>
-        <DialogDescription>
-          Así podrás recuperar tu cuenta si olvidas la contraseña, y entrar con Google sin vincularlo antes.
-        </DialogDescription>
+        <DialogTitle>{t("auth.emailCode.verifyEmailDialog.dialogTitle")}</DialogTitle>
+        <DialogDescription>{t("auth.emailCode.verifyEmailDialog.account")}</DialogDescription>
         <EmailCode
           sendFirst
           email={email}

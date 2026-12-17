@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   newId,
   WITHHOLDING_RATES,
@@ -139,7 +140,9 @@ export interface ImportKindConfig {
 
 export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   sales: {
-    label: "Facturas emitidas",
+    get label() {
+      return t("navigation.labels.issuedInvoices");
+    },
     param: "emitidas",
     columns: [
       "Serie",
@@ -167,11 +170,17 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
     ],
     sampleName: "plantilla-facturas-emitidas",
     listPath: KINDS.invoice.path,
-    listLabel: "facturas emitidas",
-    noun: ["factura", "facturas"],
+    get listLabel() {
+      return t("transfer.import.importKinds.salesListLabel");
+    },
+    get noun(): [string, string] {
+      return [t("transfer.import.importKinds.salesNoun"), t("transfer.import.importKinds.salesNoun2")];
+    },
   },
   purchases: {
-    label: "Facturas recibidas",
+    get label() {
+      return t("navigation.labels.receivedInvoices");
+    },
     param: "recibidas",
     columns: [
       "Número",
@@ -198,11 +207,17 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
     ],
     sampleName: "plantilla-facturas-recibidas",
     listPath: PURCHASES_PATH,
-    listLabel: "facturas recibidas",
-    noun: ["factura", "facturas"],
+    get listLabel() {
+      return t("transfer.import.importKinds.purchasesListLabel");
+    },
+    get noun(): [string, string] {
+      return [t("transfer.import.importKinds.salesNoun"), t("transfer.import.importKinds.salesNoun2")];
+    },
   },
   expenses: {
-    label: "Gastos",
+    get label() {
+      return t("navigation.labels.expenses");
+    },
     param: "gastos",
     columns: [
       "Número recibo",
@@ -234,8 +249,12 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
     ],
     sampleName: "plantilla-gastos",
     listPath: EXPENSES_PATH,
-    listLabel: "gastos",
-    noun: ["gasto", "gastos"],
+    get listLabel() {
+      return t("transfer.import.importKinds.expensesListLabel");
+    },
+    get noun(): [string, string] {
+      return [t("transfer.import.importKinds.expensesNoun"), t("transfer.import.importKinds.expensesListLabel")];
+    },
   },
 };
 
@@ -305,10 +324,12 @@ function paymentMethodFor(name: string, type: string, warnings: string[]): strin
   const methods = settingsStore.get().paymentMethods;
   const byName = methods.find((m) => norm(m.name) === norm(name));
   if (byName) return byName.id;
-  const typeValue = METHOD_TYPES.find((t) => norm(t.label) === norm(type) || norm(t.label) === norm(name))?.value;
+  const typeValue = METHOD_TYPES.find(
+    (t) => norm(t.sourceLabel) === norm(type) || norm(t.sourceLabel) === norm(name),
+  )?.value;
   const byType = typeValue && methods.find((m) => m.type === typeValue && m.active);
   if (byType) return byType.id;
-  if (name || type) warnings.push(`No hay ningún método de pago llamado «${name || type}»: se usa el predeterminado.`);
+  if (name || type) warnings.push(t("transfer.import.paymentMethodFor.methodPayment", { value: name || type }));
   return defaultPaymentMethodId();
 }
 
@@ -316,15 +337,17 @@ const INCOME_TYPES = new Set(INCOME_TYPE_GROUPS.flatMap((g) => g.options.map((o)
 const EXPENSE_TYPES = new Set(EXPENSE_TYPE_GROUPS.flatMap((g) => g.options.map((o) => o.value)));
 
 /** "705", "705. Prestación de servicios" or "Prestación de servicios" → the account code. */
-function accountCode(text: string, labels: { value: string; label: string }[]): string | null {
+function accountCode(text: string, labels: { value: string; sourceLabel: string }[]): string | null {
   const code = /^(\d{3,4})\b/.exec(text.trim())?.[1];
   if (code) return labels.some((l) => l.value === code) ? code : null;
-  const match = labels.find((l) => norm(l.label.replace(/^\d+\.\s*/, "").replace(/\s*\(.*\)$/, "")) === norm(text));
+  const match = labels.find(
+    (l) => norm(l.sourceLabel.replace(/^\d+\.\s*/, "").replace(/\s*\(.*\)$/, "")) === norm(text),
+  );
   return match?.value ?? null;
 }
 
-function operationFor<T extends string>(text: string, options: { value: T; label: string }[]): T | null {
-  return options.find((o) => norm(o.label) === norm(text) || o.value === text)?.value ?? null;
+function operationFor<T extends string>(text: string, options: { value: T; sourceLabel: string }[]): T | null {
+  return options.find((o) => norm(o.sourceLabel) === norm(text) || o.value === text)?.value ?? null;
 }
 
 /** "Pagada", "Cobrado", "Pagado"… */
@@ -370,8 +393,8 @@ class ContactResolver {
     const problem = contactTaxIdProblem(contact);
     if (!problem) return undefined;
     return problem === "empty"
-      ? `Falta el NIF del ${label} «${contact.name}».`
-      : `El NIF ${contact.taxId} del ${label} «${contact.name}» no es válido.`;
+      ? t("transfer.import.taxId", { label, name: contact.name })
+      : t("transfer.import.taxId2", { taxId: contact.taxId, label, name: contact.name });
   }
 }
 
@@ -392,38 +415,39 @@ function parseLines(
   const lines: SalesLine[] = [];
   const withholdings = new Set<WithholdingKind>();
   rows.forEach((row, i) => {
-    const at = `fila ${rowNumbers[i]}`;
+    const at = t("transfer.import.at.message", { value: rowNumbers[i] });
     const concept = get(row, "Concepto - Descripción");
     const unit = get(row, "Concepto - Base imponible unitaria");
     // A row with no concept only carries a payment
     if (!concept && !unit) return;
     const unitPrice = parseAmount(unit);
     if (unitPrice === null) {
-      errors.push(`Base imponible unitaria no válida en la ${at}.`);
+      errors.push(t("transfer.import.parseLines.base", { at }));
       return;
     }
     const quantity = get(row, "Concepto - Cantidad") ? parseAmount(get(row, "Concepto - Cantidad")) : 1;
-    if (quantity === null) errors.push(`Cantidad no válida en la ${at}.`);
+    if (quantity === null) errors.push(t("transfer.import.parseLines.quantity", { at }));
     const discountText = get(row, "Concepto - % descuento");
     const discount = discountText ? parsePercent(discountText) : 0;
-    if (discount === null || discount < 0 || discount > 100) errors.push(`Descuento no válido en la ${at}.`);
+    if (discount === null || discount < 0 || discount > 100)
+      errors.push(t("transfer.import.parseLines.discount", { at }));
     const vatText = get(row, "Concepto - % IVA");
     const vatPercent = vatText ? parsePercent(vatText) : chargesVat ? 21 : 0;
     const vatRate = vatPercent === null ? null : vatRateFromPercent(vatPercent);
-    if (vatRate === null) errors.push(`Tipo de IVA no válido en la ${at}: «${vatText}».`);
+    if (vatRate === null) errors.push(t("transfer.import.parseLines.typeVat", { at, vatText }));
     const reText = get(row, "Concepto - % RE");
     const rePercent = reText ? parsePercent(reText) : 0;
     const surchargeRate = rePercent === null ? null : surchargeRateFromPercent(rePercent);
-    if (surchargeRate === null) errors.push(`Recargo de equivalencia no válido en la ${at}.`);
+    if (surchargeRate === null) errors.push(t("transfer.import.parseLines.surcharge", { at }));
     const whText = get(row, "Concepto - % Retención");
     const whPercent = whText ? parsePercent(whText) : 0;
     const withholding = whPercent === null ? null : withholdingFromPercent(whPercent);
-    if (withholding === null) errors.push(`Retención no válida en la ${at}: «${whText}».`);
+    if (withholding === null) errors.push(t("transfer.import.parseLines.withholding", { at, whText }));
     else withholdings.add(withholding);
     const from = get(row, "Concepto - Inicio servicio");
     const to = get(row, "Concepto - Fin servicio");
-    if (from && !parseDate(from)) errors.push(`Inicio de servicio no válido en la ${at}.`);
-    if (to && !parseDate(to)) errors.push(`Fin de servicio no válido en la ${at}.`);
+    if (from && !parseDate(from)) errors.push(t("transfer.import.parseLines.startService", { at }));
+    if (to && !parseDate(to)) errors.push(t("transfer.import.parseLines.service", { at }));
     const line: SalesLine = {
       id: newId(),
       concept,
@@ -440,36 +464,38 @@ function parseLines(
     const computed = invoiceTotals([line]).base;
     if (stated !== null && Math.abs(eurosToCents(stated) - computed) > 1)
       warnings.push(
-        `En la ${at} la base total del archivo (${stated}) no cuadra con la calculada (${centsToEuros(computed)}).`,
+        t("transfer.import.parseLines.baseTotalFile", { at, stated, centsToEuros: centsToEuros(computed) }),
       );
     lines.push(line);
   });
-  if (lines.length === 0) errors.push("No tiene ningún concepto.");
-  if (withholdings.size > 1)
-    errors.push("Los conceptos tienen retenciones distintas; usa la misma en toda la factura.");
+  if (lines.length === 0) errors.push(t("transfer.import.parseLines.concept"));
+  if (withholdings.size > 1) errors.push(t("transfer.import.parseLines.conceptsWithholdings"));
   return { lines, withholding: [...withholdings][0] ?? "none" };
 }
 
 function requiredDate(text: string, label: string, errors: string[]): string {
   if (!text) {
-    errors.push(`Falta la ${label}.`);
+    errors.push(t("transfer.import.requiredDate.message", { label }));
     return "";
   }
   const iso = parseDate(text);
-  if (!iso) errors.push(`${label[0]!.toUpperCase()}${label.slice(1)} no válida: «${text}».`);
+  if (!iso)
+    errors.push(
+      t("transfer.import.requiredDate.message2", { upperCase: label[0]!.toUpperCase(), slice: label.slice(1), text }),
+    );
   return iso ?? "";
 }
 
 function optionalDate(text: string, label: string, errors: string[]): string | null {
   if (!text) return null;
   const iso = parseDate(text);
-  if (!iso) errors.push(`${label} no válida: «${text}».`);
+  if (!iso) errors.push(t("transfer.import.optionalDate.message", { label, text }));
   return iso;
 }
 
 function lockedError(date: string, ctx: Context, errors: string[]) {
   const locked = date ? ctx.isLocked(date) : null;
-  if (locked) errors.push(`El ${locked.quarter}T ${locked.year} está cerrado.`);
+  if (locked) errors.push(t("transfer.import.lockedError.closed", { quarter: locked.quarter, year: locked.year }));
 }
 
 function parseSales(body: { row: string[]; line: number }[], get: Getter, ctx: Context): ImportPreview {
@@ -485,10 +511,10 @@ function parseSales(body: { row: string[]; line: number }[], get: Getter, ctx: C
       const errors: string[] = [];
       const warnings: string[] = [];
       const number = at("Número");
-      if (!number) errors.push("Falta el número de la factura.");
-      const issuedOn = requiredDate(at("Fecha factura"), "fecha de la factura", errors);
-      const dueOn = optionalDate(at("Fecha vencimiento"), "Fecha de vencimiento", errors);
-      const operationOn = optionalDate(at("Fecha operación"), "Fecha de operación", errors);
+      if (!number) errors.push(t("transfer.import.items.numberInvoice"));
+      const issuedOn = requiredDate(at("Fecha factura"), t("transfer.import.issuedOn.dateInvoice"), errors);
+      const dueOn = optionalDate(at("Fecha vencimiento"), t("transfer.import.dueOn.dateDueDate"), errors);
+      const operationOn = optionalDate(at("Fecha operación"), t("transfer.import.operationOn.dateOperation"), errors);
       // A series of the settings by its name; otherwise the built-in series that the name suggests
       const named = invoiceSeriesList().find((series) => norm(series.name) === norm(at("Serie")));
       const rectifying = named ? named.type === "rectifying" : norm(at("Serie")).includes("rectificativa");
@@ -496,11 +522,11 @@ function parseSales(body: { row: string[]; line: number }[], get: Getter, ctx: C
         ? seriesRefOf(named)
         : { series: rectifying ? ("rectifying" as const) : ("normal" as const) };
       if (named && seriesRef.seriesId && number && !parseSeriesNumber(named.mask, number))
-        errors.push(`El número ${number} no sigue la máscara ${named.mask} de la serie «${named.name}».`);
+        errors.push(t("transfer.import.items.number", { number, mask: named.mask, name: named.name }));
       const operationType: OperationType | null = at("Tipo operación")
         ? operationFor(at("Tipo operación"), OPERATION_TYPES)
         : "national";
-      if (!operationType) errors.push(`Tipo de operación desconocido: «${at("Tipo operación")}».`);
+      if (!operationType) errors.push(t("transfer.import.items.typeOperation", { at: at("Tipo operación") }));
       const incomeType = (
         at("Tipo ingreso")
           ? accountCode(
@@ -510,9 +536,9 @@ function parseSales(body: { row: string[]; line: number }[], get: Getter, ctx: C
           : proposedIncomeType
       ) as IncomeType | null;
       if (!incomeType || !INCOME_TYPES.has(incomeType))
-        errors.push(`Tipo de ingreso desconocido: «${at("Tipo ingreso")}».`);
+        errors.push(t("transfer.import.items.typeIncome", { at: at("Tipo ingreso") }));
       const client = contacts.resolve((c) => at(c), "Cliente");
-      if (!client) errors.push("Falta el cliente: indica su NIF o su nombre.");
+      if (!client) errors.push(t("transfer.import.items.clientTaxId"));
       const clientTaxIdError = client && contacts.taxIdError(client, "cliente");
       if (clientTaxIdError) errors.push(clientTaxIdError);
       const { lines, withholding } = parseLines(
@@ -528,15 +554,16 @@ function parseSales(body: { row: string[]; line: number }[], get: Getter, ctx: C
       const rectifiesNumber = at("Número de factura que rectifica (sólo para facturas rectificativas)");
       if (rectifiesNumber) {
         rectifiesId = salesStore.all().find((d) => d.kind === "invoice" && d.number === rectifiesNumber)?.id;
-        if (!rectifiesId) warnings.push(`No se encuentra la factura ${rectifiesNumber} que rectifica.`);
+        if (!rectifiesId) warnings.push(t("transfer.import.items.invoice", { rectifiesNumber }));
       }
 
       const year = issuedOn.slice(0, 4);
       const taken = (d: SalesDocument) =>
         d.kind === "invoice" && d.number === number && d.issuedOn.slice(0, 4) === year;
-      if (number && issuedOn && salesStore.all().some(taken)) errors.push(`Ya existe la factura ${number} en ${year}.`);
+      if (number && issuedOn && salesStore.all().some(taken))
+        errors.push(t("transfer.import.items.invoice2", { number, year }));
       else if (number && issuedOn && accepted.some(taken))
-        errors.push(`La factura ${number} está repetida en el archivo.`);
+        errors.push(t("transfer.import.items.invoiceFile", { number }));
       lockedError(issuedOn, ctx, errors);
 
       // Each row with a date is a collection; without an amount it collects what is left
@@ -545,10 +572,10 @@ function parseSales(body: { row: string[]; line: number }[], get: Getter, ctx: C
       for (const row of rows) {
         const date = get(row, "Cobro - Fecha");
         if (!date) continue;
-        const iso = optionalDate(date, "Fecha de cobro", errors);
+        const iso = optionalDate(date, t("transfer.import.iso.dateCollection"), errors);
         const amountText = get(row, "Cobro - Importe");
         const amount = amountText ? parseAmount(amountText) : null;
-        if (amountText && amount === null) errors.push(`Importe de cobro no válido: «${amountText}».`);
+        if (amountText && amount === null) errors.push(t("transfer.import.items.amountCollection", { amountText }));
         if (!iso) continue;
         const collected = amount === null ? cents(total - sumBy(payments, (p) => p.amount)) : eurosToCents(amount);
         if (collected === 0) continue;
@@ -617,13 +644,13 @@ function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ct
     const errors: string[] = [];
     const warnings: string[] = [];
     const number = at("Número");
-    const issuedOn = requiredDate(at("Fecha factura"), "fecha de la factura", errors);
-    const dueOn = optionalDate(at("Fecha vencimiento"), "Fecha de vencimiento", errors);
-    const operationOn = optionalDate(at("Fecha operación"), "Fecha de operación", errors);
+    const issuedOn = requiredDate(at("Fecha factura"), t("transfer.import.issuedOn.dateInvoice"), errors);
+    const dueOn = optionalDate(at("Fecha vencimiento"), t("transfer.import.dueOn.dateDueDate"), errors);
+    const operationOn = optionalDate(at("Fecha operación"), t("transfer.import.operationOn.dateOperation"), errors);
     const operationType: PurchaseOperationType | null = at("Tipo operación")
       ? operationFor(at("Tipo operación"), PURCHASE_OPERATION_TYPES)
       : "national";
-    if (!operationType) errors.push(`Tipo de operación desconocido: «${at("Tipo operación")}».`);
+    if (!operationType) errors.push(t("transfer.import.items.typeOperation", { at: at("Tipo operación") }));
     const expenseType = (
       at("Tipo de gasto")
         ? accountCode(
@@ -633,15 +660,14 @@ function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ct
         : "600"
     ) as ExpenseType | null;
     if (!expenseType || !EXPENSE_TYPES.has(expenseType))
-      errors.push(`Tipo de gasto desconocido: «${at("Tipo de gasto")}».`);
+      errors.push(t("transfer.import.items.typeExpense", { at: at("Tipo de gasto") }));
     const imputation = at("% Imputación") ? parsePercent(at("% Imputación")) : 100;
-    if (imputation === null || !isValidImputation(imputation))
-      errors.push("La imputación debe ser un número entero entre 0 y 100.");
+    if (imputation === null || !isValidImputation(imputation)) errors.push(t("transfer.import.items.number2"));
     const vatImputation = at("Imputación a IVA") ? parsePercent(at("Imputación a IVA")) : null;
     if (at("Imputación a IVA") && (vatImputation === null || !isValidImputation(vatImputation)))
-      errors.push("La imputación a IVA debe ser un número entero entre 0 y 100.");
+      errors.push(t("transfer.import.items.vat"));
     const supplier = contacts.resolve((c) => at(c), "Proveedor");
-    if (!supplier) errors.push("Falta el proveedor: indica su NIF o su nombre.");
+    if (!supplier) errors.push(t("transfer.import.items.supplierTaxId"));
     const supplierTaxIdError = supplier && contacts.taxIdError(supplier, "proveedor");
     if (supplierTaxIdError) errors.push(supplierTaxIdError);
     const { lines, withholding } = parseLines(
@@ -657,21 +683,21 @@ function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ct
     if (supplier && number && issuedOn) {
       const candidate = { supplierId: supplier.id, number, issuedOn };
       if (isDuplicatePurchase(candidate, purchasesStore.all()))
-        errors.push(`Ya has registrado la factura ${number} de este proveedor este año.`);
+        errors.push(t("transfer.import.items.invoice3", { number }));
       else if (isDuplicatePurchase(candidate, accepted))
-        errors.push(`La factura ${number} está repetida en el archivo.`);
+        errors.push(t("transfer.import.items.invoiceFile", { number }));
     }
-    if (!number) errors.push("Falta el número de la factura.");
+    if (!number) errors.push(t("transfer.import.items.numberInvoice"));
     lockedError(issuedOn, ctx, errors);
 
     const payments: Payment[] = [];
     for (const row of rows) {
       const date = get(row, "Pago - Fecha");
       if (!date) continue;
-      const iso = optionalDate(date, "Fecha de pago", errors);
+      const iso = optionalDate(date, t("transfer.import.iso.datePayment"), errors);
       const amountText = get(row, "Pago - Importe");
       const amount = amountText ? parseAmount(amountText) : null;
-      if (amountText && amount === null) errors.push(`Importe de pago no válido: «${amountText}».`);
+      if (amountText && amount === null) errors.push(t("transfer.import.items.amountPayment", { amountText }));
       if (!iso) continue;
       payments.push({
         id: newId(),
@@ -692,7 +718,7 @@ function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ct
         paymentMethodId: defaultPaymentMethodId(),
       });
     if (Math.abs(sumBy(payments, (p) => p.amount)) > Math.abs(totals.total))
-      errors.push("Los pagos suman más que el total de la factura.");
+      errors.push(t("transfer.import.items.paymentsTotal"));
 
     const notes = [at("Notas privadas"), at("Notas en la factura")].filter(Boolean).join(" · ");
     const doc: PurchaseInvoice = {
@@ -739,10 +765,12 @@ function parseExpenses(body: { row: string[]; line: number }[], get: Getter, ctx
     const warnings: string[] = [];
     const date = requiredDate(at("Fecha"), "fecha", errors);
     const amount = parseAmount(at("Importe"));
-    if (amount === null) errors.push(at("Importe") ? `Importe no válido: «${at("Importe")}».` : "Falta el importe.");
+    if (amount === null)
+      errors.push(
+        at("Importe") ? t("transfer.import.items.amount", { at: at("Importe") }) : t("transfer.import.items.amount2"),
+      );
     const imputation = at("% Imputación") ? parsePercent(at("% Imputación")) : 100;
-    if (imputation === null || !isValidImputation(imputation))
-      errors.push("La imputación debe ser un número entero entre 0 y 100.");
+    if (imputation === null || !isValidImputation(imputation)) errors.push(t("transfer.import.items.number2"));
     const expenseType = (
       at("Tipo de gasto")
         ? accountCode(
@@ -752,9 +780,9 @@ function parseExpenses(body: { row: string[]; line: number }[], get: Getter, ctx
         : "629"
     ) as ExpenseType | null;
     if (!expenseType || !EXPENSE_TYPES.has(expenseType))
-      errors.push(`Tipo de gasto desconocido: «${at("Tipo de gasto")}».`);
+      errors.push(t("transfer.import.items.typeExpense", { at: at("Tipo de gasto") }));
     const concept = at("Concepto");
-    if (!concept) errors.push("Falta el concepto.");
+    if (!concept) errors.push(t("transfer.import.items.concept"));
     lockedError(date, ctx, errors);
 
     // A saved supplier when the NIF matches; otherwise a one-off payee, as the expense form allows
@@ -786,7 +814,7 @@ function parseExpenses(body: { row: string[]; line: number }[], get: Getter, ctx
     if (errors.length === 0) {
       const identity = expenseIdentity(expense);
       const known = [...expensesStore.all(), ...accepted].map(expenseIdentity);
-      if (isDuplicateExpense({ ...identity, id: undefined }, known)) errors.push("Este gasto ya está registrado.");
+      if (isDuplicateExpense({ ...identity, id: undefined }, known)) errors.push(t("transfer.import.items.expense"));
       else accepted.push(expense);
     }
     return {
@@ -807,7 +835,7 @@ function parseExpenses(body: { row: string[]; line: number }[], get: Getter, ctx
 export function previewImport(kind: ImportKind, table: string[][], ctx: Context): ImportPreview {
   const headerIndex = table.findIndex((row) => !blank(row));
   const empty: ImportPreview = { kind, items: [], fileErrors: [], newContacts: [] };
-  if (headerIndex < 0) return { ...empty, fileErrors: ["El archivo está vacío."] };
+  if (headerIndex < 0) return { ...empty, fileErrors: [t("transfer.import.previewImport.file")] };
   const header = table[headerIndex]!;
   const { get, has } = columnGetter(header);
   const missing = IMPORT_KINDS[kind].required.filter((c) => !has(c));
@@ -815,14 +843,17 @@ export function previewImport(kind: ImportKind, table: string[][], ctx: Context)
     return {
       ...empty,
       fileErrors: [
-        `Faltan columnas: ${missing.map((c) => `«${c}»`).join(", ")}. Descarga la plantilla de ${IMPORT_KINDS[kind].label.toLowerCase()} para ver el formato.`,
+        t("transfer.import.previewImport.template", {
+          join: missing.map((c) => `«${c}»`).join(", "),
+          lowerCase: IMPORT_KINDS[kind].label.toLowerCase(),
+        }),
       ],
     };
   const body = table
     .map((row, i) => ({ row, line: i + 1 }))
     .slice(headerIndex + 1)
     .filter((r) => !blank(r.row));
-  if (body.length === 0) return { ...empty, fileErrors: ["El archivo no tiene filas debajo de la cabecera."] };
+  if (body.length === 0) return { ...empty, fileErrors: [t("transfer.import.previewImport.file2")] };
   if (kind === "sales") return parseSales(body, get, ctx);
   if (kind === "purchases") return parsePurchases(body, get, ctx);
   return parseExpenses(body, get, ctx);

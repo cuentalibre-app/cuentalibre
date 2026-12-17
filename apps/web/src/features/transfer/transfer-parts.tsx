@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRef, useState, type DragEvent } from "react";
 import { Download, FileSpreadsheet, Upload, X } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -9,10 +10,11 @@ import { WithHelpTip } from "@/components/page";
 const ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
 
 export function ExportButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  const { t } = useTranslation();
   return (
     <Button className="self-start" onClick={onClick} disabled={disabled}>
       <Download strokeWidth={1.8} aria-hidden="true" />
-      Exportar
+      {t("transfer.transferParts.exportButton.export")}
     </Button>
   );
 }
@@ -49,6 +51,7 @@ export function RadioOption({
 }
 
 export function DropZone({ file, onPick }: { file: File | null; onPick: (file: File | null) => void }) {
+  const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const drop = (e: DragEvent) => {
@@ -85,8 +88,15 @@ export function DropZone({ file, onPick }: { file: File | null; onPick: (file: F
         <div className="flex items-center gap-2.5">
           <FileSpreadsheet className="size-5 text-primary" strokeWidth={1.8} aria-hidden="true" />
           <span className="font-medium">{file.name}</span>
-          <span className="text-sm text-muted-foreground">{Math.max(1, Math.round(file.size / 1024))} KB</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Quitar archivo" onClick={() => onPick(null)}>
+          <span className="text-sm text-muted-foreground">
+            {t("transfer.transferParts.dropZone.message", { max: Math.max(1, Math.round(file.size / 1024)) })}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("transfer.transferParts.dropZone.removeFile")}
+            onClick={() => onPick(null)}
+          >
             <X strokeWidth={1.8} aria-hidden="true" />
           </Button>
         </div>
@@ -95,16 +105,14 @@ export function DropZone({ file, onPick }: { file: File | null; onPick: (file: F
           <Upload className="size-6 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
           {/* Phones have nothing to drag from: just the button to pick the file */}
           <p className="m-0">
-            <span className="max-lg:hidden">Arrastra aquí el archivo a importar o </span>
+            <span className="max-lg:hidden">{t("transfer.transferParts.dropZone.fileImport")} </span>
             <Button variant="link" onClick={() => input.current?.click()}>
-              <span className="max-lg:hidden">haz clic para buscarlo</span>
-              <span className="lg:hidden">Elige el archivo a importar</span>
+              <span className="max-lg:hidden">{t("transfer.transferParts.dropZone.message2")}</span>
+              <span className="lg:hidden">{t("transfer.transferParts.dropZone.fileImport2")}</span>
             </Button>
             <span className="max-lg:hidden">.</span>
           </p>
-          <p className="m-0 text-xs text-muted-foreground">
-            Excel (.xlsx) o CSV. Los .xls antiguos hay que guardarlos antes como .xlsx.
-          </p>
+          <p className="m-0 text-xs text-muted-foreground">{t("transfer.transferParts.dropZone.description")}</p>
         </>
       )}
     </div>

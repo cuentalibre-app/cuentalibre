@@ -17,7 +17,7 @@ import {
 import type { Contact, Expense, PurchaseInvoice, SalesDocument, SalesLine } from "@cuentalibre/contracts";
 import { deductibleOf, EXPENSE_STATUS, expenseStatus, payeeOf } from "@/features/purchases/expenses-model";
 import {
-  ASSET_CATEGORY_LABELS,
+  assetCategoryLabel,
   ASSET_CONDITIONS,
   PURCHASE_OPERATION_TYPES,
   PURCHASE_STATUS,
@@ -63,10 +63,11 @@ const eur = (amount: Cents): number => centsToEuros(amount);
 const eurOrNull = (amount: Cents): number | null => (amount ? centsToEuros(amount) : null);
 const quarterCode = (isoDate: string) => `${quarterOfMonth(Number(isoDate.slice(5, 7)) - 1)}T`;
 
-const INCOME_TYPE_LABELS = new Map(INCOME_TYPE_GROUPS.flatMap((g) => g.options.map((o) => [o.value, o.label])));
+const INCOME_TYPE_LABELS = new Map(INCOME_TYPE_GROUPS.flatMap((g) => g.options.map((o) => [o.value, o.sourceLabel])));
 const incomeTypeLabel = (type: string) => INCOME_TYPE_LABELS.get(type as never) ?? type;
-const operationLabel = (type: string) => OPERATION_TYPES.find((o) => o.value === type)?.label ?? type;
-const purchaseOperationLabel = (type: string) => PURCHASE_OPERATION_TYPES.find((o) => o.value === type)?.label ?? type;
+const operationLabel = (type: string) => OPERATION_TYPES.find((o) => o.value === type)?.sourceLabel ?? type;
+const purchaseOperationLabel = (type: string) =>
+  PURCHASE_OPERATION_TYPES.find((o) => o.value === type)?.sourceLabel ?? type;
 const methodName = (id: string | undefined) => (id ? (paymentMethodName(id) ?? id) : null);
 
 interface RateRow {
@@ -134,7 +135,7 @@ const ISSUED_HEADER = [
 ];
 
 function issuedRows(doc: SalesDocument): Cell[][] {
-  const client = clientOf(doc);
+  const client = clientOf(doc, true);
   const totals = documentTotals(doc);
   return byRate(doc.lines).map((r, i) => [
     Number(doc.issuedOn.slice(0, 4)),
@@ -270,7 +271,7 @@ function amortizationRows(purchases: PurchaseInvoice[], range: DateRange): Cell[
         supplier.taxId,
         supplier.name,
         describe(doc.lines),
-        ASSET_CATEGORY_LABELS[asset.plan.category],
+        assetCategoryLabel(asset.plan.category, true),
         eur(asset.value),
         roundHundredths(yearlyRate(asset.plan)),
         eur(amount),
@@ -314,7 +315,7 @@ const INCOME_HEADER = [
 ];
 
 function incomeRow(doc: SalesDocument): Cell[] {
-  const client = clientOf(doc);
+  const client = clientOf(doc, true);
   const totals = documentTotals(doc);
   return [
     Number(doc.issuedOn.slice(0, 4)),
@@ -355,7 +356,7 @@ function purchaseExpenseRow(doc: PurchaseInvoice): Cell[] {
     doc.number,
     supplier.taxId,
     supplier.name,
-    expenseTypeLabel(doc.expenseType),
+    expenseTypeLabel(doc.expenseType, true),
     eur(totals.base),
     doc.imputation,
     eur(deductible(doc).base),
@@ -373,7 +374,7 @@ function expenseRow(expense: Expense): Cell[] {
     expense.number,
     payee?.taxId ?? "",
     payee?.name ?? "",
-    expenseTypeLabel(expense.expenseType),
+    expenseTypeLabel(expense.expenseType, true),
     eur(expense.amount),
     expense.imputation,
     eur(deductibleOf(expense)),
@@ -433,7 +434,7 @@ export function unifiedBooks(
       date: doc.bookedOn,
       row: [
         ...row,
-        expenseTypeLabel(doc.expenseType),
+        expenseTypeLabel(doc.expenseType, true),
         i === 0 ? eur(deductible(doc).base) : null,
         i === 0 ? eurOrNull(totals.withholding) : null,
       ],
@@ -461,7 +462,7 @@ export function unifiedBooks(
         null,
         null,
         eur(e.amount),
-        expenseTypeLabel(e.expenseType),
+        expenseTypeLabel(e.expenseType, true),
         eur(deductibleOf(e)),
         null,
       ];
@@ -580,7 +581,7 @@ export interface AdvancedData {
 
 function salesListing(docs: SalesDocument[], today: Date): Cell[][] {
   return docs.map((doc) => {
-    const client = clientOf(doc);
+    const client = clientOf(doc, true);
     const totals = documentTotals(doc);
     return [
       doc.number ?? "",
@@ -588,7 +589,7 @@ function salesListing(docs: SalesDocument[], today: Date): Cell[][] {
       date(doc.dueOn),
       client.taxId,
       client.name,
-      STATUS[displayStatus(doc, today)].label,
+      STATUS[displayStatus(doc, today)].sourceLabel,
       eur(totals.base),
       eur(totals.vat),
       eurOrNull(totals.surcharge),
@@ -624,9 +625,9 @@ function purchaseListing(docs: PurchaseInvoice[], today: Date, assets: boolean):
       date(doc.dueOn),
       supplier.taxId,
       supplier.name,
-      expenseTypeLabel(doc.expenseType),
+      expenseTypeLabel(doc.expenseType, true),
       purchaseOperationLabel(doc.operationType),
-      PURCHASE_STATUS[purchaseStatus(doc, today)].label,
+      PURCHASE_STATUS[purchaseStatus(doc, today)].sourceLabel,
       eur(totals.base),
       eur(totals.vat),
       eurOrNull(totals.withholding),
@@ -639,8 +640,8 @@ function purchaseListing(docs: PurchaseInvoice[], today: Date, assets: boolean):
     if (assets && doc.asset) {
       const asset = assetOf(doc);
       row.push(
-        ASSET_CATEGORY_LABELS[doc.asset.category],
-        ASSET_CONDITIONS.find((c) => c.value === doc.asset!.condition)?.label ?? "",
+        assetCategoryLabel(doc.asset.category, true),
+        ASSET_CONDITIONS.find((c) => c.value === doc.asset!.condition)?.sourceLabel ?? "",
         roundHundredths(yearlyRate(doc.asset)),
         eur(asset.value),
         doc.asset.identifier ?? "",
@@ -706,7 +707,7 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
         {
           name: "Detalle facturas emitidas",
           header: DETAIL_HEADER,
-          rows: issued.flatMap((d) => detailRows(d.number ?? "", d.issuedOn, clientOf(d), d.lines)),
+          rows: issued.flatMap((d) => detailRows(d.number ?? "", d.issuedOn, clientOf(d, true), d.lines)),
         },
         {
           name: "Detalle facturas recibidas",
@@ -728,7 +729,7 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
             "Método de cobro",
           ],
           rows: issued.flatMap((d) => {
-            const client = clientOf(d);
+            const client = clientOf(d, true);
             return (d.payments ?? []).map((p) => [
               d.number ?? "",
               client.taxId,
@@ -800,11 +801,11 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
             e.concept,
             payee?.taxId ?? "",
             payee?.name ?? "",
-            expenseTypeLabel(e.expenseType),
+            expenseTypeLabel(e.expenseType, true),
             eur(e.amount),
             e.imputation,
             eur(deductibleOf(e)),
-            EXPENSE_STATUS[expenseStatus(e)].label,
+            EXPENSE_STATUS[expenseStatus(e)].sourceLabel,
             date(e.payment?.date),
             methodName(e.payment?.paymentMethodId),
           ];
@@ -827,7 +828,7 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
       sheets.push({
         name: detailTitle,
         header: DETAIL_HEADER,
-        rows: docs.flatMap((d) => detailRows(d.number ?? "", d.issuedOn, clientOf(d), d.lines)),
+        rows: docs.flatMap((d) => detailRows(d.number ?? "", d.issuedOn, clientOf(d, true), d.lines)),
       });
   }
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { Trash2 } from "lucide-react";
@@ -42,6 +43,7 @@ function Card({
 }
 
 export function CatalogSettingsPage() {
+  const { t } = useTranslation();
   const { settings, products, families } = useCatalog();
   const { hash } = useLocation();
   const { draft, setDraft, set, dirty, justSaved, markSaved } = useDraft<CatalogSettings>(settings);
@@ -64,7 +66,7 @@ export function CatalogSettingsPage() {
     const next: CatalogSettings = {
       ...draft,
       customFieldNames: draft.customFieldNames.map(
-        (n, i) => n.trim() || `Personalizado${i + 1}`,
+        (n, i) => n.trim() || t("catalog.catalogSettings.customField", { number: i + 1 }),
       ) as CatalogSettings["customFieldNames"],
       defaults: {
         ...draft.defaults,
@@ -82,20 +84,20 @@ export function CatalogSettingsPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="Configuración del catálogo"
-          description="Campos personalizados, cómo pasan los productos a las facturas y el control de stock."
+          title={t("catalog.catalogSettings.catalogSettingsPage.settings")}
+          description={t("catalog.catalogSettings.catalogSettingsPage.fieldsProducts")}
         >
           <SaveButton {...saveProps} />
         </SettingsHeader>
 
         <Card
           index={1}
-          title="Campos personalizados"
-          description="Define hasta cuatro campos propios para cada producto o servicio del catálogo."
+          title={t("catalog.catalogSettings.catalogSettingsPage.fields")}
+          description={t("catalog.catalogSettings.catalogSettingsPage.fields2")}
         >
           <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-4">
             {draft.customFieldNames.map((name, i) => (
-              <Field key={i} label={`Nombre del campo personalizado ${i + 1}`}>
+              <Field key={i} label={t("catalog.catalogSettings.catalogSettingsPage.nameField", { value: i + 1 })}>
                 {(p) => (
                   <Input
                     {...p}
@@ -114,27 +116,27 @@ export function CatalogSettingsPage() {
 
         <Card
           index={2}
-          title="Productos en facturas, presupuestos y albaranes"
-          description="Qué se copia del producto al añadirlo a un concepto."
+          title={t("catalog.catalogSettings.catalogSettingsPage.productsInvoicesQuotes")}
+          description={t("catalog.catalogSettings.catalogSettingsPage.product")}
         >
           <div className="flex flex-col gap-3">
             <RadioOption
               name="concept-text"
               checked={draft.conceptText === "name"}
-              label="Copiar el nombre del producto"
+              label={t("catalog.catalogSettings.catalogSettingsPage.copyNameProduct")}
               onChange={() => set("conceptText", "name")}
             />
             <RadioOption
               name="concept-text"
               checked={draft.conceptText === "codeAndName"}
-              label="Copiar el código y el nombre del producto"
-              help="Por ejemplo: «WEB-LAND - Landing page»."
+              label={t("catalog.catalogSettings.catalogSettingsPage.copyCodeName")}
+              help={t("catalog.catalogSettings.catalogSettingsPage.sampleHelp")}
               onChange={() => set("conceptText", "codeAndName")}
             />
           </div>
           <div className="border-t border-divider pt-4">
             <CheckField
-              label="Copiar la descripción del producto en la descripción detallada del concepto"
+              label={t("catalog.catalogSettings.catalogSettingsPage.copyDescriptionProduct")}
               checked={draft.copyDescription}
               onChange={(v) => set("copyDescription", v)}
             />
@@ -143,11 +145,11 @@ export function CatalogSettingsPage() {
 
         <Card
           index={3}
-          title="Control de stock"
-          description="Cuándo se descuenta el stock y con qué valores empiezan los productos nuevos."
+          title={t("catalog.catalogSettings.catalogSettingsPage.stock")}
+          description={t("catalog.catalogSettings.catalogSettingsPage.stock2")}
         >
           <div className="grid max-w-3xl gap-4 md:grid-cols-2">
-            <Field label="Descontar stock en facturas">
+            <Field label={t("catalog.catalogSettings.catalogSettingsPage.stockInvoices")}>
               {(p) => (
                 <GroupedSelect
                   {...p}
@@ -157,7 +159,7 @@ export function CatalogSettingsPage() {
                 />
               )}
             </Field>
-            <Field label="Descontar stock en albaranes">
+            <Field label={t("catalog.catalogSettings.catalogSettingsPage.stock3")}>
               {(p) => (
                 <GroupedSelect
                   {...p}
@@ -171,28 +173,31 @@ export function CatalogSettingsPage() {
 
           <div className="flex flex-col gap-3 border-t border-divider pt-4">
             <h3 className="m-0 text-sm font-semibold">
-              <WithHelpTip text="Valores por defecto" help="Para productos nuevos e importaciones sin columnas de stock." />
+              <WithHelpTip
+                text={t("catalog.catalogSettings.catalogSettingsPage.default")}
+                help={t("catalog.catalogSettings.catalogSettingsPage.productsImportsWithoutHelp")}
+              />
             </h3>
             <CheckField
-              label="Activar control de stock"
+              label={t("catalog.catalogSettings.catalogSettingsPage.stock4")}
               checked={draft.defaults.enabled}
               onChange={(v) => setDefaults({ enabled: v })}
             />
             {draft.defaults.enabled && (
               <div className="flex animate-fade-in flex-col gap-3 pl-7">
                 <CheckField
-                  label="Permitir vender sin stock"
+                  label={t("catalog.catalogSettings.catalogSettingsPage.withoutStock")}
                   checked={draft.defaults.allowWithoutStock}
                   onChange={(v) => setDefaults({ allowWithoutStock: v })}
                 />
                 <CheckField
-                  label="Activar alarma de stock"
+                  label={t("catalog.catalogSettings.catalogSettingsPage.stock5")}
                   checked={draft.defaults.alarmOn}
                   onChange={(v) => setDefaults({ alarmOn: v })}
                 />
                 {draft.defaults.alarmOn && (
                   <div className="flex animate-fade-in flex-col gap-3 pl-7">
-                    <Field label="Avisar cuando queden menos de" className="max-w-xs">
+                    <Field label={t("catalog.catalogSettings.catalogSettingsPage.label")} className="max-w-xs">
                       {(p) => (
                         <div className="flex items-center gap-2">
                           <Input
@@ -202,7 +207,9 @@ export function CatalogSettingsPage() {
                             onChange={(e) => setMinUnits(e.target.value)}
                             className="text-right amount"
                           />
-                          <span className="text-sm text-muted-foreground">unidades</span>
+                          <span className="text-sm text-muted-foreground">
+                            {t("catalog.catalogSettings.catalogSettingsPage.units")}
+                          </span>
                         </div>
                       )}
                     </Field>
@@ -218,12 +225,12 @@ export function CatalogSettingsPage() {
         <Card
           id="borrar-catalogo"
           index={4}
-          title="Borrar catálogo"
-          description="Borra todo el catálogo, por ejemplo para reimportarlo desde Excel. Las facturas no cambian."
+          title={t("catalog.catalogSettings.catalogSettingsPage.title")}
+          description={t("catalog.catalogSettings.catalogSettingsPage.sample")}
         >
           <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
             <Checkbox checked={withFamilies} onChange={(e) => setWithFamilies(e.target.checked)} />
-            Borrar también todas las familias y subfamilias
+            {t("catalog.catalogSettings.catalogSettingsPage.families")}
           </label>
           <Button
             variant="destructive"
@@ -232,7 +239,7 @@ export function CatalogSettingsPage() {
             onClick={() => setConfirming(true)}
           >
             <Trash2 strokeWidth={1.8} aria-hidden="true" />
-            Borrar elementos
+            {t("catalog.catalogSettings.catalogSettingsPage.action")}
           </Button>
         </Card>
       </Page>
@@ -240,17 +247,17 @@ export function CatalogSettingsPage() {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="¿Borrar el catálogo?"
-        confirmLabel="Borrar elementos"
+        title={t("catalog.catalogSettings.catalogSettingsPage.title2")}
+        confirmLabel={t("catalog.catalogSettings.catalogSettingsPage.action")}
         danger
         onConfirm={() => catalogStore.clear(withFamilies)}
       >
         <p className="m-0">
-          Se borrarán {products.length === 1 ? "1 producto" : `${products.length} productos`}
+          {t("catalog.catalogSettings.catalogSettingsPage.removeProducts", { count: products.length })}
           {withFamilies &&
             families.length > 0 &&
-            ` y ${families.length === 1 ? "1 familia" : `${families.length} familias`}`}
-          . No se puede deshacer.
+            t("catalog.catalogSettings.catalogSettingsPage.removeFamilies", { count: families.length })}
+          {t("common.irreversible")}
         </p>
       </ConfirmDialog>
     </TooltipProvider>

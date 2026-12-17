@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { FileUsage, FileUser, SalesKind } from "@cuentalibre/contracts";
 import { contactPath } from "@/features/contacts/contacts-model";
 import { expensePath } from "@/features/purchases/expenses-model";
@@ -20,12 +21,24 @@ export const unusedBytes = (files: FileUsage[]) =>
   files.reduce((sum, file) => sum + (file.usedBy.length ? 0 : file.size), 0);
 
 const NOUNS: Record<Exclude<FileUser["kind"], SalesKind>, string> = {
-  client: "Cliente",
-  supplier: "Proveedor",
-  purchaseInvoice: "Factura recibida",
-  asset: "Bien de inversión",
-  expense: "Gasto",
-  email: "Correo",
+  get client() {
+    return t("navigation.labels.client");
+  },
+  get supplier() {
+    return t("navigation.labels.supplier");
+  },
+  get purchaseInvoice() {
+    return t("navigation.labels.receivedInvoice");
+  },
+  get asset() {
+    return t("navigation.labels.asset");
+  },
+  get expense() {
+    return t("navigation.labels.expense");
+  },
+  get email() {
+    return t("settings.files.nouns.email");
+  },
 };
 
 const isSalesKind = (kind: FileUser["kind"]): kind is SalesKind => kind in KINDS;

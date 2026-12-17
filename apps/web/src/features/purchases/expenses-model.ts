@@ -1,3 +1,4 @@
+import { sourceT, t } from "@/i18n";
 import { deductibleExpense, type ExpenseIdentity } from "@cuentalibre/core";
 import type { Expense, OtherPayee } from "@cuentalibre/contracts";
 import type { BadgeProps } from "@cuentalibre/ui/components/badge";
@@ -9,9 +10,34 @@ export const expensePath = (expense: Pick<Expense, "id">) => `${EXPENSES_PATH}/$
 
 export type ExpenseStatus = "pending" | "paid";
 
-export const EXPENSE_STATUS: Record<ExpenseStatus, { label: string; tone: BadgeProps["tone"]; hint: string }> = {
-  pending: { label: "Pendiente", tone: "primary", hint: "Todavía no lo has pagado." },
-  paid: { label: "Pagado", tone: "success", hint: "Pagado de una vez." },
+export const EXPENSE_STATUS: Record<
+  ExpenseStatus,
+  { label: string; sourceLabel: string; tone: BadgeProps["tone"]; hint: string }
+> = {
+  pending: {
+    get label() {
+      return t("common.pending");
+    },
+    get sourceLabel() {
+      return sourceT("common.pending");
+    },
+    tone: "primary",
+    get hint() {
+      return t("purchases.expenses.expenseStatus.pendingHint");
+    },
+  },
+  paid: {
+    get label() {
+      return t("purchases.expenses.expenseStatus.paidLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.expenses.expenseStatus.paidLabel");
+    },
+    tone: "success",
+    get hint() {
+      return t("purchases.expenses.expenseStatus.paidHint");
+    },
+  },
 };
 
 export const EXPENSE_STATUS_ORDER: ExpenseStatus[] = ["pending", "paid"];
@@ -26,7 +52,9 @@ export const deductibleOf = (expense: Pick<Expense, "amount" | "imputation">) =>
 export function payeeOf(expense: Pick<Expense, "supplierId" | "otherPayee">): OtherPayee | null {
   if (expense.supplierId) {
     const supplier = contactsStore.get("supplier", expense.supplierId);
-    return supplier ? { name: supplier.name, taxId: supplier.taxId } : { name: "Proveedor eliminado", taxId: "" };
+    return supplier
+      ? { name: supplier.name, taxId: supplier.taxId }
+      : { name: t("purchases.expenses.payeeOf.supplier"), taxId: "" };
   }
   return expense.otherPayee ?? null;
 }

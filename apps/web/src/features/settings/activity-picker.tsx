@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { newId } from "@cuentalibre/core";
 import type { EconomicActivity } from "@cuentalibre/contracts";
@@ -33,6 +34,7 @@ export function ActivityPicker({
   onPick: (activity: EconomicActivity) => void;
   listClassName?: string;
 }) {
+  const { t } = useTranslation();
   const catalog = useIaeCatalog();
   const [type, setType] = useState("A05");
   const [query, setQuery] = useState("");
@@ -47,7 +49,7 @@ export function ActivityPicker({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Código y tipo de actividad">
+        <Field label={t("settings.activityPicker.codeTypeActivity")}>
           {(p) => (
             <GroupedSelect
               {...p}
@@ -60,12 +62,12 @@ export function ActivityPicker({
             />
           )}
         </Field>
-        <Field label="Buscar epígrafe">
+        <Field label={t("settings.activityPicker.search")}>
           {(p) => (
             <SearchField
               {...p}
               value={query}
-              placeholder="Código o nombre"
+              placeholder={t("settings.activityPicker.codeNamePlaceholder")}
               onChange={(e) => setQuery(e.target.value)}
               disabled={entries.length <= 1}
             />
@@ -73,16 +75,20 @@ export function ActivityPicker({
         </Field>
       </div>
       <ul
-        aria-label="Epígrafes"
+        aria-label={t("settings.activityPicker.ariaLabel")}
         className={cn(
           "m-0 flex max-h-80 list-none flex-col overflow-y-auto rounded-lg border border-border p-0",
           listClassName,
         )}
       >
-        {!catalog && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Cargando epígrafes…</li>}
+        {!catalog && (
+          <li className="px-4 py-6 text-center text-sm text-muted-foreground">
+            {t("settings.activityPicker.message")}
+          </li>
+        )}
         {catalog && results.length === 0 && (
           <li className="px-4 py-6 text-center text-sm text-muted-foreground">
-            Ningún epígrafe coincide con la búsqueda.
+            {t("settings.activityPicker.message2")}
           </li>
         )}
         {results.map(([code, name]) => {
@@ -97,7 +103,9 @@ export function ActivityPicker({
               >
                 {code && <span className="w-12 shrink-0 text-sm text-muted-foreground tabular-nums">{code}</span>}
                 <span className="min-w-0 flex-1">{name}</span>
-                {added && <span className="text-xs text-muted-foreground">Añadida</span>}
+                {added && (
+                  <span className="text-xs text-muted-foreground">{t("settings.activityPicker.message3")}</span>
+                )}
               </button>
             </li>
           );
@@ -105,7 +113,7 @@ export function ActivityPicker({
       </ul>
       {catalog && entries.length > MAX_RESULTS && results.length === MAX_RESULTS && (
         <p className="m-0 text-xs text-muted-foreground">
-          Mostrando los {MAX_RESULTS} primeros de {entries.length}. Escribe para afinar la búsqueda.
+          {t("settings.activityPicker.description", { MAX_RESULTS, length: entries.length })}
         </p>
       )}
     </div>

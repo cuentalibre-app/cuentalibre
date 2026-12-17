@@ -1,3 +1,6 @@
+import { dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Calendar, CalendarDays, ChevronDown, ChevronRight, Settings } from "lucide-react";
@@ -27,7 +30,7 @@ import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { table } from "@cuentalibre/ui/lib/table";
 import { HelpTip, Page, PageHeader } from "@/components/page";
 import { TAX_SETTINGS_PATH } from "@/features/settings/settings-model";
-import { daysLeftLabel, formatDate, MONTHS_SHORT } from "@/lib/format";
+import { daysLeftLabel, formatDate } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { useFormsInUse, type FormsInUse } from "./forms-in-use";
@@ -70,22 +73,27 @@ function useYearReturns(year: number) {
 const NEXT_FORMS: Partial<
   Record<CalendarForm, { name: (q: Quarter | null) => string; path: string; applies: true | keyof FormsInUse }>
 > = {
-  "303": { name: (q) => `IVA ${q}T`, path: VAT_PATH, applies: true },
-  "130": { name: (q) => `IRPF ${q}T`, path: INCOME_TAX_PATH, applies: "incomeTax" },
-  "390": { name: () => "Resumen anual de IVA", path: VAT_PATH, applies: true },
-  "100": { name: () => "Renta, actividad económica", path: INCOME_TAX_PATH, applies: "incomeTax" },
-  "111": { name: (q) => `Retenciones ${q}T`, path: WITHHOLDINGS_PATH, applies: "withholdings" },
-  "190": { name: () => "Resumen anual de retenciones", path: WITHHOLDINGS_PATH, applies: "withholdings" },
-  "115": { name: (q) => `Alquileres ${q}T`, path: RENTALS_PATH, applies: "rentals" },
-  "180": { name: () => "Resumen anual de alquileres", path: RENTALS_PATH, applies: "rentals" },
-  "347": { name: () => "Operaciones con terceras personas", path: THIRD_PARTIES_PATH, applies: "thirdParties" },
-  "349": { name: (q) => `Intracomunitarias ${q}T`, path: INTRA_EU_PATH, applies: "intraEu" },
+  "303": { name: (q) => t("taxes.taxesSummary.nextForms.303Name", { q }), path: VAT_PATH, applies: true },
+  "130": { name: (q) => t("taxes.taxesSummary.nextForms.130Name", { q }), path: INCOME_TAX_PATH, applies: "incomeTax" },
+  "390": { name: () => t("taxes.taxesSummary.nextForms.390Name"), path: VAT_PATH, applies: true },
+  "100": { name: () => t("taxes.taxesSummary.nextForms.100Name"), path: INCOME_TAX_PATH, applies: "incomeTax" },
+  "111": {
+    name: (q) => t("taxes.taxesSummary.nextForms.111Name", { q }),
+    path: WITHHOLDINGS_PATH,
+    applies: "withholdings",
+  },
+  "190": { name: () => t("taxes.taxesSummary.nextForms.190Name"), path: WITHHOLDINGS_PATH, applies: "withholdings" },
+  "115": { name: (q) => t("taxes.taxesSummary.nextForms.115Name", { q }), path: RENTALS_PATH, applies: "rentals" },
+  "180": { name: () => t("taxes.taxesSummary.nextForms.180Name"), path: RENTALS_PATH, applies: "rentals" },
+  "347": { name: () => t("taxes.taxesSummary.nextForms.347Name"), path: THIRD_PARTIES_PATH, applies: "thirdParties" },
+  "349": { name: (q) => t("taxes.taxesSummary.nextForms.349Name", { q }), path: INTRA_EU_PATH, applies: "intraEu" },
 };
 
 /** Forms that only inform: they carry nothing to pay. */
 const INFORMATIVE: CalendarForm[] = ["390", "190", "180", "347", "349"];
 
 function NextFiling({ today }: { today: Date }) {
+  const { t } = useTranslation();
   const books = useTaxBooks();
   const party = usePartyBooks();
   const inUse = useFormsInUse();
@@ -152,17 +160,17 @@ function NextFiling({ today }: { today: Date }) {
         <div className="flex items-center gap-4">
           <div className="flex w-12 shrink-0 flex-col items-center rounded-lg bg-warning-soft py-1.5 text-warning">
             <span className="text-xl font-semibold">{first.dueOn.getDate()}</span>
-            <span className="text-2xs">{MONTHS_SHORT[first.dueOn.getMonth()]}</span>
+            <span className="text-2xs">{dateLabels.monthShort(first.dueOn.getMonth())}</span>
           </div>
           <div className="flex flex-col gap-0.5">
             <h2 id="next-filing-title" className="m-0 text-lg font-semibold tracking-tight">
-              Próxima presentación
+              {t("taxes.taxesSummary.nextFiling.filing")}
             </h2>
             <span className="text-sm font-semibold text-warning">{daysLeftLabel(days)}</span>
           </div>
         </div>
         <div className="flex flex-col items-start sm:items-end">
-          <span className="text-sm text-muted-foreground">A ingresar</span>
+          <span className="text-sm text-muted-foreground">{t("taxes.taxesSummary.nextFiling.pay")}</span>
           <span className="amount text-2xl font-semibold tracking-tight">{formatEUR(total)}</span>
         </div>
       </div>
@@ -178,7 +186,11 @@ function NextFiling({ today }: { today: Date }) {
               {amount !== null ? (
                 <VatAmount amount={amount} />
               ) : (
-                informative && <span className="text-sm text-muted-foreground">Informativo</span>
+                informative && (
+                  <span className="text-sm text-muted-foreground">
+                    {t("taxes.taxesSummary.nextFiling.informative")}
+                  </span>
+                )
               )}
               <ChevronRight
                 className="size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
@@ -198,8 +210,8 @@ function NextFiling({ today }: { today: Date }) {
             >
               <span className="flex-1 text-sm">
                 {showInformative
-                  ? "Ocultar informativas"
-                  : `${informatives.length === 1 ? "1 informativa" : `${informatives.length} informativas`} (${informatives.map((i) => i.code).join(", ")})`}
+                  ? t("taxes.taxesSummary.nextFiling.message")
+                  : `${informatives.length === 1 ? t("taxes.taxesSummary.nextFiling.message2") : t("taxes.taxesSummary.nextFiling.message3", { length: informatives.length })} (${informatives.map((i) => i.code).join(", ")})`}
               </span>
               <ChevronDown
                 className={cn("size-4 shrink-0 transition-transform duration-200", showInformative && "rotate-180")}
@@ -267,22 +279,22 @@ type QuarterRow = ReturnType<typeof useQuarterRows>["rows"][number];
 function quarterForms(year: number, r: QuarterRow) {
   const period = { year, quarter: r.quarter };
   return [
-    { code: "303", name: "IVA", to: modelPath(VAT_PATH, period), amount: <VatAmount amount={r.vat} /> },
+    { code: "303", name: t("common.vat"), to: modelPath(VAT_PATH, period), amount: <VatAmount amount={r.vat} /> },
     r.irpf !== null && {
       code: "130",
-      name: "IRPF",
+      name: t("common.incomeTax"),
       to: modelPath(INCOME_TAX_PATH, period),
       amount: <PlainAmount amount={r.irpf} />,
     },
     r.withholdings !== null && {
       code: "111",
-      name: "Retenciones",
+      name: t("taxes.taxesSummary.quarterForms.withholdings"),
       to: modelPath(WITHHOLDINGS_PATH, period),
       amount: <PlainAmount amount={r.withholdings} />,
     },
     r.rentals !== null && {
       code: "115",
-      name: "Alquileres",
+      name: t("taxes.taxesSummary.quarterForms.name"),
       to: modelPath(RENTALS_PATH, period),
       amount: <PlainAmount amount={r.rentals} />,
     },
@@ -294,6 +306,7 @@ function PlainAmount({ amount }: { amount: Cents }) {
 }
 
 function QuartersSection({ year, today, yearSelect }: { year: number; today: Date; yearSelect: ReactNode }) {
+  const { t } = useTranslation();
   const { rows, incomeTax, withholdings, rentals } = useQuarterRows(year, today);
   // Phones: every quarter is one row with its total; tapping it opens the forms behind it
   const [open, setOpen] = useState<Quarter | null>(null);
@@ -308,7 +321,11 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
   const totals = sums(rows);
   const showWithheld = withholdings || rentals;
   const withheldLabel =
-    withholdings && rentals ? "Retenciones (111 y 115)" : withholdings ? "Retenciones (111)" : "Alquileres (115)";
+    withholdings && rentals
+      ? t("taxes.taxesSummary.withheldLabel.withholdings")
+      : withholdings
+        ? t("taxes.taxesSummary.withheldLabel.withholdings2")
+        : t("taxes.taxesSummary.withheldLabel.message");
   const th = cn(table.th, "px-4");
   const td = cn(table.td, "px-4");
   const linkClass = "inline-flex items-center gap-1 text-foreground no-underline hover:text-primary";
@@ -320,7 +337,7 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
       style={{ "--i": 1 } as CSSProperties}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <SectionTitle id="quarters-title">Trimestres</SectionTitle>
+        <SectionTitle id="quarters-title">{t("taxes.taxesSummary.quartersSection.quarters")}</SectionTitle>
         {yearSelect}
       </div>
 
@@ -329,14 +346,14 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
           <thead>
             <tr className={table.headRow}>
               <th scope="col" className={th}>
-                Trimestre
+                {t("taxes.taxesSummary.quartersSection.quarter")}
               </th>
               <th scope="col" className={cn(th, "text-right")}>
-                IVA (303)
+                {t("taxes.taxesSummary.quartersSection.vat")}
               </th>
               {incomeTax && (
                 <th scope="col" className={cn(th, "text-right")}>
-                  IRPF (130)
+                  {t("taxes.taxesSummary.quartersSection.message")}
                 </th>
               )}
               {showWithheld && (
@@ -345,10 +362,10 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
                 </th>
               )}
               <th scope="col" className={cn(th, "text-right")}>
-                A ingresar
+                {t("taxes.taxesSummary.quartersSection.pay")}
               </th>
               <th scope="col" className={th}>
-                Plazo
+                {t("taxes.taxesSummary.quartersSection.deadline")}
               </th>
             </tr>
           </thead>
@@ -358,7 +375,9 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
               return (
                 <tr key={r.quarter} className={cn(table.row, "animate-row-in")} style={{ "--i": i } as CSSProperties}>
                   <td className={td}>
-                    <span className="font-semibold">{r.quarter}T</span>
+                    <span className="font-semibold">
+                      {t("taxes.taxesSummary.quartersSection.message2", { quarter: r.quarter })}
+                    </span>
                   </td>
                   <td className={cn(td, "text-right")}>
                     <Link to={modelPath(VAT_PATH, period)} className={cn(linkClass, "justify-end")}>
@@ -397,7 +416,7 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
           </tbody>
           <tfoot>
             <tr className="border-t border-border bg-muted/50 font-semibold">
-              <td className={td}>Total del año</td>
+              <td className={td}>{t("taxes.taxesSummary.quartersSection.total")}</td>
               <td className={cn(td, "text-right amount")}>{formatEUR(totals.vat)}</td>
               {incomeTax && <td className={cn(td, "text-right amount")}>{formatEUR(totals.irpf)}</td>}
               {showWithheld && <td className={cn(td, "text-right amount")}>{formatEUR(totals.withheld)}</td>}
@@ -420,7 +439,9 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
                 className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left text-foreground transition-opacity duration-150 active:opacity-60"
               >
                 <span className="flex flex-1 flex-col">
-                  <span className="font-semibold">{r.quarter}T</span>
+                  <span className="font-semibold">
+                    {t("taxes.taxesSummary.quartersSection.message2", { quarter: r.quarter })}
+                  </span>
                   <span className="text-sm text-muted-foreground">
                     {FILING_STATUS[filingStatus(year, r.quarter, today)].label}
                   </span>
@@ -451,7 +472,7 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
                     </Link>
                   ))}
                   <div className="border-t border-divider px-4 py-2.5 text-sm text-muted-foreground">
-                    Hasta el {formatDate(toIsoDate(r.deadline))}
+                    {t("taxes.taxesSummary.quartersSection.message3", { date: formatDate(toIsoDate(r.deadline)) })}
                   </div>
                 </div>
               )}
@@ -472,73 +493,81 @@ interface ModelRow {
   detail?: ReactNode;
 }
 
-const INFORMATIVE_DETAIL = <span className="text-sm text-muted-foreground">Informativo</span>;
+const informativeDetail = () => (
+  <span className="text-sm text-muted-foreground">{t("taxes.taxesSummary.informativeDetail.informative")}</span>
+);
 
 /** Every form once, by how often it's filed. Payment amounts live in Trimestres; here each form is a way in. */
 function ModelsSection({ year, today }: { year: number; today: Date }) {
+  const { t } = useTranslation();
   const inUse = useFormsInUse()(year);
   const quarter = quarterOf(year, today);
   const annual = { year, quarter: null };
 
   const quarterly: ModelRow[] = [
-    { code: "303", name: "IVA", to: modelPath(VAT_PATH, quarter), applies: true },
-    { code: "130", name: "IRPF", to: modelPath(INCOME_TAX_PATH, quarter), applies: inUse.incomeTax },
+    { code: "303", name: t("common.vat"), to: modelPath(VAT_PATH, quarter), applies: true },
+    { code: "130", name: t("common.incomeTax"), to: modelPath(INCOME_TAX_PATH, quarter), applies: inUse.incomeTax },
     {
       code: "111",
-      name: "Retenciones de facturas recibidas",
+      name: t("taxes.taxesSummary.quarterly.withholdingsInvoicesReceived"),
       to: modelPath(WITHHOLDINGS_PATH, quarter),
       applies: inUse.withholdings,
     },
-    { code: "115", name: "Retenciones de alquileres", to: modelPath(RENTALS_PATH, quarter), applies: inUse.rentals },
+    {
+      code: "115",
+      name: t("taxes.taxesSummary.quarterly.withholdings"),
+      to: modelPath(RENTALS_PATH, quarter),
+      applies: inUse.rentals,
+    },
     {
       code: "349",
-      name: "Operaciones intracomunitarias",
+      name: t("taxes.taxesSummary.quarterly.operationsIntraEu"),
       to: modelPath(INTRA_EU_PATH, quarter),
       applies: inUse.intraEu,
-      detail: INFORMATIVE_DETAIL,
+      detail: informativeDetail(),
     },
   ];
   const yearly: ModelRow[] = [
     {
       code: "390",
-      name: "Resumen anual de IVA",
+      name: t("taxes.taxesSummary.yearly.summaryAnnualVat"),
       to: modelPath(VAT_PATH, annual),
       applies: true,
-      detail: INFORMATIVE_DETAIL,
+      detail: informativeDetail(),
     },
     {
       code: "100",
-      name: "Renta",
+      name: t("taxes.taxesSummary.yearly.incomeTax"),
       to: modelPath(INCOME_TAX_PATH, annual),
       applies: inUse.incomeTax,
     },
     {
       code: "190",
-      name: "Resumen anual de retenciones",
+      name: t("taxes.taxesSummary.yearly.summaryAnnualWithholdings"),
       to: modelPath(WITHHOLDINGS_PATH, annual),
       applies: inUse.withholdings,
-      detail: INFORMATIVE_DETAIL,
+      detail: informativeDetail(),
     },
     {
       code: "180",
-      name: "Resumen anual de alquileres",
+      name: t("taxes.taxesSummary.yearly.summaryAnnual"),
       to: modelPath(RENTALS_PATH, annual),
       applies: inUse.rentals,
-      detail: INFORMATIVE_DETAIL,
+      detail: informativeDetail(),
     },
     {
       code: "347",
-      name: "Operaciones con terceras personas",
+      name: t("taxes.taxesSummary.yearly.operations"),
       to: modelPath(THIRD_PARTIES_PATH, annual),
       applies: inUse.thirdParties,
-      detail: INFORMATIVE_DETAIL,
+      detail: informativeDetail(),
     },
   ];
   const unused = [...quarterly, ...yearly].filter((m) => !m.applies).length;
   const [showUnused, setShowUnused] = useState(false);
   const groups = [
-    { id: "quarterly-title", title: "Trimestrales", models: quarterly },
-    { id: "yearly-title", title: "Anuales", models: yearly },
+    { id: "quarterly-title", title: t("taxes.taxesSummary.groups.title"), models: quarterly },
+    { id: "yearly-title", title: t("taxes.taxesSummary.groups.title2"), models: yearly },
   ];
 
   return (
@@ -547,7 +576,7 @@ function ModelsSection({ year, today }: { year: number; today: Date }) {
       className="flex animate-rise-in flex-col gap-3"
       style={{ "--i": 2 } as CSSProperties}
     >
-      <SectionTitle id="models-title">Modelos</SectionTitle>
+      <SectionTitle id="models-title">{t("taxes.taxesSummary.modelsSection.forms")}</SectionTitle>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         {groups.map((g) => (
           <div key={g.id} className="flex flex-col gap-2">
@@ -565,7 +594,13 @@ function ModelsSection({ year, today }: { year: number; today: Date }) {
                     >
                       <FormCode code={m.code} />
                       <span className={cn("flex-1 font-medium", !m.applies && "text-muted-foreground")}>{m.name}</span>
-                      {m.applies ? m.detail : <span className="text-sm text-muted-foreground">No te afecta</span>}
+                      {m.applies ? (
+                        m.detail
+                      ) : (
+                        <span className="text-sm text-muted-foreground">
+                          {t("taxes.taxesSummary.modelsSection.message")}
+                        </span>
+                      )}
                       <ChevronRight
                         className="size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
                         aria-hidden="true"
@@ -588,7 +623,10 @@ function ModelsSection({ year, today }: { year: number; today: Date }) {
             className={cn("transition-transform duration-150", showUnused && "rotate-180")}
             aria-hidden="true"
           />
-          {showUnused ? "Ocultar" : "Mostrar"} modelos que no te afectan ({unused})
+          {t("taxes.taxesSummary.modelsSection.forms2", {
+            value: showUnused ? t("common.hide") : t("common.showAll"),
+            unused,
+          })}
         </Button>
       )}
     </section>
@@ -596,6 +634,7 @@ function ModelsSection({ year, today }: { year: number; today: Date }) {
 }
 
 export function TaxesSummaryPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -609,7 +648,7 @@ export function TaxesSummaryPage() {
       }
     >
       <SelectTrigger
-        aria-label={`Ejercicio ${year}`}
+        aria-label={t("taxes.taxesSummary.yearSelect.year", { year })}
         // A quiet control at the end of the title on phones; a full field on desktop
         className="min-w-36 max-lg:ml-auto max-lg:min-w-0 max-lg:border-transparent max-lg:bg-transparent max-lg:px-1 max-lg:shadow-none"
       >
@@ -622,7 +661,7 @@ export function TaxesSummaryPage() {
       <SelectContent>
         {availableYears.map((y) => (
           <SelectItem key={y} value={String(y)}>
-            Ejercicio {y}
+            {t("taxes.taxesSummary.yearSelect.year2", { y })}
           </SelectItem>
         ))}
       </SelectContent>
@@ -633,27 +672,23 @@ export function TaxesSummaryPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <PageHeader
-          title="Impuestos"
-          inline={
-            <HelpTip side="bottom">
-              Calculados con tus facturas y gastos. Revisa cada modelo y copia sus casillas en la sede de la AEAT.
-            </HelpTip>
-          }
+          title={t("navigation.labels.taxes")}
+          inline={<HelpTip side="bottom">{t("taxes.taxesSummary.overview")}</HelpTip>}
           actions={
             // On phones these shortcuts live under Impuestos in the "Más" sheet
-            <nav aria-label="Atajos de impuestos" className="flex gap-2.5 max-lg:hidden">
+            <nav aria-label={t("taxes.taxesSummary.taxesSummaryPage.taxes")} className="flex gap-2.5 max-lg:hidden">
               <Link to={CALENDAR_PATH} className={buttonVariants({ variant: "secondary" })}>
                 <CalendarDays strokeWidth={1.8} aria-hidden="true" />
-                Calendario fiscal
+                {t("navigation.labels.taxCalendar")}
               </Link>
               <SettingsLink
-                from="Impuestos"
+                from={t("navigation.labels.taxes")}
                 to={TAX_SETTINGS_PATH}
-                aria-label="Configurar impuestos"
+                aria-label={t("navigation.labels.taxSettings")}
                 className={buttonVariants({ variant: "secondary" })}
               >
                 <Settings strokeWidth={1.8} aria-hidden="true" />
-                Configurar impuestos
+                {t("navigation.labels.taxSettings")}
               </SettingsLink>
             </nav>
           }

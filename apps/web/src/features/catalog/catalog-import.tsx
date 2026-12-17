@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert } from "lucide-react";
@@ -22,6 +23,7 @@ import {
 
 /** The catalog's part of the import page: products, with or without their stock. */
 export function CatalogImport({ kind, kindField }: { kind: CatalogImportKind; kindField: ReactNode }) {
+  const { t } = useTranslation();
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<CatalogImportPreview | null>(null);
@@ -45,7 +47,7 @@ export function CatalogImport({ kind, kindField }: { kind: CatalogImportKind; ki
 
   const read = async () => {
     if (!file) {
-      setError("Elige primero el archivo que quieres importar.");
+      setError(t("catalog.catalogImport.read.fileImport"));
       return;
     }
     setReading(true);
@@ -54,7 +56,7 @@ export function CatalogImport({ kind, kindField }: { kind: CatalogImportKind; ki
       setError(null);
     } catch (e) {
       setPreview(null);
-      setError(e instanceof SpreadsheetError ? e.message : "No se ha podido leer el archivo.");
+      setError(e instanceof SpreadsheetError ? e.message : t("catalog.catalogImport.read.readFile"));
     } finally {
       setReading(false);
     }
@@ -73,15 +75,21 @@ export function CatalogImport({ kind, kindField }: { kind: CatalogImportKind; ki
         <Notice role="status" tone="success" className="animate-rise-in">
           <span>
             {[
-              done.created && (done.created === 1 ? "1 producto nuevo" : `${done.created} productos nuevos`),
-              done.updated && (done.updated === 1 ? "1 actualizado" : `${done.updated} actualizados`),
+              done.created &&
+                (done.created === 1
+                  ? t("catalog.catalogImport.productNew")
+                  : t("catalog.catalogImport.products", { created: done.created })),
+              done.updated &&
+                (done.updated === 1
+                  ? t("catalog.catalogImport.message")
+                  : t("catalog.catalogImport.message2", { updated: done.updated })),
             ]
               .filter(Boolean)
               .join(" y ")}
             .
           </span>{" "}
           <Link to={PRODUCTS_PATH} className={buttonVariants({ variant: "link" })}>
-            Ver el catálogo
+            {t("catalog.catalogImport.view")}
           </Link>
         </Notice>
       )}
@@ -103,7 +111,7 @@ export function CatalogImport({ kind, kindField }: { kind: CatalogImportKind; ki
             }
           >
             <FileSpreadsheet strokeWidth={1.8} aria-hidden="true" />
-            Descargar Excel de ejemplo
+            {t("catalog.catalogImport.downloadSample")}
           </Button>
         </div>
 
@@ -118,7 +126,7 @@ export function CatalogImport({ kind, kindField }: { kind: CatalogImportKind; ki
 
         <Button className="self-center" onClick={read} disabled={reading}>
           <CircleCheck strokeWidth={1.8} aria-hidden="true" />
-          {reading ? "Leyendo…" : "Continuar"}
+          {reading ? t("catalog.catalogImport.action") : t("common.continue")}
         </Button>
       </section>
 
@@ -136,6 +144,7 @@ function Preview({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const valid = preview.rows.filter((r) => r.errors.length === 0);
   const invalid = preview.rows.length - valid.length;
   const updates = valid.filter((r) => r.updates).length;
@@ -146,7 +155,7 @@ function Preview({
       <section className="flex animate-rise-in flex-col gap-2 rounded-xl bg-destructive-soft p-5">
         <h2 className="m-0 flex items-center gap-2 text-lg font-semibold tracking-tight text-destructive">
           <CircleAlert className="size-5" strokeWidth={1.8} aria-hidden="true" />
-          No se puede importar el archivo
+          {t("catalog.catalogImport.preview.importFile")}
         </h2>
         {preview.fileErrors.map((e) => (
           <p key={e} className="m-0 text-sm">
@@ -158,24 +167,29 @@ function Preview({
 
   return (
     <section
-      aria-label="Vista previa de la importación"
+      aria-label={t("catalog.catalogImport.preview.viewImport")}
       className="flex animate-rise-in flex-col overflow-hidden surface"
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">Vista previa</h2>
+        <h2 className="m-0 text-lg font-semibold tracking-tight">{t("catalog.catalogImport.preview.view")}</h2>
         <span className="text-sm">
-          <span className="font-semibold">{valid.length}</span>{" "}
-          {valid.length === 1 ? "producto listo" : "productos listos"} para importar
-          {updates > 0 && ` (${updates} ${updates === 1 ? "actualiza uno existente" : "actualizan existentes"})`}
+          <Trans
+            t={t}
+            i18nKey="catalog.catalogImport.preview.productsReady"
+            count={valid.length}
+            components={{ span: <span className="font-semibold" /> }}
+          />
+          {updates > 0 &&
+            ` (${updates} ${updates === 1 ? t("catalog.catalogImport.preview.message") : t("catalog.catalogImport.preview.message2")})`}
         </span>
         {invalid > 0 && (
           <span className="text-sm text-destructive">
-            {invalid} con errores {invalid === 1 ? "no se importará" : "no se importarán"}
+            {t("catalog.catalogImport.preview.errors", { count: invalid })}
           </span>
         )}
         {preview.newFamilies > 0 && (
           <span className="text-sm text-muted-foreground">
-            Se {preview.newFamilies === 1 ? "creará 1 familia nueva" : `crearán ${preview.newFamilies} familias nuevas`}
+            {t("catalog.catalogImport.preview.newFamilies", { count: preview.newFamilies })}
           </span>
         )}
       </div>
@@ -185,24 +199,24 @@ function Preview({
           <thead>
             <tr className={table.headRow}>
               <th scope="col" className={table.th}>
-                Fila
+                {t("catalog.catalogImport.preview.message4")}
               </th>
               <th scope="col" className={table.th}>
-                Nombre
+                {t("common.name")}
               </th>
               <th scope="col" className={table.th}>
-                Código
+                {t("catalog.catalogImport.preview.code")}
               </th>
               <th scope="col" className={cn(table.th, "text-right")}>
-                Precio
+                {t("catalog.catalogImport.preview.price")}
               </th>
               {withStock && (
                 <th scope="col" className={cn(table.th, "text-right")}>
-                  Stock
+                  {t("catalog.catalogImport.preview.stock")}
                 </th>
               )}
               <th scope="col" className={table.th}>
-                Estado
+                {t("common.status")}
               </th>
             </tr>
           </thead>
@@ -225,7 +239,11 @@ function Preview({
                   <td className={table.td}>
                     {ok ? (
                       <span className="flex items-center gap-2">
-                        <Badge tone={r.updates ? "primary" : "success"}>{r.updates ? "Actualiza" : "Nuevo"}</Badge>
+                        <Badge tone={r.updates ? "primary" : "success"}>
+                          {r.updates
+                            ? t("catalog.catalogImport.preview.badge")
+                            : t("catalog.catalogImport.preview.new")}
+                        </Badge>
                         {r.warnings.length > 0 && <Warnings warnings={r.warnings} />}
                       </span>
                     ) : (
@@ -245,10 +263,10 @@ function Preview({
 
       <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border px-4 py-3">
         <Button variant="secondary" onClick={onCancel}>
-          Cancelar
+          {t("common.cancel")}
         </Button>
         <Button onClick={onConfirm} disabled={valid.length === 0}>
-          Importar {valid.length} {valid.length === 1 ? "producto" : "productos"}
+          {t("catalog.catalogImport.preview.importProducts", { count: valid.length })}
         </Button>
       </div>
     </section>

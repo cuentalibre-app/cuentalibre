@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation, Trans } from "react-i18next";
 import { Link } from "react-router";
 import type { DocumentKind } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
@@ -17,33 +19,70 @@ const COPY: Record<
   { title: string; plural: string; one: string; all: string; template: string; footer: string }
 > = {
   draft: {
-    title: "Configuración de facturas borrador",
-    plural: "facturas borrador",
-    one: "factura borrador",
-    all: "todas las facturas borrador",
-    template: "Plantilla de factura borrador",
-    footer: "Pie de factura borrador fijo",
+    get title() {
+      return t("sales.documentSettings.copy.draftTitle");
+    },
+    get plural() {
+      return t("sales.documentSettings.copy.draftPlural");
+    },
+    get one() {
+      return t("sales.documentSettings.copy.draftOne");
+    },
+    get all() {
+      return t("sales.documentSettings.copy.draftAll");
+    },
+    get template() {
+      return t("sales.documentSettings.copy.draftTemplate");
+    },
+    get footer() {
+      return t("sales.documentSettings.copy.draftFooter");
+    },
   },
   quote: {
-    title: "Configuración de presupuestos",
-    plural: "presupuestos",
-    one: "presupuesto",
-    all: "todos los presupuestos",
-    template: "Plantilla de presupuesto",
-    footer: "Pie de presupuesto fijo",
+    get title() {
+      return t("sales.documentSettings.copy.quoteTitle");
+    },
+    get plural() {
+      return t("sales.documentSettings.copy.quotePlural");
+    },
+    get one() {
+      return t("sales.documentSettings.copy.quoteOne");
+    },
+    get all() {
+      return t("sales.documentSettings.copy.quoteAll");
+    },
+    get template() {
+      return t("sales.documentSettings.copy.quoteTemplate");
+    },
+    get footer() {
+      return t("sales.documentSettings.copy.quoteFooter");
+    },
   },
   deliveryNote: {
-    title: "Configuración de albaranes",
-    plural: "albaranes",
-    one: "albarán",
-    all: "todos los albaranes",
-    template: "Plantilla de albarán",
-    footer: "Pie de albarán fijo",
+    get title() {
+      return t("sales.documentSettings.copy.deliveryNoteTitle");
+    },
+    get plural() {
+      return t("sales.documentSettings.copy.deliveryNotePlural");
+    },
+    get one() {
+      return t("sales.documentSettings.copy.deliveryNoteOne");
+    },
+    get all() {
+      return t("sales.documentSettings.copy.deliveryNoteAll");
+    },
+    get template() {
+      return t("sales.documentSettings.copy.deliveryNoteTemplate");
+    },
+    get footer() {
+      return t("sales.documentSettings.copy.deliveryNoteFooter");
+    },
   },
 };
 
 /** Settings of drafts, quotes or delivery notes: series, PDF look, footer and invoicing. Changes apply on save. */
 export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
+  const { t } = useTranslation();
   const saved = useDocumentSettings(kind);
   const { draft, setDraft, set, dirty, justSaved, markSaved } = useDraft(saved);
   const copy = COPY[kind];
@@ -62,19 +101,26 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
         </SettingsHeader>
         <UnsavedChangesGuard dirty={dirty} />
 
-        <Section title="Sistema de auto-numeración" index={index++}>
+        <Section title={t("sales.documentSettings.documentSettingsPage.systemNumbering")} index={index++}>
           <div className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2.5 md:hidden">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium">{config.seriesLabel}</span>
-              <Badge tone="primary">Por defecto</Badge>
+              <Badge tone="primary">{t("sales.documentSettings.documentSettingsPage.default")}</Badge>
             </span>
-            <span className="text-sm text-muted-foreground tabular-nums">{config.numberPrefix}AAAA-####</span>
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {t("sales.documentSettings.documentSettingsPage.message", { numberPrefix: config.numberPrefix })}
+            </span>
           </div>
           <div className="relative overflow-x-auto rounded-lg border border-border max-md:hidden">
             <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
               <thead className="text-xs text-foreground">
                 <tr>
-                  {["Estado", "Nombre", "Por defecto", "Máscara"].map((h) => (
+                  {[
+                    t("common.status"),
+                    t("common.name"),
+                    t("sales.documentSettings.documentSettingsPage.default"),
+                    t("sales.documentSettings.documentSettingsPage.message2"),
+                  ].map((h) => (
                     <th
                       key={h}
                       scope="col"
@@ -88,7 +134,7 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
               <tbody>
                 <tr className="border-t border-divider">
                   <td className="border-l border-border px-3 py-2.5 first:border-l-0">
-                    <Badge tone="success">Activa</Badge>
+                    <Badge tone="success">{t("sales.documentSettings.documentSettingsPage.badge")}</Badge>
                   </td>
                   <td className="border-l border-border px-3 py-2.5 font-medium first:border-l-0">
                     {config.seriesLabel}
@@ -97,7 +143,7 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
                     <DefaultMark />
                   </td>
                   <td className="border-l border-border px-3 py-2.5 tabular-nums first:border-l-0">
-                    {config.numberPrefix}AAAA-####
+                    {t("sales.documentSettings.documentSettingsPage.message", { numberPrefix: config.numberPrefix })}
                   </td>
                 </tr>
               </tbody>
@@ -111,19 +157,19 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-4">
               <CheckField
-                label="Mostrar las unidades de producto"
-                help="Imprime la unidad de medida de cada producto del catálogo junto a la cantidad."
+                label={t("sales.documentSettings.documentSettingsPage.unitsProduct")}
+                help={t("sales.documentSettings.documentSettingsPage.unitHelp")}
                 checked={draft.showProductUnits}
                 onChange={(v) => set("showProductUnits", v)}
               />
               <CheckField
-                label="Mostrar fechas de prestación del servicio"
+                label={t("sales.documentSettings.documentSettingsPage.datesService")}
                 checked={draft.showServicePeriod}
                 onChange={(v) => set("showServicePeriod", v)}
               />
               <CheckField
-                label="Mostrar los precios de los productos/servicios"
-                help="Sin precios, el PDF lista solo los conceptos y cantidades."
+                label={t("sales.documentSettings.documentSettingsPage.productsServices")}
+                help={t("sales.documentSettings.documentSettingsPage.withoutHelp")}
                 checked={draft.showPrices}
                 onChange={(v) => set("showPrices", v)}
               />
@@ -131,14 +177,14 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
             {kind !== "deliveryNote" && (
               <div className="flex flex-col gap-4">
                 <CheckField
-                  label="Mostrar los impuestos"
-                  help="Sin impuestos, el PDF muestra solo la base imponible como total."
+                  label={t("sales.documentSettings.documentSettingsPage.taxes")}
+                  help={t("sales.documentSettings.documentSettingsPage.withoutTaxesHelp")}
                   checked={draft.showTaxes}
                   onChange={(v) => set("showTaxes", v)}
                 />
                 <div className="pl-7.5">
                   <CheckField
-                    label="Pero esconder los impuestos cuando su importe sea 0"
+                    label={t("sales.documentSettings.documentSettingsPage.taxesAmount")}
                     checked={draft.hideZeroTaxes}
                     disabled={!draft.showTaxes}
                     onChange={(v) => set("hideZeroTaxes", v)}
@@ -149,38 +195,53 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
           </div>
         </Section>
 
-        <Section title={`Logotipo de ${copy.plural}`} index={index++}>
+        <Section
+          title={t("sales.documentSettings.documentSettingsPage.title", { plural: copy.plural })}
+          index={index++}
+        >
           <p className="m-0 max-w-3xl text-muted-foreground">
-            {kind === "deliveryNote"
-              ? "Los albaranes usan"
-              : `Los ${kind === "draft" ? "borradores" : "presupuestos"} usan`}{" "}
-            el mismo logotipo que las facturas. Puedes cambiarlo en{" "}
-            <Link to={`${INVOICE_SETTINGS_PATH}#logotipo`} className="font-medium text-primary underline">
-              Configuración de facturas
-            </Link>
-            .
+            <Trans
+              t={t}
+              i18nKey={
+                kind === "draft"
+                  ? "sales.documentSettings.documentSettingsPage.draftLogo"
+                  : kind === "deliveryNote"
+                    ? "sales.documentSettings.documentSettingsPage.deliveryNoteLogo"
+                    : "sales.documentSettings.documentSettingsPage.quoteLogo"
+              }
+              components={{
+                settings: (
+                  <Link to={`${INVOICE_SETTINGS_PATH}#logotipo`} className="font-medium text-primary underline" />
+                ),
+              }}
+            />
           </p>
         </Section>
 
         <Section title={copy.footer} index={index++}>
           <Field
-            label={`Texto en ${copy.all}`}
-            hint={`Se imprime en un lateral ${kind === "draft" ? "de la factura borrador" : `del ${copy.one}`}: inscripción en el Registro Mercantil, protección de datos… Si tu impresora no imprime pegado al margen, deja uno o dos saltos de línea antes del texto.`}
+            label={t("sales.documentSettings.documentSettingsPage.label", { all: copy.all })}
+            hint={t("sales.documentSettings.documentSettingsPage.hint", {
+              value:
+                kind === "draft"
+                  ? t("sales.documentSettings.documentSettingsPage.ofDraft")
+                  : t("sales.documentSettings.documentSettingsPage.ofDocument", { noun: copy.one }),
+            })}
           >
             {(p) => <Textarea {...p} rows={3} value={draft.footer} onChange={(e) => set("footer", e.target.value)} />}
           </Field>
         </Section>
 
         {kind === "deliveryNote" && (
-          <Section title="Facturar albaranes" index={index++}>
+          <Section title={t("sales.documentSettings.documentSettingsPage.title2")} index={index++}>
             <CheckField
-              label="Convertir albaranes en facturas conservando todas sus líneas"
+              label={t("sales.documentSettings.documentSettingsPage.convertInvoices")}
               checked={draft.keepLinesOnInvoice}
               onChange={(v) => set("keepLinesOnInvoice", v)}
             />
             <ul className="m-0 flex max-w-3xl flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
-              <li>Marcada: copia cada concepto con su descripción.</li>
-              <li>Desmarcada: una línea por tipo de impuesto.</li>
+              <li>{t("sales.documentSettings.documentSettingsPage.conceptDescription")}</li>
+              <li>{t("sales.documentSettings.documentSettingsPage.lineTypeTax")}</li>
             </ul>
           </Section>
         )}

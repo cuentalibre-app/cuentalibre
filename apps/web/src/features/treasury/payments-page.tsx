@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowUpRight, Download, Plus, Trash2 } from "lucide-react";
@@ -57,6 +59,7 @@ interface Sort {
 
 /** Banks: what came in and went out over the last year, and every collection and payment. */
 export function PaymentsPage() {
+  const { t } = useTranslation();
   const desktop = useIsDesktop();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
@@ -73,7 +76,9 @@ export function PaymentsPage() {
     () =>
       periodPayments.map((payment): Row => ({
         payment,
-        method: paymentMethods.find((m) => m.id === payment.paymentMethodId)?.name ?? "Sin método",
+        method:
+          paymentMethods.find((m) => m.id === payment.paymentMethodId)?.name ??
+          t("treasury.payments.paymentsPage.noMethod"),
       })),
     [periodPayments, paymentMethods],
   );
@@ -148,10 +153,10 @@ export function PaymentsPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <PageHeader
-          title="Bancos y caja"
+          title={t("treasury.payments.paymentsPage.banksCash")}
           inline={
             <>
-              <HelpTip side="bottom">Los cobros y pagos del periodo, por cuenta, tarjeta o caja.</HelpTip>
+              <HelpTip side="bottom">{t("treasury.payments.overview")}</HelpTip>
               {periodSelect("max-lg:hidden")}
             </>
           }
@@ -159,18 +164,21 @@ export function PaymentsPage() {
             // An icon on phones, beside the title like the lists' new-document button
             <Button onClick={() => setCreating(true)} className="max-lg:size-10 max-lg:px-0">
               <Plus strokeWidth={2} aria-hidden="true" />
-              <span className="max-lg:sr-only">Nuevo cobro / pago manual</span>
+              <span className="max-lg:sr-only">{t("treasury.payments.newManualPayment")}</span>
             </Button>
           }
         />
         {/* On phones the period goes under the title, compact as in the lists */}
-        {periodSelect("self-start lg:hidden", true)}
+        {periodSelect(t("treasury.payments.paymentsPage.message"), true)}
 
         <dl className="m-0 grid animate-rise-in grid-cols-3 gap-3 lg:gap-4">
           {[
-            { label: "Cobrado", value: <AnimatedAmount value={collected} /> },
-            { label: "Pagado", value: <AnimatedAmount value={paid} /> },
-            { label: "Neto", value: <AnimatedAmount value={cents(collected - paid)} /> },
+            { label: t("treasury.payments.paymentsPage.collected"), value: <AnimatedAmount value={collected} /> },
+            { label: t("treasury.payments.paymentsPage.paid"), value: <AnimatedAmount value={paid} /> },
+            {
+              label: t("treasury.payments.paymentsPage.label"),
+              value: <AnimatedAmount value={cents(collected - paid)} />,
+            },
           ].map((s) => (
             <div key={s.label} className="flex min-w-0 flex-col gap-1 surface p-3 sm:p-4">
               <dt className="text-md font-semibold text-foreground lg:text-lg">{s.label}</dt>
@@ -189,7 +197,7 @@ export function PaymentsPage() {
 
         <section
           ref={list}
-          aria-label="Listado de cobros y pagos"
+          aria-label={t("treasury.payments.paymentsPage.listCollectionsPayments")}
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
@@ -197,18 +205,20 @@ export function PaymentsPage() {
             <SearchField
               value={filters.query}
               onChange={(e) => set("query", e.target.value)}
-              placeholder={desktop ? "Documento, contacto o importe" : "Buscar"}
-              aria-label="Buscar"
+              placeholder={
+                desktop ? t("treasury.payments.paymentsPage.documentContactAmountPlaceholder") : t("common.search")
+              }
+              aria-label={t("common.search")}
             />
             <GroupedSelect
               id="pay-source"
-              aria-label="Tipo de documento vinculado"
+              aria-label={t("treasury.payments.paymentsPage.typeDocument")}
               value={filters.source}
               onChange={(v) => set("source", v)}
               groups={[
                 {
                   options: [
-                    { value: ALL, label: "Todos los tipos" },
+                    { value: ALL, label: t("treasury.payments.paymentsPage.allTypes") },
                     ...PAYMENT_SOURCE_ORDER.map((s) => ({ value: s, label: PAYMENT_SOURCES[s].label })),
                   ],
                 },
@@ -217,13 +227,13 @@ export function PaymentsPage() {
             />
             <GroupedSelect
               id="pay-method"
-              aria-label="Método de cobro / pago"
+              aria-label={t("treasury.payments.paymentsPage.methodCollectionPayment")}
               value={filters.method}
               onChange={(v) => set("method", v)}
               groups={[
                 {
                   options: [
-                    { value: ALL, label: "Todos los métodos" },
+                    { value: ALL, label: t("treasury.payments.paymentsPage.allMethods") },
                     ...paymentMethods.map((m) => ({ value: m.id, label: m.name })),
                   ],
                 },
@@ -232,8 +242,8 @@ export function PaymentsPage() {
             />
             <ToolbarButton
               icon={Download}
-              text="CSV"
-              label="Descargar en CSV"
+              text={t("treasury.payments.paymentsPage.text")}
+              label={t("treasury.payments.paymentsPage.download")}
               className="lg:ml-auto"
               disabled={rows.length === 0}
               onClick={() => exportCsv(rows, `cobros-y-pagos-${periodCode(period)}`.toLowerCase())}
@@ -243,12 +253,14 @@ export function PaymentsPage() {
           {rows.length === 0 ? (
             <EmptyState
               message={
-                filtered ? "Ningún cobro o pago coincide con los filtros." : "No hay cobros ni pagos en este periodo."
+                filtered
+                  ? t("treasury.payments.paymentsPage.collectionPayment")
+                  : t("treasury.payments.paymentsPage.collectionsPayments")
               }
               hint={
                 filtered
-                  ? "Prueba con otro término o quita algún filtro."
-                  : "Aparecen al marcar facturas como cobradas o pagadas."
+                  ? t("treasury.payments.paymentsPage.hint")
+                  : t("treasury.payments.paymentsPage.markInvoicesHint")
               }
             />
           ) : (
@@ -258,16 +270,21 @@ export function PaymentsPage() {
                   <thead>
                     <tr className={table.headRow}>
                       <th scope="col" className={table.th}>
-                        Tipo
+                        {t("treasury.payments.paymentsPage.type")}
                       </th>
                       <th scope="col" className={table.th}>
-                        Documento vinculado
+                        {t("treasury.payments.paymentsPage.document")}
                       </th>
-                      {sortHeader("date", "Fecha")}
-                      {sortHeader("amount", "Importe", true)}
-                      {sortHeader("method", "Método de cobro / pago", false, table.wideOnly)}
+                      {sortHeader("date", t("common.date"))}
+                      {sortHeader("amount", t("common.amount"), true)}
+                      {sortHeader(
+                        "method",
+                        t("treasury.payments.paymentsPage.methodCollectionPayment"),
+                        false,
+                        table.wideOnly,
+                      )}
                       <th scope="col" className={cn(table.th, "text-center")}>
-                        Acciones
+                        {t("common.actions")}
                       </th>
                     </tr>
                   </thead>
@@ -321,7 +338,10 @@ export function PaymentsPage() {
                   <tfoot>
                     <tr className="border-t border-border bg-muted font-semibold">
                       <td colSpan={3} className={cn(table.td, "text-sm text-muted-foreground")}>
-                        {rows.length} {rows.length === 1 ? "cobro o pago" : "cobros y pagos"}
+                        {rows.length}{" "}
+                        {rows.length === 1
+                          ? t("treasury.payments.paymentsPage.collectionPayment2")
+                          : t("treasury.payments.paymentsPage.collectionsPayments2")}
                       </td>
                       <td className={cn(table.td, "text-right amount")}>
                         <AnimatedAmount value={cents(collected - paid)} />
@@ -364,13 +384,14 @@ export function PaymentsPage() {
         <ConfirmDialog
           open={removing !== null}
           onOpenChange={(open) => !open && setRemoving(null)}
-          title="Eliminar cobro / pago manual"
-          confirmLabel="Eliminar"
+          title={t("treasury.payments.paymentsPage.deleteCollectionPaymentManual")}
+          confirmLabel={t("common.delete")}
           danger
           onConfirm={() => removing && treasuryStore.removeManualPayment(removing.key.slice("manual:".length))}
         >
           <p className="m-0">
-            Se eliminará «{removing?.reference}» de {removing && formatEUR(removing.amount)}.
+            {t("treasury.payments.paymentsPage.description", { reference: removing?.reference })}
+            {removing && formatEUR(removing.amount)}.
           </p>
         </ConfirmDialog>
       </Page>
@@ -391,10 +412,11 @@ function SourceLabel({ payment }: { payment: TreasuryPayment }) {
 }
 
 function usePaymentActions(row: Row, onRemove: () => void) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { payment } = row;
   const open: Action = {
-    label: payment.href ? "Ir al documento" : "Sin documento vinculado",
+    label: payment.href ? t("treasury.payments.open.document") : t("treasury.payments.open.withoutDocument"),
     icon: ArrowUpRight,
     run: payment.href ? () => navigate(payment.href!) : undefined,
   };
@@ -402,7 +424,10 @@ function usePaymentActions(row: Row, onRemove: () => void) {
     [open],
     [
       {
-        label: payment.source === "manual" ? "Eliminar cobro / pago" : "Se elimina desde su documento",
+        label:
+          payment.source === "manual"
+            ? t("treasury.payments.groups.deleteCollectionPayment")
+            : t("treasury.payments.groups.document"),
         icon: Trash2,
         danger: true,
         run: payment.source === "manual" ? onRemove : undefined,
@@ -413,25 +438,39 @@ function usePaymentActions(row: Row, onRemove: () => void) {
 }
 
 function QuickActions({ row, onRemove }: { row: Row; onRemove: () => void }) {
+  const { t } = useTranslation();
   const { open, groups } = usePaymentActions(row, onRemove);
   return (
     <div className="flex items-center justify-center gap-0.5">
       <IconAction action={open} />
-      <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label="Más acciones" tooltip />} />
+      <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label={t("common.moreActions")} tooltip />} />
     </div>
   );
 }
 
 function RowMenu({ row, onRemove }: { row: Row; onRemove: () => void }) {
+  const { t } = useTranslation();
   const { groups } = usePaymentActions(row, onRemove);
   return (
-    <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label={`Acciones de ${row.payment.reference}`} />} />
+    <ActionsMenu
+      groups={groups}
+      trigger={
+        <MoreActionsTrigger label={t("treasury.payments.rowMenu.label", { reference: row.payment.reference })} />
+      }
+    />
   );
 }
 
 function exportCsv(rows: Row[], name: string) {
   downloadCsv(
-    ["Fecha", "Tipo", "Documento", "Contacto", "Importe", "Método"],
+    [
+      t("common.date"),
+      t("treasury.payments.exportCsv.type"),
+      t("treasury.payments.exportCsv.document"),
+      t("treasury.payments.exportCsv.contact"),
+      t("common.amount"),
+      t("treasury.payments.exportCsv.method"),
+    ],
     rows.map((r) => [
       r.payment.date,
       PAYMENT_SOURCES[r.payment.source].label,

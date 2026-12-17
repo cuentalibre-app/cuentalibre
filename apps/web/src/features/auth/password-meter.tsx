@@ -1,33 +1,60 @@
+import { t } from "@/i18n";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { MIN_PASSWORD_LENGTH } from "./auth-api";
 import { passwordStrength, type PasswordStrength } from "./password-strength";
 
 const LEVELS: Record<PasswordStrength, { label: string; advice?: string; bar: string; text: string }> = {
   0: {
-    label: "Muy corta",
-    advice: `Al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
+    get label() {
+      return t("auth.passwordMeter.levels.0Label");
+    },
+    get advice() {
+      return t("auth.passwordMeter.levels.0Advice", { MIN_PASSWORD_LENGTH });
+    },
     bar: "bg-destructive",
     text: "text-destructive",
   },
   1: {
-    label: "Débil",
-    advice: "Es fácil de adivinar. Prueba con varias palabras que no suelan ir juntas.",
+    get label() {
+      return t("auth.passwordMeter.levels.1Label");
+    },
+    get advice() {
+      return t("auth.passwordMeter.levels.1Advice");
+    },
     bar: "bg-destructive",
     text: "text-destructive",
   },
   2: {
-    label: "Aceptable",
-    advice: "Un poco más larga será más difícil de adivinar.",
+    get label() {
+      return t("auth.passwordMeter.levels.2Label");
+    },
+    get advice() {
+      return t("auth.passwordMeter.levels.2Advice");
+    },
     bar: "bg-warning",
     text: "text-warning",
   },
-  3: { label: "Buena", bar: "bg-success", text: "text-success" },
-  4: { label: "Muy buena", bar: "bg-success", text: "text-success" },
+  3: {
+    get label() {
+      return t("auth.passwordMeter.levels.3Label");
+    },
+    bar: "bg-success",
+    text: "text-success",
+  },
+  4: {
+    get label() {
+      return t("auth.passwordMeter.levels.4Label");
+    },
+    bar: "bg-success",
+    text: "text-success",
+  },
 };
 
 /** The hint under a new password: the minimum length, then advice to make it harder to guess. */
 export function newPasswordHint(password: string) {
-  return password ? LEVELS[passwordStrength(password)].advice : `Al menos ${MIN_PASSWORD_LENGTH} caracteres.`;
+  return password
+    ? LEVELS[passwordStrength(password)].advice
+    : t("auth.passwordMeter.newPasswordHint.message", { MIN_PASSWORD_LENGTH });
 }
 
 /** Four bars and a word for how hard the new password is to guess; nothing until something is typed. */

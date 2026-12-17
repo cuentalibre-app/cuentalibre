@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { BillingPeriod } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { cn } from "@cuentalibre/ui/lib/cn";
@@ -17,18 +18,24 @@ export function PeriodPicker({
   onChange: (period: BillingPeriod) => void;
   rows?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
-    <div role="radiogroup" aria-label="Cada cuánto pagas" className={cn("grid gap-3", !rows && "sm:grid-cols-3")}>
+    <div
+      role="radiogroup"
+      aria-label={t("settings.periodPicker.ariaLabel")}
+      className={cn("grid gap-3", !rows && "sm:grid-cols-3")}
+    >
       {PERIODS.map((option) => {
         const checked = option.value === value;
         const saving = savingOf(option);
-        const charged = option.months === 1 ? "Se cobra cada mes" : `${formatEUR(option.price)} ${option.every}`;
+        const charged =
+          option.months === 1 ? t("settings.periodPicker.charged.month") : `${formatEUR(option.price)} ${option.every}`;
         const price = (
           <span className={cn(rows && "shrink-0 text-right")}>
             <span className={cn("amount font-semibold tracking-tight", rows ? "text-lg" : "text-2xl")}>
               {formatEUR(perMonth(option))}
             </span>
-            <span className="text-sm text-muted-foreground"> /mes</span>
+            <span className="text-sm text-muted-foreground"> {t("settings.periodPicker.perMonth")}</span>
           </span>
         );
         return (
@@ -49,7 +56,7 @@ export function PeriodPicker({
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">{option.label}</span>
-                    {saving > 0 && <Badge tone="success">Ahorras un {saving} %</Badge>}
+                    {saving > 0 && <Badge tone="success">{t("settings.periodPicker.badge", { saving })}</Badge>}
                   </span>
                   <span className="text-sm text-muted-foreground">{charged}</span>
                 </span>
@@ -59,7 +66,7 @@ export function PeriodPicker({
               <>
                 <span className="flex w-full items-center justify-between gap-2">
                   <span className="font-semibold">{option.label}</span>
-                  {saving > 0 && <Badge tone="success">Ahorras un {saving} %</Badge>}
+                  {saving > 0 && <Badge tone="success">{t("settings.periodPicker.badge", { saving })}</Badge>}
                 </span>
                 {price}
                 <span className="text-sm text-muted-foreground">{charged}</span>

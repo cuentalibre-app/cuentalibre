@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation, Trans } from "react-i18next";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Calculator, ChevronDown, ChevronRight } from "lucide-react";
@@ -6,7 +8,7 @@ import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { BackLink, Page, PageHeader, cardTitleClass } from "@/components/page";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { usePeriod } from "@/lib/use-period";
-import { FACTS, FormFactsList } from "./form-info";
+import { formFacts, FormFactsList } from "./form-info";
 import {
   INCOME_TAX_PATH,
   INTRA_EU_PATH,
@@ -33,7 +35,9 @@ interface TaxModule {
 
 export const TAX_MODULES = {
   vat: {
-    title: "IVA",
+    get title() {
+      return t("common.vat");
+    },
     path: VAT_PATH,
     forms: [
       { code: "303", annual: false },
@@ -41,7 +45,9 @@ export const TAX_MODULES = {
     ],
   },
   incomeTax: {
-    title: "IRPF",
+    get title() {
+      return t("common.incomeTax");
+    },
     path: INCOME_TAX_PATH,
     forms: [
       { code: "130", annual: false },
@@ -49,7 +55,9 @@ export const TAX_MODULES = {
     ],
   },
   withholdings: {
-    title: "Retenciones",
+    get title() {
+      return t("taxes.taxIntro.taxModules.withholdingsTitle");
+    },
     path: WITHHOLDINGS_PATH,
     forms: [
       { code: "111", annual: false },
@@ -57,7 +65,9 @@ export const TAX_MODULES = {
     ],
   },
   rentals: {
-    title: "Retenciones de alquileres",
+    get title() {
+      return t("taxes.taxIntro.taxModules.rentalsTitle");
+    },
     path: RENTALS_PATH,
     forms: [
       { code: "115", annual: false },
@@ -65,12 +75,16 @@ export const TAX_MODULES = {
     ],
   },
   thirdParties: {
-    title: "Operaciones con terceras personas",
+    get title() {
+      return t("taxes.taxIntro.taxModules.thirdPartiesTitle");
+    },
     path: THIRD_PARTIES_PATH,
     forms: [{ code: "347", annual: true }],
   },
   intraEu: {
-    title: "Operaciones intracomunitarias",
+    get title() {
+      return t("taxes.taxIntro.taxModules.intraEuTitle");
+    },
     path: INTRA_EU_PATH,
     forms: [{ code: "349", annual: false }],
   },
@@ -85,6 +99,7 @@ function formPeriod(period: Period, annual: boolean, today: Date): Period {
 }
 
 function TaxIntro({ module }: { module: TaxModuleKey }) {
+  const { t } = useTranslation();
   const today = useMemo(() => new Date(), []);
   const [period] = usePeriod(today);
   const { title, path, forms } = TAX_MODULES[module];
@@ -94,7 +109,7 @@ function TaxIntro({ module }: { module: TaxModuleKey }) {
     <Page>
       <PageHeader
         title={title}
-        eyebrow={<Breadcrumb items={[{ label: "Impuestos", to: TAXES_PATH }]} />}
+        eyebrow={<Breadcrumb items={[{ label: t("navigation.labels.taxes"), to: TAXES_PATH }]} />}
         back={<TaxesBackLink />}
         actions={forms.map((f) => (
           <Link
@@ -105,7 +120,12 @@ function TaxIntro({ module }: { module: TaxModuleKey }) {
             <Calculator strokeWidth={1.8} aria-hidden="true" />
             {/* Short on phones, so both forms' buttons share the row under the title */}
             <span>
-              Calcular<span className="max-sm:hidden"> datos modelo</span> {f.code}
+              <Trans
+                t={t}
+                i18nKey="taxes.taxIntro.detailsForm"
+                values={{ code: f.code }}
+                components={{ span: <span className="max-sm:hidden" /> }}
+              />
             </span>
           </Link>
         ))}
@@ -120,10 +140,8 @@ function TaxIntro({ module }: { module: TaxModuleKey }) {
         >
           <summary className="flex cursor-pointer list-none items-center gap-3 border-divider px-5 py-3 group-open:border-b [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 flex-col">
-              <h2 className={cardTitleClass}>{FACTS[f.code].title}</h2>
-              <span className="text-sm text-muted-foreground group-open:hidden">
-                {FACTS[f.code].kind}
-              </span>
+              <h2 className={cardTitleClass}>{formFacts()[f.code].title}</h2>
+              <span className="text-sm text-muted-foreground group-open:hidden">{formFacts()[f.code].kind}</span>
             </span>
             <ChevronDown
               className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
@@ -141,8 +159,9 @@ function TaxIntro({ module }: { module: TaxModuleKey }) {
 }
 
 function Breadcrumb({ items }: { items: { label: string; to?: string }[] }) {
+  const { t } = useTranslation();
   return (
-    <nav aria-label="Migas de pan" className="max-lg:hidden">
+    <nav aria-label={t("taxes.taxIntro.breadcrumb.ariaLabel")} className="max-lg:hidden">
       <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm text-muted-foreground">
         {items.map((item, i) => (
           <li key={item.label} className="flex items-center gap-1">
@@ -163,7 +182,10 @@ function Breadcrumb({ items }: { items: { label: string; to?: string }[] }) {
 
 /** On phones, where the breadcrumb is hidden: one arrow back to the taxes overview. */
 export function TaxesBackLink() {
-  return <BackLink to={TAXES_PATH} label="Volver a impuestos" className="shrink-0 lg:hidden" />;
+  const { t } = useTranslation();
+  return (
+    <BackLink to={TAXES_PATH} label={t("taxes.taxIntro.taxesBackLink.backTaxes")} className="shrink-0 lg:hidden" />
+  );
 }
 
 /** Above a calculation's title on desktop: back to the module's intro. */
@@ -171,7 +193,11 @@ export function ModuleBreadcrumb({ module, form }: { module: TaxModuleKey; form:
   const { title, path } = TAX_MODULES[module];
   return (
     <Breadcrumb
-      items={[{ label: "Impuestos", to: TAXES_PATH }, { label: title, to: path }, { label: `Cálculo modelo ${form}` }]}
+      items={[
+        { label: t("navigation.labels.taxes"), to: TAXES_PATH },
+        { label: title, to: path },
+        { label: t("taxes.taxIntro.calculation", { form }) },
+      ]}
     />
   );
 }

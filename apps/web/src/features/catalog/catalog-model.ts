@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   CATALOG_UNITS,
   familyPath,
@@ -25,7 +26,12 @@ export const productPath = (id: string) => `${PRODUCTS_PATH}/${id}`;
 export const NO_UNIT = "none";
 
 export const UNIT_OPTIONS: Option[] = [
-  { value: NO_UNIT, label: "- No definido -" },
+  {
+    value: NO_UNIT,
+    get label() {
+      return t("catalog.catalog.unitOptions.noUnitLabel");
+    },
+  },
   ...CATALOG_UNITS.map(([code, name]) => ({ value: code, label: `${code} (${name})` })),
 ];
 
@@ -33,48 +39,96 @@ export const UNIT_OPTIONS: Option[] = [
 export const unitLabel = (product: Pick<Product, "unit">) => product.unit ?? "";
 
 export const REASONS: Record<StockReason, string> = {
-  undefined: "No definido",
-  loss: "Pérdida",
-  found: "Encontrado",
-  purchase: "Compra",
-  sale: "Venta",
-  supplierReturn: "Devolución a proveedor",
-  settings: "Configuración",
+  get undefined() {
+    return t("catalog.catalog.reasons.undefined");
+  },
+  get loss() {
+    return t("catalog.catalog.reasons.loss");
+  },
+  get found() {
+    return t("catalog.catalog.reasons.found");
+  },
+  get purchase() {
+    return t("catalog.catalog.reasons.purchase");
+  },
+  get sale() {
+    return t("catalog.catalog.reasons.sale");
+  },
+  get supplierReturn() {
+    return t("catalog.catalog.reasons.refundSupplier");
+  },
+  get settings() {
+    return t("navigation.labels.settings");
+  },
 };
 
 /** Reasons offered when regularizing by hand; "Configuración" is set by the program. */
 export const MANUAL_REASONS: StockReason[] = ["undefined", "loss", "found", "purchase", "sale", "supplierReturn"];
 
 const AUTOMATIC: Record<Exclude<StockMovementKind, "manual">, string> = {
-  invoice: "Factura",
-  deliveryNote: "Albarán",
-  initial: "Stock inicial",
-  import: "Importación",
-  settings: "Configuración",
-  deleted: "Producto eliminado",
+  get invoice() {
+    return t("catalog.catalog.automatic.invoice");
+  },
+  get deliveryNote() {
+    return t("navigation.labels.deliveryNote");
+  },
+  get initial() {
+    return t("catalog.catalog.automatic.stock");
+  },
+  get import() {
+    return t("catalog.catalog.automatic.import");
+  },
+  get settings() {
+    return t("navigation.labels.settings");
+  },
+  get deleted() {
+    return t("catalog.catalog.automatic.product");
+  },
 };
 
 /** "Automático/Factura", "Manual/Pérdida". */
 export function movementType(m: Pick<StockMovement, "kind" | "reason">): { group: string; label: string } {
   return m.kind === "manual"
-    ? { group: "Manual", label: REASONS[m.reason ?? "undefined"] }
-    : { group: "Automático", label: AUTOMATIC[m.kind] };
+    ? { group: t("catalog.catalog.movementType.manual"), label: REASONS[m.reason ?? "undefined"] }
+    : { group: t("catalog.catalog.movementType.group"), label: AUTOMATIC[m.kind] };
 }
 
 /** Values of the movement type filter: everything, a whole group, or one type. */
 export const MOVEMENT_FILTERS: { value: string; label: string; test: (m: StockMovement) => boolean }[] = [
-  { value: "all", label: "Todos", test: () => true },
-  { value: "auto", label: "Todos los tipos automáticos", test: (m) => m.kind !== "manual" },
+  {
+    value: "all",
+    get label() {
+      return t("common.all");
+    },
+    test: () => true,
+  },
+  {
+    value: "auto",
+    get label() {
+      return t("catalog.catalog.movementFilters.autoLabel");
+    },
+    test: (m) => m.kind !== "manual",
+  },
   ...(Object.keys(AUTOMATIC) as Exclude<StockMovementKind, "manual">[]).map((kind) => ({
     value: `auto:${kind}`,
-    label: `Automático/${AUTOMATIC[kind]}`,
+    get label() {
+      return t("catalog.catalog.movementFilters.label", { value: AUTOMATIC[kind] });
+    },
     test: (m: StockMovement) => m.kind === kind,
   })),
-  { value: "manual", label: "Todos los tipos manuales", test: (m) => m.kind === "manual" },
+  {
+    value: "manual",
+    get label() {
+      return t("catalog.catalog.movementFilters.manualLabel");
+    },
+    test: (m) => m.kind === "manual",
+  },
   ...(["loss", "found", "purchase", "sale", "supplierReturn", "settings", "undefined"] as StockReason[]).map(
     (reason) => ({
       value: `manual:${reason}`,
-      label: `Manual/${REASONS[reason]}`,
+      get label() {
+        return t("catalog.catalog.movementFilters.manual", { value: REASONS[reason] });
+      },
       test: (m: StockMovement) => m.kind === "manual" && (m.reason ?? "undefined") === reason,
     }),
   ),
@@ -82,13 +136,38 @@ export const MOVEMENT_FILTERS: { value: string; label: string; test: (m: StockMo
 
 export const RULE_OPTIONS: { [K in keyof StockRules]: Option<StockRules[K]>[] } = {
   invoices: [
-    { value: "never", label: "Nunca" },
-    { value: "createEdit", label: "Al crear/editar una factura" },
+    {
+      value: "never",
+      get label() {
+        return t("catalog.catalog.ruleOptions.neverLabel");
+      },
+    },
+    {
+      value: "createEdit",
+      get label() {
+        return t("catalog.catalog.ruleOptions.createEditLabel");
+      },
+    },
   ],
   deliveryNotes: [
-    { value: "never", label: "Nunca" },
-    { value: "createEdit", label: "Al crear/editar un albarán" },
-    { value: "invoice", label: "Al facturar un albarán" },
+    {
+      value: "never",
+      get label() {
+        return t("catalog.catalog.ruleOptions.neverLabel");
+      },
+    },
+    {
+      value: "createEdit",
+      get label() {
+        return t("catalog.catalog.ruleOptions.createEditLabel2");
+      },
+    },
+    {
+      value: "invoice",
+      get label() {
+        return t("catalog.catalog.ruleOptions.invoiceLabel");
+      },
+    },
   ],
 };
 

@@ -1,7 +1,8 @@
+import { t } from "@/i18n";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router";
-import { useTranslation } from "react-i18next";
-import { ImageUp, Trash2 } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
+import { ChevronDown, ImageUp, Languages, Trash2 } from "lucide-react";
 import type { Gender, NotificationPrefs, UserProfile } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
@@ -13,6 +14,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@cuentalibre/ui/components/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@cuentalibre/ui/components/select";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { authErrorMessage, currentUser, deleteAccount, signInMethods } from "@/features/auth/auth-api";
 import { ForgotPasswordLink } from "@/features/auth/forgot-password-link";
@@ -25,6 +27,7 @@ import { SaveButton, SettingsHeader, useDraft } from "./settings-parts";
 import { useEmailVerified, userFullName, userStore, useUserSettings } from "./user-store";
 import { Page } from "@/components/page";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
+import { LANGUAGES, parseLanguage, setLanguage } from "@/i18n";
 
 /** Side of the square the chosen picture is shrunk to: sharp on a retina avatar, some 20 KB as JPEG. */
 const AVATAR_SIZE = 256;
@@ -58,11 +61,22 @@ async function shrinkAvatar(file: File): Promise<string> {
 const UNSET = "default";
 
 const GENDERS: Option<Exclude<Gender, "">>[] = [
-  { value: "male", label: "Hombre" },
-  { value: "female", label: "Mujer" },
+  {
+    value: "male",
+    get label() {
+      return t("profile.genders.maleLabel");
+    },
+  },
+  {
+    value: "female",
+    get label() {
+      return t("profile.genders.femaleLabel");
+    },
+  },
 ];
 
 export function ProfilePage() {
+  const { t } = useTranslation();
   const connected = sessionState() === "connected";
   const offersNews = useOffersNews(connected);
   const settings = useUserSettings();
@@ -70,7 +84,7 @@ export function ProfilePage() {
   const notifications = useDraft<NotificationPrefs>(settings.notifications);
   const [showErrors, setShowErrors] = useState(false);
   const errors: ProfileErrors = {
-    firstName: profile.draft.firstName.trim() ? undefined : "Introduce tu nombre.",
+    firstName: profile.draft.firstName.trim() ? undefined : t("profile.errors.enterName"),
   };
 
   const save = () => {
@@ -90,13 +104,11 @@ export function ProfilePage() {
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
-        <SettingsHeader
-          title="Datos personales"
-          description="Tus datos como usuario de cuentalibre, no los de tu empresa."
-        >
+        <SettingsHeader title={t("profile.profilePage.details")} description={t("profile.profilePage.detailsUser")}>
           <SaveButton {...saveProps} />
         </SettingsHeader>
         <PersonalSection draft={profile.draft} set={profile.set} errors={showErrors ? errors : {}} />
+        {LANGUAGES.length > 1 && <LanguageSection />}
         {offersNews && <NotificationsSection draft={notifications.draft} set={notifications.set} />}
         <SaveButton {...saveProps} bottom />
         {/* The demo has no account to delete */}
@@ -117,15 +129,16 @@ interface DraftProps<T> {
 }
 
 function PersonalSection({ draft, set, errors }: DraftProps<UserProfile> & { errors: ProfileErrors }) {
+  const { t } = useTranslation();
   return (
-    <Section title="Datos personales" index={0}>
+    <Section title={t("profile.personalSection.details")} index={0}>
       <p className="m-0 text-sm">
-        <span className="text-muted-foreground">Email de contacto: </span>
+        <span className="text-muted-foreground">{t("profile.personalSection.contact")} </span>
         <span className="font-medium">{draft.email}</span>
       </p>
       <AvatarField name={userFullName(draft)} url={draft.avatarUrl} onChange={(url) => set("avatarUrl", url)} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nombre" required error={errors.firstName}>
+        <Field label={t("common.name")} required error={errors.firstName}>
           {(p) => (
             <Input
               {...p}
@@ -135,7 +148,7 @@ function PersonalSection({ draft, set, errors }: DraftProps<UserProfile> & { err
             />
           )}
         </Field>
-        <Field label="Apellidos">
+        <Field label={t("profile.personalSection.label")}>
           {(p) => (
             <Input
               {...p}
@@ -145,7 +158,7 @@ function PersonalSection({ draft, set, errors }: DraftProps<UserProfile> & { err
             />
           )}
         </Field>
-        <Field label="Fecha de nacimiento">
+        <Field label={t("profile.personalSection.date")}>
           {(p) => (
             <Input
               {...p}
@@ -156,7 +169,7 @@ function PersonalSection({ draft, set, errors }: DraftProps<UserProfile> & { err
             />
           )}
         </Field>
-        <Field label="Teléfono">
+        <Field label={t("common.phone")}>
           {(p) => (
             <Input
               {...p}
@@ -167,13 +180,13 @@ function PersonalSection({ draft, set, errors }: DraftProps<UserProfile> & { err
             />
           )}
         </Field>
-        <Field label="Género">
+        <Field label={t("profile.personalSection.label2")}>
           {(p) => (
             <GroupedSelect
               {...p}
               value={draft.gender || UNSET}
               onChange={(v) => set("gender", v === UNSET ? "" : (v as Gender))}
-              groups={[{ options: [{ value: UNSET, label: "Prefiero no decirlo" }, ...GENDERS] }]}
+              groups={[{ options: [{ value: UNSET, label: t("profile.genderUnset") }, ...GENDERS] }]}
             />
           )}
         </Field>
@@ -192,6 +205,7 @@ function AvatarField({
   url: string | null;
   onChange: (url: string | null) => void;
 }) {
+  const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
 
@@ -203,30 +217,36 @@ function AvatarField({
       onChange(await shrinkAvatar(file));
       setError("");
     } catch {
-      setError("No se puede leer la imagen. Prueba con una PNG o JPG.");
+      setError(t("profile.accept.read"));
     }
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="field-label">Imagen de perfil</span>
+      <span className="field-label">{t("profile.avatarField.profile")}</span>
       <div className="flex flex-wrap items-center gap-4">
         <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-muted-strong text-lg font-semibold">
-          <ProfileAvatar name={name} url={url} alt="Imagen de perfil" />
+          <ProfileAvatar name={name} url={url} alt={t("profile.avatarField.profile")} />
         </span>
         <div className="flex flex-wrap gap-2.5">
           <Button variant="secondary" onClick={() => input.current?.click()}>
             <ImageUp aria-hidden="true" />
-            Elegir imagen de perfil
+            {t("profile.avatarField.profile2")}
           </Button>
           {url && (
             <Button variant="secondary" onClick={() => onChange(null)}>
               <Trash2 aria-hidden="true" />
-              Eliminar imagen de perfil
+              {t("profile.avatarField.deleteProfile")}
             </Button>
           )}
         </div>
-        <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => void accept(e)} />
+        <input
+          ref={input}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          className="hidden"
+          onChange={(e) => void accept(e)}
+        />
       </div>
       {error && (
         <p role="alert" className="m-0 text-sm text-destructive">
@@ -237,11 +257,51 @@ function AvatarField({
   );
 }
 
+/**
+ * The app's language, picked once and kept on this device like the theme, so it applies at once rather than with
+ * the page's save. The translate icon lets someone who landed in a language they can't read still find it.
+ */
+function LanguageSection() {
+  const { t, i18n } = useTranslation();
+  return (
+    <Section
+      title={
+        <span className="flex items-center gap-2">
+          <Languages className="size-5" strokeWidth={1.8} aria-hidden="true" />
+          {t("profile.language.title")}
+        </span>
+      }
+      index={1}
+    >
+      <Field label={t("profile.language.label")} help={t("profile.language.help")} className="sm:max-w-xs">
+        {(p) => (
+          <Select value={parseLanguage(i18n.language)} onValueChange={(code) => void setLanguage(parseLanguage(code))}>
+            <SelectTrigger {...p} className="w-full">
+              <span className="min-w-0 flex-1 truncate text-left">
+                <SelectValue />
+              </span>
+              <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* Each language named in itself */}
+              {LANGUAGES.map(({ code, name }) => (
+                <SelectItem key={code} value={code} lang={code}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+    </Section>
+  );
+}
+
 function NotificationsSection({ draft, set }: DraftProps<NotificationPrefs>) {
   const { t } = useTranslation();
   const verified = useEmailVerified();
   return (
-    <Section title={t("profile.news.title")} index={1}>
+    <Section title={t("profile.news.title")} index={2}>
       <CheckField
         label={t("profile.news.promosByEmail")}
         help={verified ? t("profile.news.help") : t("profile.news.verifyFirst")}
@@ -269,29 +329,26 @@ function useOffersNews(connected: boolean) {
 }
 
 function DeleteAccountSection() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
-    <Section title="Eliminar cuenta" index={1} defaultOpen={false}>
+    <Section title={t("profile.deleteAccountSection.deleteAccount")} index={1} defaultOpen={false}>
       <div className="flex max-w-3xl flex-col gap-2 text-muted-foreground">
+        <p className="m-0">{t("profile.deleteAccountSection.user")}</p>
         <p className="m-0">
-          Se borran tu usuario y las empresas en las que eres el único usuario, con todos sus datos. No se puede
-          deshacer.
+          <Trans
+            t={t}
+            i18nKey="profile.deleteAccountSection.invoicesBooks"
+            components={{
+              action: <Link to={EXPORT_PATH} className="font-medium text-primary hover:text-primary-hover" />,
+            }}
+          />
         </p>
-        <p className="m-0">
-          Hacienda exige conservar facturas y libros cuatro años:{" "}
-          <Link to={EXPORT_PATH} className="font-medium text-primary hover:text-primary-hover">
-            exporta tus datos
-          </Link>{" "}
-          antes.
-        </p>
-        <p className="m-0">
-          De las empresas compartidas solo sales tú. Las copias de seguridad con tus datos se borran después, en su
-          ciclo normal.
-        </p>
+        <p className="m-0">{t("profile.deleteAccountSection.description")}</p>
       </div>
       <Button variant="destructive" className="self-start" onClick={() => setOpen(true)}>
         <Trash2 aria-hidden="true" />
-        Eliminar mi cuenta
+        {t("profile.deleteAccountSection.deleteAccount2")}
       </Button>
       <DeleteAccountDialog open={open} onOpenChange={setOpen} />
     </Section>
@@ -299,6 +356,7 @@ function DeleteAccountSection() {
 }
 
 function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   const [password, setPassword] = useState("");
   // People who only sign in with Google have no password to type
   const [hasPassword, setHasPassword] = useState(true);
@@ -344,14 +402,14 @@ function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   return (
     <Dialog open={open} onOpenChange={change}>
       <DialogContent className="max-w-md">
-        <DialogTitle>¿Eliminar tu cuenta?</DialogTitle>
+        <DialogTitle>{t("profile.deleteAccountDialog.deleteAccount")}</DialogTitle>
         <DialogDescription className="m-0">
-          Se borrarán para siempre tu usuario y los datos de las empresas en las que eres el único usuario.
-          {hasPassword && " Escribe tu contraseña para confirmarlo."}
+          {t("profile.deleteAccountDialog.user")}
+          {hasPassword && t("profile.deleteAccountDialog.password")}
         </DialogDescription>
         <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
           {hasPassword && (
-            <Field label="Contraseña" action={<ForgotPasswordLink />}>
+            <Field label={t("profile.deleteAccountDialog.password2")} action={<ForgotPasswordLink />}>
               {(props) => (
                 <Input
                   {...props}
@@ -372,11 +430,11 @@ function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="secondary" disabled={pending}>
-                Cancelar
+                {t("common.cancel")}
               </Button>
             </DialogClose>
             <Button type="submit" variant="destructive" disabled={pending || (hasPassword && !password)}>
-              {pending ? "Eliminando…" : "Eliminar cuenta"}
+              {pending ? t("profile.deleteAccountDialog.action") : t("profile.deleteAccountDialog.deleteAccount2")}
             </Button>
           </DialogFooter>
         </form>

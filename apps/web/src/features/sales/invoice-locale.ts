@@ -1,76 +1,368 @@
+import { t } from "@/i18n";
 import type { Option } from "./sales-model";
 
 /** Languages a document can be printed in. Empty means the client's default. */
 export const LANGUAGES: Option[] = [
-  { value: "es", label: "Español" },
-  { value: "ca", label: "Catalán" },
-  { value: "en", label: "Inglés" },
-  { value: "gl", label: "Gallego" },
-  { value: "de", label: "Alemán" },
-  { value: "fr", label: "Francés" },
-  { value: "eu", label: "Euskera" },
+  {
+    value: "es",
+    get label() {
+      return t("sales.invoiceLocale.languages.es");
+    },
+  },
+  {
+    value: "ca",
+    get label() {
+      return t("sales.invoiceLocale.languages.ca");
+    },
+  },
+  {
+    value: "en",
+    get label() {
+      return t("sales.invoiceLocale.languages.en");
+    },
+  },
+  {
+    value: "gl",
+    get label() {
+      return t("sales.invoiceLocale.languages.gl");
+    },
+  },
+  {
+    value: "de",
+    get label() {
+      return t("sales.invoiceLocale.languages.de");
+    },
+  },
+  {
+    value: "fr",
+    get label() {
+      return t("sales.invoiceLocale.languages.fr");
+    },
+  },
+  {
+    value: "eu",
+    get label() {
+      return t("sales.invoiceLocale.languages.eu");
+    },
+  },
 ];
 
 /** Number and date formats (regions) available for each language. */
 export const NUMBER_FORMATS: Record<string, Option[]> = {
   es: [
-    { value: "ES", label: "España" },
-    { value: "MX", label: "México" },
-    { value: "GT", label: "Guatemala" },
-    { value: "CR", label: "Costa Rica" },
-    { value: "PA", label: "Panamá" },
-    { value: "DO", label: "República Dominicana" },
-    { value: "VE", label: "Venezuela" },
-    { value: "CO", label: "Colombia" },
-    { value: "PE", label: "Perú" },
-    { value: "AR", label: "Argentina" },
-    { value: "EC", label: "Ecuador" },
-    { value: "CL", label: "Chile" },
-    { value: "UY", label: "Uruguay" },
-    { value: "PY", label: "Paraguay" },
-    { value: "BO", label: "Bolivia" },
-    { value: "SV", label: "El Salvador" },
-    { value: "HN", label: "Honduras" },
-    { value: "NI", label: "Nicaragua" },
-    { value: "PR", label: "Puerto Rico" },
-    { value: "US", label: "Estados Unidos" },
+    {
+      value: "ES",
+      get label() {
+        return t("sales.invoiceLocale.regions.es");
+      },
+    },
+    {
+      value: "MX",
+      get label() {
+        return t("sales.invoiceLocale.regions.mx");
+      },
+    },
+    {
+      value: "GT",
+      get label() {
+        return t("sales.invoiceLocale.regions.gt");
+      },
+    },
+    {
+      value: "CR",
+      get label() {
+        return t("sales.invoiceLocale.regions.cr");
+      },
+    },
+    {
+      value: "PA",
+      get label() {
+        return t("sales.invoiceLocale.regions.pa");
+      },
+    },
+    {
+      value: "DO",
+      get label() {
+        return t("sales.invoiceLocale.regions.do");
+      },
+    },
+    {
+      value: "VE",
+      get label() {
+        return t("sales.invoiceLocale.regions.ve");
+      },
+    },
+    {
+      value: "CO",
+      get label() {
+        return t("sales.invoiceLocale.regions.co");
+      },
+    },
+    {
+      value: "PE",
+      get label() {
+        return t("sales.invoiceLocale.regions.pe");
+      },
+    },
+    {
+      value: "AR",
+      get label() {
+        return t("sales.invoiceLocale.regions.ar");
+      },
+    },
+    {
+      value: "EC",
+      get label() {
+        return t("sales.invoiceLocale.regions.ec");
+      },
+    },
+    {
+      value: "CL",
+      get label() {
+        return t("sales.invoiceLocale.regions.cl");
+      },
+    },
+    {
+      value: "UY",
+      get label() {
+        return t("sales.invoiceLocale.regions.uy");
+      },
+    },
+    {
+      value: "PY",
+      get label() {
+        return t("sales.invoiceLocale.regions.py");
+      },
+    },
+    {
+      value: "BO",
+      get label() {
+        return t("sales.invoiceLocale.regions.bo");
+      },
+    },
+    {
+      value: "SV",
+      get label() {
+        return t("sales.invoiceLocale.regions.sv");
+      },
+    },
+    {
+      value: "HN",
+      get label() {
+        return t("sales.invoiceLocale.regions.hn");
+      },
+    },
+    {
+      value: "NI",
+      get label() {
+        return t("sales.invoiceLocale.regions.ni");
+      },
+    },
+    {
+      value: "PR",
+      get label() {
+        return t("sales.invoiceLocale.regions.pr");
+      },
+    },
+    {
+      value: "US",
+      get label() {
+        return t("sales.invoiceLocale.regions.us");
+      },
+    },
   ],
-  ca: [{ value: "ES", label: "España" }],
+  ca: [
+    {
+      value: "ES",
+      get label() {
+        return t("sales.invoiceLocale.regions.es");
+      },
+    },
+  ],
   en: [
-    { value: "US", label: "Estados Unidos" },
-    { value: "GB", label: "Reino Unido" },
-    { value: "AU", label: "Australia" },
-    { value: "CA", label: "Canadá" },
-    { value: "NZ", label: "Nueva Zelanda" },
-    { value: "IE", label: "Irlanda" },
-    { value: "ZA", label: "Sudáfrica" },
-    { value: "JM", label: "Jamaica" },
-    { value: "BZ", label: "Belice" },
-    { value: "TT", label: "Trinidad y Tobago" },
-    { value: "ZW", label: "Zimbabue" },
-    { value: "PH", label: "República de Filipinas" },
-    { value: "MY", label: "Malasia" },
-    { value: "IN", label: "India" },
-    { value: "HK", label: "RAE de Hong Kong" },
-    { value: "SG", label: "Singapur" },
+    {
+      value: "US",
+      get label() {
+        return t("sales.invoiceLocale.regions.us");
+      },
+    },
+    {
+      value: "GB",
+      get label() {
+        return t("sales.invoiceLocale.regions.gb");
+      },
+    },
+    {
+      value: "AU",
+      get label() {
+        return t("sales.invoiceLocale.regions.au");
+      },
+    },
+    {
+      value: "CA",
+      get label() {
+        return t("sales.invoiceLocale.regions.ca");
+      },
+    },
+    {
+      value: "NZ",
+      get label() {
+        return t("sales.invoiceLocale.regions.nz");
+      },
+    },
+    {
+      value: "IE",
+      get label() {
+        return t("sales.invoiceLocale.regions.ie");
+      },
+    },
+    {
+      value: "ZA",
+      get label() {
+        return t("sales.invoiceLocale.regions.za");
+      },
+    },
+    {
+      value: "JM",
+      get label() {
+        return t("sales.invoiceLocale.regions.jm");
+      },
+    },
+    {
+      value: "BZ",
+      get label() {
+        return t("sales.invoiceLocale.regions.bz");
+      },
+    },
+    {
+      value: "TT",
+      get label() {
+        return t("sales.invoiceLocale.regions.tt");
+      },
+    },
+    {
+      value: "ZW",
+      get label() {
+        return t("sales.invoiceLocale.regions.zw");
+      },
+    },
+    {
+      value: "PH",
+      get label() {
+        return t("sales.invoiceLocale.regions.ph");
+      },
+    },
+    {
+      value: "MY",
+      get label() {
+        return t("sales.invoiceLocale.regions.my");
+      },
+    },
+    {
+      value: "IN",
+      get label() {
+        return t("sales.invoiceLocale.regions.in");
+      },
+    },
+    {
+      value: "HK",
+      get label() {
+        return t("sales.invoiceLocale.regions.hk");
+      },
+    },
+    {
+      value: "SG",
+      get label() {
+        return t("sales.invoiceLocale.regions.sg");
+      },
+    },
   ],
-  gl: [{ value: "ES", label: "España" }],
+  gl: [
+    {
+      value: "ES",
+      get label() {
+        return t("sales.invoiceLocale.regions.es");
+      },
+    },
+  ],
   de: [
-    { value: "DE", label: "Alemania" },
-    { value: "CH", label: "Suiza" },
-    { value: "AT", label: "Austria" },
-    { value: "LU", label: "Luxemburgo" },
-    { value: "LI", label: "Liechtenstein" },
+    {
+      value: "DE",
+      get label() {
+        return t("sales.invoiceLocale.regions.de");
+      },
+    },
+    {
+      value: "CH",
+      get label() {
+        return t("sales.invoiceLocale.regions.ch");
+      },
+    },
+    {
+      value: "AT",
+      get label() {
+        return t("sales.invoiceLocale.regions.at");
+      },
+    },
+    {
+      value: "LU",
+      get label() {
+        return t("sales.invoiceLocale.regions.lu");
+      },
+    },
+    {
+      value: "LI",
+      get label() {
+        return t("sales.invoiceLocale.regions.li");
+      },
+    },
   ],
   fr: [
-    { value: "FR", label: "Francia" },
-    { value: "BE", label: "Bélgica" },
-    { value: "CA", label: "Canadá" },
-    { value: "LU", label: "Luxemburgo" },
-    { value: "MC", label: "Mónaco" },
-    { value: "CH", label: "Suiza" },
+    {
+      value: "FR",
+      get label() {
+        return t("sales.invoiceLocale.regions.fr");
+      },
+    },
+    {
+      value: "BE",
+      get label() {
+        return t("sales.invoiceLocale.regions.be");
+      },
+    },
+    {
+      value: "CA",
+      get label() {
+        return t("sales.invoiceLocale.regions.ca");
+      },
+    },
+    {
+      value: "LU",
+      get label() {
+        return t("sales.invoiceLocale.regions.lu");
+      },
+    },
+    {
+      value: "MC",
+      get label() {
+        return t("sales.invoiceLocale.regions.mc");
+      },
+    },
+    {
+      value: "CH",
+      get label() {
+        return t("sales.invoiceLocale.regions.ch");
+      },
+    },
   ],
-  eu: [{ value: "ES", label: "España" }],
+  eu: [
+    {
+      value: "ES",
+      get label() {
+        return t("sales.invoiceLocale.regions.es");
+      },
+    },
+  ],
 };
 
 /** First format of a language, used when the language changes. */

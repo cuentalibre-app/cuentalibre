@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Lock } from "lucide-react";
@@ -12,12 +13,16 @@ import { BILLING_PATH } from "./settings-model";
  * Read-only, it explains why instead, so nobody fills in a form the server would then reject.
  */
 export function RequireWritable({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const billing = useBilling();
   const navigate = useNavigate();
   // Opened from outside the app (a bookmark, a new tab), there is no page of ours to go back to
   const back = useLocation().key === "default" ? () => void navigate("/") : () => void navigate(-1);
   if (!billing || billing.plan.canWrite) return children;
-  const ended = planState(billing) === "subscriptionEnded" ? "Tu suscripción ha terminado" : "Tu prueba ha terminado";
+  const ended =
+    planState(billing) === "subscriptionEnded"
+      ? t("settings.readOnlyGate.ended.subscription")
+      : t("settings.readOnlyGate.ended.message");
 
   return (
     <div className="flex flex-col items-center gap-2 px-5 py-20 text-center">
@@ -25,20 +30,17 @@ export function RequireWritable({ children }: { children: ReactNode }) {
         <Lock strokeWidth={1.8} aria-hidden="true" />
       </span>
       <h1 className="m-0 text-xl font-semibold tracking-tight">{ended}</h1>
-      <p className="m-0 max-w-sm text-muted-foreground">
-        Tu empresa está en solo lectura: puedes consultar y exportar todo, pero para crear o importar necesitas una
-        suscripción.
-      </p>
+      <p className="m-0 max-w-sm text-muted-foreground">{t("settings.readOnlyGate.requireWritable.businessReading")}</p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <Link to={BILLING_PATH} className={buttonVariants()}>
-          Suscribirme
+          {t("settings.readOnlyGate.requireWritable.link")}
         </Link>
         <Link to={EXPORT_PATH} className={buttonVariants({ variant: "secondary" })}>
-          Exportar mis datos
+          {t("settings.readOnlyGate.requireWritable.exportDetails")}
         </Link>
       </div>
       <Button variant="secondary" onClick={back} className="mt-2">
-        Volver
+        {t("common.goBack")}
       </Button>
     </div>
   );

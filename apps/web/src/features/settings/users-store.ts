@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { toIsoDate } from "@cuentalibre/core";
 import type { CompanyUser, OrganizationMember, UserRole } from "@cuentalibre/contracts";
 import { createCollection } from "@/data/collection";
@@ -17,9 +18,33 @@ export const usersStore = {
 };
 
 export const ROLES: (Option<UserRole> & { hint: string })[] = [
-  { value: "admin", label: "Administrador", hint: "Acceso completo, también a la configuración y los usuarios." },
-  { value: "standard", label: "Usuario estándar", hint: "Crea y edita documentos, pero no cambia la configuración." },
-  { value: "readOnly", label: "Solo lectura", hint: "Consulta y descarga, sin cambiar nada." },
+  {
+    value: "admin",
+    get label() {
+      return t("settings.usersStore.roles.adminLabel");
+    },
+    get hint() {
+      return t("settings.usersStore.roles.adminHint");
+    },
+  },
+  {
+    value: "standard",
+    get label() {
+      return t("settings.usersStore.roles.standardLabel");
+    },
+    get hint() {
+      return t("settings.usersStore.roles.standardHint");
+    },
+  },
+  {
+    value: "readOnly",
+    get label() {
+      return t("settings.usersStore.roles.readOnlyLabel");
+    },
+    get hint() {
+      return t("settings.usersStore.roles.readOnlyHint");
+    },
+  },
 ];
 
 export const roleLabel = (role: UserRole) => ROLES.find((r) => r.value === role)?.label ?? role;

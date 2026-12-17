@@ -1,3 +1,6 @@
+import { dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -43,7 +46,7 @@ import {
 } from "@/features/sales/list-parts";
 import { GroupedSelect } from "@/features/sales/form-fields";
 import { TagChips } from "@/features/settings/tag-chip";
-import { MONTHS, formatDate, formatShortDate, parseEuros, periodCode } from "@/lib/format";
+import { formatDate, formatShortDate, parseEuros, periodCode } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { attachmentUrl, canOpenAttachment } from "@/data/files";
@@ -52,7 +55,7 @@ import { AttachmentsDialog } from "./form-parts";
 import { PurchaseLink } from "./purchase-detail";
 import { PurchasePaymentsDialog } from "./payment-dialogs";
 import {
-  ASSET_CATEGORY_LABELS,
+  assetCategoryLabel,
   EXPENSE_TYPE_GROUPS,
   NEW_ASSET_PATH,
   NEW_PURCHASE_PATH,
@@ -80,22 +83,42 @@ const LIST_KINDS: Record<
   { title: string; help: string; newLabel: string; newPath: string; export: string; empty: string; filtered: string }
 > = {
   invoice: {
-    title: "Facturas recibidas",
-    help: "Las facturas de tus proveedores. Su IVA y su importe se deducen en tus impuestos.",
-    newLabel: "Nueva factura recibida",
+    get title() {
+      return t("navigation.labels.receivedInvoices");
+    },
+    get help() {
+      return t("purchases.purchasesList.listKinds.invoiceHelp");
+    },
+    get newLabel() {
+      return t("purchases.purchasesList.listKinds.invoiceNewLabel");
+    },
     newPath: NEW_PURCHASE_PATH,
     export: "facturas-recibidas",
-    empty: "No hay facturas recibidas en este periodo.",
-    filtered: "Ninguna factura coincide con los filtros.",
+    get empty() {
+      return t("purchases.purchasesList.listKinds.invoiceEmpty");
+    },
+    get filtered() {
+      return t("purchases.purchasesList.listKinds.invoiceFiltered");
+    },
   },
   asset: {
-    title: "Bienes de inversión",
-    help: "Compras que usas durante años, como un ordenador o una furgoneta. Se deducen poco a poco con la amortización.",
-    newLabel: "Nuevo bien de inversión",
+    get title() {
+      return t("navigation.labels.assets");
+    },
+    get help() {
+      return t("purchases.purchasesList.listKinds.assetHelp");
+    },
+    get newLabel() {
+      return t("purchases.purchasesList.listKinds.assetNewLabel");
+    },
     newPath: NEW_ASSET_PATH,
     export: "bienes-de-inversion",
-    empty: "No hay bienes de inversión comprados en este periodo.",
-    filtered: "Ningún bien de inversión coincide con los filtros.",
+    get empty() {
+      return t("purchases.purchasesList.listKinds.assetEmpty");
+    },
+    get filtered() {
+      return t("purchases.purchasesList.listKinds.assetFiltered");
+    },
   },
 };
 
@@ -179,6 +202,7 @@ function matches(r: Row, f: Filters): boolean {
 }
 
 export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKind }) {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -247,14 +271,14 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
   // On phones the status sits in the filter panel, so the toolbar fits on one line
   const statusFilter = (
     <Select value={filters.status} onValueChange={(v) => set("status", v)}>
-      <SelectTrigger aria-label="Filtrar por estado" className="min-w-44">
+      <SelectTrigger aria-label={t("purchases.purchasesList.statusFilter.status")} className="min-w-44">
         <span className="flex-1 text-left">
           <SelectValue />
         </span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>Todos los estados</SelectItem>
+        <SelectItem value={ALL}>{t("purchases.purchasesList.statusFilter.message")}</SelectItem>
         {PURCHASE_STATUS_ORDER.map((s) => (
           <SelectItem key={s} value={s}>
             {PURCHASE_STATUS[s].label}
@@ -288,7 +312,7 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
         )}
 
         <section
-          aria-label={`Listado de ${copy.title.toLowerCase()}`}
+          aria-label={t("purchases.purchasesList.purchasesListPage.list", { lowerCase: copy.title.toLowerCase() })}
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
@@ -296,8 +320,12 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
             <SearchField
               value={filters.query}
               onChange={(e) => set("query", e.target.value)}
-              placeholder={desktop ? "Número, proveedor o NIF" : "Buscar"}
-              aria-label="Buscar"
+              placeholder={
+                desktop
+                  ? t("purchases.purchasesList.purchasesListPage.numberSupplierTaxIdPlaceholder")
+                  : t("common.search")
+              }
+              aria-label={t("common.search")}
             />
             <div className="max-lg:hidden">{statusFilter}</div>
             <PeriodSelect
@@ -320,8 +348,8 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
             />
             <ToolbarButton
               icon={Download}
-              text="CSV"
-              label="Descargar en CSV"
+              text={t("purchases.purchasesList.purchasesListPage.text")}
+              label={t("purchases.purchasesList.purchasesListPage.download")}
               className="max-lg:hidden lg:ml-auto"
               disabled={rows.length === 0}
               onClick={() => exportCsv(rows, exportName, kind)}
@@ -332,7 +360,7 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
             <FiltersPanel
               lead={
                 <div className="flex min-w-0 flex-col gap-1 lg:hidden">
-                  <span className="field-label">Estado</span>
+                  <span className="field-label">{t("common.status")}</span>
                   {statusFilter}
                 </div>
               }
@@ -350,7 +378,9 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
             <EmptyState
               message={filtered ? copy.filtered : copy.empty}
               hint={
-                filtered ? "Prueba con otro término o quita algún filtro." : "Puedes cambiar el periodo en el selector."
+                filtered
+                  ? t("purchases.purchasesList.purchasesListPage.hint")
+                  : t("purchases.purchasesList.purchasesListPage.changePeriodHint")
               }
               action={
                 !filtered && (
@@ -383,7 +413,9 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
 
 /** Deductible figures first: they are what lowers the taxes (forms 303 and 130). */
 function PurchaseSummary({ rows }: { rows: Row[] }) {
-  const invoices = (n: number) => (n === 1 ? "1 factura" : `${n} facturas`);
+  const { t } = useTranslation();
+  const invoices = (n: number) =>
+    n === 1 ? t("purchases.purchasesList.invoices.invoice") : t("purchases.purchasesList.invoices.invoices", { n });
   const unpaid = rows.filter((r) => r.status !== "paid");
   const overdue = sum(
     rows.filter((r) => r.status === "overdue"),
@@ -393,28 +425,30 @@ function PurchaseSummary({ rows }: { rows: Row[] }) {
   const vat = sum(rows, "vat");
   const stats: { label: string; value: Cents; detail: ReactNode }[] = [
     {
-      label: "Gasto deducible",
+      label: t("purchases.purchasesList.stats.expenseDeductible"),
       value: sum(rows, "deductibleBase"),
-      detail: `Sin IVA · base total ${formatEUR(base)}`,
+      detail: t("purchases.purchasesList.stats.withoutVatBaseTotal", { eUR: formatEUR(base) }),
     },
     {
-      label: "IVA soportado deducible",
+      label: t("purchases.purchasesList.stats.vatDeductible"),
       value: sum(rows, "deductibleVat"),
-      detail: `De ${formatEUR(vat)} de IVA en facturas`,
+      detail: t("purchases.purchasesList.stats.vatInvoices", { eUR: formatEUR(vat) }),
     },
     {
-      label: "Total facturas",
+      label: t("purchases.purchasesList.stats.totalInvoices"),
       value: sum(rows, "total"),
-      detail: `${invoices(rows.length)} · con IVA y retención`,
+      detail: t("purchases.purchasesList.stats.vatWithholding", { invoices: invoices(rows.length) }),
     },
     {
-      label: "Pendiente de pago",
+      label: t("purchases.purchasesList.stats.pendingPayment"),
       value: sum(unpaid, "outstanding"),
       detail:
         overdue > 0 ? (
-          <span className="text-destructive">{formatEUR(overdue)} vencido</span>
+          <span className="text-destructive">
+            {t("purchases.purchasesList.stats.detail", { eUR: formatEUR(overdue) })}
+          </span>
         ) : (
-          `${invoices(unpaid.length)} sin pagar del todo`
+          t("purchases.purchasesList.stats.withoutPay", { invoices: invoices(unpaid.length) })
         ),
     },
   ];
@@ -438,28 +472,30 @@ function PurchaseSummary({ rows }: { rows: Row[] }) {
 
 /** Investment goods: what they cost and what they lower the income tax by through amortization. */
 function AssetSummary({ rows, amortization }: { rows: Row[]; amortization: Cents }) {
-  const goods = (n: number) => (n === 1 ? "1 bien" : `${n} bienes`);
+  const { t } = useTranslation();
+  const goods = (n: number) =>
+    n === 1 ? t("purchases.purchasesList.goods.message") : t("purchases.purchasesList.goods.message2", { n });
   const unpaid = rows.filter((r) => r.status !== "paid");
   const stats: { label: string; value: Cents; detail: ReactNode }[] = [
     {
-      label: "Amortización del periodo",
+      label: t("purchases.purchasesList.stats.amortizationLabel"),
       value: amortization,
-      detail: "Gasto deducible de todos tus bienes",
+      detail: t("purchases.purchasesList.stats.amortizationDetail"),
     },
     {
-      label: "IVA soportado deducible",
+      label: t("purchases.purchasesList.stats.vatDeductible"),
       value: sum(rows, "deductibleVat"),
-      detail: "Se deduce entero al comprarlos",
+      detail: t("purchases.purchasesList.stats.detail2"),
     },
     {
-      label: "Comprado en el periodo",
+      label: t("purchases.purchasesList.stats.period"),
       value: sum(rows, "base"),
-      detail: `${goods(rows.length)} · sin IVA`,
+      detail: t("purchases.purchasesList.stats.withoutVat", { goods: goods(rows.length) }),
     },
     {
-      label: "Pendiente de pago",
+      label: t("purchases.purchasesList.stats.pendingPayment"),
       value: sum(unpaid, "outstanding"),
-      detail: `${goods(unpaid.length)} sin pagar del todo`,
+      detail: t("purchases.purchasesList.stats.withoutPay2", { goods: goods(unpaid.length) }),
     },
   ];
   // Phones already get these figures on Inicio: the list starts right away
@@ -498,6 +534,7 @@ function FiltersPanel({
   onChange: <K extends keyof Filters>(key: K, value: Filters[K]) => void;
   onClear: () => void;
 }) {
+  const { t } = useTranslation();
   const label = "field-label";
   const all = (text: string) => ({ value: ALL, label: text });
   return (
@@ -507,25 +544,25 @@ function FiltersPanel({
     >
       {lead}
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Proveedor</span>
+        <span className={label}>{t("navigation.labels.supplier")}</span>
         <GroupedSelect
           id="filter-supplier"
           value={filters.supplierId}
           onChange={(v) => onChange("supplierId", v)}
-          groups={[{ options: [all("Todos"), ...suppliers.map((s) => ({ value: s.id, label: s.name }))] }]}
+          groups={[{ options: [all(t("common.all")), ...suppliers.map((s) => ({ value: s.id, label: s.name }))] }]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Tipo de gasto</span>
+        <span className={label}>{t("purchases.purchasesList.filtersPanel.typeExpense")}</span>
         <GroupedSelect
           id="filter-expense-type"
           value={filters.expenseType}
           onChange={(v) => onChange("expenseType", v)}
-          groups={[{ options: [all("Todos")] }, ...EXPENSE_TYPE_GROUPS]}
+          groups={[{ options: [all(t("common.all"))] }, ...EXPENSE_TYPE_GROUPS]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Mes</span>
+        <span className={label}>{t("purchases.purchasesList.filtersPanel.month")}</span>
         <GroupedSelect
           id="filter-month"
           value={filters.month}
@@ -533,32 +570,37 @@ function FiltersPanel({
           groups={[
             {
               options: [
-                all("Todo el periodo"),
-                ...periodMonths(period).map((m) => ({ value: String(m), label: MONTHS[m]! })),
+                all(t("common.wholePeriod")),
+                ...periodMonths(period).map((m) => ({ value: String(m), label: dateLabels.month(m) })),
               ],
             },
           ]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Etiqueta</span>
+        <span className={label}>{t("purchases.purchasesList.filtersPanel.tag")}</span>
         <GroupedSelect
           id="filter-tag"
           value={filters.tag}
           onChange={(v) => onChange("tag", v)}
           disabled={tags.length === 0}
           groups={[
-            { options: [all(tags.length ? "Todas" : "Sin etiquetas"), ...tags.map((t) => ({ value: t, label: t }))] },
+            {
+              options: [
+                all(tags.length ? t("common.allFeminine") : t("contacts.contactsList.contactsListPage.withoutTags")),
+                ...tags.map((t) => ({ value: t, label: t })),
+              ],
+            },
           ]}
         />
       </label>
       <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-        <legend className={cn(label, "mb-1 p-0")}>Total entre</legend>
+        <legend className={cn(label, "mb-1 p-0")}>{t("purchases.purchasesList.filtersPanel.total")}</legend>
         <div className="flex items-center gap-1.5">
           <Input
             inputMode="decimal"
-            placeholder="Desde"
-            aria-label="Total desde"
+            placeholder={t("purchases.purchasesList.filtersPanel.placeholder")}
+            aria-label={t("purchases.purchasesList.filtersPanel.total2")}
             value={filters.totalFrom}
             onChange={(e) => onChange("totalFrom", e.target.value)}
             aria-invalid={filters.totalFrom && parseEuros(filters.totalFrom) === null ? true : undefined}
@@ -567,8 +609,8 @@ function FiltersPanel({
           <span className="text-muted-foreground">–</span>
           <Input
             inputMode="decimal"
-            placeholder="Hasta"
-            aria-label="Total hasta"
+            placeholder={t("purchases.purchasesList.filtersPanel.placeholder2")}
+            aria-label={t("purchases.purchasesList.filtersPanel.total3")}
             value={filters.totalTo}
             onChange={(e) => onChange("totalTo", e.target.value)}
             aria-invalid={filters.totalTo && parseEuros(filters.totalTo) === null ? true : undefined}
@@ -578,7 +620,7 @@ function FiltersPanel({
       </fieldset>
       <Button variant="secondary" onClick={onClear} className="justify-self-start">
         <X strokeWidth={1.8} aria-hidden="true" />
-        Quitar filtros
+        {t("common.clearFilters")}
       </Button>
     </div>
   );
@@ -593,21 +635,75 @@ interface Sort {
 
 /** Columns marked `wide` only show when the page is wide; on small laptops the total is enough. */
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean; wide?: boolean }[] = [
-  { key: "number", label: "Nº" },
-  { key: "date", label: "Fecha" },
-  { key: "supplier", label: "Proveedor" },
-  { key: "status", label: "Estado" },
-  { key: "base", label: "Base\nimponible", numeric: true, wide: true },
-  { key: "vat", label: "IVA", numeric: true, wide: true },
-  { key: "withholding", label: "Retención", numeric: true, wide: true },
-  { key: "total", label: "Total", numeric: true },
+  {
+    key: "number",
+    get label() {
+      return t("common.number");
+    },
+  },
+  {
+    key: "date",
+    get label() {
+      return t("common.date");
+    },
+  },
+  {
+    key: "supplier",
+    get label() {
+      return t("navigation.labels.supplier");
+    },
+  },
+  {
+    key: "status",
+    get label() {
+      return t("common.status");
+    },
+  },
+  {
+    key: "base",
+    get label() {
+      return t("purchases.purchasesList.baseLabel");
+    },
+    numeric: true,
+    wide: true,
+  },
+  {
+    key: "vat",
+    get label() {
+      return t("common.vat");
+    },
+    numeric: true,
+    wide: true,
+  },
+  {
+    key: "withholding",
+    get label() {
+      return t("common.withholding");
+    },
+    numeric: true,
+    wide: true,
+  },
+  {
+    key: "total",
+    get label() {
+      return t("common.total");
+    },
+    numeric: true,
+  },
 ];
 const { wideOnly } = table;
 
 /** Investment goods show the period's amortization where invoices show the withholding. */
 const ASSET_COLUMNS = COLUMNS.map((c) =>
   c.key === "withholding"
-    ? { key: "amortization" as const, label: "Amortización\ndel periodo", numeric: true, wide: true }
+    ? {
+        key: "amortization" as const,
+        get label() {
+          return t("purchases.purchasesList.assetColumns.period");
+        },
+        numeric: true,
+        wide: true,
+      }
     : c,
 );
 
@@ -643,8 +739,8 @@ const newPathFor = (doc: PurchaseInvoice) => (doc.asset ? NEW_ASSET_PATH : NEW_P
 /** "Vence el 02 oct 2026 · contabilizada el 06 oct 2026" */
 function dateHint(doc: PurchaseInvoice): string | null {
   const parts = [
-    doc.bookedOn !== doc.issuedOn && `Fecha de factura: ${formatDate(doc.issuedOn)}`,
-    doc.dueOn && `Vencimiento: ${formatDate(doc.dueOn)}`,
+    doc.bookedOn !== doc.issuedOn && t("purchases.purchasesList.parts.dateInvoice", { date: formatDate(doc.issuedOn) }),
+    doc.dueOn && t("purchases.purchasesList.parts.dueDate", { date: formatDate(doc.dueOn) }),
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
 }
@@ -662,6 +758,7 @@ function PurchasesTable({
   onSort: (sort: Sort) => void;
   onFilterSupplier: (supplierId: string) => void;
 }) {
+  const { t } = useTranslation();
   // Tighter than the default so ten columns fit on a laptop screen
   const th = cn(table.th, "px-2");
   const td = cn(table.td, "px-2");
@@ -681,10 +778,10 @@ function PurchasesTable({
               />
             ))}
             <th scope="col" className={cn(th, wideOnly, "text-right")}>
-              Imputable
+              {t("purchases.purchasesList.purchasesTable.message")}
             </th>
             <th scope="col" className={cn(th, "text-center")}>
-              Acciones
+              {t("common.actions")}
             </th>
           </tr>
         </thead>
@@ -705,9 +802,9 @@ function PurchasesTable({
                   {r.doc.asset && (
                     <span
                       className="block max-w-36 truncate font-sans text-xs text-muted-foreground"
-                      title={ASSET_CATEGORY_LABELS[r.doc.asset.category]}
+                      title={assetCategoryLabel(r.doc.asset.category)}
                     >
-                      {ASSET_CATEGORY_LABELS[r.doc.asset.category]}
+                      {assetCategoryLabel(r.doc.asset.category)}
                     </span>
                   )}
                 </td>
@@ -738,14 +835,16 @@ function PurchasesTable({
                         <Button
                           variant="ghost"
                           size="sm"
-                          aria-label={`Ver solo las facturas de ${r.supplier.name}`}
+                          aria-label={t("purchases.purchasesList.purchasesTable.viewInvoices", {
+                            name: r.supplier.name,
+                          })}
                           onClick={() => onFilterSupplier(r.supplier.id)}
                           className="absolute -right-1.5 size-7 bg-card px-0 opacity-0 shadow-sm group-hover:opacity-100 focus-visible:opacity-100"
                         >
                           <Filter className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>Filtrar por este proveedor</TooltipContent>
+                      <TooltipContent>{t("purchases.purchasesList.purchasesTable.supplier")}</TooltipContent>
                     </Tooltip>
                   </div>
                 </td>
@@ -780,7 +879,13 @@ function PurchasesTable({
           <tr className="border-t border-border bg-muted font-semibold">
             <td colSpan={4} className={cn(td, "text-sm text-muted-foreground")}>
               {rows.length}{" "}
-              {kind === "asset" ? (rows.length === 1 ? "bien" : "bienes") : rows.length === 1 ? "factura" : "facturas"}
+              {kind === "asset"
+                ? rows.length === 1
+                  ? "bien"
+                  : "bienes"
+                : rows.length === 1
+                  ? t("purchases.purchasesList.purchasesTable.invoice")
+                  : t("purchases.purchasesList.purchasesTable.invoices")}
             </td>
             <td className={cn(td, wideOnly, "text-right amount")}>
               <AnimatedAmount value={sum(rows, "base")} />
@@ -809,8 +914,12 @@ function PurchasesTable({
 }
 
 function StatusBadge({ row }: { row: Row }) {
+  const { t } = useTranslation();
   const status = PURCHASE_STATUS[row.status];
-  const detail = row.status === "paid" ? status.hint : `${status.hint} Quedan ${formatEUR(row.outstanding)} por pagar.`;
+  const detail =
+    row.status === "paid"
+      ? status.hint
+      : t("purchases.purchasesList.detail.pay", { hint: status.hint, eUR: formatEUR(row.outstanding) });
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -825,12 +934,16 @@ function StatusBadge({ row }: { row: Row }) {
 
 /** What share of the invoice counts for taxes, and the deductible amounts it leaves. */
 function Imputation({ row }: { row: Row }) {
+  const { t } = useTranslation();
   const { imputation, vatImputation } = row.doc;
   const partial = imputation !== 100 || (vatImputation !== null && vatImputation !== 100);
   return (
     <>
       <span className={cn("block text-sm font-medium whitespace-nowrap", partial && "text-warning")}>
-        {imputation} %{vatImputation !== null && vatImputation !== imputation && ` · IVA ${vatImputation} %`}
+        {imputation} %
+        {vatImputation !== null &&
+          vatImputation !== imputation &&
+          t("purchases.purchasesList.imputation.vat", { vatImputation })}
       </span>
       {/* Investment goods deduct their base through the amortization, not here */}
       <ImputableAmounts base={row.doc.asset ? null : row.deductibleBase} vat={row.deductibleVat} />
@@ -839,15 +952,21 @@ function Imputation({ row }: { row: Row }) {
 }
 
 function ImputableAmounts({ base, vat }: { base: Cents | null; vat: Cents }) {
+  const { t } = useTranslation();
   return (
     <span className="block text-xs leading-tight font-normal whitespace-nowrap text-muted-foreground">
-      {base !== null && <span className="block amount">B.I. {formatEUR(base)}</span>}
-      <span className="block amount">IVA {formatEUR(vat)}</span>
+      {base !== null && (
+        <span className="block amount">
+          {t("purchases.purchasesList.imputableAmounts.message", { eUR: formatEUR(base) })}
+        </span>
+      )}
+      <span className="block amount">{t("purchases.purchasesList.imputableAmounts.vat", { eUR: formatEUR(vat) })}</span>
     </span>
   );
 }
 
 function PurchasesList({ rows }: { rows: Row[] }) {
+  const { t } = useTranslation();
   return (
     <ul className="m-0 flex list-none flex-col overflow-hidden surface px-4 py-0 lg:hidden">
       {rows.map((r, i) => (
@@ -877,10 +996,12 @@ function PurchasesList({ rows }: { rows: Row[] }) {
       ))}
       <li className="flex justify-between py-3 text-sm text-muted-foreground">
         <span>
-          {rows.length} {rows.length === 1 ? "factura" : "facturas"}
+          {rows.length}{" "}
+          {rows.length === 1 ? t("purchases.purchasesList.invoice") : t("purchases.purchasesList.invoicesText")}
         </span>
         <span>
-          Total <AnimatedAmount value={sum(rows, "total")} className="amount font-semibold text-foreground" />
+          {t("purchases.purchasesList.total")}{" "}
+          <AnimatedAmount value={sum(rows, "total")} className="amount font-semibold text-foreground" />
         </span>
       </li>
     </ul>
@@ -889,6 +1010,7 @@ function PurchasesList({ rows }: { rows: Row[] }) {
 
 /** Every operation available on a received invoice, grouped so the menu can split them with separators. */
 function usePurchaseActions(row: Row) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const lockedQuarterOf = useLockedQuarter();
   const { doc } = row;
@@ -897,7 +1019,10 @@ function usePurchaseActions(row: Row) {
 
   const [dialog, setDialog] = useState<"documents" | "payments" | null>(null);
   const attach: Action = {
-    label: attachments.length > 0 ? `Documentos adjuntos (${attachments.length})` : "Adjuntar documentos",
+    label:
+      attachments.length > 0
+        ? t("purchases.purchasesList.attach.documentsAttachments", { length: attachments.length })
+        : t("purchases.purchasesList.attach.attachDocuments"),
     icon: Paperclip,
     run: () => setDialog("documents"),
   };
@@ -905,9 +1030,9 @@ function usePurchaseActions(row: Row) {
   const dialogs =
     dialog === "documents" ? (
       <AttachmentsDialog
-        title={`Documentos de la factura ${doc.number}`}
+        title={t("purchases.purchasesList.dialogs.documentsInvoice", { number: doc.number })}
         attachments={attachments}
-        examples="La factura del proveedor, el justificante de pago…"
+        examples={t("purchases.purchasesList.dialogs.examples")}
         onChange={(next) => purchasesStore.update(doc.id, { attachments: next })}
         onOpenChange={close}
       />
@@ -917,46 +1042,65 @@ function usePurchaseActions(row: Row) {
 
   const view: Action = {
     label: viewable
-      ? "Ver justificante"
+      ? t("purchases.purchasesList.view.viewReceipt")
       : attachments.length > 0
-        ? "Justificante no disponible en esta sesión"
-        : "Sin justificante adjunto",
+        ? t("purchases.purchasesList.view.receiptSession")
+        : t("purchases.purchasesList.view.withoutReceiptAttachment"),
     icon: ExternalLink,
     run: viewable ? () => window.open(attachmentUrl(viewable), "_blank", "noopener") : undefined,
   };
 
   // As with issued invoices, the dollar opens the payments: nothing is booked without confirming it
-  const primary: Action = { label: "Gestionar los pagos", icon: CircleDollarSign, run: () => setDialog("payments") };
+  const primary: Action = {
+    label: t("purchases.purchasesList.primary.payments"),
+    icon: CircleDollarSign,
+    run: () => setDialog("payments"),
+  };
 
   const locked = lockedQuarterOf(doc.bookedOn) !== null;
   // A credit note names the invoice it corrects, so the invoice stays while it does
   const blocker = locked
-    ? "trimestre cerrado"
+    ? t("purchases.purchasesList.blocker.quarterClosed")
     : purchasesStore.all().some((d) => d.rectifiesId === doc.id)
-      ? "tiene un abono"
+      ? t("purchases.purchasesList.blocker.message")
       : null;
   const groups: Action[][] = [
     [
-      { label: locked ? "Ver factura" : "Editar factura", icon: Pencil, run: () => navigate(purchasePath(doc)) },
-      { label: "Crear por copia", icon: Copy, run: () => navigate(`${newPathFor(doc)}?desde=${doc.id}`) },
+      {
+        label: locked
+          ? t("purchases.purchasesList.groups.viewInvoice")
+          : t("purchases.purchasesList.groups.editInvoice"),
+        icon: Pencil,
+        run: () => navigate(purchasePath(doc)),
+      },
+      {
+        label: t("purchases.purchasesList.groups.create"),
+        icon: Copy,
+        run: () => navigate(`${newPathFor(doc)}?desde=${doc.id}`),
+      },
     ],
     [primary, attach, view],
     [
       {
-        label: "Registrar un abono de esta factura",
+        label: t("purchases.purchasesList.groups.recordInvoice"),
         icon: FileX2,
         run: () => navigate(`${newPathFor(doc)}?desde=${doc.id}&abono=1`),
       },
     ],
     [
       {
-        label: `Eliminar factura ${doc.number}` + (blocker ? ` (${blocker})` : ""),
+        label:
+          t("purchases.purchasesList.groups.deleteInvoice", { number: doc.number }) + (blocker ? ` (${blocker})` : ""),
         icon: Trash2,
         danger: true,
         run: blocker
           ? undefined
           : () => {
-              if (window.confirm(`¿Eliminar la factura ${doc.number} de ${row.supplier.name}? No se puede deshacer.`))
+              if (
+                window.confirm(
+                  t("purchases.purchasesList.groups.deleteInvoice2", { number: doc.number, name: row.supplier.name }),
+                )
+              )
                 purchasesStore.remove(doc.id);
             },
       },
@@ -973,25 +1117,30 @@ function usePurchaseActions(row: Row) {
     essentials,
     dialogs,
     attachments: attachments.length,
-    label: `la factura ${doc.number}`,
+    label: t("purchases.purchasesList.purchaseActions.invoice", { number: doc.number }),
   };
 }
 
 /** Desktop: the usual operations one click away, the rest behind the ellipsis. */
 function QuickActions({ row }: { row: Row }) {
+  const { t } = useTranslation();
   const { attach, primary, groups, dialogs, attachments, label } = usePurchaseActions(row);
   return (
     <div className="flex items-center justify-center gap-0.5">
       {dialogs}
       <IconAction action={attach} badge={attachments} />
       <IconAction action={primary} />
-      <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label={`Más acciones de ${label}`} tooltip />} />
+      <ActionsMenu
+        groups={groups}
+        trigger={<MoreActionsTrigger label={t("purchases.purchasesList.quickActions.label", { label })} tooltip />}
+      />
     </div>
   );
 }
 
 /** Mobile: the everyday actions first, everything else one tap further. */
 function RowActions({ row }: { row: Row }) {
+  const { t } = useTranslation();
   const { groups, essentials, dialogs, label } = usePurchaseActions(row);
   return (
     <>
@@ -999,7 +1148,7 @@ function RowActions({ row }: { row: Row }) {
       <ActionsMenu
         groups={groups}
         essentials={essentials}
-        trigger={<MoreActionsTrigger label={`Acciones de ${label}`} />}
+        trigger={<MoreActionsTrigger label={t("purchases.purchasesList.rowActions.label", { label })} />}
       />
     </>
   );
@@ -1009,21 +1158,21 @@ function exportCsv(rows: Row[], name: string, kind: PurchaseListKind) {
   const asset = kind === "asset";
   downloadCsv(
     [
-      "Número",
-      "Fecha factura",
-      "Fecha contable",
-      "Proveedor",
-      "NIF",
-      asset ? "Tipo de bien" : "Tipo de gasto",
-      "Estado",
-      "Base imponible",
-      "IVA",
-      "Retención",
-      "Total",
-      "Pendiente",
-      "Imputación %",
-      asset ? "Amortización del periodo" : "Base deducible",
-      "IVA deducible",
+      t("purchases.purchasesList.exportCsv.number"),
+      t("purchases.purchasesList.exportCsv.dateInvoice"),
+      t("purchases.purchasesList.exportCsv.date"),
+      t("navigation.labels.supplier"),
+      t("common.taxId"),
+      asset ? t("purchases.purchasesList.exportCsv.type") : t("purchases.purchasesList.exportCsv.typeExpense"),
+      t("common.status"),
+      t("common.taxableBase"),
+      t("common.vat"),
+      t("common.withholding"),
+      t("common.total"),
+      t("common.pending"),
+      t("purchases.purchasesList.exportCsv.message"),
+      asset ? t("purchases.purchasesList.exportCsv.period") : t("purchases.purchasesList.exportCsv.baseDeductible"),
+      t("common.deductibleVat"),
     ],
     rows.map((r) => [
       r.doc.number,
@@ -1031,7 +1180,7 @@ function exportCsv(rows: Row[], name: string, kind: PurchaseListKind) {
       r.doc.bookedOn,
       r.supplier.name,
       r.supplier.taxId,
-      r.doc.asset ? ASSET_CATEGORY_LABELS[r.doc.asset.category] : expenseTypeLabel(r.doc.expenseType as ExpenseType),
+      r.doc.asset ? assetCategoryLabel(r.doc.asset.category) : expenseTypeLabel(r.doc.expenseType as ExpenseType),
       PURCHASE_STATUS[r.status].label,
       r.base,
       r.vat,

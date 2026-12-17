@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { SquarePen, X } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -14,6 +15,7 @@ export const HELP_CHAT_FAB_ID = "help-chat-fab";
  * button that opens it. It never takes room from the page, and the page stays usable while it is open.
  */
 export function HelpChatPanel({ className }: { className?: string }) {
+  const { t } = useTranslation();
   const { open, messages } = useHelpChat();
   const panel = useRef<HTMLElement>(null);
 
@@ -31,7 +33,7 @@ export function HelpChatPanel({ className }: { className?: string }) {
     <aside
       ref={panel}
       id={HELP_CHAT_PANEL_ID}
-      aria-label="Asistente"
+      aria-label={t("common.assistant")}
       inert={!open}
       onKeyDown={(e) => e.key === "Escape" && setHelpChatOpen(false)}
       className={cn(
@@ -46,26 +48,36 @@ export function HelpChatPanel({ className }: { className?: string }) {
       )}
     >
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-divider pr-2 pl-4">
-        <h2 className="m-0 text-md font-semibold tracking-tight">Asistente</h2>
+        <h2 className="m-0 text-md font-semibold tracking-tight">{t("common.assistant")}</h2>
         <TooltipProvider delayDuration={200}>
           <div className="flex items-center gap-0.5">
             {messages.length > 0 && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="Nueva conversación" onClick={resetHelpChat}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("help.chat.newConversation")}
+                    onClick={resetHelpChat}
+                  >
                     <SquarePen strokeWidth={1.8} aria-hidden="true" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">Nueva conversación</TooltipContent>
+                <TooltipContent side="bottom">{t("help.chat.newConversation")}</TooltipContent>
               </Tooltip>
             )}
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="Cerrar el asistente" onClick={() => setHelpChatOpen(false)}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("help.chat.close")}
+                  onClick={() => setHelpChatOpen(false)}
+                >
                   <X strokeWidth={1.8} aria-hidden="true" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Cerrar</TooltipContent>
+              <TooltipContent side="bottom">{t("common.close")}</TooltipContent>
             </Tooltip>
           </div>
         </TooltipProvider>

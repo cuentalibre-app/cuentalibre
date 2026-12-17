@@ -1,5 +1,6 @@
+import { t } from "@/i18n";
 import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ArrowUpDown, Copy, EllipsisVertical, Minus, Package, Plus, Trash2, X } from "lucide-react";
 import {
   newId,
@@ -111,13 +112,14 @@ export function toLines(drafts: LineDraft[]): SalesLine[] {
 /** Validation message for the lines, or undefined when they are fine. */
 export function linesError(drafts: LineDraft[]): string | undefined {
   const filled = drafts.filter((l) => !isBlank(l));
-  if (filled.length === 0) return "Añade al menos un concepto con su precio.";
+  if (filled.length === 0) return t("sales.documentEditor.linesError.concept");
   if (filled.some((l) => !l.concept.trim() || parseLine(l) === null))
-    return "Revisa los conceptos: cada uno necesita descripción, precio y cantidad válidos.";
+    return t("sales.documentEditor.linesError.conceptsDescription");
   return undefined;
 }
 
 export function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const listId = useId();
   const known = useTags();
@@ -140,7 +142,7 @@ export function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags:
     } else if (e.key === "Backspace" && !draft && tags.length) onChange(tags.slice(0, -1));
   };
   return (
-    <Field label="Etiquetas">
+    <Field label={t("sales.documentEditor.tagsField.tags")}>
       {(p) => (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
@@ -159,31 +161,43 @@ export function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags:
                   <option key={t.id} value={t.name} />
                 ))}
             </datalist>
-            <Button variant="secondary" size="icon" aria-label="Añadir etiqueta" title="Añadir etiqueta" onClick={add}>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={t("sales.documentEditor.tagsField.addTag")}
+              title={t("sales.documentEditor.tagsField.addTag")}
+              onClick={add}
+            >
               <Plus strokeWidth={1.8} aria-hidden="true" />
             </Button>
           </div>
           {isNew && (
             <div
               role="group"
-              aria-label="Color de la nueva etiqueta"
+              aria-label={t("sales.documentEditor.tagsField.newTag")}
               className="flex flex-col gap-2 rounded-lg bg-muted/50 p-2.5"
             >
               <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-                Etiqueta nueva
-                <span
-                  className="min-w-0 truncate rounded-full tag-color px-2.5 leading-6 font-medium"
-                  style={tagStyle(newColor)}
-                >
-                  {draft.trim()}
-                </span>
+                <Trans
+                  t={t}
+                  i18nKey="sales.documentEditor.tagsField.tagNew"
+                  values={{ trim: draft.trim() }}
+                  components={{
+                    span: (
+                      <span
+                        className="min-w-0 truncate rounded-full tag-color px-2.5 leading-6 font-medium"
+                        style={tagStyle(newColor)}
+                      />
+                    ),
+                  }}
+                />
               </span>
               <span className="flex flex-wrap gap-2">
                 {TAG_SWATCHES.map((s) => (
                   <button
                     key={s}
                     type="button"
-                    aria-label={`Color ${s}`}
+                    aria-label={t("sales.documentEditor.tagsField.ariaLabel", { s })}
                     aria-pressed={newColor === s}
                     onClick={() => setColor(s)}
                     className={cn(
@@ -203,7 +217,7 @@ export function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags:
                 <TagChip key={tag} as="li" name={tag} className="flex h-7 items-center gap-1 pr-1 pl-2.5 text-sm">
                   <button
                     type="button"
-                    aria-label={`Quitar etiqueta ${tag}`}
+                    aria-label={t("sales.documentEditor.tagsField.removeTag", { tag })}
                     onClick={() => onChange(tags.filter((t) => t !== tag))}
                     className="flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-current opacity-70 hover:bg-current/15 hover:opacity-100"
                   >
@@ -280,18 +294,18 @@ export function LinesEditor({
     };
   };
   const head = "field-label";
-  const label = "field-label @5xl:sr-only";
+  const label = t("sales.documentEditor.label.message");
   const readOnlyBox =
     "flex h-10 items-center justify-end rounded-lg bg-muted px-3 text-md text-muted-foreground amount";
   const header = (
     <div aria-hidden="true" className={cn(lineGrid(advanced), "hidden @5xl:grid")}>
-      <span className={head}>Concepto</span>
-      <span className={cn(head, "text-right")}>Base</span>
-      <span className={cn(head, "text-right")}>Cantidad</span>
-      <span className={cn(head, "text-right")}>Dto. %</span>
-      {advanced && <span className={cn(head, "text-right")}>Total B.I.</span>}
-      <span className={cn(head, "text-right")}>IVA</span>
-      <span className={cn(head, "text-right")}>Cuota IVA</span>
+      <span className={head}>{t("common.concept")}</span>
+      <span className={cn(head, "text-right")}>{t("common.base")}</span>
+      <span className={cn(head, "text-right")}>{t("sales.documentEditor.header.quantity")}</span>
+      <span className={cn(head, "text-right")}>{t("sales.documentEditor.header.message")}</span>
+      {advanced && <span className={cn(head, "text-right")}>{t("sales.documentEditor.header.total")}</span>}
+      <span className={cn(head, "text-right")}>{t("common.vat")}</span>
+      <span className={cn(head, "text-right")}>{t("sales.documentEditor.header.contributionVat")}</span>
       <span />
     </div>
   );
@@ -320,7 +334,12 @@ export function LinesEditor({
               <div className={lineGrid(advanced)}>
                 <div className="col-span-2 flex flex-col gap-1 @5xl:col-span-1">
                   <span className={label}>
-                    Concepto <span className="sr-only">{n}</span>
+                    <Trans
+                      t={t}
+                      i18nKey="sales.documentEditor.linesEditor.concept"
+                      values={{ n }}
+                      components={{ span: <span className="sr-only" /> }}
+                    />
                   </span>
                   <div className="flex gap-1.5">
                     <ProductPicker
@@ -334,14 +353,14 @@ export function LinesEditor({
                       value={line.concept}
                       onChange={(e) => onChange(line.id, { concept: e.target.value })}
                       placeholder={t("linesEditor.conceptPlaceholder")}
-                      aria-label={`Concepto ${n}`}
+                      aria-label={t("sales.documentEditor.linesEditor.concept2", { n })}
                       aria-invalid={lineInvalid && !line.concept.trim() ? true : undefined}
                       className="min-h-10 py-2"
                     />
                   </div>
                 </div>
                 <NumberCell
-                  label="Base"
+                  label={t("common.base")}
                   n={n}
                   labelClass={label}
                   value={line.unitPrice}
@@ -357,7 +376,7 @@ export function LinesEditor({
                   onChange={(v) => onChange(line.id, { quantity: v })}
                 />
                 <NumberCell
-                  label="Descuento"
+                  label={t("sales.documentEditor.linesEditor.discount")}
                   n={n}
                   labelClass={label}
                   value={line.discount}
@@ -367,13 +386,18 @@ export function LinesEditor({
                 />
                 {advanced && (
                   <div className="flex flex-col gap-1">
-                    <span className={label}>Total B.I.</span>
+                    <span className={label}>{t("sales.documentEditor.linesEditor.total")}</span>
                     <span className={readOnlyBox}>{value ? formatEUR(lineBase(value)) : "—"}</span>
                   </div>
                 )}
                 <div className="flex flex-col gap-1">
                   <span className={label} id={`${line.id}-vat`}>
-                    IVA <span className="sr-only">{n}</span>
+                    <Trans
+                      t={t}
+                      i18nKey="sales.documentEditor.linesEditor.vat"
+                      values={{ n }}
+                      components={{ span: <span className="sr-only" /> }}
+                    />
                   </span>
                   <GroupedSelect
                     id={`${line.id}-vat-select`}
@@ -386,7 +410,7 @@ export function LinesEditor({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className={label}>Cuota IVA</span>
+                  <span className={label}>{t("sales.documentEditor.linesEditor.contributionVat")}</span>
                   <span className={readOnlyBox}>{vatLabel(value)}</span>
                 </div>
                 <div className="col-span-2 flex items-center justify-end gap-0.5 @5xl:col-span-1 @5xl:h-10">
@@ -395,7 +419,7 @@ export function LinesEditor({
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`Subir concepto ${n}`}
+                        aria-label={t("sales.documentEditor.linesEditor.uploadConcept", { n })}
                         disabled={i === 0}
                         onClick={() => onMove(i, i - 1)}
                       >
@@ -404,7 +428,7 @@ export function LinesEditor({
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`Bajar concepto ${n}`}
+                        aria-label={t("sales.documentEditor.linesEditor.concept3", { n })}
                         disabled={i === lines.length - 1}
                         onClick={() => onMove(i, i + 1)}
                       >
@@ -417,14 +441,14 @@ export function LinesEditor({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => onRemove(line.id)}
-                        aria-label={`Eliminar concepto ${n}`}
+                        aria-label={t("sales.documentEditor.linesEditor.deleteConcept", { n })}
                         className="hover:text-destructive"
                       >
                         <Trash2 strokeWidth={1.8} aria-hidden="true" />
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger
-                          aria-label={`Más opciones del concepto ${n}`}
+                          aria-label={t("sales.documentEditor.linesEditor.concept4", { n })}
                           className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
                         >
                           <EllipsisVertical strokeWidth={1.8} aria-hidden="true" />
@@ -432,15 +456,15 @@ export function LinesEditor({
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onSelect={() => onRemove(line.id)}>
                             <Trash2 aria-hidden="true" />
-                            Eliminar concepto
+                            {t("sales.documentEditor.linesEditor.deleteConcept2")}
                           </DropdownMenuItem>
                           <DropdownMenuItem disabled={lines.length < 2} onSelect={onReorder}>
                             <ArrowUpDown aria-hidden="true" />
-                            Reordenar concepto
+                            {t("sales.documentEditor.linesEditor.concept5")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => onDuplicate(line.id)}>
                             <Copy aria-hidden="true" />
-                            Crear concepto por copia
+                            {t("sales.documentEditor.linesEditor.createConcept")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -452,13 +476,13 @@ export function LinesEditor({
               {advanced && (
                 <div className="grid grid-cols-2 gap-2.5 @5xl:grid-cols-[minmax(0,1fr)_auto_auto_auto] @5xl:items-end @5xl:gap-3">
                   <label className="col-span-full flex flex-col gap-1 @5xl:col-span-1">
-                    <span className="field-label">Descripción detallada</span>
+                    <span className="field-label">{t("sales.documentEditor.linesEditor.description")}</span>
                     <Textarea
                       autoGrow
                       rows={1}
                       value={line.detail}
                       onChange={(e) => onChange(line.id, { detail: e.target.value })}
-                      placeholder="Texto adicional que se imprime bajo el concepto"
+                      placeholder={t("sales.documentEditor.linesEditor.placeholder")}
                       className="min-h-10 py-2"
                     />
                   </label>
@@ -485,7 +509,7 @@ export function LinesEditor({
                   </label>
                   <div className="col-span-full flex flex-col gap-1 @5xl:col-span-1">
                     <span className="field-label" id={`${line.id}-re`}>
-                      Recargo de equivalencia
+                      {t("sales.documentEditor.linesEditor.surcharge")}
                     </span>
                     <div className="flex gap-2">
                       <GroupedSelect
@@ -522,6 +546,7 @@ function ProductPicker({
   pricing: "sale" | "cost";
   onPick: (product: Product) => void;
 }) {
+  const { t } = useTranslation();
   const { products, families } = useCatalog();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -534,8 +559,8 @@ function ProductPicker({
     <DropdownMenu onOpenChange={(open) => !open && setQuery("")}>
       <DropdownMenuTrigger
         disabled={disabled}
-        aria-label="Seleccionar producto del catálogo"
-        title="Seleccionar producto del catálogo"
+        aria-label={t("sales.documentEditor.productPicker.selectProduct")}
+        title={t("sales.documentEditor.productPicker.selectProduct")}
         className={buttonVariants({ variant: "secondary", size: "icon" })}
       >
         <Package strokeWidth={1.8} aria-hidden="true" />
@@ -548,14 +573,16 @@ function ProductPicker({
             onChange={(e) => setQuery(e.target.value)}
             // Keep the menu's typeahead from taking the keys
             onKeyDown={(e) => e.key !== "ArrowDown" && e.key !== "Escape" && e.stopPropagation()}
-            placeholder="Buscar en el catálogo"
-            aria-label="Buscar en el catálogo"
+            placeholder={t("sales.documentEditor.productPicker.searchPlaceholder")}
+            aria-label={t("sales.documentEditor.productPicker.searchPlaceholder")}
             className="h-9"
           />
         </div>
         {shown.length === 0 && (
           <p className="m-0 px-2.5 py-2 text-sm text-muted-foreground">
-            {products.length === 0 ? "El catálogo está vacío." : "Ningún producto coincide."}
+            {products.length === 0
+              ? t("sales.documentEditor.productPicker.description")
+              : t("sales.documentEditor.productPicker.product")}
           </p>
         )}
         {shown.map((p) => {
@@ -632,6 +659,7 @@ function QuantityCell({
   invalid: boolean;
   onChange: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const id = useId();
   const step = (delta: number) => onChange(formatDecimalInput(roundHundredths((parseDecimal(value) ?? 0) + delta)));
   const stepper =
@@ -639,7 +667,12 @@ function QuantityCell({
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className={labelClass}>
-        Cantidad <span className="sr-only">{n}</span>
+        <Trans
+          t={t}
+          i18nKey="sales.documentEditor.quantityCell.quantity"
+          values={{ n }}
+          components={{ span: <span className="sr-only" /> }}
+        />
       </label>
       <div
         className={cn(
@@ -650,7 +683,7 @@ function QuantityCell({
         <button
           type="button"
           className={stepper}
-          aria-label={`Restar una unidad, concepto ${n}`}
+          aria-label={t("sales.documentEditor.quantityCell.unitConcept", { n })}
           onClick={() => step(-1)}
         >
           <Minus className="size-3.5" aria-hidden="true" />
@@ -666,7 +699,7 @@ function QuantityCell({
         <button
           type="button"
           className={stepper}
-          aria-label={`Sumar una unidad, concepto ${n}`}
+          aria-label={t("sales.documentEditor.quantityCell.unitConcept2", { n })}
           onClick={() => step(1)}
         >
           <Plus className="size-3.5" aria-hidden="true" />
@@ -690,6 +723,7 @@ export function Totals({
   supplies?: string;
   onSuppliesChange?: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const rate = WITHHOLDING_RATES[withholding];
   const item = "flex min-w-0 flex-col gap-1 lg:flex-1";
   const caption = "field-label font-normal";
@@ -697,19 +731,20 @@ export function Totals({
   const vatRates = totals.vatBreakdown.filter((v) => v.vat !== 0).map((v) => ratePercent(v.rate));
   return (
     <dl
-      aria-label="Totales"
+      aria-label={t("sales.documentEditor.totals.ariaLabel")}
       className="m-0 grid animate-rise-in grid-cols-2 gap-4 surface p-5 sm:grid-cols-3 lg:flex lg:gap-6"
       style={{ "--i": 3 } as CSSProperties}
     >
       <div className={item}>
-        <dt className={caption}>Subtotal</dt>
+        <dt className={caption}>{t("sales.documentEditor.totals.message")}</dt>
         <dd className={amount}>
           <AnimatedAmount value={totals.base} />
         </dd>
       </div>
       <div className={item}>
         <dt className={caption}>
-          IVA {vatRates.length > 0 && <span className="text-xs">({vatRates.join(", ")})</span>}
+          {t("sales.documentEditor.totals.vat")}{" "}
+          {vatRates.length > 0 && <span className="text-xs">({vatRates.join(", ")})</span>}
         </dt>
         <dd className={amount}>
           <AnimatedAmount value={totals.vat} />
@@ -717,14 +752,17 @@ export function Totals({
       </div>
       {(advanced || totals.surcharge !== 0) && (
         <div className={item}>
-          <dt className={caption}>Recargo de equivalencia</dt>
+          <dt className={caption}>{t("sales.documentEditor.totals.surcharge")}</dt>
           <dd className={amount}>
             <AnimatedAmount value={totals.surcharge} />
           </dd>
         </div>
       )}
       <div className={item}>
-        <dt className={caption}>Retención{rate > 0 && ` ${ratePercent(rate)}`}</dt>
+        <dt className={caption}>
+          {t("common.withholding")}
+          {rate > 0 && ` ${ratePercent(rate)}`}
+        </dt>
         <dd className={amount}>
           <AnimatedAmount value={cents(-totals.withholding)} />
         </dd>
@@ -732,7 +770,7 @@ export function Totals({
       {advanced && supplies !== undefined && onSuppliesChange && (
         <div className={item}>
           <dt className={caption}>
-            <label htmlFor="supplies">Suplidos</label>
+            <label htmlFor="supplies">{t("sales.documentEditor.totals.message2")}</label>
           </dt>
           <dd className="m-0">
             <span className="relative flex items-center">
@@ -753,7 +791,7 @@ export function Totals({
       )}
       {/* The total closes the card: under a divider on phones, after one on desktop */}
       <div className="col-span-full flex min-w-0 flex-col gap-1 border-t border-divider pt-4 lg:flex-[1.3] lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-        <dt className="text-sm font-semibold">Total</dt>
+        <dt className="text-sm font-semibold">{t("common.total")}</dt>
         <dd className="m-0 amount text-2xl font-semibold">
           <AnimatedAmount value={totals.total} />
         </dd>
