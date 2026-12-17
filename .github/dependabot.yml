@@ -10,6 +10,10 @@ updates:
     cooldown:
       default-days: 14
     open-pull-requests-limit: 5
+    ignore:
+      # astro check doesn't support TypeScript 7 yet
+      - dependency-name: typescript
+        versions: [">=7"]
     groups:
       production:
         dependency-type: production
