@@ -15,7 +15,12 @@ const ENGLISH = {
   "purchases.purchases.assetConditions.usedLabel": "Used",
   "purchases.purchases.assetCategoryLabels.information": "IT equipment",
   "purchases.purchases.assetCategoryLabels.installations": "Fittings and furniture",
+  "sales.sales.clientOf.withoutClient": "No client",
 };
+
+const quote = initialSalesDocuments.find((d) => d.kind === "quote")!;
+// Quotes can be saved without a client
+const quoteWithoutClient = { ...quote, id: "quote-without-client", clientId: "" };
 
 const options: AdvancedOptions = {
   invoices: true,
@@ -23,7 +28,7 @@ const options: AdvancedOptions = {
   payments: false,
   amortizations: true,
   expenses: true,
-  quotes: null,
+  quotes: { from: "2000-01-01", to: "2100-12-31" },
   quoteDetail: false,
   deliveryNotes: null,
   deliveryNoteDetail: false,
@@ -38,7 +43,7 @@ describe("advancedSheets", () => {
     try {
       const sheets = advancedSheets(
         {
-          documents: initialSalesDocuments,
+          documents: [...initialSalesDocuments, quoteWithoutClient],
           purchases: initialPurchaseInvoices,
           expenses: initialExpenses,
           clients: [],
@@ -51,6 +56,7 @@ describe("advancedSheets", () => {
       const cells = new Set(sheets.flatMap((sheet) => sheet.rows.flat()));
       expect(Object.values(ENGLISH).filter((text) => cells.has(text))).toEqual([]);
       expect(cells.has("Pagada")).toBe(true);
+      expect(cells.has("Sin cliente")).toBe(true);
     } finally {
       await i18n.changeLanguage("es");
       i18n.removeResourceBundle("en", "translation");

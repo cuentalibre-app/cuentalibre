@@ -39,13 +39,16 @@ describe("translations", () => {
     }
   });
 
-  // Drafts may lag behind, but a published language must translate every text, each plural in every form it uses
+  // Drafts may lag behind, but a published language must translate every text, each plural in every form it
+  // uses, plus the `_zero` text the source gives for a count of 0 (i18next picks it in any language)
   it("translates every text in published languages", () => {
     for (const { code } of LANGUAGES) {
       const keys = new Set(flatten(read(`${code}.json`)).keys());
       const forms = pluralForms(code);
       const required = [...sourceKeys].flatMap((key) =>
-        pluralKeys.has(key) ? forms.map((form) => `${key}_${form}`) : [key],
+        pluralKeys.has(key)
+          ? [...forms, ...(source.has(`${key}_zero`) ? ["zero"] : [])].map((form) => `${key}_${form}`)
+          : [key],
       );
       expect(
         required.filter((key) => !keys.has(key)),

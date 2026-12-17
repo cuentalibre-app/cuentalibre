@@ -135,7 +135,7 @@ const ISSUED_HEADER = [
 ];
 
 function issuedRows(doc: SalesDocument): Cell[][] {
-  const client = clientOf(doc);
+  const client = clientOf(doc, true);
   const totals = documentTotals(doc);
   return byRate(doc.lines).map((r, i) => [
     Number(doc.issuedOn.slice(0, 4)),
@@ -315,7 +315,7 @@ const INCOME_HEADER = [
 ];
 
 function incomeRow(doc: SalesDocument): Cell[] {
-  const client = clientOf(doc);
+  const client = clientOf(doc, true);
   const totals = documentTotals(doc);
   return [
     Number(doc.issuedOn.slice(0, 4)),
@@ -581,7 +581,7 @@ export interface AdvancedData {
 
 function salesListing(docs: SalesDocument[], today: Date): Cell[][] {
   return docs.map((doc) => {
-    const client = clientOf(doc);
+    const client = clientOf(doc, true);
     const totals = documentTotals(doc);
     return [
       doc.number ?? "",
@@ -707,7 +707,7 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
         {
           name: "Detalle facturas emitidas",
           header: DETAIL_HEADER,
-          rows: issued.flatMap((d) => detailRows(d.number ?? "", d.issuedOn, clientOf(d), d.lines)),
+          rows: issued.flatMap((d) => detailRows(d.number ?? "", d.issuedOn, clientOf(d, true), d.lines)),
         },
         {
           name: "Detalle facturas recibidas",
@@ -729,7 +729,7 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
             "Método de cobro",
           ],
           rows: issued.flatMap((d) => {
-            const client = clientOf(d);
+            const client = clientOf(d, true);
             return (d.payments ?? []).map((p) => [
               d.number ?? "",
               client.taxId,
@@ -828,7 +828,7 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
       sheets.push({
         name: detailTitle,
         header: DETAIL_HEADER,
-        rows: docs.flatMap((d) => detailRows(d.number ?? "", d.issuedOn, clientOf(d), d.lines)),
+        rows: docs.flatMap((d) => detailRows(d.number ?? "", d.issuedOn, clientOf(d, true), d.lines)),
       });
   }
 

@@ -454,12 +454,13 @@ export function linesToRectify(source: SalesDocument, docs: SalesDocument[], exc
 }
 
 /** The client of a document; an issued invoice keeps the fiscal data it was issued with. */
-export function clientOf(doc: SalesDocument): Contact {
+export function clientOf(doc: SalesDocument, sourceLanguage = false): Contact {
+  const translate = sourceLanguage ? sourceT : t;
   // Drafts and quotes can be saved without a client
-  if (!doc.clientId) return { id: "", name: t("sales.sales.clientOf.withoutClient"), taxId: "" };
+  if (!doc.clientId) return { id: "", name: translate("sales.sales.clientOf.withoutClient"), taxId: "" };
   const current = contactsStore.get("client", doc.clientId);
   if (doc.issued) return { ...current, id: doc.clientId, ...doc.issued.client };
-  return current ?? { id: doc.clientId, name: t("sales.sales.clientOf.client"), taxId: "" };
+  return current ?? { id: doc.clientId, name: translate("sales.sales.clientOf.client"), taxId: "" };
 }
 
 /** "2026-0046-estudio-norte-s-l.pdf": number (or draft date) and client, for downloads. */

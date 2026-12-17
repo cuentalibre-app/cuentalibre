@@ -671,7 +671,9 @@ const EXPENSE_LABELS_100: Record<(typeof EXPENSE_BOXES_100)[number], string> = {
   get "0186"() {
     return t("taxes.taxes.expenseLabels100.0186");
   },
-  "0187": t("taxes.taxes.expenseLabels100.0187"),
+  get "0187"() {
+    return t("taxes.taxes.expenseLabels100.0187");
+  },
   get "0188"() {
     return t("taxes.taxes.expenseLabels100.0188");
   },
