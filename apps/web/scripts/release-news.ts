@@ -50,18 +50,17 @@ cuentalibre es una aplicación libre y gratuita de contabilidad e impuestos para
 Te paso los cambios de la versión ${tag.slice(1)}: un pull request por cambio, escritos para programadores y en inglés.
 
 - Escribe en español de España, tuteando, para autónomos que no saben de programación. Nada de jerga técnica (API, endpoint, migración, refactor, CI, PR, commit…).
-- Sé breve y fácil de leer: frases cortas, una línea por novedad, sin introducciones ni despedidas. Menos es más.
+- Sé breve y fácil de leer: frases cortas, sin introducciones ni despedidas. Menos es más.
 - Cuenta qué puede hacer ahora la persona, no cómo está hecho. Empieza por lo más útil.
 - Deja fuera lo que no nota quien usa la aplicación: cambios internos, pruebas, dependencias, despliegue, documentación para programadores. Junta los arreglos pequeños en una sola línea.
 - No inventes nada que no esté en los cambios. Con impuestos y facturas sé exacto: si no está claro cómo funciona, no lo cuentes.
 - No promociones ningún plan de pago ni la versión en la nube; habla de la aplicación libre y gratuita.
 - No nombres ningún programa de contabilidad comercial.
-- Si nada lo nota quien usa la aplicación, dilo en una frase corta.
+- Si nada lo nota quien usa la aplicación, devuelve una sola novedad que lo diga en una frase corta.
 
-Devuelve:
-- discord: el mensaje para Discord en Markdown: una línea de título y una lista de novedades, una línea cada una, con un emoji al principio. 600 caracteres como mucho.
-- reddit_title y reddit_body: el post para Reddit en Markdown: la misma lista, con media frase más en cada punto si hace falta. 1200 caracteres como mucho.
-- screenshots: hasta ${MAX_SCREENSHOTS} capturas de las pantallas donde se ve algo nuevo, solo si ayudan. Elige la dirección (path) de esta lista, tal cual; mobile si el cambio es del móvil; caption, unas pocas palabras que digan qué se ve.
+Devuelve items: la lista de novedades, de la más útil a la menos, la misma para Discord y Reddit. Cada una:
+- text: una o dos frases cortas en Markdown, empezando por un emoji que encaje.
+- screenshots: capturas de las pantallas donde se ve esa novedad, solo si se ve de verdad en ellas; ninguna si no. Elige la dirección (path) de esta lista, tal cual; mobile si el cambio es del móvil. ${MAX_SCREENSHOTS} como mucho entre todas.
 
 Pantallas:
 ${screens.map((screen) => `- ${screen.path}: ${screen.title}`).join("\n")}`;
@@ -69,28 +68,33 @@ ${screens.map((screen) => `- ${screen.path}: ${screen.title}`).join("\n")}`;
 const schema = {
   type: "object",
   additionalProperties: false,
-  required: ["discord", "reddit_title", "reddit_body", "screenshots"],
+  required: ["items"],
   properties: {
-    discord: { type: "string" },
-    reddit_title: { type: "string" },
-    reddit_body: { type: "string" },
-    screenshots: {
+    items: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["path", "mobile", "caption"],
-        properties: { path: { type: "string" }, mobile: { type: "boolean" }, caption: { type: "string" } },
+        required: ["text", "screenshots"],
+        properties: {
+          text: { type: "string" },
+          screenshots: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["path", "mobile"],
+              properties: { path: { type: "string" }, mobile: { type: "boolean" } },
+            },
+          },
+        },
       },
     },
   },
 };
 
 interface Draft {
-  discord: string;
-  reddit_title: string;
-  reddit_body: string;
-  screenshots: { path: string; mobile: boolean; caption: string }[];
+  items: { text: string; screenshots: { path: string; mobile: boolean }[] }[];
 }
 
 const response = await fetch("https://api.openai.com/v1/responses", {
@@ -113,8 +117,10 @@ const draft = JSON.parse(text) as Draft;
 
 // Screenshots of the demo (sample data), as screens.ts walks it
 const known = new Set(screens.map((screen) => screen.path));
-const shots = draft.screenshots.filter((shot) => known.has(shot.path)).slice(0, MAX_SCREENSHOTS);
-const images: { name: string; data: Buffer; caption: string }[] = [];
+const shots = draft.items
+  .flatMap((item, index) => item.screenshots.filter((shot) => known.has(shot.path)).map((shot) => ({ ...shot, index })))
+  .slice(0, MAX_SCREENSHOTS);
+const images: { name: string; data: Buffer; index: number }[] = [];
 if (shots.length > 0) {
   Object.assign(process.env, { VITE_API_URL: "https://api.cuentalibre.es", VITE_SITE_URL: "https://cuentalibre.es" });
   const server = await createServer({ root: ROOT, logLevel: "error", server: { port: 5198 } });
@@ -145,7 +151,7 @@ if (shots.length > 0) {
       await page.waitForLoadState("networkidle");
       // The demo's banner asks to sign up: the news show the app, not an offer
       await page.locator("[data-demo-banner]").evaluate((banner) => banner.remove());
-      images.push({ name: `captura-${i + 1}.png`, data: await page.screenshot(), caption: shot.caption });
+      images.push({ name: `captura-${i + 1}.png`, data: await page.screenshot(), index: shot.index });
       await page.close();
     }
   } finally {
@@ -154,29 +160,28 @@ if (shots.length > 0) {
   }
 }
 
-// One message with the Discord text and the screenshots, the Reddit post as a file to copy from
-const discord = draft.discord.slice(0, 1800);
-const reddit = `# ${draft.reddit_title}\n\n${draft.reddit_body}\n`;
-const captions = images.map((image) => `- ${image.name}: ${image.caption}`).join("\n");
-const content = [`**Borrador de novedades de ${tag}**, para revisar antes de publicar.`, discord, captions]
-  .filter(Boolean)
-  .join("\n\n");
-const files = [
-  { name: "discord.md", data: Buffer.from(`${draft.discord}\n`), type: "text/markdown" },
-  { name: "reddit.md", data: Buffer.from(reddit), type: "text/markdown" },
-  ...images.map((image) => ({ name: image.name, data: image.data, type: "image/png" })),
-];
-const form = new FormData();
-form.append(
-  "payload_json",
-  JSON.stringify({
-    content: content.length > 2000 ? `${content.slice(0, 1990)}…` : content,
-    allowed_mentions: { parse: [] },
-  }),
-);
-files.forEach((file, i) =>
-  form.append(`files[${i}]`, new Blob([new Uint8Array(file.data)], { type: file.type }), file.name),
-);
-const sent = await fetch(webhook, { method: "POST", body: form });
-if (!sent.ok) throw new Error(`Discord answered ${sent.status}: ${await sent.text()}`);
+// The title, then each change with its screenshots under it, one message each, as they're posted
+const send = async (content: string, files: { name: string; data: Buffer; type: string }[] = []) => {
+  const form = new FormData();
+  form.append("payload_json", JSON.stringify({ content: content.slice(0, 2000), allowed_mentions: { parse: [] } }));
+  files.forEach((file, i) =>
+    form.append(`files[${i}]`, new Blob([new Uint8Array(file.data)], { type: file.type }), file.name),
+  );
+  const sent = await fetch(webhook, { method: "POST", body: form });
+  if (!sent.ok) throw new Error(`Discord answered ${sent.status}: ${await sent.text()}`);
+};
+const title = `**cuentalibre ${tag.slice(1)} 🎉**`;
+const lines = draft.items.map((item) => `- ${item.text}`);
+const markdown = `${title}\n\n${lines.join("\n")}\n`;
+await send(`Borrador de novedades de ${tag}, para revisar antes de publicar en Discord y Reddit.`, [
+  { name: "novedades.md", data: Buffer.from(markdown), type: "text/markdown" },
+]);
+await send(title);
+for (const [index, line] of lines.entries()) {
+  const own = images.filter((image) => image.index === index);
+  await send(
+    line,
+    own.map((image) => ({ name: image.name, data: image.data, type: "image/png" })),
+  );
+}
 console.log(`Sent the draft for ${tag} with ${images.length} screenshots.`);
