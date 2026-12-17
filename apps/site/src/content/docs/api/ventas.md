@@ -130,7 +130,7 @@ Si es un agente quien emite, haz que te enseñe antes el borrador.
 
 ## Editar una factura emitida
 
-Una factura emitida se puede editar con `PATCH` y borrar con `DELETE` mientras su **trimestre esté abierto**.
+Una factura emitida sin registro VERI*FACTU se puede editar con `PATCH` y borrar con `DELETE` mientras su **trimestre esté abierto**.
 
 Al editarla se recalculan sus totales y, si cambias el cliente, sus datos fiscales. Lo que no cambia nunca es su sitio en la numeración: `kind`, `number`, `series`, `seriesId` y `rectifiesId` (`400`). La fecha puede moverse, pero sin salir del año (que forma parte del número), sin entrar en un trimestre cerrado y sin quedar desordenada respecto a las otras facturas de la serie (`409 date_out_of_order`). Al borrar una factura, su número queda libre para la siguiente.
 
@@ -141,3 +141,31 @@ Con el trimestre cerrado responde `409 quarter_closed`, y la factura solo admite
 Emite otra factura con `"series": "rectifying"`, `rectifiesId` con el id de la original y las líneas que corrigen (con cantidades negativas para restar). Se numera en la serie rectificativa (`R-2026-0001`). Las devoluciones se apuntan como cobros negativos.
 
 Una factura puede tener varias rectificativas por diferencias (una devolución parcial, un descuento posterior…), pero entre todas no pueden dejarla por debajo de cero en ningún tipo de IVA, ni en base ni en cuota (`409 rectified_past_zero`): como mucho se rectifica lo que queda, la original más sus rectificativas anteriores. Las rectificativas siempre indican la original, nunca otra rectificativa; para deshacer una, emite otra rectificativa de la original con sus líneas en sentido contrario.
+
+## Registros VERI*FACTU
+
+La activación sigue en preparación. Cuando una factura tiene registro, el campo de solo lectura `verifactu` aparece también en el espacio de trabajo y en la sincronización. La emisión termina al guardar la factura y su registro. El envío a la AEAT se procesa aparte.
+
+- `status` puede ser `pending`, `accepted`, `warnings` (aceptada con errores) o `rejected`. Es independiente del cobro.
+- `revision` empieza en 0. `generatedAt` indica cuándo se generó el registro. Si existen, `code`, `description` y `csv` contienen la respuesta y el código seguro de verificación.
+- `pause` distingue una comprobación en curso (`reconciling`), la falta de autorización (`authorization`) y un problema del envío completo (`fault`). Un duplicado pendiente de comprobar sigue como `pending`. No vuelvas a emitir la factura.
+- Si `hasResponse` es verdadero, `GET /v1/sales-documents/{id}/verifactu-responses` descarga las respuestas en JSON, con `revision`, `receivedAt` y `xml`. Cada respuesta conserva la cabecera del lote y omite las líneas de otras facturas. Sin respuestas devuelve `404`.
+
+Una factura con registro conserva sus datos fiscales y su número incluso con el trimestre abierto. Si el error está en el registro y aparece `correction`, puedes enviar una subsanación con `POST /v1/commands`. Usa el identificador de la factura y la última revisión. Para `target: "recipient"`, indica el NIF y el nombre del cliente.
+
+```json
+{
+  "commands": [
+    {
+      "type": "correctVerifactu",
+      "id": "08b28d78-1be5-4c0d-a205-d685cd34ad2e",
+      "revision": 0,
+      "changes": { "recipient": { "taxId": "B12345674", "name": "Estudio Norte SL" } }
+    }
+  ]
+}
+```
+
+Para `target: "issuer"`, envía solo `changes: { "issuerName": "Nombre fiscal" }`. El NIF del emisor identifica la cadena y no se puede cambiar. Se añade un registro y se conserva la factura. Si hay que corregir la propia factura, consulta [Rectificar una factura](#rectificar-una-factura).
+
+La API devuelve `400 verifactu_correction` si la modificación no corresponde al error, `409 verifactu_stale` si falta el registro, está pendiente o ha cambiado la revisión, y `403 verifactu_unauthorized` si falta autorización.

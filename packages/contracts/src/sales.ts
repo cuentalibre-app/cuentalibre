@@ -1,3 +1,4 @@
+import { verifactuStateSchema } from "./verifactu";
 import { z } from "zod";
 import { RECTIFICATION_METHODS, RECTIFICATION_REASONS, sameSeriesFormat, seriesMaskProblem } from "@cuentalibre/core";
 import { attachmentSchema, cents, id, isoDate, paymentSchema, rentalLocationSchema } from "./common";
@@ -136,6 +137,8 @@ export const issuedSnapshotSchema = z.object({
 export type IssuedSnapshot = z.infer<typeof issuedSnapshotSchema>;
 
 export const salesDocumentSchema = z.object({
+  /** Derived from the most recent record, never writable as invoice data. */
+  verifactu: verifactuStateSchema.optional(),
   id,
   kind: salesKindSchema,
   /** Drafts are numbered in their own series (BOR-); issuing one gives it an invoice number. Null on older drafts. */

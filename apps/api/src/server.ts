@@ -10,6 +10,7 @@ import { createAccountMailer, createMailer } from "./email/mailer";
 import { emailHandler } from "./email/messages";
 import { loadEnv } from "./env";
 import { handleUncaughtErrors, startErrorReporting, stopErrorReporting } from "./error-reporting";
+import { deliveryHandler } from "./verifactu/worker";
 import { startWorker } from "./outbox/worker";
 import { createNewsletter } from "./newsletter";
 import { createStorage } from "./storage";
@@ -24,7 +25,10 @@ const accountMailer = createAccountMailer(env);
 const billing = createBilling(env);
 const chatProvider = createChatProvider(env);
 const newsletter = createNewsletter(env);
+// No live sender until #264, #265 and #269 supply verified installation credentials.
+const authority = null;
 const app = createApp({
+  authority,
   db,
   auth: createAuth(db, env, accountMailer, newsletter),
   env,
@@ -42,6 +46,7 @@ const app = createApp({
 });
 
 const stopWorker = startWorker(db, {
+  verifactu: deliveryHandler(db, authority, env.HA_AVISOS_WEBHOOK),
   email: emailHandler(db, storage, mailer),
 });
 

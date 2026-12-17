@@ -7,9 +7,11 @@ import {
   type SyncCommand,
 } from "@cuentalibre/contracts";
 
-import { sql } from "drizzle-orm";
+import { denied, type Authority } from "../verifactu/authority";
+import { recordWriter, registerCorrection } from "../verifactu/register";
+import { eq, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client";
-import { changeLog, type LoggedEntity } from "../db/schema";
+import { verifactuFlow, changeLog, type LoggedEntity } from "../db/schema";
 import { closeQuarter, reopenQuarter } from "./closing";
 import { createContact, deleteContact, updateContact, type StoredContact } from "./contacts";
 import { createExpense, deleteExpense, updateExpense } from "./expenses";
@@ -31,6 +33,7 @@ export interface Scope {
   /** Null for work the server does by itself. */
   userId: string | null;
   /** Server-side record writer for an enabled organization. Never part of a command. */
+  authority?: Authority | null;
   registerVerifactu?: RegisterVerifactuInvoice;
 }
 
@@ -78,9 +81,29 @@ export function applyCommands(
 async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: ViesChecks): Promise<RecordRef[]> {
   const { organizationId } = scope;
   switch (command.type) {
-    case "issue":
-      await issueInvoice(tx, organizationId, command.data, command.number, viesChecks, scope.registerVerifactu);
+    case "correctVerifactu":
+      if (!scope.authority) denied();
+      await registerCorrection(tx, scope.authority, organizationId, command);
+      return [{ entity: "sales_document", id: command.id }];
+    case "issue": {
+      const authority = scope.authority;
+      const active = authority && (await authority.activation(tx, organizationId));
+      const writer = active && authority ? recordWriter(authority) : scope.registerVerifactu;
+      // Losing the provider must not silently take an existing chain out of VERI*FACTU.
+      if (
+        !writer &&
+        !command.number &&
+        (
+          await tx
+            .select({ id: verifactuFlow.organizationId })
+            .from(verifactuFlow)
+            .where(eq(verifactuFlow.organizationId, organizationId))
+        ).length
+      )
+        denied();
+      await issueInvoice(tx, organizationId, command.data, command.number, viesChecks, writer);
       return [{ entity: "sales_document", id: command.data.id }];
+    }
     case "closeQuarter": {
       const returns = command.returns ?? [];
       await closeQuarter(tx, organizationId, command.period, command.closedOn, returns);

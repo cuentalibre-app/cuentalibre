@@ -121,10 +121,12 @@ import {
 import { SeriesDialog } from "./series-dialog";
 import { canSendEmail } from "@/data/email";
 import { SendDialog, sendWithMailClient } from "./document-dialogs";
+import { RecordDetail } from "./verifactu";
+import { CensusCheck } from "@/features/contacts/census";
 import { IssuedNotice } from "./issued-notice";
 import { IssuerDialog } from "./issuer-dialog";
 import { IssuerNotice } from "./issuer-notice";
-import { salesStore } from "./sales-store";
+import { salesStore, useSalesDocuments } from "./sales-store";
 
 const DUE_TERMS = [30, 60, 90] as const;
 const SETTINGS_PATH = "/configuracion/facturas";
@@ -285,7 +287,8 @@ export function SalesFormPage({ kind: routeKind }: { kind: SalesKind }) {
   const { t } = useTranslation();
   const { id } = useParams();
   const [params] = useSearchParams();
-  const existing = id ? salesStore.get(id) : undefined;
+  const documents = useSalesDocuments();
+  const existing = id ? documents.find((doc) => doc.id === id) : undefined;
 
   if (id && !existing) {
     const config = KINDS[routeKind];
@@ -383,7 +386,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   // Drafts, quotes and delivery notes are not booked, so only invoices belong to a closed quarter
   const locked = issued ? lockedQuarterOf(existing.issuedOn) : null;
   // Issued invoices can be revised while their quarter is open, as they could be deleted
-  const revisable = issued && !locked;
+  const revisable = issued && !locked && !existing.verifactu;
   const readOnly = issued && !revisable;
   // New invoices and drafts are the documents this form issues
   const issuable = (kind === "invoice" && !existing) || kind === "draft";
@@ -797,6 +800,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             }
           />
 
+          {issued && <RecordDetail doc={existing} />}
           {locked ? (
             <LockedNotice period={locked} noun={t("purchases.purchaseForm.thisInvoice")} />
           ) : (
@@ -853,6 +857,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
           >
             <Section title={infoTitle(config.noun)} index={1}>
               {summaryClient && <ClientSummary client={summaryClient} />}
+              {issuable && client && <CensusCheck contact={client} />}
 
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
                 <Field

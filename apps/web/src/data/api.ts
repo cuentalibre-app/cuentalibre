@@ -232,6 +232,11 @@ export function createApiBackend(
       pdfUrl: (invoiceId) => `${baseUrl}/v1/billing/invoices/${encodeURIComponent(invoiceId)}/pdf`,
     },
 
+    verifactuResponses: (id) => `${baseUrl}/v1/sales-documents/${encodeURIComponent(id)}/verifactu-responses`,
+    census: {
+      available: () => request("/v1/census-checks", {}, true),
+      check: (pairs) => request("/v1/census-checks", { method: "POST", body: JSON.stringify(pairs) }),
+    },
     checkVies: (body) => request<ViesCheck>("/v1/vies-checks", { method: "POST", body: JSON.stringify(body) }),
 
     extractPurchase: (fileId) =>
@@ -287,6 +292,7 @@ export function createApiBackend(
 /** The command as the API takes it, or nothing if the server doesn't store that data yet. */
 function toWire(command: Command): SyncCommand[] {
   switch (command.type) {
+    case "correctVerifactu":
     case "issue":
       return isSynced("salesDocuments") ? [command as SyncCommand] : [];
     case "closeQuarter":
