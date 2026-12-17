@@ -28,3 +28,4 @@ export * from "./banks";
 export * from "./vies";
 export * from "./late-interest";
 export * from "./verifactu";
+export * from "./verifactu-chain";
