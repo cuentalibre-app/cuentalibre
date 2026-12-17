@@ -273,6 +273,9 @@ try {
   // The demo's data follows today's date: a fixed one keeps the page the same from run to run.
   // Addresses don't carry it: screenPath names a period by its kind, not by its year
   await page.clock.setFixedTime(new Date("2026-11-15T10:00:00+01:00"));
+  // The demo asks the API which sign-in methods are on; from here that request always fails, so
+  // fail it at once: left to the network it can hang and the page never settles
+  await page.route(`${process.env.VITE_API_URL}/**`, (route) => route.abort());
   // The first-run tour would cover the screens
   await page.addInitScript(() => sessionStorage.setItem("cuentalibre:demo-tour", "skipped"));
   const queue = [
