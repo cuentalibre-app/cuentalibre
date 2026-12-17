@@ -16,28 +16,34 @@ tmp=$(mktemp -d)
 version=$("$scripts/next-version.sh" "$bump" "$commit")
 last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
 
-# Promoting again what's already out, e.g. after a failed run, publishes nothing
-if [ "v$version" = "$last" ]; then
-  echo "$commit has nothing new since $last"
-  exit 0
-fi
-
-# One line per PR merged since the last version, with its author, plus first-time contributors
-gh api "repos/{owner}/{repo}/releases/generate-notes" \
-  -f tag_name="v$version" -f target_commitish="$commit" -f previous_tag_name="$last" \
-  --jq .body > "$tmp/notes.md"
-
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git fetch --quiet origin main
+date=$(TZ=Europe/Madrid date +%Y-%m-%d)
+in_changelog() { git show origin/main:CHANGELOG.md | grep -q "^## $version ("; }
 
-git tag "v$version" "$commit"
-git push --quiet origin "refs/tags/v$version"
-gh release create "v$version" --verify-tag --title "v$version" --notes-file "$tmp/notes.md"
-echo "Published v$version (was $last)"
-# The community news draft (promote.yml) is written for a version just published
+if [ "v$version" != "$last" ]; then
+  # One line per PR merged since the last version, with its author, plus first-time contributors
+  gh api "repos/{owner}/{repo}/releases/generate-notes" \
+    -f tag_name="v$version" -f target_commitish="$commit" -f previous_tag_name="$last" \
+    --jq .body > "$tmp/notes.md"
+  git tag "v$version" "$commit"
+  git push --quiet origin "refs/tags/v$version"
+  gh release create "v$version" --verify-tag --title "v$version" --notes-file "$tmp/notes.md"
+  echo "Published v$version (was $last)"
+elif in_changelog; then
+  # Promoting again what's already out, e.g. to redeploy, publishes nothing
+  echo "$commit has nothing new since $last"
+  exit 0
+else
+  # A run that published the version but failed to add it to CHANGELOG.md: retrying finishes it
+  gh release view "v$version" --json body --jq .body > "$tmp/notes.md"
+  date=$(TZ=Europe/Madrid date -d "$(gh release view "v$version" --json publishedAt --jq .publishedAt)" +%Y-%m-%d)
+  echo "v$version is out but missing from CHANGELOG.md; adding it"
+fi
+# The community news draft (promote.yml) is written for a version just published, retries included
 [ -z "${GITHUB_OUTPUT:-}" ] || echo "version=v$version" >> "$GITHUB_OUTPUT"
 
-date=$(TZ=Europe/Madrid date +%Y-%m-%d)
 for attempt in 1 2 3; do
   git fetch --quiet origin main
   git checkout --quiet -B release-changelog origin/main
