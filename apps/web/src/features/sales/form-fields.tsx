@@ -53,7 +53,7 @@ export function Section({
   defaultOpen = true,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   index: number;
   action?: ReactNode;
   defaultOpen?: boolean;

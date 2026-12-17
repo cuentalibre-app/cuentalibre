@@ -10,7 +10,6 @@
       "dark": "Oscuro",
       "system": "Auto"
     },
-    "language": "Idioma",
     "signOut": "Cerrar sesión",
     "exitDemo": "Salir de la demo"
   },
@@ -325,6 +324,11 @@
       "promosByEmail": "Quiero recibir novedades y ofertas",
       "help": "Lo nuevo de cuentalibre y sus ofertas. Te das de baja aquí o con el enlace que trae cada uno de esos emails. Nunca vendemos ni cedemos tu email.",
       "verifyFirst": "Verifica tu email para poder recibirlas."
+    },
+    "language": {
+      "title": "Idioma",
+      "label": "Idioma de la aplicación",
+      "help": "Solo cambia en este dispositivo, como el tema."
     }
   },
   "settings": {

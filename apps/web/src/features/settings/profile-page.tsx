@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ImageUp, Trash2 } from "lucide-react";
+import { ChevronDown, ImageUp, Languages, Trash2 } from "lucide-react";
 import type { Gender, NotificationPrefs, UserProfile } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
@@ -13,6 +13,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@cuentalibre/ui/components/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@cuentalibre/ui/components/select";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { authErrorMessage, currentUser, deleteAccount, signInMethods } from "@/features/auth/auth-api";
 import { ForgotPasswordLink } from "@/features/auth/forgot-password-link";
@@ -25,6 +26,7 @@ import { SaveButton, SettingsHeader, useDraft } from "./settings-parts";
 import { useEmailVerified, userFullName, userStore, useUserSettings } from "./user-store";
 import { Page } from "@/components/page";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
+import { LANGUAGES, parseLanguage, setLanguage } from "@/i18n";
 
 /** Side of the square the chosen picture is shrunk to: sharp on a retina avatar, some 20 KB as JPEG. */
 const AVATAR_SIZE = 256;
@@ -97,6 +99,7 @@ export function ProfilePage() {
           <SaveButton {...saveProps} />
         </SettingsHeader>
         <PersonalSection draft={profile.draft} set={profile.set} errors={showErrors ? errors : {}} />
+        {LANGUAGES.length > 1 && <LanguageSection />}
         {offersNews && <NotificationsSection draft={notifications.draft} set={notifications.set} />}
         <SaveButton {...saveProps} bottom />
         {/* The demo has no account to delete */}
@@ -237,11 +240,51 @@ function AvatarField({
   );
 }
 
+/**
+ * The app's language, picked once and kept on this device like the theme, so it applies at once rather than with
+ * the page's save. The translate icon lets someone who landed in a language they can't read still find it.
+ */
+function LanguageSection() {
+  const { t, i18n } = useTranslation();
+  return (
+    <Section
+      title={
+        <span className="flex items-center gap-2">
+          <Languages className="size-5" strokeWidth={1.8} aria-hidden="true" />
+          {t("profile.language.title")}
+        </span>
+      }
+      index={1}
+    >
+      <Field label={t("profile.language.label")} help={t("profile.language.help")} className="sm:max-w-xs">
+        {(p) => (
+          <Select value={parseLanguage(i18n.language)} onValueChange={(code) => void setLanguage(parseLanguage(code))}>
+            <SelectTrigger {...p} className="w-full">
+              <span className="min-w-0 flex-1 truncate text-left">
+                <SelectValue />
+              </span>
+              <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* Each language named in itself */}
+              {LANGUAGES.map(({ code, name }) => (
+                <SelectItem key={code} value={code} lang={code}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+    </Section>
+  );
+}
+
 function NotificationsSection({ draft, set }: DraftProps<NotificationPrefs>) {
   const { t } = useTranslation();
   const verified = useEmailVerified();
   return (
-    <Section title={t("profile.news.title")} index={1}>
+    <Section title={t("profile.news.title")} index={2}>
       <CheckField
         label={t("profile.news.promosByEmail")}
         help={verified ? t("profile.news.help") : t("profile.news.verifyFirst")}
