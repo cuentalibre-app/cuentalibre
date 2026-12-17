@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type CSSProperties } from "react";
 import { MoreHorizontal, Pencil, Plus, Power, Star, Trash2 } from "lucide-react";
 import type { PaymentMethod } from "@cuentalibre/contracts";
@@ -18,20 +19,24 @@ import { Page } from "@/components/page";
 
 type StatusFilter = "all" | "active" | "inactive";
 
-const defaultMark = (
-  <Tooltip>
-    <TooltipTrigger asChild>
-      <span tabIndex={0} className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-        <Star className="size-3.5 fill-current" aria-hidden="true" />
-        Por defecto
-      </span>
-    </TooltipTrigger>
-    <TooltipContent>Se propone en las facturas nuevas</TooltipContent>
-  </Tooltip>
-);
+function DefaultMark() {
+  const { t } = useTranslation();
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+          <Star className="size-3.5 fill-current" aria-hidden="true" />
+          {t("settings.paymentMethods.defaultMark.default")}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{t("settings.paymentMethods.defaultMark.invoices")}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 /** How the business collects and pays: bank accounts, cards, cash, PayPal… */
 export function PaymentMethodsPage() {
+  const { t } = useTranslation();
   const { defaultPaymentMethodId } = useSettings();
   const methods = usePaymentMethods();
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -52,19 +57,19 @@ export function PaymentMethodsPage() {
     return [
       [
         {
-          label: "Establecer por defecto",
+          label: t("settings.paymentMethods.actions.default"),
           icon: Star,
           run: isDefault || !m.active ? undefined : () => settingsStore.setDefaultPaymentMethod(m.id),
         },
-        { label: "Editar", icon: Pencil, run: () => setEditing(m) },
+        { label: t("common.edit"), icon: Pencil, run: () => setEditing(m) },
         {
-          label: m.active ? "Desactivar" : "Activar",
+          label: m.active ? t("settings.paymentMethods.actions.label") : t("settings.paymentMethods.actions.label2"),
           icon: Power,
           // The default method stays active: it's proposed on every new document
           run: isDefault ? undefined : () => settingsStore.updatePaymentMethod(m.id, { active: !m.active }),
         },
       ],
-      [{ label: "Eliminar", icon: Trash2, danger: true, run: isDefault ? undefined : () => askRemove(m) }],
+      [{ label: t("common.delete"), icon: Trash2, danger: true, run: isDefault ? undefined : () => askRemove(m) }],
     ];
   };
 
@@ -72,17 +77,17 @@ export function PaymentMethodsPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="Formas de cobro y pago"
-          description="Cuentas, tarjetas, PayPal o efectivo con los que cobras y pagas."
+          title={t("settings.paymentMethods.paymentMethodsPage.methodsCollectionPayment")}
+          description={t("settings.paymentMethods.paymentMethodsPage.accounts")}
         >
           <Button className="max-lg:size-10 max-lg:px-0" onClick={() => setEditing("new")}>
             <Plus aria-hidden="true" />
-            <span className="max-lg:sr-only">Nueva forma de pago</span>
+            <span className="max-lg:sr-only">{t("settings.paymentMethods.paymentMethodsPage.newMethodPayment")}</span>
           </Button>
         </SettingsHeader>
 
         <SegmentedControl
-          label="Estado"
+          label={t("common.status")}
           value={status}
           onChange={setStatus}
           options={[
@@ -98,13 +103,13 @@ export function PaymentMethodsPage() {
             <EmptyState
               message={
                 methods.length === 0
-                  ? "Todavía no tienes formas de cobro y pago"
-                  : "Ninguna forma de pago con este estado"
+                  ? t("settings.paymentMethods.paymentMethodsPage.methodsCollection")
+                  : t("settings.paymentMethods.paymentMethodsPage.methodPaymentStatus")
               }
               hint={
                 methods.length === 0
-                  ? "Añade tu cuenta bancaria para que sus datos salgan en tus facturas."
-                  : "Prueba con otro filtro."
+                  ? t("settings.paymentMethods.paymentMethodsPage.accountHint")
+                  : t("settings.paymentMethods.paymentMethodsPage.filterHint")
               }
             />
           </div>
@@ -125,8 +130,12 @@ export function PaymentMethodsPage() {
                         <span className={cn("truncate font-semibold", !m.active && "text-muted-foreground")}>
                           {m.name}
                         </span>
-                        {m.id === defaultPaymentMethodId && defaultMark}
-                        {!m.active && <Badge tone={ACTIVE_STATUS.inactive.tone}>Inactiva</Badge>}
+                        {m.id === defaultPaymentMethodId && <DefaultMark />}
+                        {!m.active && (
+                          <Badge tone={ACTIVE_STATUS.inactive.tone}>
+                            {t("settings.paymentMethods.paymentMethodsPage.badge")}
+                          </Badge>
+                        )}
                       </span>
                       <span className="flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
                         <span>{methodTypeLabel(m.type)}</span>
@@ -147,7 +156,11 @@ export function PaymentMethodsPage() {
                         groups={actions(m)}
                         trigger={
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Más opciones de ${m.name}`}>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t("settings.paymentMethods.paymentMethodsPage.ariaLabel", { name: m.name })}
+                            >
                               <MoreHorizontal strokeWidth={1.8} aria-hidden="true" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -159,7 +172,10 @@ export function PaymentMethodsPage() {
               })}
             </ul>
             <p className="m-0 text-sm text-muted-foreground">
-              {shown.length} {shown.length === 1 ? "forma de cobro y pago" : "formas de cobro y pago"}
+              {shown.length}{" "}
+              {shown.length === 1
+                ? t("settings.paymentMethods.paymentMethodsPage.methodCollectionPayment")
+                : t("settings.paymentMethods.paymentMethodsPage.methodsCollectionPayment2")}
             </p>
           </>
         )}
@@ -176,25 +192,27 @@ export function PaymentMethodsPage() {
         <ConfirmDialog
           open={removing !== null}
           onOpenChange={(open) => !open && setRemoving(null)}
-          title="Eliminar forma de pago"
-          confirmLabel="Eliminar"
+          title={t("settings.paymentMethods.paymentMethodsPage.deleteMethodPayment")}
+          confirmLabel={t("common.delete")}
           danger
           onConfirm={() => removing && settingsStore.removePaymentMethod(removing.id)}
         >
-          <p className="m-0">Se eliminará «{removing?.name}». No la usa ningún documento ni contacto.</p>
+          <p className="m-0">{t("settings.paymentMethods.paymentMethodsPage.document", { name: removing?.name })}</p>
         </ConfirmDialog>
         <ConfirmDialog
           open={blocked !== null}
           onOpenChange={(open) => !open && setBlocked(null)}
-          title="Esta forma de pago está en uso"
-          confirmLabel="Desactivar"
+          title={t("settings.paymentMethods.paymentMethodsPage.methodPayment")}
+          confirmLabel={t("settings.paymentMethods.paymentMethodsPage.confirmLabel")}
           onConfirm={() => blocked && settingsStore.updatePaymentMethod(blocked.method.id, { active: false })}
         >
           <p className="m-0">
-            «{blocked?.method.name}» aparece en {blocked?.uses}{" "}
-            {blocked?.uses === 1 ? "documento o contacto" : "documentos o contactos"}, así que no se puede eliminar.
+            {t("settings.paymentMethods.paymentMethodsPage.description", {
+              count: blocked?.uses ?? 0,
+              name: blocked?.method.name,
+            })}
           </p>
-          <p className="m-0">Puedes desactivarla: dejará de proponerse, pero los documentos la conservan.</p>
+          <p className="m-0">{t("settings.paymentMethods.paymentMethodsPage.description2")}</p>
         </ConfirmDialog>
       </Page>
     </TooltipProvider>

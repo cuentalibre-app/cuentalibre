@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Button } from "@cuentalibre/ui/components/button";
 import { cn } from "@cuentalibre/ui/lib/cn";
@@ -9,6 +10,7 @@ import { currentUser, requestPasswordReset, signInMethods } from "./auth-api";
  * emails them a link to choose a new one, on instances that send email.
  */
 export function ForgotPasswordLink() {
+  const { t } = useTranslation();
   const [available, setAvailable] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
@@ -26,7 +28,7 @@ export function ForgotPasswordLink() {
     return (
       <span role="status" className="flex items-center gap-1 text-sm text-success">
         <Check className="size-4" aria-hidden="true" />
-        Enlace enviado a tu email
+        {t("auth.forgotPasswordLink.message")}
       </span>
     );
   }
@@ -50,10 +52,10 @@ export function ForgotPasswordLink() {
       className={cn("text-sm", state === "failed" && "text-destructive hover:text-destructive")}
     >
       {state === "sending"
-        ? "Enviando enlace…"
+        ? t("auth.forgotPasswordLink.action")
         : state === "failed"
-          ? "No se pudo enviar. Reintentar"
-          : "¿La has olvidado?"}
+          ? t("auth.forgotPasswordLink.send")
+          : t("auth.forgotPasswordLink.action2")}
     </Button>
   );
 }

@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { createContext, useContext, type ComponentProps } from "react";
 import { Dialog as Primitive } from "radix-ui";
 import { cn } from "../lib/cn";
 import { useDragToDismiss, useMergedRefs } from "../lib/drag-to-dismiss";
@@ -7,6 +7,7 @@ import { ClosedKeyboardGuard, withClosedKeyboard } from "../lib/touch-keyboard";
 export const Dialog = Primitive.Root;
 export const DialogTrigger = Primitive.Trigger;
 export const DialogClose = Primitive.Close;
+export const ModalCloseLabel = createContext("Cerrar");
 
 /*
  * Dialogs and bottom sheets share one look: a frosted panel over a dimmed, blurred page,
@@ -28,9 +29,10 @@ export function ModalHandle({ className }: { className?: string }) {
 
 /** The round close button in the corner of every dialog and sheet. */
 export function ModalCloseButton({ className }: { className?: string }) {
+  const label = useContext(ModalCloseLabel);
   return (
     <Primitive.Close
-      aria-label="Cerrar"
+      aria-label={label}
       className={cn(
         "grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-foreground/8 text-foreground transition-[background-color,scale] duration-150 hover:bg-foreground/12 active:scale-90",
         className,

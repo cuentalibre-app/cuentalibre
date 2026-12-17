@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import type { DocumentLook, InvoiceTemplate } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -17,11 +18,12 @@ export function LookFields({
   look: DocumentLook;
   onChange: (changes: Partial<DocumentLook>) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <div
         role="radiogroup"
-        aria-label="Plantilla"
+        aria-label={t("sales.documentLook.lookFields.template")}
         className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0"
       >
         {TEMPLATES.map((t) => (
@@ -37,7 +39,7 @@ export function LookFields({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-4">
-        <Field label="Fuente">
+        <Field label={t("sales.documentLook.lookFields.label")}>
           {(p) => (
             <GroupedSelect
               {...p}
@@ -47,10 +49,18 @@ export function LookFields({
             />
           )}
         </Field>
-        <ColorField label="Color texto" value={look.textColor} onChange={(v) => onChange({ textColor: v })} />
-        <ColorField label="Color líneas" value={look.lineColor} onChange={(v) => onChange({ lineColor: v })} />
         <ColorField
-          label="Color fondo"
+          label={t("sales.documentLook.lookFields.label2")}
+          value={look.textColor}
+          onChange={(v) => onChange({ textColor: v })}
+        />
+        <ColorField
+          label={t("sales.documentLook.lookFields.lines")}
+          value={look.lineColor}
+          onChange={(v) => onChange({ lineColor: v })}
+        />
+        <ColorField
+          label={t("sales.documentLook.lookFields.label3")}
           value={look.backgroundColor}
           onChange={(v) => onChange({ backgroundColor: v })}
         />
@@ -68,7 +78,7 @@ export function LookFields({
           })
         }
       >
-        Restablecer
+        {t("sales.documentLook.lookFields.action")}
       </Button>
 
       <LocaleFields
@@ -83,9 +93,10 @@ export function LookFields({
 }
 
 export function DefaultMark() {
+  const { t } = useTranslation();
   return (
     <span className="flex size-5 items-center justify-center rounded-full bg-primary-fill text-primary-foreground">
-      <Check className="size-3.5" strokeWidth={2.5} aria-label="Sí" />
+      <Check className="size-3.5" strokeWidth={2.5} aria-label={t("common.yes")} />
     </span>
   );
 }

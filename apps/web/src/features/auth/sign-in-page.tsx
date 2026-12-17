@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useEffect, useState } from "react";
 import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { cn } from "@cuentalibre/ui/lib/cn";
@@ -11,6 +12,7 @@ import { GoogleSignIn } from "./google-sign-in";
 import { DEMO_PATH, FORGOT_PASSWORD_PATH, SIGN_UP_PATH, leaveDemo, reloadAt, signInQuery } from "./session";
 
 export function SignInPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [searchParams] = useSearchParams();
@@ -44,25 +46,26 @@ export function SignInPage() {
 
   return (
     <AuthLayout
-      title={expired ? "Tu sesión ha caducado" : "Hola de nuevo"}
-      description={expired ? "Sesión cerrada tras 8 horas sin actividad." : undefined}
+      title={expired ? t("auth.signIn.signInPage.session") : t("auth.signIn.signInPage.new")}
+      description={expired ? t("auth.signIn.signInPage.sessionWithoutActivity") : undefined}
       footer={
         <>
           <span>
-            ¿No tienes cuenta?{" "}
-            <Link to={SIGN_UP_PATH} className={buttonVariants({ variant: "link" })}>
-              Crear cuenta
-            </Link>
+            <Trans
+              t={t}
+              i18nKey="auth.signIn.signInPage.accountCreateAccount"
+              components={{ action: <Link to={SIGN_UP_PATH} className={buttonVariants({ variant: "link" })} /> }}
+            />
           </span>
           <a href={DEMO_PATH} className={buttonVariants({ variant: "link" })}>
-            Probar la demo sin cuenta
+            {t("auth.tryDemo")}
           </a>
         </>
       }
     >
       <GoogleSignIn intent="sign-in" returnPath={back} onError={setError} />
-      <AuthForm onSubmit={submit} submitLabel="Entrar" pending={pending} error={error}>
-        <Field label="Email">
+      <AuthForm onSubmit={submit} submitLabel={t("auth.signIn.signInPage.submitLabel")} pending={pending} error={error}>
+        <Field label={t("common.email")}>
           {(props) => (
             <Input
               {...props}
@@ -75,11 +78,11 @@ export function SignInPage() {
           )}
         </Field>
         <Field
-          label="Contraseña"
+          label={t("auth.signIn.signInPage.password")}
           action={
             canReset && (
               <Link to={FORGOT_PASSWORD_PATH} className={cn(buttonVariants({ variant: "link" }), "text-sm")}>
-                ¿La has olvidado?
+                {t("auth.forgotPasswordLink.forgotPassword")}
               </Link>
             )
           }

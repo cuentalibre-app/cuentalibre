@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useState, type CSSProperties } from "react";
 import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { Link } from "react-router";
@@ -41,13 +42,12 @@ function ActivityDialog({
   existing: EconomicActivity[];
   onAdd: (activity: EconomicActivity) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
-        <DialogTitle>Añadir actividad económica</DialogTitle>
-        <DialogDescription>
-          Elige el tipo y el epígrafe del IAE con los que te diste de alta en el modelo 036 o 037.
-        </DialogDescription>
+        <DialogTitle>{t("settings.taxSettings.activityDialog.addActivity")}</DialogTitle>
+        <DialogDescription>{t("settings.taxSettings.activityDialog.type")}</DialogDescription>
         {open && (
           <ActivityPicker
             existing={existing}
@@ -69,6 +69,7 @@ function ActivitiesTable({
   activities: EconomicActivity[];
   onChange: (activities: EconomicActivity[]) => void;
 }) {
+  const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<EconomicActivity | null>(null);
   const move = (index: number, by: -1 | 1) => {
@@ -94,22 +95,22 @@ function ActivitiesTable({
   const principal = (
     <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
       <Star className="size-3.5 fill-current" aria-hidden="true" />
-      Principal
+      {t("settings.taxSettings.principal.message")}
     </span>
   );
 
   return (
     <>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm text-muted-foreground">
-        <li>Ordénalas de mayor a menor volumen de operaciones: la primera es tu actividad principal.</li>
-        <li>Si no sabes en qué actividades estás de alta, consúltalo en el modelo 036 o 037 que presentaste.</li>
-        <li>cuentalibre imputa todos los ingresos y gastos a la actividad principal.</li>
+        <li>{t("settings.taxSettings.activitiesTable.message")}</li>
+        <li>{t("settings.taxSettings.activitiesTable.activities")}</li>
+        <li>{t("settings.taxSettings.activitiesTable.incomeExpenses")}</li>
       </ul>
 
       {activities.length === 0 ? (
         <p className="m-0 flex gap-2 rounded-xl bg-warning-soft px-3.5 py-3 text-sm">
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-          Añade al menos tu actividad principal.
+          {t("settings.taxSettings.activitiesTable.activity")}
         </p>
       ) : (
         <>
@@ -139,16 +140,16 @@ function ActivitiesTable({
               <thead>
                 <tr className={table.headRow}>
                   <th scope="col" className={table.th}>
-                    Orden
+                    {t("settings.taxSettings.activitiesTable.message2")}
                   </th>
                   <th scope="col" className={table.th}>
-                    Tipo
+                    {t("settings.taxSettings.activitiesTable.type")}
                   </th>
                   <th scope="col" className={table.th}>
-                    Epígrafe
+                    {t("settings.taxSettings.activitiesTable.message3")}
                   </th>
                   <th scope="col" className={cn(table.th, "w-0 text-right")}>
-                    <span className="sr-only">Operaciones</span>
+                    <span className="sr-only">{t("settings.taxSettings.activitiesTable.operations")}</span>
                   </th>
                 </tr>
               </thead>
@@ -177,7 +178,7 @@ function ActivitiesTable({
       )}
       <Button variant="secondary" className="self-start" onClick={() => setAdding(true)}>
         <Plus aria-hidden="true" />
-        Añadir actividad
+        {t("settings.taxSettings.activitiesTable.addActivity")}
       </Button>
 
       <ActivityDialog
@@ -189,14 +190,15 @@ function ActivitiesTable({
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
-        title="Eliminar actividad"
-        confirmLabel="Eliminar"
+        title={t("settings.taxSettings.activitiesTable.deleteActivity")}
+        confirmLabel={t("common.delete")}
         danger
         onConfirm={() => onChange(activities.filter((a) => a.id !== removing?.id))}
       >
         <p className="m-0">
-          Se quitará {removing?.code ? `el epígrafe ${removing.code}` : "la actividad"} «{removing?.name}» de tu
-          configuración. Los cambios se aplican al guardar.
+          {removing?.code
+            ? t("settings.taxSettings.activitiesTable.removeActivityCode", { code: removing.code, name: removing.name })
+            : t("settings.taxSettings.activitiesTable.removeActivity", { name: removing?.name })}
         </p>
       </ConfirmDialog>
     </>
@@ -205,6 +207,7 @@ function ActivitiesTable({
 
 /** "Clientes varios": one client for every sale to an unidentified customer. */
 function VariousClients({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const { t } = useTranslation();
   const clients = useContacts("client");
   const existing = clients.find((c) => c.variousClients);
   const NONE = "none";
@@ -213,11 +216,10 @@ function VariousClients({ value, onChange }: { value: string | null; onChange: (
     <>
       <p className="m-0 flex max-w-3xl gap-2 rounded-xl bg-primary-soft px-3.5 py-3 text-sm text-foreground">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-        Las ventas a clientes sin identificar, o de los que no tienes el NIF, se agrupan en un cliente ficticio llamado
-        «Clientes varios». Así sus importes no se declaran en el modelo 347.
+        {t("settings.taxSettings.variousClients.salesClientsWithout")}
       </p>
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Cliente «Clientes varios»" className="w-full max-w-sm">
+        <Field label={t("settings.taxSettings.variousClients.clientClients")} className="w-full max-w-sm">
           {(p) => (
             <GroupedSelect
               {...p}
@@ -240,7 +242,7 @@ function VariousClients({ value, onChange }: { value: string | null; onChange: (
             }}
           >
             <UserPlus aria-hidden="true" />
-            Crear cliente «Clientes varios»
+            {t("settings.taxSettings.variousClients.createClientClients")}
           </Button>
         )}
       </div>
@@ -249,7 +251,7 @@ function VariousClients({ value, onChange }: { value: string | null; onChange: (
           to={`${ROLES.client.path}/${value}`}
           className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start no-underline")}
         >
-          Ver la ficha del cliente
+          {t("settings.taxSettings.variousClients.viewClient")}
         </Link>
       )}
     </>
@@ -257,11 +259,12 @@ function VariousClients({ value, onChange }: { value: string | null; onChange: (
 }
 
 export function TaxSettingsPage() {
+  const { t } = useTranslation();
   const { tax: saved, profile } = useSettings();
   const { draft, set, dirty, justSaved, markSaved } = useDraft<TaxSetup>(saved);
   const [fee, setFee] = useState(formatEurosInput(saved.socialSecurityFee));
   const parsedFee = parseEuros(fee);
-  const feeError = parsedFee === null || parsedFee < 0 ? "Introduce un importe válido." : undefined;
+  const feeError = parsedFee === null || parsedFee < 0 ? t("settings.taxSettings.feeError.enterAmount") : undefined;
   const notes = unsupportedSetup(draft);
 
   const save = () => {
@@ -274,23 +277,28 @@ export function TaxSettingsPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="Impuestos"
-          description="Tu régimen fiscal decide qué modelos presentas y cómo se calculan."
+          title={t("navigation.labels.taxes")}
+          description={t("settings.taxSettings.taxSettingsPage.regimeForms")}
         >
           <SaveButton dirty={dirty && !feeError} justSaved={justSaved} onSave={save} />
         </SettingsHeader>
 
-        <Section title="Régimen fiscal" index={0}>
+        <Section title={t("settings.taxSettings.taxSettingsPage.regime")} index={0}>
           <p className="m-0 text-sm text-muted-foreground">
-            Eres{" "}
-            <span className="font-medium text-foreground">{profile.kind === "company" ? "sociedad" : "autónomo"}</span>{" "}
-            en España.{" "}
-            <Link to={BUSINESS_PATH} className="font-medium text-primary no-underline hover:text-primary-hover">
-              Cambiar el tipo de empresa
-            </Link>
+            <Trans
+              t={t}
+              i18nKey="settings.taxSettings.taxSettingsPage.changeType"
+              values={{ value: profile.kind === "company" ? "sociedad" : "autónomo" }}
+              components={{
+                span: <span className="font-medium text-foreground" />,
+                action: (
+                  <Link to={BUSINESS_PATH} className="font-medium text-primary no-underline hover:text-primary-hover" />
+                ),
+              }}
+            />
           </p>
           <div className="grid gap-4 md:grid-cols-3">
-            <Field label="Región fiscal">
+            <Field label={t("settings.taxSettings.taxSettingsPage.region")}>
               {(p) => (
                 <GroupedSelect
                   {...p}
@@ -301,8 +309,8 @@ export function TaxSettingsPage() {
               )}
             </Field>
             <Field
-              label="Método de estimación de IRPF"
-              help="Decide cómo se calcula el rendimiento de tu actividad en los modelos 130 y 100."
+              label={t("settings.taxSettings.taxSettingsPage.method")}
+              help={t("settings.taxSettings.taxSettingsPage.incomeHelp")}
             >
               {(p) => (
                 <GroupedSelect
@@ -313,7 +321,7 @@ export function TaxSettingsPage() {
                 />
               )}
             </Field>
-            <Field label="Régimen de IVA">
+            <Field label={t("settings.taxSettings.taxSettingsPage.regimeVat")}>
               {(p) => (
                 <GroupedSelect
                   {...p}
@@ -328,7 +336,7 @@ export function TaxSettingsPage() {
             <div role="note" className="flex gap-2 rounded-xl bg-warning-soft px-3.5 py-3 text-sm">
               <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
               <div className="flex flex-col gap-1">
-                <span className="font-medium">cuentalibre todavía no prepara los modelos de este régimen.</span>
+                <span className="font-medium">{t("settings.taxSettings.taxSettingsPage.forms")}</span>
                 {notes.map((n) => (
                   <span key={n} className="text-muted-foreground">
                     {n}
@@ -339,13 +347,13 @@ export function TaxSettingsPage() {
           )}
         </Section>
 
-        <Section title="Actividades económicas" index={1}>
+        <Section title={t("settings.taxSettings.taxSettingsPage.activities")} index={1}>
           <ActivitiesTable activities={draft.activities} onChange={(a) => set("activities", a)} />
         </Section>
 
-        <Section title="Valores por defecto en facturas" index={2}>
+        <Section title={t("settings.taxSettings.taxSettingsPage.defaultInvoices")} index={2}>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="IVA de las líneas nuevas">
+            <Field label={t("settings.taxSettings.taxSettingsPage.vatLines")}>
               {(p) => (
                 <GroupedSelect
                   {...p}
@@ -355,7 +363,10 @@ export function TaxSettingsPage() {
                 />
               )}
             </Field>
-            <Field label="Retención de IRPF" help="Si el cliente tiene una retención en su ficha, se usa la suya.">
+            <Field
+              label={t("settings.taxSettings.taxSettingsPage.withholding")}
+              help={t("settings.taxSettings.taxSettingsPage.clientWithholdingHelp")}
+            >
               {(p) => (
                 <GroupedSelect
                   {...p}
@@ -368,11 +379,13 @@ export function TaxSettingsPage() {
           </div>
         </Section>
 
-        <Section title="Cuota de autónomos" index={3}>
+        <Section title={t("settings.taxSettings.taxSettingsPage.contribution")} index={3}>
           <Field
-            label="Cuota mensual (RETA)"
+            label={t("settings.taxSettings.taxSettingsPage.contribution2")}
             error={feeError}
-            help={`Se propone al registrar la cuota como gasto y se muestra en el calendario fiscal. Al año: ${formatEUR(cents((parsedFee ?? 0) * 12))}.`}
+            help={t("settings.taxSettings.taxSettingsPage.recordContributionHelp", {
+              eUR: formatEUR(cents((parsedFee ?? 0) * 12)),
+            })}
             className="max-w-sm"
           >
             {(p) => (
@@ -397,7 +410,7 @@ export function TaxSettingsPage() {
           </Field>
         </Section>
 
-        <Section title="Facturas a clientes sin identificar" index={4}>
+        <Section title={t("settings.taxSettings.taxSettingsPage.invoicesClientsWithout")} index={4}>
           <VariousClients value={draft.variousClientsId} onChange={(id) => set("variousClientsId", id)} />
         </Section>
         <SaveButton dirty={dirty && !feeError} justSaved={justSaved} onSave={save} bottom />

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Paperclip } from "lucide-react";
 import { Link } from "react-router";
@@ -40,13 +42,17 @@ interface DialogProps {
 
 /** Collections of an invoice. Changes apply at once. */
 export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
+  const { t } = useTranslation();
   const current = useSalesDocuments().find((d) => d.id === doc.id) ?? doc;
   const { total } = documentTotals(current);
   const status = STATUS[displayStatus(current, new Date())];
   return (
     <PaymentsDialog
       side="collection"
-      description={`Cobros de la factura ${current.number}, por un total de ${formatEUR(total)}. Registra lo cobrado, todo o una parte.`}
+      description={t("sales.documentDialogs.paymentDialog.collectionsInvoiceTotal", {
+        number: current.number,
+        eUR: formatEUR(total),
+      })}
       total={total}
       payments={current.payments ?? []}
       status={<Badge tone={status.tone}>{status.label}</Badge>}
@@ -57,18 +63,17 @@ export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
 }
 
 export function TagsDialog({ doc, title, onOpenChange }: DialogProps & { title: string }) {
+  const { t } = useTranslation();
   const [tags, setTags] = useState(doc.tags ?? []);
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogTitle>Etiquetas de {title}</DialogTitle>
-        <DialogDescription>
-          Escribe una etiqueta y pulsa Intro. Las de Configuración › Etiquetas aparecen como sugerencias.
-        </DialogDescription>
+        <DialogTitle>{t("sales.documentDialogs.tagsDialog.tags", { title })}</DialogTitle>
+        <DialogDescription>{t("sales.documentDialogs.tagsDialog.tag")}</DialogDescription>
         <TagsField tags={tags} onChange={setTags} />
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cancelar</Button>
+            <Button variant="secondary">{t("common.cancel")}</Button>
           </DialogClose>
           <Button
             onClick={() => {
@@ -76,7 +81,7 @@ export function TagsDialog({ doc, title, onOpenChange }: DialogProps & { title: 
               onOpenChange(false);
             }}
           >
-            Guardar
+            {t("common.save")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -85,9 +90,24 @@ export function TagsDialog({ doc, title, onOpenChange }: DialogProps & { title: 
 }
 
 const EMAIL_STATUS: Record<EmailMessage["status"], { label: string; tone: BadgeProps["tone"] }> = {
-  queued: { label: "Enviando", tone: "primary" },
-  sent: { label: "Enviado", tone: "success" },
-  failed: { label: "No enviado", tone: "danger" },
+  queued: {
+    get label() {
+      return t("sales.documentDialogs.emailStatus.queuedLabel");
+    },
+    tone: "primary",
+  },
+  sent: {
+    get label() {
+      return t("sales.documentDialogs.emailStatus.sentLabel");
+    },
+    tone: "success",
+  },
+  failed: {
+    get label() {
+      return t("sales.documentDialogs.emailStatus.failedLabel");
+    },
+    tone: "danger",
+  },
 };
 
 const splitEmails = (text: string) =>
@@ -106,10 +126,11 @@ export function sendWithMailClient(doc: SalesDocument) {
 
 /** Emails a document to its client with its PDF attached. The server sends it in the background. */
 export function SendDialog({ doc, onOpenChange }: DialogProps) {
+  const { t } = useTranslation();
   const { profile } = useSettings();
   const config = KINDS[doc.kind];
   const name =
-    `${doc.series === "rectifying" ? "factura rectificativa" : config.singular.toLowerCase()} ${doc.number ?? ""}`.trim();
+    `${doc.series === "rectifying" ? t("sales.documentDialogs.name.invoiceCorrective") : config.singular.toLowerCase()} ${doc.number ?? ""}`.trim();
   const [to, setTo] = useState(clientOf(doc).email ?? "");
   const [cc, setCc] = useState("");
   // Null until edited: then it follows the server's default
@@ -159,9 +180,9 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
         : recipients.some((e) => !EMAIL_RE.test(e))
           ? "Algún email no es válido."
           : undefined,
-    cc: copies.some((e) => !EMAIL_RE.test(e)) ? "Algún email no es válido." : undefined,
-    replyTo: replyAddress && !EMAIL_RE.test(replyAddress) ? "El email no es válido." : undefined,
-    subject: subject.trim() ? undefined : "Escribe un asunto.",
+    cc: copies.some((e) => !EMAIL_RE.test(e)) ? t("sales.documentDialogs.errors.cc") : undefined,
+    replyTo: replyAddress && !EMAIL_RE.test(replyAddress) ? t("sales.documentDialogs.errors.replyTo") : undefined,
+    subject: subject.trim() ? undefined : t("sales.documentDialogs.errors.subject"),
   };
   const shown: Partial<typeof errors> = submitted ? errors : {};
 
@@ -191,16 +212,16 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
       const code = e instanceof ApiError ? e.code : null;
       setError(
         code === "email_unavailable"
-          ? "Este servidor no tiene configurado el envío de correo."
+          ? t("sales.documentDialogs.submit.delivery")
           : code === "subscription_required"
-            ? "Tu empresa está en solo lectura. Suscríbete para volver a enviar documentos."
+            ? t("sales.documentDialogs.submit.businessReading")
             : code === "email_unverified"
-              ? "Verifica tu email para enviar documentos desde cuentalibre."
+              ? t("sales.documentDialogs.submit.sendDocuments")
               : code === "email_quota_exceeded"
-                ? "Has llegado al límite de envíos de hoy o de este mes."
+                ? t("sales.documentDialogs.submit.limit")
                 : code === "storage_quota_exceeded"
-                  ? "No queda espacio para adjuntar el PDF."
-                  : "No se ha podido enviar. Inténtalo de nuevo en un momento.",
+                  ? t("sales.documentDialogs.submit.attach")
+                  : t("sales.documentDialogs.submit.send"),
       );
     } finally {
       setSending(false);
@@ -217,8 +238,8 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
           toInput.current?.focus();
         }}
       >
-        <DialogTitle>Enviar {name}</DialogTitle>
-        <DialogDescription>Se envía con el PDF adjunto, a nombre de tu negocio.</DialogDescription>
+        <DialogTitle>{t("sales.documentDialogs.sendDialog.send", { name })}</DialogTitle>
+        <DialogDescription>{t("sales.documentDialogs.sendDialog.attachment")}</DialogDescription>
         <TooltipProvider delayDuration={300} skipDelayDuration={300}>
           <form
             className="flex flex-col gap-4"
@@ -231,44 +252,52 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
             {!verified && (
               <Notice role="status" tone="warning">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <p className="m-0 flex-1">Verifica tu email para enviar documentos desde cuentalibre.</p>
+                  <p className="m-0 flex-1">{t("sales.documentDialogs.sendDialog.sendDocuments")}</p>
                   <Button
                     size="sm"
                     variant="secondary"
                     className="self-start sm:self-auto"
                     onClick={() => setVerifying(true)}
                   >
-                    Verificar mi email
+                    {t("sales.documentDialogs.sendDialog.action")}
                   </Button>
                 </div>
               </Notice>
             )}
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="field-label">De</span>
+              <span className="field-label">{t("sales.documentDialogs.sendDialog.message")}</span>
               <p className="m-0 min-w-0 truncate text-sm">
                 {sender?.name ?? businessName(profile)}
-                {sender && <span className="text-muted-foreground"> &lt;{sender.address}&gt;</span>}
+                {sender && (
+                  <span className="text-muted-foreground">
+                    {t("sales.documentDialogs.sendDialog.message2", { address: sender.address })}
+                  </span>
+                )}
               </p>
             </div>
             <Field
-              label="Responder a"
+              label={t("sales.documentDialogs.sendDialog.label")}
               error={shown.replyTo}
-              help="El email al que llegan las respuestas si quien recibe el correo contesta."
+              help={t("sales.documentDialogs.sendDialog.help")}
             >
               {(p) => <Input {...p} type="email" value={replyAddress} onChange={(e) => setReplyTo(e.target.value)} />}
             </Field>
             <label className="-mt-1 flex cursor-pointer items-start gap-2.5 text-sm">
               <Checkbox className="mt-px" checked={bccMe} onChange={(e) => setBccMe(e.target.checked)} />
               <span className="min-w-0">
-                Enviarme una copia oculta
-                {account.email && <span className="text-muted-foreground"> a {account.email}</span>}
+                {t("sales.documentDialogs.sendDialog.message3")}
+                {account.email && (
+                  <span className="text-muted-foreground">
+                    {t("sales.documentDialogs.sendDialog.message4", { email: account.email })}
+                  </span>
+                )}
               </span>
             </label>
             <Field
-              label="Plantilla"
+              label={t("sales.documentDialogs.sendDialog.template")}
               action={
                 <Link to={EMAIL_TEMPLATES_PATH} className="text-sm text-primary">
-                  Gestionar plantillas
+                  {t("sales.documentDialogs.manageTemplates")}
                 </Link>
               }
             >
@@ -288,25 +317,30 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
                 />
               )}
             </Field>
-            <Field label="Para" required error={shown.to} hint="Separa varios emails con comas.">
+            <Field
+              label={t("sales.documentDialogs.sendDialog.label2")}
+              required
+              error={shown.to}
+              hint={t("sales.documentDialogs.sendDialog.hint")}
+            >
               {(p) => (
                 <Input {...p} ref={toInput} type="email" multiple value={to} onChange={(e) => setTo(e.target.value)} />
               )}
             </Field>
-            <Field label="CC" error={shown.cc}>
+            <Field label={t("sales.documentDialogs.sendDialog.label3")} error={shown.cc}>
               {(p) => <Input {...p} type="email" multiple value={cc} onChange={(e) => setCc(e.target.value)} />}
             </Field>
-            <Field label="Asunto" required error={shown.subject}>
+            <Field label={t("sales.documentDialogs.sendDialog.label4")} required error={shown.subject}>
               {(p) => <Input {...p} value={subject} onChange={(e) => setSubject(e.target.value)} />}
             </Field>
-            <Field label="Mensaje">
+            <Field label={t("sales.documentDialogs.sendDialog.label5")}>
               {(p) => <Textarea {...p} rows={6} value={body} onChange={(e) => setBody(e.target.value)} />}
             </Field>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="field-label">Adjunto</span>
+              <span className="field-label">{t("sales.documentDialogs.sendDialog.attachment2")}</span>
               <button
                 type="button"
-                title="Ver el PDF"
+                title={t("sales.documentDialogs.sendDialog.view")}
                 onClick={() => {
                   // Opened now, while the click still counts, and filled once the PDF code loads
                   const tab = window.open("", "_blank");
@@ -322,7 +356,9 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
 
             {history.length > 0 && (
               <div className="flex flex-col gap-1.5 border-t border-border pt-3">
-                <span className="text-xs font-medium text-muted-foreground">Envíos anteriores</span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {t("sales.documentDialogs.sendDialog.message5")}
+                </span>
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
                   {history.map((email) => (
                     <li key={email.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -345,11 +381,11 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
             )}
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="secondary">Cancelar</Button>
+                <Button variant="secondary">{t("common.cancel")}</Button>
               </DialogClose>
               <Button type="submit" disabled={sending || !verified}>
                 {sending && <Loader2 className="animate-spin" aria-hidden="true" />}
-                Enviar
+                {t("sales.documentDialogs.sendDialog.send2")}
               </Button>
             </DialogFooter>
           </form>

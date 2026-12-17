@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { ChevronLeft, Loader2, Star, TriangleAlert } from "lucide-react";
@@ -63,6 +64,7 @@ type SetTax = <K extends keyof TaxSetup>(key: K, value: TaxSetup[K]) => void;
 
 /** Which step the user is on, and how far along: a bar per step, filled up to the current one. */
 function Progress({ steps, step }: { steps: OnboardingStep[]; step: number }) {
+  const { t } = useTranslation();
   const current = steps[step]!;
   return (
     <div className="mb-3 flex flex-col gap-2.5">
@@ -78,26 +80,27 @@ function Progress({ steps, step }: { steps: OnboardingStep[]; step: number }) {
         ))}
       </ol>
       <p className="m-0 text-sm font-medium text-muted-foreground">
-        Paso {step + 1} de {steps.length} · {current.label}
-        {current.optional && " · opcional"}
+        {t("auth.onboarding.progress.description", { value: step + 1, length: steps.length, label: current.label })}
+        {current.optional && t("auth.onboarding.progress.description2")}
       </p>
     </div>
   );
 }
 
 function RegimeStep({ setup, setProfile, setTax }: { setup: Setup; setProfile: SetProfile; setTax: SetTax }) {
+  const { t } = useTranslation();
   const { profile, tax } = setup;
   const notes = unsupportedSetup(tax);
   return (
     <>
       <SegmentedControl
-        label="Tipo de empresa"
+        label={t("auth.onboarding.regimeStep.typeBusiness")}
         value={profile.kind}
         onChange={(kind) => setProfile("kind", kind)}
         options={BUSINESS_KINDS}
         className="self-start"
       />
-      <Field label="Región fiscal">
+      <Field label={t("auth.onboarding.regimeStep.region")}>
         {(p) => (
           <GroupedSelect
             {...p}
@@ -108,10 +111,7 @@ function RegimeStep({ setup, setProfile, setTax }: { setup: Setup; setProfile: S
         )}
       </Field>
       {profile.kind === "selfEmployed" && (
-        <Field
-          label="Método de estimación de IRPF"
-          help="Decide cómo se calcula el rendimiento de tu actividad en los modelos 130 y 100."
-        >
+        <Field label={t("auth.onboarding.regimeStep.method")} help={t("auth.onboarding.regimeStep.incomeHelp")}>
           {(p) => (
             <GroupedSelect
               {...p}
@@ -122,7 +122,7 @@ function RegimeStep({ setup, setProfile, setTax }: { setup: Setup; setProfile: S
           )}
         </Field>
       )}
-      <Field label="Régimen de IVA">
+      <Field label={t("auth.onboarding.regimeStep.regimeVat")}>
         {(p) => (
           <GroupedSelect
             {...p}
@@ -136,25 +136,22 @@ function RegimeStep({ setup, setProfile, setTax }: { setup: Setup; setProfile: S
         <div role="note" className="flex gap-2 rounded-lg bg-warning-soft px-3 py-2.5 text-sm">
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           <div className="flex flex-col gap-1">
-            <span className="font-medium">cuentalibre todavía no prepara los modelos de este régimen.</span>
+            <span className="font-medium">{t("auth.onboarding.regimeStep.forms")}</span>
             {notes.map((n) => (
               <span key={n} className="text-muted-foreground">
                 {n}
               </span>
             ))}
-            <span className="text-muted-foreground">Puedes llevar tus facturas y gastos igualmente.</span>
+            <span className="text-muted-foreground">{t("auth.onboarding.regimeStep.invoicesExpenses")}</span>
           </div>
         </div>
       )}
       <details className="group rounded-lg border border-border px-4 py-3 text-sm">
         <summary className="cursor-pointer font-medium text-foreground marker:text-muted-foreground">
-          ¿Dónde lo miro?
+          {t("auth.onboarding.regimeStep.message")}
         </summary>
         <div className="mt-2 flex flex-col gap-2 text-muted-foreground">
-          <p className="m-0">
-            Lo elegiste al darte de alta en Hacienda: aparece en el modelo 036 o 037 que presentaste. Si te lo tramitó
-            una gestoría, pídeselo.
-          </p>
+          <p className="m-0">{t("auth.onboarding.regimeStep.registration")}</p>
         </div>
       </details>
     </>
@@ -162,15 +159,16 @@ function RegimeStep({ setup, setProfile, setTax }: { setup: Setup; setProfile: S
 }
 
 function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set: SetProfile; errors: ProfileErrors }) {
+  const { t } = useTranslation();
   const company = profile.kind === "company";
   const name = businessName(profile);
   return (
     <>
       <Field
-        label={company ? "CIF" : "NIF"}
+        label={company ? t("auth.onboarding.identityStep.label") : t("common.taxId")}
         required
         error={errors.taxId}
-        help="Se comprueba la letra o el dígito de control. Es el que figura en tu alta censal (modelo 036 o 037)."
+        help={t("auth.onboarding.identityStep.help")}
       >
         {(p) => (
           <Input
@@ -184,7 +182,7 @@ function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set:
         )}
       </Field>
       {company ? (
-        <Field label="Razón social" required error={errors.legalName}>
+        <Field label={t("auth.onboarding.identityStep.legal")} required error={errors.legalName}>
           {(p) => (
             <Input
               {...p}
@@ -196,7 +194,7 @@ function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set:
         </Field>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nombre" required error={errors.firstName} className="sm:col-span-2">
+          <Field label={t("common.name")} required error={errors.firstName} className="sm:col-span-2">
             {(p) => (
               <Input
                 {...p}
@@ -206,7 +204,7 @@ function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set:
               />
             )}
           </Field>
-          <Field label="Primer apellido" required error={errors.lastName}>
+          <Field label={t("auth.onboarding.identityStep.label2")} required error={errors.lastName}>
             {(p) => (
               <Input
                 {...p}
@@ -216,7 +214,7 @@ function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set:
               />
             )}
           </Field>
-          <Field label="Segundo apellido">
+          <Field label={t("auth.onboarding.identityStep.label3")}>
             {(p) => (
               <Input {...p} value={profile.secondLastName} onChange={(e) => set("secondLastName", e.target.value)} />
             )}
@@ -224,8 +222,10 @@ function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set:
         </div>
       )}
       <Field
-        label="Nombre a mostrar en las facturas"
-        hint={`Tu nombre comercial, si tienes. Vacío, se usa ${company ? "la razón social" : "el nombre completo"}.`}
+        label={t("auth.onboarding.identityStep.nameInvoices")}
+        hint={t("auth.onboarding.identityStep.nameHint", {
+          value: company ? t("auth.onboarding.legalName") : t("auth.onboarding.fullName"),
+        })}
       >
         {(p) => (
           <Input
@@ -236,7 +236,7 @@ function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set:
           />
         )}
       </Field>
-      <Field label="Teléfono">
+      <Field label={t("common.phone")}>
         {(p) => (
           <Input
             {...p}
@@ -249,11 +249,11 @@ function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set:
       </Field>
       {name && (
         <p className="m-0 flex flex-col gap-0.5 rounded-lg bg-muted px-4 py-3">
-          <span className="text-2xs text-muted-foreground">Así apareces en tus facturas</span>
+          <span className="text-2xs text-muted-foreground">{t("auth.onboarding.identityStep.invoices")}</span>
           <span className="font-semibold">{name}</span>
           {profile.taxId.trim() && (
             <span className="text-sm text-muted-foreground">
-              {company ? "CIF" : "NIF"} {normalizeTaxId(profile.taxId)}
+              {company ? t("auth.onboarding.identityStep.label") : t("common.taxId")} {normalizeTaxId(profile.taxId)}
             </span>
           )}
         </p>
@@ -263,6 +263,7 @@ function IdentityStep({ profile, set, errors }: { profile: BusinessProfile; set:
 }
 
 function ActivityStep({ tax, set }: { tax: TaxSetup; set: SetTax }) {
+  const { t } = useTranslation();
   const main = tax.activities[0];
   if (main)
     return (
@@ -270,15 +271,15 @@ function ActivityStep({ tax, set }: { tax: TaxSetup; set: SetTax }) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
             <Star className="size-3.5 fill-current" aria-hidden="true" />
-            Actividad principal
+            {t("auth.onboarding.activityStep.activity")}
           </span>
           <span>
             {main.code && <span className="text-muted-foreground tabular-nums">{main.code}</span>} {main.name}
           </span>
-          <span className="text-sm text-muted-foreground">Si tienes más, añádelas en Configuración › Impuestos.</span>
+          <span className="text-sm text-muted-foreground">{t("auth.onboarding.activityStep.settingsTaxes")}</span>
         </div>
         <Button variant="secondary" size="sm" onClick={() => set("activities", [])}>
-          Cambiar
+          {t("auth.onboarding.activityStep.change")}
         </Button>
       </div>
     );
@@ -290,6 +291,7 @@ function ActivityStep({ tax, set }: { tax: TaxSetup; set: SetTax }) {
  * the free trial, or paying now in Stripe Checkout, which keeps the trial's days.
  */
 function PlanStep({ trialEndsAt }: { trialEndsAt: string | null }) {
+  const { t } = useTranslation();
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
   const [pending, setPending] = useState<"trial" | "subscribe" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -318,9 +320,7 @@ function PlanStep({ trialEndsAt }: { trialEndsAt: string | null }) {
     try {
       window.location.assign(await startCheckout(period));
     } catch {
-      setError(
-        "No se ha podido conectar con el sistema de pago. Empieza la prueba y suscríbete cuando quieras desde Configuración › Plan y facturación.",
-      );
+      setError(t("auth.onboarding.subscribe.message"));
       setPending(null);
     }
   };
@@ -329,20 +329,19 @@ function PlanStep({ trialEndsAt }: { trialEndsAt: string | null }) {
     <div className="flex animate-rise-in flex-col gap-6">
       <div className="flex flex-col gap-3">
         <AuthButton onClick={startTrial} disabled={pending !== null}>
-          {pending === "trial" ? "Un momento…" : "Empezar la prueba gratis"}
+          {pending === "trial" ? t("auth.onboarding.planStep.message") : t("auth.onboarding.planStep.message2")}
         </AuthButton>
-        <p className="m-0 text-center text-sm text-muted-foreground">Gratis hasta el {trialEnd}, sin tarjeta.</p>
+        <p className="m-0 text-center text-sm text-muted-foreground">
+          {t("auth.onboarding.planStep.withoutCard", { trialEnd })}
+        </p>
       </div>
 
       <section aria-labelledby="subscribe-now" className="flex flex-col gap-3 border-t border-border pt-6">
         <h2 id="subscribe-now" className="m-0 text-lg font-semibold tracking-tight">
-          ¿Ya sabes que te quedas?
+          {t("auth.onboarding.planStep.heading")}
         </h2>
         <PeriodPicker rows value={period} onChange={setPeriod} />
-        <p className="m-0 text-sm text-muted-foreground">
-          Conservas tus 30 días: te pedimos la tarjeta ahora y el primer cobro llega el {trialEnd}. Precios sin IVA, al
-          pagar se añade el 21 %. Cancela cuando quieras.
-        </p>
+        <p className="m-0 text-sm text-muted-foreground">{t("auth.onboarding.planStep.card", { trialEnd })}</p>
         {error && (
           <p role="alert" className="m-0 rounded-lg bg-destructive-soft px-3 py-2 text-sm text-destructive">
             {error}
@@ -350,7 +349,7 @@ function PlanStep({ trialEndsAt }: { trialEndsAt: string | null }) {
         )}
         <Button variant="secondary" size="lg" onClick={() => void subscribe()} disabled={pending !== null}>
           {pending === "subscribe" && <Loader2 className="animate-spin" aria-hidden="true" />}
-          Suscribirme ya
+          {t("auth.onboarding.planStep.action")}
         </Button>
       </section>
     </div>
@@ -362,6 +361,7 @@ function PlanStep({ trialEndsAt }: { trialEndsAt: string | null }) {
  * and activity, step by step. The business is created then, with everything at once, and the app opens with the first-run tour; on Cloud, after a last step to start the trial or subscribe.
  */
 export function OnboardingPage() {
+  const { t } = useTranslation();
   // The email to confirm, or null when it needs no verifying; undefined until known
   const [verifying, setVerifying] = useState<string | null>();
   const [billing, setBilling] = useState(false);
@@ -502,20 +502,24 @@ export function OnboardingPage() {
               </p>
             )}
             <AuthButton type="submit" disabled={pending} className="mt-1">
-              {pending ? "Un momento…" : creates && !billing ? "Empezar" : "Continuar"}
+              {pending
+                ? t("auth.onboarding.onboardingPage.message")
+                : creates && !billing
+                  ? t("auth.onboarding.onboardingPage.message2")
+                  : t("common.continue")}
             </AuthButton>
             <div className="flex items-center justify-between gap-3">
               {step > 0 ? (
                 <Button variant="secondary" size="sm" disabled={pending} onClick={() => goTo(step - 1)}>
                   <ChevronLeft aria-hidden="true" />
-                  Atrás
+                  {t("common.back")}
                 </Button>
               ) : (
                 <span />
               )}
               {skippable && (
                 <Button variant="secondary" size="sm" disabled={pending} onClick={skip}>
-                  Lo haré más tarde
+                  {t("auth.onboarding.onboardingPage.action")}
                 </Button>
               )}
             </div>

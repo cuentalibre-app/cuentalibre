@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Plus, Undo2 } from "lucide-react";
 import { toIsoDate } from "@cuentalibre/core";
@@ -34,13 +35,17 @@ export function PurchasePaymentsDialog({
   doc: PurchaseInvoice;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const current = usePurchaseInvoices().find((d) => d.id === doc.id) ?? doc;
   const { total } = purchaseTotals(current);
   const status = PURCHASE_STATUS[purchaseStatus(current, new Date())];
   return (
     <PaymentsDialog
       side="payment"
-      description={`Pagos de la factura ${current.number}, por un total de ${formatEUR(total)}. Registra lo pagado, todo o una parte.`}
+      description={t("purchases.paymentDialogs.purchasePaymentsDialog.paymentsInvoiceTotal", {
+        number: current.number,
+        eUR: formatEUR(total),
+      })}
       total={total}
       payments={current.payments}
       status={<Badge tone={status.tone}>{status.label}</Badge>}
@@ -52,6 +57,7 @@ export function PurchasePaymentsDialog({
 
 /** The payment of an expense: it is paid in one go, so only its date and method are asked. */
 export function ExpensePaymentDialog({ doc, onOpenChange }: { doc: Expense; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   const current = useExpenses().find((e) => e.id === doc.id) ?? doc;
   const status = EXPENSE_STATUS[expenseStatus(current)];
   const [date, setDate] = useState(toIsoDate(new Date()));
@@ -62,20 +68,25 @@ export function ExpensePaymentDialog({ doc, onOpenChange }: { doc: Expense; onOp
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl" onOpenAutoFocus={payment ? focusPanel : undefined}>
-        <DialogTitle>Gestión del pago</DialogTitle>
+        <DialogTitle>{t("purchases.paymentDialogs.expensePaymentDialog.payment")}</DialogTitle>
         <DialogDescription>
-          Pago del gasto «{current.concept}», de {formatEUR(current.amount)}.
+          {t("purchases.paymentDialogs.expensePaymentDialog.paymentExpense", {
+            concept: current.concept,
+            eUR: formatEUR(current.amount),
+          })}
         </DialogDescription>
         {payment ? (
           <Notice tone="success">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span>
-                Pagado el {formatDate(payment.date)} ·{" "}
-                {paymentMethodName(payment.paymentMethodId) ?? "Método eliminado"}.
+                {t("purchases.paymentDialogs.expensePaymentDialog.paid", {
+                  date: formatDate(payment.date),
+                  value: paymentMethodName(payment.paymentMethodId) ?? t("common.removedPaymentMethod"),
+                })}
               </span>
               <Button variant="secondary" size="sm" onClick={() => expensesStore.update(current.id, { payment: null })}>
                 <Undo2 strokeWidth={1.8} aria-hidden="true" />
-                Quitar el pago
+                {t("purchases.paymentDialogs.expensePaymentDialog.removePayment")}
               </Button>
             </div>
           </Notice>
@@ -89,17 +100,19 @@ export function ExpensePaymentDialog({ doc, onOpenChange }: { doc: Expense; onOp
             }}
           >
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Fecha" required>
+              <Field label={t("common.date")} required>
                 {(p) => <Input {...p} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />}
               </Field>
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">Estado del gasto</span>
+                <span className="text-sm font-medium">
+                  {t("purchases.paymentDialogs.expensePaymentDialog.statusExpense")}
+                </span>
                 <span className="flex min-h-10 items-center">
                   <Badge tone={status.tone}>{status.label}</Badge>
                 </span>
               </div>
               <div className="col-span-2">
-                <Field label="Método de pago" required>
+                <Field label={t("purchases.paymentDialogs.expensePaymentDialog.methodPayment")} required>
                   {(p) => (
                     <div className="flex items-center gap-2.5">
                       <div className="min-w-0 flex-1 [&>*]:w-full">
@@ -112,7 +125,7 @@ export function ExpensePaymentDialog({ doc, onOpenChange }: { doc: Expense; onOp
                       </div>
                       <Button type="button" variant="secondary" onClick={() => setCreatingMethod(true)}>
                         <Plus aria-hidden="true" />
-                        Nuevo método
+                        {t("purchases.paymentDialogs.expensePaymentDialog.newMethod")}
                       </Button>
                     </div>
                   )}
@@ -121,14 +134,14 @@ export function ExpensePaymentDialog({ doc, onOpenChange }: { doc: Expense; onOp
             </div>
             <div className="flex justify-center">
               <Button type="submit" disabled={!date || !methodId}>
-                Registrar el pago
+                {t("purchases.paymentDialogs.expensePaymentDialog.recordPayment")}
               </Button>
             </div>
           </form>
         )}
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cerrar</Button>
+            <Button variant="secondary">{t("common.close")}</Button>
           </DialogClose>
         </DialogFooter>
         {creatingMethod && <MethodDialog open onOpenChange={setCreatingMethod} method={null} onCreated={setMethodId} />}

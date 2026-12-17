@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   documentTakesStock,
   newId,
@@ -310,7 +311,11 @@ export function stockShortageMessage(
   return short
     .map((s) => {
       const p = catalogStore.product(s.productId);
-      return `No hay stock suficiente de «${p?.name}»: quedan ${s.available.toLocaleString("es-ES")}${p?.unit ? ` ${p.unit}` : ""}.`;
+      return t("catalog.catalogStore.stockShortageMessage.stock", {
+        name: p?.name,
+        localeString: s.available.toLocaleString("es-ES"),
+        value: p?.unit ? ` ${p.unit}` : "",
+      });
     })
     .join(" ");
 }

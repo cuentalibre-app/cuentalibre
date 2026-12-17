@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { periodMonths, toIsoDate, type Period } from "@cuentalibre/core";
 import { Input } from "@cuentalibre/ui/components/input";
@@ -29,12 +31,13 @@ import { FORMAT_OPTIONS } from "./transfer-model";
 
 /** Register books, the advanced export and the catalog: one settings page, a section each. */
 export function ExportPage() {
+  const { t } = useTranslation();
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="Exportaciones"
-          description="Descarga tus datos en Excel o CSV, para tu gestoría, para Hacienda o para guardarlos. Las facturas y los gastos también se descargan desde sus listados."
+          title={t("transfer.export.exportPage.exports")}
+          description={t("transfer.export.exportPage.details")}
         />
         <BooksSection />
         <AdvancedSection />
@@ -47,11 +50,9 @@ export function ExportPage() {
 }
 
 function FormatField({ value, onChange }: { value: SpreadsheetFormat; onChange: (format: SpreadsheetFormat) => void }) {
+  const { t } = useTranslation();
   return (
-    <Field
-      label="Formato"
-      help="El Excel se abre en Excel, LibreOffice Calc, Numbers o Google Sheets. Con CSV, cada hoja va en su propio archivo dentro de un .zip, separado por punto y coma y con coma decimal."
-    >
+    <Field label={t("transfer.export.formatField.format")} help={t("transfer.export.formatField.help")}>
       {(p) => (
         <GroupedSelect
           {...p}
@@ -69,22 +70,35 @@ type Book = "unified" | "vat" | "incomeTax";
 const BOOKS: { value: Book; label: string; help: string }[] = [
   {
     value: "unified",
-    label: "Libros registro de IVA e IRPF",
-    help: "Los libros oficiales que pide Hacienda si te inspecciona: ingresos, gastos (facturas recibidas y gastos sin factura) y bienes de inversión con su amortización.",
+    get label() {
+      return t("transfer.export.books.unifiedLabel");
+    },
+    get help() {
+      return t("transfer.export.books.unifiedHelp");
+    },
   },
   {
     value: "vat",
-    label: "Libros de IVA en formato antiguo",
-    help: "Facturas emitidas, facturas recibidas y bienes de inversión, en libros separados como se llevaban antes del formato único.",
+    get label() {
+      return t("transfer.export.books.vatLabel");
+    },
+    get help() {
+      return t("transfer.export.books.vatHelp");
+    },
   },
   {
     value: "incomeTax",
-    label: "Libro de ingresos y gastos en formato antiguo",
-    help: "El libro del IRPF como se llevaba antes del formato único.",
+    get label() {
+      return t("transfer.export.books.incomeTaxLabel");
+    },
+    get help() {
+      return t("transfer.export.books.incomeTaxHelp");
+    },
   },
 ];
 
 function BooksSection() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const documents = useSalesDocuments();
   const purchases = usePurchaseInvoices();
@@ -102,8 +116,8 @@ function BooksSection() {
   };
 
   return (
-    <Section title="Libros registro" index={0}>
-      <div role="radiogroup" aria-label="Libro" className="flex flex-col gap-3">
+    <Section title={t("transfer.export.booksSection.booksRecord")} index={0}>
+      <div role="radiogroup" aria-label={t("transfer.export.booksSection.book")} className="flex flex-col gap-3">
         {BOOKS.map((b) => (
           <RadioOption
             key={b.value}
@@ -116,7 +130,7 @@ function BooksSection() {
         ))}
       </div>
       <div className="grid gap-4 sm:grid-cols-2 md:max-w-2xl">
-        <Field label="Ejercicio">
+        <Field label={t("transfer.export.booksSection.year")}>
           {(p) => (
             <GroupedSelect
               {...p}
@@ -147,6 +161,7 @@ function periodRange(period: Period): DateRange {
 type Toggle = Exclude<keyof AdvancedOptions, "quotes" | "deliveryNotes"> | "quotesOn" | "deliveryNotesOn";
 
 function AdvancedSection() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -196,46 +211,59 @@ function AdvancedSection() {
   };
 
   return (
-    <Section title="Exportación avanzada" index={1}>
+    <Section title={t("transfer.export.advancedSection.export")} index={1}>
       <div className="flex flex-col gap-3">
         <CheckField
-          label="Listado de facturas (emitidas, recibidas y bienes de inversión)"
+          label={t("transfer.export.advancedSection.listInvoicesIssuedReceived")}
           checked={checks.invoices}
           onChange={set("invoices")}
         />
         <Indented>
           <CheckField
-            label="Incluir el detalle de las facturas"
-            help="Una hoja con cada concepto de cada factura."
+            label={t("transfer.export.advancedSection.detailsInvoices")}
+            help={t("transfer.export.advancedSection.conceptHelp")}
             checked={checks.invoiceDetail}
             disabled={!checks.invoices}
             onChange={set("invoiceDetail")}
           />
           <CheckField
-            label="Incluir el detalle de los pagos y cobros"
+            label={t("transfer.export.advancedSection.detailsPayments")}
             checked={checks.payments}
             disabled={!checks.invoices}
             onChange={set("payments")}
           />
         </Indented>
         <CheckField
-          label="Listado de amortizaciones de bienes de inversión"
+          label={t("transfer.export.advancedSection.listInvestment")}
           checked={checks.amortizations}
           onChange={set("amortizations")}
         />
-        <CheckField label="Listado de gastos" checked={checks.expenses} onChange={set("expenses")} />
-        <CheckField label="Presupuestos entre las fechas" checked={checks.quotesOn} onChange={set("quotesOn")} />
+        <CheckField
+          label={t("transfer.export.advancedSection.listExpenses")}
+          checked={checks.expenses}
+          onChange={set("expenses")}
+        />
+        <CheckField
+          label={t("transfer.export.advancedSection.quotesDates")}
+          checked={checks.quotesOn}
+          onChange={set("quotesOn")}
+        />
         <Indented>
-          <RangeFields value={quotes} onChange={setQuotes} disabled={!checks.quotesOn} label="presupuestos" />
+          <RangeFields
+            value={quotes}
+            onChange={setQuotes}
+            disabled={!checks.quotesOn}
+            label={t("transfer.export.advancedSection.quotes")}
+          />
           <CheckField
-            label="Incluir el detalle de los presupuestos"
+            label={t("transfer.export.advancedSection.detailsQuotes")}
             checked={checks.quoteDetail}
             disabled={!checks.quotesOn}
             onChange={set("quoteDetail")}
           />
         </Indented>
         <CheckField
-          label="Albaranes entre las fechas"
+          label={t("transfer.export.advancedSection.dates")}
           checked={checks.deliveryNotesOn}
           onChange={set("deliveryNotesOn")}
         />
@@ -244,19 +272,26 @@ function AdvancedSection() {
             value={deliveryNotes}
             onChange={setDeliveryNotes}
             disabled={!checks.deliveryNotesOn}
-            label="albaranes"
+            label={t("transfer.export.advancedSection.label")}
           />
           <CheckField
-            label="Incluir el detalle de los albaranes"
+            label={t("transfer.export.advancedSection.details")}
             checked={checks.deliveryNoteDetail}
             disabled={!checks.deliveryNotesOn}
             onChange={set("deliveryNoteDetail")}
           />
         </Indented>
-        <CheckField label="Listado de clientes y proveedores" checked={checks.contacts} onChange={set("contacts")} />
+        <CheckField
+          label={t("transfer.export.advancedSection.listClientsSuppliers")}
+          checked={checks.contacts}
+          onChange={set("contacts")}
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 md:max-w-2xl">
-        <Field label="Periodo" help="Las facturas, amortizaciones y gastos que se exportan.">
+        <Field
+          label={t("transfer.export.advancedSection.period")}
+          help={t("transfer.export.advancedSection.invoicesExpensesHelp")}
+        >
           {() => (
             <PeriodSelect value={period} onChange={setPeriod} years={availableYears} today={today} className="w-full" />
           )}
@@ -265,23 +300,24 @@ function AdvancedSection() {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <ExportButton onClick={run} disabled={invalid} />
-        {nothing && <span className="text-sm text-muted-foreground">Marca al menos un listado.</span>}
+        {nothing && <span className="text-sm text-muted-foreground">{t("transfer.export.advancedSection.list")}</span>}
       </div>
     </Section>
   );
 }
 
 function CatalogSection() {
+  const { t } = useTranslation();
   const state = useCatalog();
   const [format, setFormat] = useState<SpreadsheetFormat>("xlsx");
   const count = state.products.length;
 
   return (
-    <Section title="Catálogo" index={2}>
+    <Section title={t("navigation.labels.catalog")} index={2}>
       <p className="m-0 text-sm text-muted-foreground">
         {count === 0
-          ? "Tu catálogo está vacío."
-          : `${count === 1 ? "1 producto" : `${count} productos`} con sus familias, precios, costes, campos personalizados y stock. Puedes editarlo y volver a importarlo.`}
+          ? t("transfer.export.catalogSection.description")
+          : t("transfer.export.catalogSection.familiesFields", { count: count })}
       </p>
       <div className="grid gap-4 sm:grid-cols-2 md:max-w-2xl">
         <FormatField value={format} onChange={setFormat} />
@@ -309,15 +345,16 @@ function RangeFields({
   disabled: boolean;
   label: string;
 }) {
+  const { t } = useTranslation();
   const invalid = !disabled && value.from && value.to && value.from > value.to;
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <label className="flex items-center gap-2">
-          <span>Desde</span>
+          <span>{t("transfer.export.rangeFields.message")}</span>
           <Input
             type="date"
-            aria-label={`Fecha inicial de los ${label}`}
+            aria-label={t("transfer.export.rangeFields.date", { label })}
             value={value.from}
             disabled={disabled}
             aria-invalid={invalid || undefined}
@@ -326,10 +363,10 @@ function RangeFields({
           />
         </label>
         <label className="flex items-center gap-2">
-          <span>Hasta</span>
+          <span>{t("transfer.export.rangeFields.message2")}</span>
           <Input
             type="date"
-            aria-label={`Fecha final de los ${label}`}
+            aria-label={t("transfer.export.rangeFields.date2", { label })}
             value={value.to}
             disabled={disabled}
             aria-invalid={invalid || undefined}
@@ -338,7 +375,7 @@ function RangeFields({
           />
         </label>
       </div>
-      {invalid && <p className="m-0 text-xs text-destructive">La fecha inicial es posterior a la final.</p>}
+      {invalid && <p className="m-0 text-xs text-destructive">{t("transfer.export.rangeFields.date3")}</p>}
     </div>
   );
 }

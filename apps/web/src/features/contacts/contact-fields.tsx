@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation, Trans } from "react-i18next";
 import { Link } from "react-router";
 import { UsersRound } from "lucide-react";
 import {
@@ -31,7 +33,16 @@ const COUNTRY_GROUPS = COUNTRIES.map((g) => ({
   options: g.options.map((c) => ({ value: c, label: c })),
 }));
 
-const KIND_LABELS = { nif: "NIF de persona física", nie: "NIE", cif: "CIF de entidad", foreign: null } as const;
+const KIND_LABELS = {
+  get nif() {
+    return t("contacts.contactFields.kindLabels.taxId");
+  },
+  nie: "NIE",
+  get cif() {
+    return t("contacts.contactFields.kindLabels.cif");
+  },
+  foreign: null,
+} as const;
 
 export function IdentityFields({
   role,
@@ -52,6 +63,7 @@ export function IdentityFields({
   /** Offers picking the contact that already has this tax ID instead of linking to its sheet. */
   onUseExisting?: (contact: Contact) => void;
 }) {
+  const { t } = useTranslation();
   const duplicate = findDuplicateTaxId({ id: contactId, taxId: draft.taxId }, useContacts(role));
   const check = checkTaxId(draft.taxId, draft.country);
   const hint = taxIdWarning(draft.taxId, draft.country) ?? (check.valid ? KIND_LABELS[check.kind] : null) ?? undefined;
@@ -66,15 +78,15 @@ export function IdentityFields({
     <>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
         <Field
-          label="NIF"
+          label={t("common.taxId")}
           name="taxId"
           required={!draft.variousClients}
           error={errors.taxId}
           hint={hint}
           help={
             draft.country === SPAIN
-              ? "Se comprueba la letra o el dígito de control. Admite NIF, NIE y CIF, con o sin el prefijo ES."
-              : "El número de identificación fiscal del país; en la UE, el NIF-IVA con el código del país delante."
+              ? t("contacts.contactFields.identityFields.help")
+              : t("contacts.contactFields.identityFields.numberIdentificationCountryHelp")
           }
         >
           {(p) => (
@@ -89,7 +101,7 @@ export function IdentityFields({
             />
           )}
         </Field>
-        <Field label="Nombre o razón social" name="name" required error={errors.name}>
+        <Field label={t("contacts.contactFields.identityFields.nameLegal")} name="name" required error={errors.name}>
           {(p) => (
             <Input
               {...p}
@@ -108,7 +120,7 @@ export function IdentityFields({
         />
       )}
       <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-end">
-        <Field label="País" help="Decide cómo se valida el NIF y qué tipo de operación se propone en las facturas.">
+        <Field label={t("common.country")} help={t("contacts.contactFields.identityFields.taxIdHelp")}>
           {(p) => (
             <GroupedSelect {...p} value={draft.country} onChange={(v) => set("country", v)} groups={COUNTRY_GROUPS} />
           )}
@@ -137,21 +149,26 @@ function DuplicateTaxIdNotice({
   duplicate: Contact;
   onUse?: () => void;
 }) {
+  const { t } = useTranslation();
   const noun = ROLES[role].noun.replace(/^el /, "");
   return (
     <Notice role="status" tone="warning" icon={UsersRound}>
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <p className="m-0 min-w-0">
-          Ya tienes un {noun} con este NIF:{" "}
-          <strong className="font-semibold">{duplicate.name.replace(/\.$/, "")}</strong>.
+          <Trans
+            t={t}
+            i18nKey="contacts.contactFields.duplicateTaxIdNotice.taxId"
+            values={{ noun, replace: duplicate.name.replace(/\.$/, "") }}
+            components={{ strong: <strong className="font-semibold" /> }}
+          />
         </p>
         {onUse ? (
           <Button variant="secondary" size="sm" className="self-start sm:self-auto" onClick={onUse}>
-            Usar este {noun}
+            {t("contacts.contactFields.duplicateTaxIdNotice.action", { noun })}
           </Button>
         ) : (
           <Link to={contactPath(role, duplicate.id)} className={buttonVariants({ variant: "link" })}>
-            Abrir su ficha
+            {t("contacts.contactFields.duplicateTaxIdNotice.link")}
           </Link>
         )}
       </div>
@@ -175,6 +192,7 @@ export function AddressFields({
   /** Marks what an invoice needs of the address: all but the province. */
   required?: boolean;
 }) {
+  const { t } = useTranslation();
   const changePostalCode = (postalCode: string) => {
     set("postalCode", postalCode);
     // Spanish postal codes give the province away; only fill it while empty or still the suggested one
@@ -198,7 +216,11 @@ export function AddressFields({
           !compact && "@5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]",
         )}
       >
-        <Field label="Dirección" required={required} className={cn("sm:col-span-2", !compact && "@5xl:col-span-1")}>
+        <Field
+          label={t("common.address")}
+          required={required}
+          className={cn("sm:col-span-2", !compact && "@5xl:col-span-1")}
+        >
           {(p) =>
             draft.country === SPAIN ? (
               <AddressSearchInput
@@ -219,7 +241,7 @@ export function AddressFields({
             )
           }
         </Field>
-        <Field label="Código postal" required={required}>
+        <Field label={t("common.postalCode")} required={required}>
           {(p) => (
             <Input
               {...p}
@@ -231,10 +253,13 @@ export function AddressFields({
             />
           )}
         </Field>
-        <Field label="Población" required={required}>
+        <Field label={t("common.city")} required={required}>
           {(p) => <Input {...p} value={draft.city} onChange={(e) => set("city", e.target.value)} />}
         </Field>
-        <Field label="Provincia" help={draft.country === SPAIN ? "Se rellena con el código postal." : undefined}>
+        <Field
+          label={t("common.province")}
+          help={draft.country === SPAIN ? t("contacts.contactFields.addressFields.codeHelp") : undefined}
+        >
           {(p) => <Input {...p} value={draft.province} onChange={(e) => set("province", e.target.value)} />}
         </Field>
       </div>

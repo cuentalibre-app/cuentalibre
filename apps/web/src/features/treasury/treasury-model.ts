@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { HandCoins, Receipt, ReceiptText, Wallet, type LucideIcon } from "lucide-react";
 import { cents, type Cents } from "@cuentalibre/core";
 import type { Expense, ManualPayment, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
@@ -12,10 +13,30 @@ export const OLD_PAYMENTS_PATH = "/bancos/cobros-y-pagos";
 export type PaymentSource = "sale" | "purchase" | "expense" | "manual";
 
 export const PAYMENT_SOURCES: Record<PaymentSource, { label: string; icon: LucideIcon }> = {
-  sale: { label: "Factura emitida", icon: ReceiptText },
-  purchase: { label: "Factura recibida", icon: Receipt },
-  expense: { label: "Gasto", icon: Wallet },
-  manual: { label: "Manual", icon: HandCoins },
+  sale: {
+    get label() {
+      return t("navigation.labels.issuedInvoice");
+    },
+    icon: ReceiptText,
+  },
+  purchase: {
+    get label() {
+      return t("navigation.labels.receivedInvoice");
+    },
+    icon: Receipt,
+  },
+  expense: {
+    get label() {
+      return t("navigation.labels.expense");
+    },
+    icon: Wallet,
+  },
+  manual: {
+    get label() {
+      return t("treasury.treasury.paymentSources.manualLabel");
+    },
+    icon: HandCoins,
+  },
 };
 
 export const PAYMENT_SOURCE_ORDER: PaymentSource[] = ["sale", "purchase", "expense", "manual"];

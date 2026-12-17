@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useMemo } from "react";
 import { cents, partyKey, SPAIN, sumBy, WITHHOLDING_RATES, type PartyOperation } from "@cuentalibre/core";
 import type { Contact, Expense, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
@@ -181,6 +182,10 @@ export function usePartyBooks(): PartyBooks {
 }
 
 /** Name of a contact, or of the payee of an expense paid to someone not saved. */
-export function contactName(books: PartyBooks, contactId: string, fallback = "Sin contacto"): string {
+export function contactName(
+  books: PartyBooks,
+  contactId: string,
+  fallback = t("taxes.partyOperations.contactName.withoutContact"),
+): string {
   return books.contacts.get(contactId)?.name ?? fallback;
 }

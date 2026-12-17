@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert } from "lucide-react";
@@ -34,6 +35,7 @@ const KINDS: { value: Kind; label: string; param: string }[] = [
 
 /** Invoices, expenses and the catalog: one settings page, the kind of data picked at the top. */
 export function ImportPage() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const kind = KINDS.find((k) => k.param === params.get("tipo"))?.value ?? "sales";
   // Switching between the catalog and invoices remounts the form, select included: keep its focus
@@ -46,7 +48,7 @@ export function ImportPage() {
 
   const kindField = (
     <div ref={keepFocus} className="contents">
-      <Field label="Elige el tipo de datos a importar" className="w-full max-w-md">
+      <Field label={t("transfer.import.kindField.typeDetailsImport")} className="w-full max-w-md">
         {(p) => (
           <GroupedSelect
             {...p}
@@ -66,11 +68,11 @@ export function ImportPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="Importaciones"
+          title={t("transfer.import.importPage.imports")}
           description={
             isCatalogKind(kind)
-              ? "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Si el código de un producto ya existe, se actualiza."
-              : "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número."
+              ? t("transfer.import.importPage.description")
+              : t("transfer.import.importPage.description2")
           }
         />
         {isCatalogKind(kind) ? (
@@ -84,6 +86,7 @@ export function ImportPage() {
 }
 
 function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: ReactNode }) {
+  const { t } = useTranslation();
   const config = IMPORT_KINDS[kind];
   const isLocked = useLockedQuarter();
   const [file, setFile] = useState<File | null>(null);
@@ -109,7 +112,7 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
 
   const read = async () => {
     if (!file) {
-      setError("Elige primero el archivo que quieres importar.");
+      setError(t("transfer.import.read.fileImport"));
       return;
     }
     setReading(true);
@@ -119,7 +122,7 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
       setError(null);
     } catch (e) {
       setPreview(null);
-      setError(e instanceof SpreadsheetError ? e.message : "No se ha podido leer el archivo.");
+      setError(e instanceof SpreadsheetError ? e.message : t("transfer.import.read.readFile"));
     } finally {
       setReading(false);
     }
@@ -152,14 +155,15 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={1.8} aria-hidden="true" />
           <span className="flex-1">
             {imported.count === 1
-              ? `Se ha importado 1 ${IMPORT_KINDS[imported.kind].noun[0]}`
-              : `Se han importado ${imported.count} ${IMPORT_KINDS[imported.kind].noun[1]}`}
-            {imported.contacts > 0 &&
-              ` y ${imported.contacts === 1 ? "1 contacto nuevo" : `${imported.contacts} contactos nuevos`}`}
-            .
+              ? t("transfer.import.documentImport.message", { value: IMPORT_KINDS[imported.kind].noun[0] })
+              : t("transfer.import.documentImport.message2", {
+                  value: imported.count,
+                  value2: IMPORT_KINDS[imported.kind].noun[1],
+                })}
+            {imported.contacts > 0 && t("transfer.import.documentImport.newContacts", { count: imported.contacts })}.
           </span>
           <Link to={IMPORT_KINDS[imported.kind].listPath} className={buttonVariants({ variant: "link" })}>
-            Ver {IMPORT_KINDS[imported.kind].listLabel}
+            {t("transfer.import.documentImport.view", { listLabel: IMPORT_KINDS[imported.kind].listLabel })}
           </Link>
         </div>
       )}
@@ -172,7 +176,7 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
           {kindField}
           <Button variant="secondary" onClick={downloadSample}>
             <FileSpreadsheet strokeWidth={1.8} aria-hidden="true" />
-            Descargar Excel de ejemplo
+            {t("transfer.import.documentImport.downloadSample")}
           </Button>
         </div>
 
@@ -187,7 +191,7 @@ function DocumentImport({ kind, kindField }: { kind: ImportKind; kindField: Reac
 
         <Button className="self-center" onClick={read} disabled={reading}>
           <CircleCheck strokeWidth={1.8} aria-hidden="true" />
-          {reading ? "Leyendo…" : "Continuar"}
+          {reading ? t("transfer.import.documentImport.action") : t("common.continue")}
         </Button>
       </section>
 
@@ -205,6 +209,7 @@ function Preview({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const config = IMPORT_KINDS[preview.kind];
   const valid = preview.items.filter((i) => i.errors.length === 0);
   const invalid = preview.items.length - valid.length;
@@ -218,7 +223,7 @@ function Preview({
       <section className="flex animate-rise-in flex-col gap-2 rounded-xl bg-destructive-soft p-5">
         <h2 className="m-0 flex items-center gap-2 text-lg font-semibold tracking-tight text-destructive">
           <CircleAlert className="size-5" strokeWidth={1.8} aria-hidden="true" />
-          No se puede importar el archivo
+          {t("transfer.import.preview.importFile")}
         </h2>
         {preview.fileErrors.map((e) => (
           <p key={e} className="m-0 text-sm">
@@ -230,27 +235,32 @@ function Preview({
 
   return (
     <section
-      aria-label="Vista previa de la importación"
+      aria-label={t("transfer.import.preview.viewImport")}
       className="flex animate-rise-in flex-col overflow-hidden surface"
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">Vista previa</h2>
+        <h2 className="m-0 text-lg font-semibold tracking-tight">{t("transfer.import.preview.view")}</h2>
         <span className="text-sm">
-          <span className="font-semibold">{valid.length}</span>{" "}
-          {valid.length === 1 ? `${singular} lista` : `${plural} listas`} para importar ·{" "}
-          <span className="amount font-semibold">{formatEUR(total)}</span>
+          <Trans
+            t={t}
+            i18nKey="transfer.import.preview.import"
+            values={{
+              length: valid.length,
+              value: valid.length === 1 ? `${singular} lista` : `${plural} listas`,
+              eUR: formatEUR(total),
+            }}
+            components={{ span: <span className="font-semibold" />, span2: <span className="amount font-semibold" /> }}
+          />
         </span>
         {invalid > 0 && (
-          <span className="text-sm text-destructive">
-            {invalid} con errores {invalid === 1 ? "no se importará" : "no se importarán"}
-          </span>
+          <span className="text-sm text-destructive">{t("transfer.import.preview.errors", { count: invalid })}</span>
         )}
         {newContacts.length > 0 && (
           <span className="text-sm text-muted-foreground">
-            Se {newContacts.length === 1 ? "creará 1" : `crearán ${newContacts.length}`}{" "}
-            {preview.kind === "sales" ? "cliente" : "proveedor"}
-            {newContacts.length === 1 ? "" : preview.kind === "sales" ? "s" : "es"} nuevo
-            {newContacts.length === 1 ? "" : "s"}
+            {t(
+              preview.kind === "sales" ? "transfer.import.preview.newClients" : "transfer.import.preview.newSuppliers",
+              { count: newContacts.length },
+            )}
           </span>
         )}
       </div>
@@ -260,22 +270,22 @@ function Preview({
           <thead>
             <tr className={table.headRow}>
               <th scope="col" className={table.th}>
-                Fila
+                {t("transfer.import.preview.message")}
               </th>
               <th scope="col" className={table.th}>
-                Número
+                {t("transfer.import.preview.number")}
               </th>
               <th scope="col" className={table.th}>
-                Fecha
+                {t("common.date")}
               </th>
               <th scope="col" className={table.th}>
-                {preview.kind === "sales" ? "Cliente" : "Proveedor"}
+                {preview.kind === "sales" ? t("navigation.labels.client") : t("navigation.labels.supplier")}
               </th>
               <th scope="col" className={cn(table.th, "text-right")}>
-                Total
+                {t("common.total")}
               </th>
               <th scope="col" className={table.th}>
-                Estado
+                {t("common.status")}
               </th>
             </tr>
           </thead>
@@ -296,7 +306,7 @@ function Preview({
                   <td className={table.td}>
                     {ok ? (
                       <span className="flex items-center gap-2">
-                        <Badge tone="success">Correcta</Badge>
+                        <Badge tone="success">{t("transfer.import.preview.badge")}</Badge>
                         {item.warnings.length > 0 && <Warnings warnings={item.warnings} />}
                       </span>
                     ) : (
@@ -316,15 +326,18 @@ function Preview({
 
       <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border px-4 py-3">
         <Button variant="secondary" onClick={onCancel}>
-          Cancelar
+          {t("common.cancel")}
         </Button>
         <Button onClick={onConfirm} disabled={valid.length === 0}>
-          Importar {valid.length} {valid.length === 1 ? singular : plural}
+          {t("transfer.import.preview.import2", {
+            length: valid.length,
+            value: valid.length === 1 ? singular : plural,
+          })}
         </Button>
       </div>
       {valid.length === 0 && (
         <p className="m-0 px-4 pb-3 text-right text-sm text-muted-foreground">
-          Corrige los errores en el archivo y vuelve a subirlo.
+          {t("transfer.import.preview.errorsFile")}
         </p>
       )}
     </section>

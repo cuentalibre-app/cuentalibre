@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Pencil } from "lucide-react";
@@ -49,6 +50,7 @@ export function ExpenseLink({
 
 /** Basic information of an expense, laid out like a received invoice's. */
 export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   // Follows the store, so marking it as paid from the list shows up while it is open
   const current = useExpenses().find((e) => e.id === doc.id) ?? doc;
   const locked = useLockedQuarter()(current.date) !== null;
@@ -71,14 +73,14 @@ export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChang
           <DialogDescription>{[payee?.name, formatDate(current.date)].filter(Boolean).join(" · ")}</DialogDescription>
         </div>
 
-        <DetailSection title="Información del gasto">
+        <DetailSection title={t("purchases.expenseDetail.expenseDialog.informationExpense")}>
           <DetailList
             items={[
               ["Periodo", periodCode(quarterOfDate(current.date))],
               ["Número de recibo", current.number && <span className="tabular-nums">{current.number}</span>],
               ["Fecha", formatDate(current.date)],
               ["Concepto", current.concept],
-              ["Tipo de gasto", expenseTypeLabel(current.expenseType)],
+              [t("purchases.expenseType"), expenseTypeLabel(current.expenseType)],
               ["Importe", <span className="amount font-semibold">{formatEUR(current.amount)}</span>],
               [
                 "Imputación",
@@ -101,7 +103,7 @@ export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChang
         </DetailSection>
 
         {payee && (
-          <DetailSection title="Proveedor">
+          <DetailSection title={t("navigation.labels.supplier")}>
             {supplier ? (
               <ContactDetails contact={supplier} />
             ) : (
@@ -119,11 +121,13 @@ export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChang
 
         <DetailFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cerrar</Button>
+            <Button variant="secondary">{t("common.close")}</Button>
           </DialogClose>
           <Link to={expensePath(current)} className={buttonVariants()}>
             <Pencil strokeWidth={1.8} aria-hidden="true" />
-            {locked ? "Ver gasto" : "Editar gasto"}
+            {locked
+              ? t("purchases.expenseDetail.expenseDialog.viewExpense")
+              : t("purchases.expenseDetail.expenseDialog.editExpense")}
           </Link>
         </DetailFooter>
       </DialogContent>

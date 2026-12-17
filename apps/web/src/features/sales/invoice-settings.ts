@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   DEFAULT_ORGANIZATION_SETTINGS,
   documentFontSchema,
@@ -14,13 +15,48 @@ import { syncSettings } from "@/data/sync";
 import { initialNoteTemplates } from "@/mocks/invoicing";
 
 export const TEMPLATES: { value: InvoiceTemplate; label: string }[] = [
-  { value: "classic", label: "Clásica" },
-  { value: "classicTraditional", label: "Clásica Tradicional" },
-  { value: "modern", label: "Moderna" },
-  { value: "modernTraditional", label: "Moderna Tradicional" },
-  { value: "elegant", label: "Elegante" },
-  { value: "elegantTraditional", label: "Elegante Tradicional" },
-  { value: "avantGarde", label: "Vanguardista" },
+  {
+    value: "classic",
+    get label() {
+      return t("sales.invoiceSettings.templates.classicLabel");
+    },
+  },
+  {
+    value: "classicTraditional",
+    get label() {
+      return t("sales.invoiceSettings.templates.classicTraditionalLabel");
+    },
+  },
+  {
+    value: "modern",
+    get label() {
+      return t("sales.invoiceSettings.templates.modernLabel");
+    },
+  },
+  {
+    value: "modernTraditional",
+    get label() {
+      return t("sales.invoiceSettings.templates.modernTraditionalLabel");
+    },
+  },
+  {
+    value: "elegant",
+    get label() {
+      return t("sales.invoiceSettings.templates.elegantLabel");
+    },
+  },
+  {
+    value: "elegantTraditional",
+    get label() {
+      return t("sales.invoiceSettings.templates.elegantTraditionalLabel");
+    },
+  },
+  {
+    value: "avantGarde",
+    get label() {
+      return t("sales.invoiceSettings.templates.avantGardeLabel");
+    },
+  },
 ];
 
 export const FONTS = documentFontSchema.options;

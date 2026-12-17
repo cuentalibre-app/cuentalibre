@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
@@ -113,18 +114,38 @@ const FORM_KINDS = {
   invoice: {
     listPath: PURCHASES_PATH,
     newPath: NEW_PURCHASE_PATH,
-    back: "Volver a facturas recibidas",
-    newTitle: "Nueva factura recibida",
-    editTitle: "Factura recibida",
-    expenseTypes: [{ label: "Grupo 6: Compras y gastos", options: [] }, ...EXPENSE_TYPE_GROUPS],
+    get back() {
+      return t("purchases.purchaseForm.formKinds.invoiceBack");
+    },
+    get newTitle() {
+      return t("purchases.purchaseForm.formKinds.invoiceNewTitle");
+    },
+    get editTitle() {
+      return t("navigation.labels.receivedInvoice");
+    },
+    expenseTypes: [
+      {
+        get label() {
+          return t("purchases.purchaseForm.formKinds.invoiceExpenseTypesLabel");
+        },
+        options: [],
+      },
+      ...EXPENSE_TYPE_GROUPS,
+    ],
     defaultExpenseType: DEFAULT_EXPENSE_TYPE,
   },
   asset: {
     listPath: ASSETS_PATH,
     newPath: NEW_ASSET_PATH,
-    back: "Volver a bienes de inversión",
-    newTitle: "Nuevo bien de inversión",
-    editTitle: "Bien de inversión",
+    get back() {
+      return t("purchases.purchaseForm.formKinds.assetBack");
+    },
+    get newTitle() {
+      return t("purchases.purchaseForm.formKinds.assetNewTitle");
+    },
+    get editTitle() {
+      return t("navigation.labels.asset");
+    },
     // Investment goods are no expense: they go to the amortization accounts
     expenseTypes: EXPENSE_TYPE_GROUPS.filter((g) => g.label?.startsWith("68")),
     defaultExpenseType: "681" as ExpenseType,
@@ -251,7 +272,12 @@ function initialState(
     rectifiesId: creditNote && base ? base.id : (base?.rectifiesId ?? ""),
     lines: base?.lines.map((l) => toLineDraft(l, creditNote)) ?? [emptyLine()],
     payments: isCopy ? [] : (base?.payments.map((p) => ({ ...p, amount: formatEurosInput(p.amount) })) ?? []),
-    privateNotes: creditNote && base ? `Abono de la factura ${base.number}.` : isCopy ? "" : (base?.privateNotes ?? ""),
+    privateNotes:
+      creditNote && base
+        ? t("purchases.purchaseForm.initialState.invoice", { number: base.number })
+        : isCopy
+          ? ""
+          : (base?.privateNotes ?? ""),
     tags: base?.tags ?? [],
     attachments: isCopy ? [] : (base?.attachments ?? []),
     asset: toAssetDraft(base?.asset),
@@ -259,6 +285,7 @@ function initialState(
 }
 
 export function PurchaseFormPage({ kind = "invoice" }: { kind?: PurchaseFormKind }) {
+  const { t } = useTranslation();
   const { id } = useParams();
   const [params] = useSearchParams();
   const existing = id ? purchasesStore.get(id) : undefined;
@@ -273,8 +300,8 @@ export function PurchaseFormPage({ kind = "invoice" }: { kind?: PurchaseFormKind
   if (id && !existing) {
     return (
       <Page>
-        <PageHeader title="No encontrada" />
-        <p className="m-0 text-muted-foreground">Esta factura no existe o se ha eliminado.</p>
+        <PageHeader title={t("purchases.purchaseForm.purchaseFormPage.title")} />
+        <p className="m-0 text-muted-foreground">{t("purchases.purchaseForm.purchaseFormPage.invoice")}</p>
         <Link to={copy.listPath} className={cn(buttonVariants({ variant: "secondary" }), "self-start")}>
           {copy.back}
         </Link>
@@ -304,13 +331,27 @@ export function PurchaseFormPage({ kind = "invoice" }: { kind?: PurchaseFormKind
 
 /** The fields a reading can mark, in the form's order, by their `data-field`. */
 const FLAG_LABELS = {
-  supplierId: "Proveedor",
-  number: "Número",
-  issuedOn: "Fecha de la factura",
-  bookedOn: "Fecha contable",
-  withholding: "Retención",
-  lines: "Conceptos",
-  operationType: "Tipo de operación",
+  get supplierId() {
+    return t("navigation.labels.supplier");
+  },
+  get number() {
+    return t("purchases.purchaseForm.flagLabels.number");
+  },
+  get issuedOn() {
+    return t("purchases.purchaseForm.flagLabels.dateInvoice");
+  },
+  get bookedOn() {
+    return t("purchases.purchaseForm.flagLabels.date");
+  },
+  get withholding() {
+    return t("common.withholding");
+  },
+  get lines() {
+    return t("purchases.purchaseForm.flagLabels.concepts");
+  },
+  get operationType() {
+    return t("purchases.purchaseForm.flagLabels.typeOperation");
+  },
 } as const;
 
 function PurchaseForm({
@@ -416,9 +457,9 @@ function PurchaseForm({
     (p) => !p.date || parseEuros(p.amount) === null || parseEuros(p.amount) === 0 || !p.paymentMethodId,
   );
   const paymentsError = incompletePayment
-    ? "Cada pago necesita fecha, importe y método de pago."
+    ? t("purchases.purchaseForm.paymentsError.paymentDateAmountMethod")
     : Math.abs(sumCents(paymentAmounts)) > Math.abs(totals.total)
-      ? `Los pagos suman más que el total de la factura (${formatEUR(totals.total)}).`
+      ? t("purchases.purchaseForm.paymentsError.paymentsTotal", { eUR: formatEUR(totals.total) })
       : undefined;
   const assetError = isAssetForm ? assetDraftError(form.asset) : undefined;
   const amortized =
@@ -448,7 +489,7 @@ function PurchaseForm({
   const title = existing
     ? `${copy.editTitle} ${existing.number}`
     : isCreditNote
-      ? "Nuevo abono de proveedor"
+      ? t("purchases.purchaseForm.title.newSupplier")
       : copy.newTitle;
 
   const changeSupplier = (supplierId: string) => {
@@ -543,8 +584,8 @@ function PurchaseForm({
 
   function validate(): Errors {
     const next: Errors = {};
-    if (!form.supplierId) next.supplierId = "Elige el proveedor.";
-    if (!form.number.trim()) next.number = "Indica el número que figura en la factura.";
+    if (!form.supplierId) next.supplierId = t("purchases.purchaseForm.validate.supplier");
+    if (!form.number.trim()) next.number = t("purchases.purchaseForm.validate.number");
     else if (
       form.supplierId &&
       form.issuedOn &&
@@ -553,19 +594,19 @@ function PurchaseForm({
         purchasesStore.all(),
       )
     )
-      next.number = "Ya has registrado una factura de este proveedor con este número este año.";
-    if (!form.issuedOn) next.issuedOn = "Indica la fecha de la factura.";
-    else if (!isSupportedDate(form.issuedOn)) next.issuedOn = "Fecha no válida: revisa el año.";
-    if (!form.bookedOn) next.bookedOn = "Indica la fecha contable.";
-    else if (!isSupportedDate(form.bookedOn)) next.bookedOn = "Fecha no válida: revisa el año.";
+      next.number = t("purchases.purchaseForm.validate.invoice");
+    if (!form.issuedOn) next.issuedOn = t("purchases.purchaseForm.validate.dateInvoice");
+    else if (!isSupportedDate(form.issuedOn)) next.issuedOn = t("purchases.purchaseForm.validate.date");
+    if (!form.bookedOn) next.bookedOn = t("purchases.purchaseForm.validate.date2");
+    else if (!isSupportedDate(form.bookedOn)) next.bookedOn = t("purchases.purchaseForm.validate.date");
     else if (form.issuedOn && !isValidBookingDate(form.issuedOn, form.bookedOn))
-      next.bookedOn = "No puede ser anterior a la fecha de la factura.";
+      next.bookedOn = t("purchases.purchaseForm.validate.previousDate");
     else if (lockedQuarterOf(form.bookedOn)) next.bookedOn = lockedMessage(lockedQuarterOf(form.bookedOn)!);
-    if (imputation === null) next.imputation = "Un número entero entre 0 y 100.";
+    if (imputation === null) next.imputation = t("purchases.purchaseForm.validate.number2");
     if (form.vatImputation.trim() !== "" && vatImputation === null)
-      next.vatImputation = "Un número entero entre 0 y 100, o vacío.";
+      next.vatImputation = t("purchases.purchaseForm.validate.number3");
     if (form.operationType === "import" && totals.vat !== 0 && !form.customsDocument.trim())
-      next.customsDocument = "Las importaciones con IVA necesitan el número del DUA o H7.";
+      next.customsDocument = t("purchases.purchaseForm.validate.importsVatNumber");
     next.lines = linesError(form.lines);
     if (isAssetForm) next.asset = assetError;
     next.payments = paymentsError;
@@ -630,11 +671,15 @@ function PurchaseForm({
       {!existing ? (
         <div className="flex flex-1 lg:flex-none">
           <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
-            {isCreditNote ? "Registrar abono" : isAssetForm ? "Registrar bien" : "Registrar factura"}
+            {isCreditNote
+              ? t("purchases.purchaseForm.actions.record")
+              : isAssetForm
+                ? t("purchases.purchaseForm.actions.record2")
+                : t("purchases.purchaseForm.actions.recordInvoice")}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label="Más formas de registrar"
+              aria-label={t("purchases.purchaseForm.actions.methodsRecord")}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "rounded-l-none border-l border-primary-foreground/25 px-2.5",
@@ -645,18 +690,20 @@ function PurchaseForm({
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => save("edit")}>
                 <FilePen aria-hidden="true" />
-                Registrar e ir a la pantalla de editar
+                {t("purchases.purchaseForm.actions.record3")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => save("another")}>
                 <FilePlus2 aria-hidden="true" />
-                {isAssetForm ? "Registrar y añadir otro" : "Registrar y añadir otra"}
+                {isAssetForm
+                  ? t("purchases.purchaseForm.actions.recordAdd")
+                  : t("purchases.purchaseForm.actions.recordAdd2")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       ) : (
         <Button type="submit" className="flex-1 lg:flex-none">
-          Guardar cambios
+          {t("common.saveChanges")}
         </Button>
       )}
     </div>
@@ -684,7 +731,7 @@ function PurchaseForm({
             !locked && (
               <>
                 <Button variant="secondary" className="hidden sm:inline-flex" onClick={() => setCreatingSupplier(true)}>
-                  Nuevo proveedor
+                  {t("purchases.newSupplier")}
                 </Button>
                 {actions("hidden lg:flex")}
               </>
@@ -696,17 +743,18 @@ function PurchaseForm({
 
         {justSaved && !source && (
           <Notice role="status" tone="success">
-            {isAssetForm ? "Bien de inversión" : "Factura"} {justSaved.number} de {supplierOf(justSaved).name}{" "}
-            {isAssetForm ? "registrado" : "registrada"}. Ya puedes añadir{" "}
-            {isAssetForm ? "el siguiente" : "la siguiente"}.
+            {t(isAssetForm ? "purchases.purchaseForm.assetSaved" : "purchases.purchaseForm.invoiceSaved", {
+              number: justSaved.number,
+              supplier: supplierOf(justSaved).name,
+            })}
           </Notice>
         )}
 
         {source && !existing && (
           <Notice tone="info">
             {creditNote
-              ? `Abono de la factura ${source.number}. Las cantidades se han puesto en negativo; añade el número del abono que te ha enviado el proveedor.`
-              : `Copiado de la factura ${source.number}. Añade el número de la nueva factura y revisa los datos.`}
+              ? t("purchases.purchaseForm.invoice", { number: source.number })
+              : t("purchases.purchaseForm.invoiceNumber", { number: source.number })}
           </Notice>
         )}
 
@@ -733,25 +781,26 @@ function PurchaseForm({
                   <ReadSummary name={readDone.attachment.name} fields={flagged} />
                 </div>
                 {readCurrency && readCurrency !== "EUR" && (
-                  <p className="m-0">Los importes están en {readCurrency}: pásalos a euros.</p>
+                  <p className="m-0">{t("purchases.purchaseForm.description", { readCurrency })}</p>
                 )}
                 {readSupplier && !form.supplierId && (
                   <p className="m-0">
                     {readSupplier.name}
-                    {readSupplier.taxId && ` (${readSupplier.taxId})`} no está entre tus proveedores.{" "}
+                    {readSupplier.taxId && ` (${readSupplier.taxId})`}
+                    {t("purchases.purchaseForm.suppliers")}
                     <Button variant="link" onClick={() => setCreatingSupplier(true)}>
-                      Crear proveedor
+                      {t("purchases.purchaseForm.createSupplier")}
                     </Button>
                   </p>
                 )}
                 {suggestExpense && (
                   <p className="m-0">
-                    Parece un ticket sin IVA desglosado.{" "}
+                    {t("purchases.purchaseForm.withoutVat")}
                     <Button
                       variant="link"
                       onClick={() => sendToForm(NEW_EXPENSE_PATH, readDone.attachment, readDone.extraction)}
                     >
-                      Registrarlo como gasto
+                      {t("purchases.purchaseForm.expense")}
                     </Button>
                   </p>
                 )}
@@ -759,19 +808,19 @@ function PurchaseForm({
             )}
           </ReadingNotice>
 
-          <Section title="Información de la factura" index={1}>
+          <Section title={t("purchases.purchaseForm.informationInvoice")} index={1}>
             {supplier && <SupplierSummary supplier={supplier} />}
 
             <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
               <Field
-                label="Proveedor"
+                label={t("navigation.labels.supplier")}
                 required
                 name="supplierId"
                 error={errors.supplierId}
                 warning={flags.supplierId}
                 action={
                   <Button variant="link" onClick={() => setCreatingSupplier(true)}>
-                    Nuevo proveedor
+                    {t("purchases.newSupplier")}
                   </Button>
                 }
               >
@@ -783,7 +832,7 @@ function PurchaseForm({
                   >
                     <SelectTrigger {...p} className="w-full font-normal aria-invalid:border-destructive">
                       <span className="min-w-0 flex-1 truncate text-left">
-                        <SelectValue placeholder="Selecciona el proveedor" />
+                        <SelectValue placeholder={t("purchases.purchaseForm.supplierPlaceholder")} />
                       </span>
                       <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
                     </SelectTrigger>
@@ -801,12 +850,12 @@ function PurchaseForm({
               </Field>
 
               <Field
-                label="Número"
+                label={t("purchases.purchaseForm.number")}
                 required
                 name="number"
                 error={errors.number}
                 warning={flags.number}
-                help="El número que figura en la factura del proveedor."
+                help={t("purchases.purchaseForm.numberInvoiceHelp")}
               >
                 {(p) => (
                   <Input
@@ -819,7 +868,10 @@ function PurchaseForm({
               </Field>
 
               {isCreditNote && (
-                <Field label="Abona la factura" help="La factura del proveedor que este abono corrige.">
+                <Field
+                  label={t("purchases.purchaseForm.invoice2")}
+                  help={t("purchases.purchaseForm.invoiceSupplierHelp")}
+                >
                   {(p) => (
                     <GroupedSelect
                       {...p}
@@ -842,7 +894,7 @@ function PurchaseForm({
               )}
 
               <Field
-                label="Fecha de la factura"
+                label={t("purchases.purchaseForm.dateInvoice")}
                 name="issuedOn"
                 required
                 error={errors.issuedOn}
@@ -854,15 +906,15 @@ function PurchaseForm({
               </Field>
 
               <Field
-                label="Fecha contable"
+                label={t("purchases.purchaseForm.date")}
                 required
                 name="bookedOn"
                 error={errors.bookedOn}
                 warning={flags.bookedOn}
-                help="Decide el trimestre en el que se deduce. Si una factura te llega tarde, puedes contabilizarla en un trimestre posterior."
+                help={t("purchases.purchaseForm.quarterHelp")}
                 hint={
                   form.issuedOn && form.bookedOn && !errors.bookedOn && isBookedLate(form.issuedOn, form.bookedOn)
-                    ? `Se contabiliza en el ${quarterName(form.bookedOn)}, no en el de la factura.`
+                    ? t("purchases.purchaseForm.hint", { quarterName: quarterName(form.bookedOn) })
                     : undefined
                 }
               >
@@ -881,8 +933,12 @@ function PurchaseForm({
               </Field>
 
               <Field
-                label="Vencimiento"
-                hint={form.dueOn ? `Vence el ${formatDate(form.dueOn)}` : "Sin fecha de vencimiento"}
+                label={t("purchases.purchaseForm.dueDate")}
+                hint={
+                  form.dueOn
+                    ? t("purchases.purchaseForm.hint2", { date: formatDate(form.dueOn) })
+                    : t("purchases.purchaseForm.withoutDateDueDateHint")
+                }
               >
                 {(p) => (
                   <div className="flex flex-col gap-2">
@@ -895,7 +951,11 @@ function PurchaseForm({
                         setDueTerm(e.target.value ? "custom" : null);
                       }}
                     />
-                    <div role="group" aria-label="Plazos rápidos" className="flex flex-wrap gap-1.5">
+                    <div
+                      role="group"
+                      aria-label={t("purchases.purchaseForm.ariaLabel")}
+                      className="flex flex-wrap gap-1.5"
+                    >
                       {[...DUE_TERMS, null].map((term) => (
                         <Button
                           key={term ?? "none"}
@@ -906,7 +966,9 @@ function PurchaseForm({
                             set("dueOn", term === null ? null : addDays(form.issuedOn, term));
                           }}
                         >
-                          {term === null ? "Sin fecha" : `${term} días`}
+                          {term === null
+                            ? t("purchases.purchaseForm.withoutDate")
+                            : t("purchases.purchaseForm.action", { term })}
                         </Button>
                       ))}
                     </div>
@@ -915,15 +977,15 @@ function PurchaseForm({
               </Field>
 
               <Field
-                label="Tipo de gasto"
-                help="Cuenta del Plan General Contable (grupo 6) en la que se registra el gasto."
+                label={t("purchases.purchaseForm.typeExpense")}
+                help={t("purchases.purchaseForm.accountPlanHelp")}
                 hint={
                   isAssetForm
-                    ? "Se propone según el tipo de bien de la amortización."
+                    ? t("purchases.purchaseForm.typeHint")
                     : prefill && lastExpenseType(form.supplierId, purchasesStore.all())
-                      ? "Según la última factura de este proveedor."
+                      ? t("purchases.purchaseForm.invoiceSupplierHint")
                       : prefill && readType === form.expenseType
-                        ? "Propuesto al leer el documento."
+                        ? t("purchases.purchaseForm.readDocumentHint")
                         : undefined
                 }
               >
@@ -941,19 +1003,19 @@ function PurchaseForm({
               </Field>
 
               <Field
-                label="Imputación"
+                label={t("purchases.purchaseForm.label")}
                 name="imputation"
                 error={errors.imputation}
-                help="Parte de la factura que cuenta como gasto deducible. Por ejemplo, si trabajas en casa y dedicas el 20 % de la vivienda a la actividad, de la luz puedes deducir el 30 % de ese 20 %: un 6 %."
+                help={t("purchases.purchaseForm.invoiceAccountHelp")}
               >
                 {(p) => <PercentInput {...p} value={form.imputation} onChange={(v) => set("imputation", v)} />}
               </Field>
 
               <Field
-                label="Retención"
+                label={t("common.withholding")}
                 name="withholding"
                 warning={flags.withholding}
-                help="IRPF que retienes al proveedor (un profesional, un alquiler…) e ingresas tú a Hacienda con el modelo 111 o 115."
+                help={t("purchases.purchaseForm.supplierProfessionalHelp")}
               >
                 {(p) => (
                   <GroupedSelect
@@ -968,12 +1030,12 @@ function PurchaseForm({
           </Section>
 
           <Section
-            title="Conceptos"
+            title={t("purchases.purchaseForm.concepts")}
             index={2}
             action={
               reordering ? (
                 <Button variant="secondary" size="sm" onClick={() => setReordering(false)}>
-                  Terminar de reordenar
+                  {t("common.finishReordering")}
                 </Button>
               ) : (
                 <Button variant="secondary" size="sm" aria-pressed={advanced} onClick={() => setAdvanced((a) => !a)}>
@@ -988,8 +1050,9 @@ function PurchaseForm({
           >
             {!carriesVat && (
               <p className="m-0 text-sm text-muted-foreground">
-                Con el tipo de operación «{PURCHASE_OPERATION_TYPES.find((o) => o.value === form.operationType)?.label}»
-                el proveedor factura sin IVA. Cámbialo en Opciones avanzadas.
+                {t("purchases.purchaseForm.typeOperation")}
+                {PURCHASE_OPERATION_TYPES.find((o) => o.value === form.operationType)?.label}
+                {t("purchases.purchaseForm.supplierInvoiceWithoutVat")}
               </p>
             )}
             <div data-field="lines" className="contents">
@@ -1034,7 +1097,7 @@ function PurchaseForm({
               onClick={() => setLines((lines) => [...lines, emptyLine(carriesVat ? 0.21 : 0, lineDiscount)])}
             >
               <Plus strokeWidth={2} aria-hidden="true" />
-              Añadir otro concepto
+              {t("purchases.purchaseForm.addConcept")}
             </Button>
           </Section>
 
@@ -1042,7 +1105,7 @@ function PurchaseForm({
 
           {totalMismatch && (
             <Notice tone="warning">
-              El total del documento es {formatEUR(readTotal!)} y el de los conceptos, {formatEUR(totals.total)}.
+              {t("purchases.purchaseForm.totalDocument", { eUR: formatEUR(readTotal!), eUR2: formatEUR(totals.total) })}
             </Notice>
           )}
 
@@ -1056,7 +1119,7 @@ function PurchaseForm({
           />
 
           {isAssetForm && (
-            <Section title="Información sobre la amortización" index={4}>
+            <Section title={t("purchases.purchaseForm.information")} index={4}>
               <div data-field="asset" className="contents">
                 <AssetSection
                   draft={form.asset}
@@ -1077,7 +1140,7 @@ function PurchaseForm({
           )}
 
           <div ref={paymentsRef} id="pagos" className="scroll-mt-4">
-            <Section title="Pagos" index={4}>
+            <Section title={t("purchases.purchaseForm.payments")} index={4}>
               <div data-field="payments" className="contents">
                 <Payments
                   payments={form.payments}
@@ -1093,9 +1156,9 @@ function PurchaseForm({
             </Section>
           </div>
 
-          <Section title="Notas" index={5}>
+          <Section title={t("purchases.purchaseForm.notes")} index={5}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Notas privadas" help="Solo las ves tú.">
+              <Field label={t("purchases.purchaseForm.notes2")} help={t("purchases.purchaseForm.help")}>
                 {(p) => (
                   <Textarea
                     {...p}
@@ -1109,9 +1172,9 @@ function PurchaseForm({
             </div>
           </Section>
 
-          <Section title="Opciones avanzadas" index={6} defaultOpen={hasAdvancedOptions(form)}>
+          <Section title={t("purchases.purchaseForm.titleText")} index={6} defaultOpen={hasAdvancedOptions(form)}>
             <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
-              <Field label="Fecha de operación" hint="Solo si es distinta de la fecha de la factura.">
+              <Field label={t("purchases.purchaseForm.dateOperation")} hint={t("purchases.purchaseForm.dateHint")}>
                 {(p) => (
                   <Input
                     {...p}
@@ -1122,10 +1185,10 @@ function PurchaseForm({
                 )}
               </Field>
               <Field
-                label="Tipo de operación"
+                label={t("purchases.purchaseForm.typeOperation2")}
                 name="operationType"
                 warning={flags.operationType}
-                help="Decide cómo se trata el IVA y en qué casillas de los modelos 303, 349 y 390 aparece."
+                help={t("purchases.purchaseForm.vatHelp")}
               >
                 {(p) => (
                   <Select
@@ -1152,11 +1215,11 @@ function PurchaseForm({
                 )}
               </Field>
               <Field
-                label="Imputación a IVA"
+                label={t("purchases.purchaseForm.vat")}
                 name="vatImputation"
                 error={errors.vatImputation}
-                hint="Vacío: la misma que la imputación."
-                help="Parte del IVA que se deduce en los modelos de IVA, si es distinta de la del gasto. Por ejemplo, un coche: 0 % como gasto (se amortiza) y 50 % del IVA."
+                hint={t("purchases.purchaseForm.hint3")}
+                help={t("purchases.purchaseForm.vatHelp2")}
               >
                 {(p) => (
                   <PercentInput
@@ -1169,11 +1232,11 @@ function PurchaseForm({
               </Field>
               {form.operationType === "import" && (
                 <Field
-                  label="Número DUA/H7"
+                  label={t("purchases.purchaseForm.number2")}
                   required={totals.vat !== 0}
                   name="customsDocument"
                   error={errors.customsDocument}
-                  help="Documento de aduanas de la importación: DUA para bienes de más de 150 €, H7 para los de menos."
+                  help={t("purchases.purchaseForm.documentImportHelp")}
                 >
                   {(p) => (
                     <Input
@@ -1188,14 +1251,14 @@ function PurchaseForm({
             </div>
             <div className="flex flex-col gap-4">
               <CheckField
-                label="Proveedor acogido al régimen de criterio de caja"
-                help="El proveedor no ingresa el IVA hasta cobrarlo, y tú no puedes deducirlo hasta pagarlo."
+                label={t("purchases.purchaseForm.supplierRegime")}
+                help={t("purchases.purchaseForm.supplierVatHelp")}
                 checked={form.cashBasis}
                 onChange={(v) => set("cashBasis", v)}
               />
               <CheckField
-                label="Operación de arrendamiento de inmuebles"
-                help="Alquiler de un local u oficina. Se informa en los modelos 115, 180 y 347 con su situación y referencia catastral."
+                label={t("purchases.purchaseForm.operation")}
+                help={t("purchases.purchaseForm.help2")}
                 checked={form.rental}
                 onChange={(v) => {
                   set("rental", v);
@@ -1205,7 +1268,7 @@ function PurchaseForm({
               />
               {form.rental && (
                 <div className="grid gap-4 pl-7.5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                  <Field label="Situación">
+                  <Field label={t("purchases.purchaseForm.label2")}>
                     {(p) => (
                       <GroupedSelect
                         {...p}
@@ -1215,7 +1278,7 @@ function PurchaseForm({
                       />
                     )}
                   </Field>
-                  <Field label="Referencia catastral">
+                  <Field label={t("purchases.purchaseForm.reference")}>
                     {(p) => (
                       <Input
                         {...p}
@@ -1284,15 +1347,16 @@ function DeductibleStrip({
   vatImputation: number | null;
   invalid: boolean;
 }) {
+  const { t } = useTranslation();
   const vatShare = vatImputation ?? imputation;
   return (
     <div
       className="flex animate-rise-in flex-wrap items-center gap-x-6 gap-y-1 rounded-xl bg-muted px-4 py-3 text-sm"
       style={{ "--i": 3 } as CSSProperties}
     >
-      <span className="font-semibold">Deducible</span>
+      <span className="font-semibold">{t("purchases.purchaseForm.deductibleStrip.deductible")}</span>
       {invalid ? (
-        <span className="text-muted-foreground">Revisa la imputación para calcularlo.</span>
+        <span className="text-muted-foreground">{t("purchases.purchaseForm.deductibleStrip.message")}</span>
       ) : (
         <>
           <span>
@@ -1302,7 +1366,9 @@ function DeductibleStrip({
             <AnimatedAmount value={base} className="amount font-semibold" />
           </span>
           <span>
-            <span className="text-muted-foreground">IVA soportado ({vatShare} %) </span>
+            <span className="text-muted-foreground">
+              {t("purchases.purchaseForm.deductibleStrip.vat", { vatShare })}
+            </span>
             <AnimatedAmount value={vat} className="amount font-semibold" />
           </span>
         </>
@@ -1313,6 +1379,7 @@ function DeductibleStrip({
 
 /** Contact and address of the chosen supplier, as on its invoice. */
 function SupplierSummary({ supplier }: { supplier: Contact }) {
+  const { t } = useTranslation();
   const row = (label: string, value: string | undefined) => (
     <div className="flex gap-2">
       <dt className="text-muted-foreground">{label}</dt>
@@ -1324,14 +1391,14 @@ function SupplierSummary({ supplier }: { supplier: Contact }) {
   return (
     <div className="grid gap-4 rounded-xl bg-muted p-4 text-sm sm:grid-cols-2">
       <dl className="m-0 flex flex-col gap-1">
-        {row("Proveedor", supplier.name)}
-        {row("NIF", supplier.taxId)}
-        {row("Email", supplier.email)}
+        {row(t("navigation.labels.supplier"), supplier.name)}
+        {row(t("common.taxId"), supplier.taxId)}
+        {row(t("common.email"), supplier.email)}
       </dl>
       <dl className="m-0 flex flex-col gap-1">
-        {row("Dirección", supplier.address)}
-        {row("Población", city)}
-        {row("País", supplier.country)}
+        {row(t("common.address"), supplier.address)}
+        {row(t("common.city"), city)}
+        {row(t("common.country"), supplier.country)}
       </dl>
     </div>
   );
@@ -1358,6 +1425,7 @@ function Payments({
   issuedOn: string;
   onChange: (update: (payments: PaymentDraft[]) => PaymentDraft[]) => void;
 }) {
+  const { t } = useTranslation();
   const [creatingMethod, setCreatingMethod] = useState(false);
   const update = (id: string, changes: Partial<PaymentDraft>) =>
     onChange((list) => list.map((p) => (p.id === id ? { ...p, ...changes } : p)));
@@ -1374,12 +1442,12 @@ function Payments({
     ]);
   const summary =
     status === "paid"
-      ? "Pagada por completo."
+      ? t("purchases.purchaseForm.summary.message")
       : status === "partial"
-        ? `Pago parcial: quedan ${formatEUR(pending)} de ${formatEUR(total)}.`
+        ? t("purchases.purchaseForm.summary.payment", { eUR: formatEUR(pending), eUR2: formatEUR(total) })
         : total === 0
-          ? "Añade los conceptos para registrar el pago."
-          : `Pendiente de pago: ${formatEUR(pending)}.`;
+          ? t("purchases.purchaseForm.summary.conceptsRecordPayment")
+          : t("purchases.purchaseForm.summary.pendingPayment", { eUR: formatEUR(pending) });
   return (
     <div className="flex flex-col gap-3">
       <p className={cn("m-0 text-sm", status === "paid" ? "text-success" : "text-muted-foreground")}>{summary}</p>
@@ -1391,7 +1459,7 @@ function Payments({
               className="grid grid-cols-2 items-end gap-2 rounded-lg border border-border p-3 sm:grid-cols-[10rem_9rem_minmax(0,14rem)_auto] sm:border-0 sm:p-0"
             >
               <label className="flex flex-col gap-1">
-                <span className="field-label">Fecha de pago</span>
+                <span className="field-label">{t("purchases.purchaseForm.messages.datePayment")}</span>
                 <Input
                   type="date"
                   value={p.date}
@@ -1400,7 +1468,7 @@ function Payments({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="field-label">Importe</span>
+                <span className="field-label">{t("common.amount")}</span>
                 <span className="relative flex items-center">
                   <Input
                     inputMode="decimal"
@@ -1419,7 +1487,7 @@ function Payments({
               </label>
               <label className="col-span-2 flex flex-col gap-1 sm:col-span-1">
                 <span className="field-label" id={`${p.id}-method`}>
-                  Método de pago
+                  {t("purchases.purchaseForm.messages.methodPayment")}
                 </span>
                 <GroupedSelect
                   id={`${p.id}-method-select`}
@@ -1428,14 +1496,14 @@ function Payments({
                   value={p.paymentMethodId}
                   onChange={(v) => update(p.id, { paymentMethodId: v })}
                   groups={[{ options: paymentMethodOptions(p.paymentMethodId) }]}
-                  placeholder="Elige un método"
-                  empty="Aún no tienes métodos de pago"
+                  placeholder={t("purchases.purchaseForm.messages.methodPlaceholder")}
+                  empty={t("purchases.purchaseForm.messages.payment")}
                 />
               </label>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Quitar pago ${i + 1}`}
+                aria-label={t("purchases.purchaseForm.messages.removePayment", { value: i + 1 })}
                 onClick={() => onChange((list) => list.filter((x) => x.id !== p.id))}
                 className="col-span-2 justify-self-end text-muted-foreground hover:text-destructive sm:col-span-1"
               >
@@ -1453,20 +1521,22 @@ function Payments({
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" onClick={addPayment} disabled={status === "paid" || total === 0}>
           <Plus strokeWidth={2} aria-hidden="true" />
-          {payments.length === 0 ? "Marcar como pagada" : "Registrar otro pago"}
+          {payments.length === 0
+            ? t("purchases.purchaseForm.messages.mark")
+            : t("purchases.purchaseForm.messages.recordPayment")}
         </Button>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="secondary" aria-disabled className="cursor-not-allowed opacity-50">
               <Landmark strokeWidth={1.8} aria-hidden="true" />
-              Elegir movimiento bancario
+              {t("purchases.purchaseForm.messages.movement")}
             </Button>
           </TooltipTrigger>
-          <TooltipContent className="max-w-64">Disponible al conectar tus cuentas bancarias.</TooltipContent>
+          <TooltipContent className="max-w-64">{t("purchases.purchaseForm.messages.accounts")}</TooltipContent>
         </Tooltip>
         <Button type="button" variant="secondary" className="ml-auto" onClick={() => setCreatingMethod(true)}>
           <Plus aria-hidden="true" />
-          Nuevo método
+          {t("purchases.purchaseForm.messages.newMethod")}
         </Button>
       </div>
       {creatingMethod && (
@@ -1482,7 +1552,7 @@ function Payments({
       )}
       {payments.length === 0 && total !== 0 && (
         <p className="m-0 text-xs text-muted-foreground">
-          «Marcar como pagada» añade un pago por {formatEUR(pending)}; cambia el importe si solo has pagado una parte.
+          {t("purchases.purchaseForm.messages.markPayment", { eUR: formatEUR(pending) })}
         </p>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type CSSProperties } from "react";
 import { Plus, Settings } from "lucide-react";
 import { cents, sumBy } from "@cuentalibre/core";
@@ -28,6 +29,7 @@ export function MethodCards({
   selected: string | null;
   onSelect: (id: string | null) => void;
 }) {
+  const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
   // The default first, as in settings
   const active = usePaymentMethods().filter((m) => m.active);
@@ -35,7 +37,7 @@ export function MethodCards({
   return (
     <section aria-labelledby="methods-title" className="flex flex-col gap-3">
       <h2 id="methods-title" className="m-0 text-lg font-semibold tracking-tight">
-        Cuentas y formas de pago
+        {t("treasury.methodCards.accountsMethodsPayment")}
       </h2>
       <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 @5xl:grid-cols-4">
         {active.map((m, i) => {
@@ -77,13 +79,13 @@ export function MethodCards({
                 </span>
                 <span className="mt-auto grid grid-cols-2 gap-3">
                   <span className="flex flex-col gap-0.5">
-                    <span className="text-sm text-muted-foreground">Cobrado</span>
+                    <span className="text-sm text-muted-foreground">{t("treasury.methodCards.collected")}</span>
                     <span className={cn("amount text-lg font-semibold", collected > 0 && "text-success")}>
                       {formatEUR(collected)}
                     </span>
                   </span>
                   <span className="flex flex-col gap-0.5">
-                    <span className="text-sm text-muted-foreground">Pagado</span>
+                    <span className="text-sm text-muted-foreground">{t("treasury.methodCards.paid")}</span>
                     <span className="amount text-lg font-semibold">{formatEUR(paid)}</span>
                   </span>
                 </span>
@@ -101,7 +103,7 @@ export function MethodCards({
             className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-input bg-transparent px-4 text-left font-medium text-foreground transition-colors duration-150 hover:bg-accent"
           >
             <Plus className="size-[18px] text-muted-foreground" strokeWidth={2} aria-hidden="true" />
-            Nueva forma de pago
+            {t("treasury.methodCards.newMethodPayment")}
           </button>
           <SettingsLink
             from="Bancos"
@@ -109,7 +111,7 @@ export function MethodCards({
             className="flex items-center gap-3 surface px-4 font-medium text-foreground no-underline transition-colors duration-150 hover:bg-accent"
           >
             <Settings className="size-[18px] text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-            Configurar formas de pago
+            {t("treasury.methodCards.configureMethodsPayment")}
           </SettingsLink>
         </li>
       </ul>

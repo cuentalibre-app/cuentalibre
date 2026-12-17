@@ -1,5 +1,7 @@
+import { dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, FilePlus2, Landmark } from "lucide-react";
 import {
@@ -42,7 +44,7 @@ import { NewContactDialog } from "@/features/contacts/new-contact-dialog";
 import { TagsField } from "@/features/sales/document-editor";
 import { CheckField, Field, GroupedSelect, Section, SectionsAtAGlance } from "@/features/sales/form-fields";
 import { RENTAL_LOCATIONS, periodKeyOf } from "@/features/sales/sales-model";
-import { MONTHS, formatEurosInput, parseEuros } from "@/lib/format";
+import { formatEurosInput, parseEuros } from "@/lib/format";
 import { settingsStore } from "@/features/settings/settings-store";
 import { SOCIAL_SECURITY } from "@/mocks/expenses";
 import { MethodDialog } from "@/features/settings/method-dialog";
@@ -73,18 +75,40 @@ interface Preset {
 /** The expenses a freelancer registers most often, one click away on a new expense. */
 const PRESETS: Preset[] = [
   {
-    label: "Cuota de autónomos",
+    get label() {
+      return t("purchases.expenseForm.presets.contribution");
+    },
     expenseType: "6422",
     concept: (date) => {
       const [year, month] = date.split("-").map(Number);
-      return year ? `Cuota de autónomos · ${MONTHS[month! - 1]!.toLowerCase()} ${year}` : "Cuota de autónomos";
+      return year
+        ? t("purchases.expenseForm.presets.contribution2", { lowerCase: dateLabels.monthInSentence(month! - 1), year })
+        : t("purchases.expenseForm.presets.contribution");
     },
     amount: () => settingsStore.get().tax.socialSecurityFee,
     payee: SOCIAL_SECURITY,
   },
-  { label: "Comisión bancaria", expenseType: "626", concept: () => "Comisión bancaria" },
-  { label: "Tasa o tributo", expenseType: "631", concept: () => "Tasa" },
-  { label: "Parking o taxi", expenseType: "6292", concept: () => "Desplazamiento" },
+  {
+    get label() {
+      return t("purchases.expenseForm.presets.label");
+    },
+    expenseType: "626",
+    concept: () => t("purchases.expenseForm.presets.label"),
+  },
+  {
+    get label() {
+      return t("purchases.expenseForm.presets.label2");
+    },
+    expenseType: "631",
+    concept: () => "Tasa",
+  },
+  {
+    get label() {
+      return t("purchases.expenseForm.presets.label3");
+    },
+    expenseType: "6292",
+    concept: () => "Desplazamiento",
+  },
 ];
 
 interface FormState {
@@ -158,6 +182,7 @@ function initialState(base: Expense | undefined, isCopy: boolean): FormState {
 }
 
 export function ExpenseFormPage() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const [params] = useSearchParams();
   const existing = id ? expensesStore.get(id) : undefined;
@@ -165,10 +190,10 @@ export function ExpenseFormPage() {
   if (id && !existing) {
     return (
       <Page>
-        <PageHeader title="No encontrado" />
-        <p className="m-0 text-muted-foreground">Este gasto no existe o se ha eliminado.</p>
+        <PageHeader title={t("purchases.expenseForm.expenseFormPage.title")} />
+        <p className="m-0 text-muted-foreground">{t("purchases.expenseForm.expenseFormPage.expense")}</p>
         <Link to={EXPENSES_PATH} className={cn(buttonVariants({ variant: "secondary" }), "self-start")}>
-          Volver a gastos
+          {t("purchases.expenseForm.expenseFormPage.backExpenses")}
         </Link>
       </Page>
     );
@@ -193,11 +218,21 @@ export function ExpenseFormPage() {
 
 /** The fields a reading can mark, in the form's order, by their `data-field`. */
 const FLAG_LABELS = {
-  date: "Fecha",
-  concept: "Concepto",
-  amount: "Importe",
-  payee: "Pagado a",
-  number: "Número",
+  get date() {
+    return t("common.date");
+  },
+  get concept() {
+    return t("common.concept");
+  },
+  get amount() {
+    return t("common.amount");
+  },
+  get payee() {
+    return t("purchases.expenseForm.flagLabels.paid");
+  },
+  get number() {
+    return t("purchases.expenseForm.flagLabels.number");
+  },
 } as const;
 
 function ExpenseForm({
@@ -260,7 +295,7 @@ function ExpenseForm({
   const amount = parseEuros(form.amount);
   const imputation = parseImputation(form.imputation);
   const deductible = amount !== null && imputation !== null ? deductibleExpense(amount, imputation) : null;
-  const title = existing ? "Editar gasto" : "Nuevo gasto";
+  const title = existing ? t("purchases.expenseForm.title.editExpense") : t("purchases.expenseForm.title.newExpense");
 
   const changeDate = (date: string) => {
     setForm((f) => ({ ...f, date, paidOn: paidOnFollows ? date : f.paidOn }));
@@ -342,7 +377,7 @@ function ExpenseForm({
     .filter((key) => flags[key])
     .map((key) => ({
       field: key === "payee" && form.payee === OTHER_PAYEE ? "otherTaxId" : key,
-      label: key === "payee" && form.payee === OTHER_PAYEE ? "NIF" : FLAG_LABELS[key],
+      label: key === "payee" && form.payee === OTHER_PAYEE ? t("common.taxId") : FLAG_LABELS[key],
     }));
 
   function toExpense(): Expense {
@@ -370,24 +405,24 @@ function ExpenseForm({
 
   function validate(doc: Expense): Errors {
     const next: Errors = {};
-    if (!form.date) next.date = "Indica la fecha del gasto.";
-    else if (!isSupportedDate(form.date)) next.date = "Fecha no válida: revisa el año.";
+    if (!form.date) next.date = t("purchases.expenseForm.validate.dateExpense");
+    else if (!isSupportedDate(form.date)) next.date = t("purchases.expenseForm.validate.date");
     else if (lockedQuarterOf(form.date)) next.date = lockedMessage(lockedQuarterOf(form.date)!);
-    if (!form.concept.trim()) next.concept = "Describe brevemente el gasto.";
+    if (!form.concept.trim()) next.concept = t("purchases.expenseForm.validate.expense");
     next.amount = amountError(form.amount);
-    if (imputation === null) next.imputation = "Un número entero entre 0 y 100.";
-    if (form.payee === OTHER_PAYEE && !form.otherName.trim()) next.otherName = "Indica a quién has pagado.";
-    if (form.paid && !form.paidOn) next.paidOn = "Indica cuándo lo pagaste.";
-    else if (form.paid && !isSupportedDate(form.paidOn)) next.paidOn = "Fecha no válida: revisa el año.";
-    if (form.paid && !form.paymentMethodId) next.paymentMethodId = "Elige el método con el que lo pagaste.";
+    if (imputation === null) next.imputation = t("purchases.expenseForm.validate.number");
+    if (form.payee === OTHER_PAYEE && !form.otherName.trim()) next.otherName = t("purchases.expenseForm.validate.paid");
+    if (form.paid && !form.paidOn) next.paidOn = t("purchases.expenseForm.validate.message");
+    else if (form.paid && !isSupportedDate(form.paidOn)) next.paidOn = t("purchases.expenseForm.validate.date");
+    if (form.paid && !form.paymentMethodId) next.paymentMethodId = t("purchases.expenseForm.validate.method");
     if (
       !next.date &&
       !next.concept &&
       !next.amount &&
       isDuplicateExpense(expenseIdentity(doc), expensesStore.all().map(expenseIdentity))
     ) {
-      if (doc.number) next.number = "Ya has registrado un gasto de este proveedor con este número este año.";
-      else next.amount = "Ya hay un gasto con la misma fecha, concepto, importe y proveedor.";
+      if (doc.number) next.number = t("purchases.expenseForm.validate.expense2");
+      else next.amount = t("purchases.expenseForm.validate.expense3");
     }
     return next;
   }
@@ -419,11 +454,11 @@ function ExpenseForm({
       {!existing ? (
         <div className="flex flex-1 lg:flex-none">
           <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
-            Registrar gasto
+            {t("purchases.expenseForm.actions.recordExpense")}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label="Más formas de registrar"
+              aria-label={t("purchases.expenseForm.actions.methodsRecord")}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "rounded-l-none border-l border-primary-foreground/25 px-2.5",
@@ -434,18 +469,18 @@ function ExpenseForm({
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => save("edit")}>
                 <FilePen aria-hidden="true" />
-                Registrar e ir a la pantalla de editar
+                {t("purchases.expenseForm.actions.record")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => save("another")}>
                 <FilePlus2 aria-hidden="true" />
-                Registrar y añadir otro
+                {t("purchases.expenseForm.actions.recordAdd")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       ) : (
         <Button type="submit" className="flex-1 lg:flex-none">
-          Guardar cambios
+          {t("common.saveChanges")}
         </Button>
       )}
     </div>
@@ -454,12 +489,12 @@ function ExpenseForm({
   const payeeGroups = [
     {
       options: [
-        { value: NO_PAYEE, label: "Sin proveedor" },
-        { value: OTHER_PAYEE, label: "Otro, solo para este gasto" },
+        { value: NO_PAYEE, label: t("purchases.expenseForm.payeeGroups.noPayeeLabel") },
+        { value: OTHER_PAYEE, label: t("purchases.expenseForm.payeeGroups.otherPayeeLabel") },
       ],
     },
     {
-      label: "Proveedores",
+      label: t("navigation.labels.suppliers"),
       options: [...suppliers]
         .sort((a, b) => a.name.localeCompare(b.name, "es"))
         .map((s) => ({ value: s.id, label: `${s.name} · ${s.taxId}` })),
@@ -477,7 +512,7 @@ function ExpenseForm({
             batch ? (
               <BackLink to={BULK_PATHS[batch]} label={t("bulkReading.backToBatch")} />
             ) : (
-              <BackLink to={EXPENSES_PATH} label="Volver a gastos" />
+              <BackLink to={EXPENSES_PATH} label={t("purchases.expenseForm.backExpenses")} />
             )
           }
           title={title}
@@ -488,14 +523,16 @@ function ExpenseForm({
 
         {justSaved && !source && (
           <Notice role="status" tone="success">
-            Gasto «{justSaved.concept}» de {formatEUR(justSaved.amount)} registrado. Ya puedes añadir el siguiente.
+            {t("purchases.expenseForm.expenseAdd", { concept: justSaved.concept, eUR: formatEUR(justSaved.amount) })}
           </Notice>
         )}
 
         {source && !existing && (
           <Notice tone="info">
-            Copiado del gasto «{source.concept}»{payeeOf(source) ? ` de ${payeeOf(source)!.name}` : ""}. Revisa la fecha
-            y el importe.
+            {t("purchases.expenseForm.expenseDate", {
+              concept: source.concept,
+              value: payeeOf(source) ? ` de ${payeeOf(source)!.name}` : "",
+            })}
           </Notice>
         )}
 
@@ -506,8 +543,8 @@ function ExpenseForm({
           <ReceiptDrop
             attachments={form.attachments}
             onChange={changeAttachments}
-            prompt="Arrastra aquí el ticket o el recibo"
-            pickLabel="Adjuntar el ticket o el recibo"
+            prompt={t("purchases.expenseForm.dropReceipt")}
+            pickLabel={t("purchases.expenseForm.attachReceipt")}
             readLabel={autoRead ? "Leer ticket con IA" : undefined}
             onRead={reading.available ? (a) => void reading.read(a) : undefined}
             readingId={reading.state.status === "reading" ? reading.state.attachment.id : undefined}
@@ -524,16 +561,16 @@ function ExpenseForm({
                   <ReadSummary name={readDone.attachment.name} fields={flagged} />
                 </div>
                 {readCurrency && readCurrency !== "EUR" && (
-                  <p className="m-0">El importe está en {readCurrency}: pásalo a euros.</p>
+                  <p className="m-0">{t("purchases.expenseForm.amount", { readCurrency })}</p>
                 )}
                 {suggestInvoice && (
                   <p className="m-0">
-                    Es una factura con IVA desglosado: como factura recibida también deduces el IVA.{" "}
+                    {t("purchases.expenseForm.invoiceVat")}
                     <Button
                       variant="link"
                       onClick={() => sendToForm(NEW_PURCHASE_PATH, readDone.attachment, readDone.extraction)}
                     >
-                      Registrarla como factura recibida
+                      {t("purchases.expenseForm.invoiceReceived")}
                     </Button>
                   </p>
                 )}
@@ -541,10 +578,14 @@ function ExpenseForm({
             )}
           </ReadingNotice>
 
-          <Section title="Datos del gasto" index={1}>
+          <Section title={t("purchases.expenseForm.detailsExpense")} index={1}>
             {!existing && !source && (
-              <div role="group" aria-label="Gastos frecuentes" className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-sm text-muted-foreground">Gastos frecuentes:</span>
+              <div
+                role="group"
+                aria-label={t("purchases.expenseForm.expenses")}
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                <span className="mr-1 text-sm text-muted-foreground">{t("purchases.expenseForm.expenses2")}</span>
                 {PRESETS.map((preset) => (
                   <Button key={preset.label} variant="chip" onClick={() => applyPreset(preset)}>
                     {preset.label}
@@ -555,18 +596,18 @@ function ExpenseForm({
 
             <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
               <Field
-                label="Fecha"
+                label={t("common.date")}
                 required
                 name="date"
                 error={errors.date}
                 warning={flags.date}
-                help="Decide el trimestre en el que se deduce."
+                help={t("purchases.expenseForm.quarterHelp")}
               >
                 {(p) => <Input {...p} type="date" value={form.date} onChange={(e) => changeDate(e.target.value)} />}
               </Field>
 
               <Field
-                label="Concepto"
+                label={t("common.concept")}
                 name="concept"
                 required
                 error={errors.concept}
@@ -577,19 +618,19 @@ function ExpenseForm({
                   <Input
                     {...p}
                     value={form.concept}
-                    placeholder="Por ejemplo: Cuota de autónomos de octubre"
+                    placeholder={t("purchases.expenseForm.sampleContributionPlaceholder")}
                     onChange={(e) => set("concept", e.target.value)}
                   />
                 )}
               </Field>
 
               <Field
-                label="Importe"
+                label={t("common.amount")}
                 required
                 name="amount"
                 error={errors.amount}
                 warning={flags.amount}
-                help="Lo que has pagado, impuestos incluidos. Sin factura no se puede deducir el IVA, así que todo cuenta como gasto."
+                help={t("purchases.expenseForm.paidTaxesWithoutHelp")}
               >
                 {(p) => (
                   <span className="relative flex w-40 items-center">
@@ -611,13 +652,13 @@ function ExpenseForm({
               </Field>
 
               <Field
-                label="Tipo de gasto"
-                help="Cuenta del Plan General Contable (grupo 6) en la que se registra el gasto."
+                label={t("purchases.expenseForm.typeExpense")}
+                help={t("purchases.expenseForm.accountPlanHelp")}
                 hint={
                   prefill && expensesStore.all().some((e) => e.supplierId === form.payee)
-                    ? "Según el último gasto de este proveedor."
+                    ? t("purchases.expenseForm.expenseSupplierHint")
                     : prefill && readType === form.expenseType
-                      ? "Propuesto al leer el documento."
+                      ? t("purchases.expenseForm.readDocumentHint")
                       : undefined
                 }
               >
@@ -635,25 +676,25 @@ function ExpenseForm({
               </Field>
 
               <Field
-                label="Imputación"
+                label={t("purchases.expenseForm.label")}
                 name="imputation"
                 error={errors.imputation}
-                help="Parte del gasto que es deducible. Por ejemplo, si trabajas en casa y dedicas el 20 % de la vivienda a la actividad, de la luz puedes deducir el 30 % de ese 20 %: un 6 %."
+                help={t("purchases.expenseForm.expenseDeductibleHelp")}
               >
                 {(p) => <PercentInput {...p} value={form.imputation} onChange={(v) => set("imputation", v)} />}
               </Field>
             </div>
           </Section>
 
-          <Section title="Proveedor" index={2}>
+          <Section title={t("navigation.labels.supplier")} index={2}>
             <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
               <Field
-                label="Pagado a"
+                label={t("purchases.expenseForm.paid")}
                 name="payee"
                 warning={form.payee === OTHER_PAYEE ? undefined : flags.payee}
                 action={
                   <Button variant="link" onClick={() => setCreatingSupplier(true)}>
-                    Nuevo proveedor
+                    {t("purchases.newSupplier")}
                   </Button>
                 }
               >
@@ -661,17 +702,27 @@ function ExpenseForm({
               </Field>
               {form.payee === OTHER_PAYEE && (
                 <>
-                  <Field label="Nombre o razón social" name="otherName" required error={errors.otherName}>
+                  <Field
+                    label={t("purchases.expenseForm.nameLegal")}
+                    name="otherName"
+                    required
+                    error={errors.otherName}
+                  >
                     {(p) => (
                       <Input
                         {...p}
                         value={form.otherName}
-                        placeholder="Tesorería General de la Seguridad Social"
+                        placeholder={t("purchases.expenseForm.placeholder")}
                         onChange={(e) => set("otherName", e.target.value)}
                       />
                     )}
                   </Field>
-                  <Field label="NIF" name="otherTaxId" hint="Si aparece en el justificante." warning={flags.payee}>
+                  <Field
+                    label={t("common.taxId")}
+                    name="otherTaxId"
+                    hint={t("purchases.expenseForm.receiptHint")}
+                    warning={flags.payee}
+                  >
                     {(p) => (
                       <Input
                         {...p}
@@ -684,11 +735,11 @@ function ExpenseForm({
                 </>
               )}
               <Field
-                label="Número"
+                label={t("purchases.expenseForm.number")}
                 name="number"
                 error={errors.number}
                 warning={flags.number}
-                help="Número del recibo o justificante, si tiene. Evita registrar dos veces el mismo."
+                help={t("purchases.expenseForm.numberReceiptReceiptHelp")}
               >
                 {(p) => (
                   <Input
@@ -701,27 +752,27 @@ function ExpenseForm({
               </Field>
             </div>
             <p className="m-0 text-sm text-muted-foreground">
-              ¿El proveedor te ha dado una factura con IVA?{" "}
-              <Link to={NEW_PURCHASE_PATH} className={buttonVariants({ variant: "link" })}>
-                Regístrala como factura recibida
-              </Link>{" "}
-              para deducir también el IVA.
+              <Trans
+                t={t}
+                i18nKey="purchases.expenseForm.supplierInvoice"
+                components={{ action: <Link to={NEW_PURCHASE_PATH} className={buttonVariants({ variant: "link" })} /> }}
+              />
             </p>
           </Section>
 
           <DeductibleStrip amount={deductible} imputation={imputation} />
 
-          <Section title="Pago" index={4}>
+          <Section title={t("purchases.expenseForm.payment")} index={4}>
             <CheckField
-              label="Pagado"
-              hint={form.paid ? undefined : "Quedará como pendiente de pago."}
+              label={t("purchases.expenseForm.paid2")}
+              hint={form.paid ? undefined : t("purchases.expenseForm.pendingPaymentHint")}
               checked={form.paid}
               onChange={(v) => set("paid", v)}
             />
             {form.paid && (
               <>
                 <div className="grid gap-4 pl-7.5 sm:grid-cols-[10rem_minmax(0,16rem)]">
-                  <Field label="Fecha de pago" name="paidOn" required error={errors.paidOn}>
+                  <Field label={t("purchases.expenseForm.datePayment")} name="paidOn" required error={errors.paidOn}>
                     {(p) => (
                       <Input
                         {...p}
@@ -735,13 +786,13 @@ function ExpenseForm({
                     )}
                   </Field>
                   <Field
-                    label="Método de pago"
+                    label={t("purchases.expenseForm.methodPayment")}
                     required
                     name="paymentMethodId"
                     error={errors.paymentMethodId}
                     action={
                       <Button variant="link" onClick={() => setCreatingMethod(true)}>
-                        Nuevo método
+                        {t("common.newPaymentMethod")}
                       </Button>
                     }
                   >
@@ -751,8 +802,8 @@ function ExpenseForm({
                         value={form.paymentMethodId}
                         onChange={(v) => set("paymentMethodId", v)}
                         groups={[{ options: paymentMethodOptions(form.paymentMethodId) }]}
-                        placeholder="Elige un método"
-                        empty="Aún no tienes métodos de pago"
+                        placeholder={t("purchases.expenseForm.methodPlaceholder")}
+                        empty={t("purchases.expenseForm.payment2")}
                       />
                     )}
                   </Field>
@@ -762,19 +813,19 @@ function ExpenseForm({
                     <TooltipTrigger asChild>
                       <Button variant="secondary" aria-disabled className="cursor-not-allowed opacity-50">
                         <Landmark strokeWidth={1.8} aria-hidden="true" />
-                        Elegir movimiento bancario
+                        {t("purchases.expenseForm.movement")}
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent className="max-w-64">Disponible al conectar tus cuentas bancarias.</TooltipContent>
+                    <TooltipContent className="max-w-64">{t("purchases.expenseForm.accounts")}</TooltipContent>
                   </Tooltip>
                 </div>
               </>
             )}
           </Section>
 
-          <Section title="Notas" index={5}>
+          <Section title={t("purchases.expenseForm.notes")} index={5}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Notas privadas" help="Solo las ves tú.">
+              <Field label={t("purchases.expenseForm.notes2")} help={t("purchases.expenseForm.help")}>
                 {(p) => (
                   <Textarea
                     {...p}
@@ -788,16 +839,16 @@ function ExpenseForm({
             </div>
           </Section>
 
-          <Section title="Opciones avanzadas" index={6} defaultOpen={form.rental}>
+          <Section title={t("purchases.expenseForm.titleText")} index={6} defaultOpen={form.rental}>
             <CheckField
-              label="Operación de arrendamiento de inmuebles"
-              help="Alquiler de un local u oficina. Se informa en los modelos 115, 180 y 347 con su situación y referencia catastral."
+              label={t("purchases.expenseForm.operation")}
+              help={t("purchases.expenseForm.help2")}
               checked={form.rental}
               onChange={(v) => set("rental", v)}
             />
             {form.rental && (
               <div className="grid gap-4 pl-7.5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                <Field label="Situación">
+                <Field label={t("purchases.expenseForm.label2")}>
                   {(p) => (
                     <GroupedSelect
                       {...p}
@@ -807,7 +858,7 @@ function ExpenseForm({
                     />
                   )}
                 </Field>
-                <Field label="Referencia catastral">
+                <Field label={t("purchases.expenseForm.reference")}>
                   {(p) => (
                     <Input
                       {...p}
@@ -849,28 +900,33 @@ function ExpenseForm({
 
 function amountError(text: string): string | undefined {
   const amount = parseEuros(text);
-  if (amount === null) return "Indica el importe pagado.";
-  if (amount <= 0) return "El importe tiene que ser mayor que cero.";
+  if (amount === null) return t("purchases.expenseForm.amountError.amountPaid");
+  if (amount <= 0) return t("purchases.expenseForm.amountError.amount");
   return undefined;
 }
 
 /** What the expense lowers in the income tax, after imputation. No VAT: there is no invoice. */
 function DeductibleStrip({ amount, imputation }: { amount: Cents | null; imputation: number | null }) {
+  const { t } = useTranslation();
   return (
     <div
       className="flex animate-rise-in flex-wrap items-center gap-x-6 gap-y-1 rounded-xl bg-muted px-4 py-3 text-sm"
       style={{ "--i": 3 } as CSSProperties}
     >
-      <span className="font-semibold">Deducible</span>
+      <span className="font-semibold">{t("purchases.expenseForm.deductibleStrip.deductible")}</span>
       {amount === null ? (
-        <span className="text-muted-foreground">Indica el importe y la imputación para calcularlo.</span>
+        <span className="text-muted-foreground">{t("purchases.expenseForm.deductibleStrip.amount")}</span>
       ) : (
         <>
           <span>
-            <span className="text-muted-foreground">Gasto ({imputation} %) </span>
+            <span className="text-muted-foreground">
+              {t("purchases.expenseForm.deductibleStrip.expense", { imputation })}
+            </span>
             <AnimatedAmount value={amount} className="amount font-semibold" />
           </span>
-          <span className="text-muted-foreground">IVA: no deducible sin factura</span>
+          <span className="text-muted-foreground">
+            {t("purchases.expenseForm.deductibleStrip.vatDeductibleWithoutInvoice")}
+          </span>
         </>
       )}
     </div>

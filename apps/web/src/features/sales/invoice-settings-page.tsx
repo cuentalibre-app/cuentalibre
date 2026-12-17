@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { ImageUp, Trash2 } from "lucide-react";
@@ -45,48 +46,48 @@ export function InvoiceSettingsPage() {
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
-        <SettingsHeader title="Configuración de facturas">
+        <SettingsHeader title={t("sales.invoiceSettings.invoiceSettingsPage.settingsInvoices")}>
           <SaveButton dirty={dirty} justSaved={justSaved} onSave={save} />
         </SettingsHeader>
         <UnsavedChangesGuard dirty={dirty} />
 
         <div id="series" className="scroll-mt-6">
-          <Section title="Sistema de auto-numeración" index={1}>
+          <Section title={t("sales.invoiceSettings.invoiceSettingsPage.systemNumbering")} index={1}>
             <SeriesTable />
           </Section>
         </div>
 
-        <Section title="Plantilla de factura" index={2}>
+        <Section title={t("sales.invoiceSettings.invoiceSettingsPage.templateInvoice")} index={2}>
           <LookFields look={draft} onChange={(changes) => setDraft((d) => ({ ...d, ...changes }))} />
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-4">
               <CheckField
-                label="Mostrar las unidades de producto"
-                help="Imprime la unidad de medida de cada producto del catálogo junto a la cantidad."
+                label={t("sales.invoiceSettings.invoiceSettingsPage.unitsProduct")}
+                help={t("sales.invoiceSettings.invoiceSettingsPage.unitHelp")}
                 checked={draft.showProductUnits}
                 onChange={(v) => set("showProductUnits", v)}
               />
               <CheckField
-                label="No mostrar los impuestos cuando su importe sea cero"
-                help="Oculta las líneas de IVA, recargo o retención que valen 0 €."
+                label={t("sales.invoiceSettings.invoiceSettingsPage.taxesAmount")}
+                help={t("sales.invoiceSettings.invoiceSettingsPage.linesVatSurchargeHelp")}
                 checked={draft.hideZeroTaxes}
                 onChange={(v) => set("hideZeroTaxes", v)}
               />
             </div>
             <div className="flex flex-col gap-4">
               <CheckField
-                label="Mostrar fechas de prestación del servicio"
+                label={t("sales.invoiceSettings.invoiceSettingsPage.datesService")}
                 checked={draft.showServicePeriod}
                 onChange={(v) => set("showServicePeriod", v)}
               />
               <CheckField
-                label="Mostrar fecha de operación"
+                label={t("sales.invoiceSettings.invoiceSettingsPage.dateOperation")}
                 checked={draft.showOperationDate}
                 onChange={(v) => set("showOperationDate", v)}
               />
               <CheckField
-                label="Mostrar forma de pago"
+                label={t("sales.invoiceSettings.invoiceSettingsPage.methodPayment")}
                 checked={draft.showPaymentMethod}
                 onChange={(v) => set("showPaymentMethod", v)}
               />
@@ -95,15 +96,15 @@ export function InvoiceSettingsPage() {
         </Section>
 
         <div id="logotipo" className="scroll-mt-6">
-          <Section title="Logotipo de facturas, borradores, presupuestos y albaranes" index={3}>
+          <Section title={t("sales.invoiceSettings.invoiceSettingsPage.invoicesDraftsQuotes")} index={3}>
             <LogoField logo={draft.logo} onChange={(logo) => set("logo", logo)} />
           </Section>
         </div>
 
-        <Section title="Pie de factura fijo" index={4}>
+        <Section title={t("sales.invoiceSettings.invoiceSettingsPage.invoice")} index={4}>
           <Field
-            label="Texto en todas las facturas"
-            hint="Texto lateral de la factura: Registro Mercantil, protección de datos…"
+            label={t("sales.invoiceSettings.invoiceSettingsPage.invoices")}
+            hint={t("sales.invoiceSettings.invoiceSettingsPage.invoiceRecordHint")}
           >
             {(p) => <Textarea {...p} rows={3} value={draft.footer} onChange={(e) => set("footer", e.target.value)} />}
           </Field>
@@ -125,19 +126,20 @@ export function InvoiceSettingsPage() {
 
 /** Logo upload with preview, scaled down to LOGO_MAX_SIZE; saved with the rest of the settings. */
 function LogoField({ logo, onChange }: { logo: string | undefined; onChange: (logo: string | undefined) => void }) {
+  const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
 
   const accept = async (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return setError("El logotipo debe ser una imagen (PNG, JPG o SVG).");
-    if (file.size > MAX_LOGO_BYTES) return setError("La imagen pesa más de 1,5 MB.");
+    if (!file.type.startsWith("image/")) return setError(t("sales.invoiceSettings.accept.message"));
+    if (file.size > MAX_LOGO_BYTES) return setError(t("sales.invoiceSettings.accept.message2"));
     try {
       onChange(await scaledLogo(file));
       setError("");
     } catch {
-      setError("No se ha podido leer la imagen. Prueba con otro archivo PNG o JPG.");
+      setError(t("sales.invoiceSettings.accept.read"));
     }
   };
   const onDrop = (e: DragEvent) => {
@@ -146,7 +148,7 @@ function LogoField({ logo, onChange }: { logo: string | undefined; onChange: (lo
     void accept(e.dataTransfer.files[0]);
   };
 
-  const notes: ReactNode[] = ["PNG o JPG. Se ajusta a 325 × 200 px."];
+  const notes: ReactNode[] = [t("sales.invoiceSettings.notes.message")];
 
   return (
     <div className="flex flex-col gap-4">
@@ -172,10 +174,10 @@ function LogoField({ logo, onChange }: { logo: string | undefined; onChange: (lo
         >
           <ImageUp className="size-6" strokeWidth={1.6} aria-hidden="true" />
           <span className="font-medium text-foreground max-lg:hidden">
-            Arrastra aquí el logo o haz clic para buscarlo
+            {t("sales.invoiceSettings.logoField.message")}
           </span>
-          <span className="font-medium text-foreground lg:hidden">Elige el logo</span>
-          <span className="text-xs">Tamaño máximo: 1,5 MB</span>
+          <span className="font-medium text-foreground lg:hidden">{t("sales.invoiceSettings.logoField.message2")}</span>
+          <span className="text-xs">{t("sales.invoiceSettings.logoField.message3")}</span>
         </button>
         <input
           ref={input}
@@ -188,17 +190,21 @@ function LogoField({ logo, onChange }: { logo: string | undefined; onChange: (lo
           }}
         />
         <div className="flex flex-col gap-3 rounded-xl bg-muted p-4">
-          <span className="field-label">Logo actual</span>
+          <span className="field-label">{t("sales.invoiceSettings.logoField.message4")}</span>
           {logo ? (
             <>
-              <img src={logo} alt="Logotipo actual" className="max-h-24 max-w-full self-start object-contain" />
+              <img
+                src={logo}
+                alt={t("sales.invoiceSettings.logoField.alt")}
+                className="max-h-24 max-w-full self-start object-contain"
+              />
               <Button variant="secondary" size="sm" className="self-start" onClick={() => onChange(undefined)}>
                 <Trash2 aria-hidden="true" />
-                Borrar
+                {t("sales.invoiceSettings.logoField.action")}
               </Button>
             </>
           ) : (
-            <span className="text-sm">No se ha subido ningún logo.</span>
+            <span className="text-sm">{t("sales.invoiceSettings.logoField.message5")}</span>
           )}
         </div>
       </div>
@@ -223,7 +229,7 @@ async function scaledLogo(file: File): Promise<string> {
     canvas.width = Math.max(1, Math.round(width));
     canvas.height = Math.max(1, Math.round(height));
     const context = canvas.getContext("2d");
-    if (!context || !width || !height) throw new Error("Unreadable image");
+    if (!context || !width || !height) throw new Error(t("sales.invoiceSettings.scaledLogo.message"));
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/png");
   } finally {

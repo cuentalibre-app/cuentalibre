@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -46,15 +47,15 @@ import {
   type ResultSummary,
 } from "./tax-form";
 import {
-  ACTIVITY_SCOPE,
+  activityScope,
   activities390,
   answers303,
   answers390,
-  LAYOUT_303,
-  LAYOUT_303_ANNUAL,
-  LAYOUT_390,
+  layout303,
+  layout303Annual,
+  layout390,
   modelPath,
-  ONLY_RECORDED,
+  onlyRecorded,
   PERCENT_BOXES_303,
   quarterOf,
   VAT_PATH,
@@ -62,10 +63,11 @@ import {
 import { FormInfo } from "./form-info";
 import { ModuleBreadcrumb, TaxesBackLink } from "./tax-intro";
 
-const SALES_OPERATION = new Map(OPERATION_TYPES.map((o) => [o.value, o.label]));
-const PURCHASE_OPERATION = new Map(PURCHASE_OPERATION_TYPES.map((o) => [o.value, o.label]));
+const SALES_OPERATION = new Map(OPERATION_TYPES.map((o) => [o.value, o]));
+const PURCHASE_OPERATION = new Map(PURCHASE_OPERATION_TYPES.map((o) => [o.value, o]));
 
 function useVatDocuments(period: Period): DocumentGroup[] {
+  const { t } = useTranslation();
   const documents = useSalesDocuments();
   const purchases = usePurchaseInvoices();
   return useMemo(() => {
@@ -80,7 +82,8 @@ function useVatDocuments(period: Period): DocumentGroup[] {
           date: d.issuedOn,
           number: d.number ?? "",
           contact: clientOf(d).name,
-          tag: d.series === "rectifying" ? "Rectificativa" : SALES_OPERATION.get(d.operationType),
+          tag:
+            d.series === "rectifying" ? t("taxes.vat.issued.corrective") : SALES_OPERATION.get(d.operationType)?.label,
           amounts: [totals.base, totals.vat],
         };
       });
@@ -93,29 +96,30 @@ function useVatDocuments(period: Period): DocumentGroup[] {
         date: p.bookedOn,
         number: p.number,
         contact: supplierOf(p).name,
-        tag: p.rectifiesId ? "Abono" : PURCHASE_OPERATION.get(p.operationType),
+        tag: p.rectifiesId ? t("taxes.vat.creditNote") : PURCHASE_OPERATION.get(p.operationType)?.label,
         amounts: [purchaseTotals(p).base, deductible(p).vat],
       }));
     return [
       {
         key: "issued",
-        label: "Emitidas",
-        columns: ["Base", "IVA"],
+        label: t("taxes.vat.vatDocuments.issuedLabel"),
+        columns: [t("common.base"), t("common.vat")],
         rows: issued,
-        empty: "No hay facturas emitidas en este periodo.",
+        empty: t("taxes.vat.vatDocuments.issuedEmpty"),
       },
       {
         key: "received",
-        label: "Recibidas",
-        columns: ["Base", "IVA deducible"],
+        label: t("taxes.vat.vatDocuments.receivedLabel"),
+        columns: [t("common.base"), t("common.deductibleVat")],
         rows: received,
-        empty: "No hay facturas recibidas en este periodo.",
+        empty: t("taxes.vat.vatDocuments.receivedEmpty"),
       },
     ];
-  }, [documents, purchases, period]);
+  }, [t, documents, purchases, period]);
 }
 
 function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; today: Date }) {
+  const { t } = useTranslation();
   const books = useTaxBooks();
   const party = usePartyBooks();
   const { tax } = useSettings();
@@ -158,34 +162,34 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
     ...aeatFile,
     missing:
       tax.vatRegime === "simplified"
-        ? "El fichero no cubre el régimen simplificado del IVA: rellena el 303 en la sede de la AEAT."
+        ? t("taxes.vat.file.fileRegime")
         : year < FIRST_YEAR_303
-          ? `El fichero solo está disponible desde ${FIRST_YEAR_303}.`
+          ? t("taxes.vat.file.file", { FIRST_YEAR_303 })
           : aeatFile.missing,
   };
 
   const negative = r.result < 0;
   const result: ResultSummary = {
-    label: "Resultado de la liquidación [71]",
+    label: t("taxes.vat.result.label"),
     amount: cents(Math.abs(r.result)),
     verdict: !negative
       ? r.result > 0
-        ? "A ingresar"
+        ? t("taxes.vat.result.pay")
         : r.hasActivity
-          ? "Resultado cero"
-          : "Sin actividad"
+          ? t("taxes.vat.result.verdict")
+          : t("taxes.vat.result.withoutActivity")
       : quarter === 4 && refund
-        ? "A devolver"
-        : "A compensar",
+        ? t("taxes.vat.result.verdict2")
+        : t("taxes.vat.result.offset"),
     tone: r.result > 0 ? "danger" : negative ? "success" : "neutral",
     detail: negative
       ? quarter === 4
         ? refund
-          ? "Hacienda te devolverá el importe."
-          : "Lo descontarás en el 303 del próximo año."
-        : "Lo descontarás en los siguientes trimestres."
+          ? t("taxes.vat.result.amount")
+          : t("taxes.vat.result.detail")
+        : t("taxes.vat.result.quarters")
       : r.boxes["78"]! > 0
-        ? `Ya descuenta ${formatEUR(cents(r.boxes["78"]!))} de trimestres anteriores.`
+        ? t("taxes.vat.result.quarters2", { eUR: formatEUR(cents(r.boxes["78"]!)) })
         : undefined,
   };
 
@@ -216,24 +220,21 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
         }
       />
       {r.unmappedBase !== 0 && (
-        <PageNotice tone="warning">
-          Hay {formatEUR(r.unmappedBase)} de base con tipos de IVA que el modelo ya no tiene (2 %, 5 %, 7,5 % o
-          históricos). No se incluyen: revisa esas facturas.
-        </PageNotice>
+        <PageNotice tone="warning">{t("taxes.vat.vat303.baseTypesVat", { eUR: formatEUR(r.unmappedBase) })}</PageNotice>
       )}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">Casillas del modelo 303</h2>
+        <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.vat.vat303.boxesForm")}</h2>
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
       <FormAnswers
-        title="Identificación"
+        title={t("taxes.vat.vat303.identification")}
         rows={answers303(
           tax,
           quarter === 4
             ? {
                 control: (
                   <SegmentedControl
-                    label="Exonerado del modelo 390"
+                    label={t("taxes.vat.vat303.form")}
                     value={exempt ? "yes" : "no"}
                     onChange={(v) => setExempt(v === "yes")}
                     options={[
@@ -248,7 +249,7 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
         )}
       />
       <FormSections
-        sections={LAYOUT_303}
+        sections={layout303()}
         boxes={r.boxes}
         percentBoxes={PERCENT_BOXES_303}
         showEmpty={showEmpty}
@@ -257,7 +258,7 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
       {annual && (
         <>
           <FormAnswers
-            title="Información adicional · Exonerados del 390"
+            title={t("taxes.vat.vat303.information")}
             rows={[
               ...activities390(tax),
               {
@@ -268,17 +269,17 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
               { label: "Tributación por razón de territorio: territorio común", answer: "100 %", box: "107" },
             ]}
           />
-          <FormSections sections={LAYOUT_303_ANNUAL} boxes={annual.boxes} showEmpty={showEmpty} />
+          <FormSections sections={layout303Annual()} boxes={annual.boxes} showEmpty={showEmpty} />
         </>
       )}
-      <DocumentsPanel title="Documentos del trimestre" groups={documents} />
+      <DocumentsPanel title={t("taxes.vat.vat303.documentsQuarter")} groups={documents} />
       <FormInfo form="303" />
       <Assumptions
         items={[
           "Régimen general del IVA con criterio de devengo: cuenta la fecha de expedición de las facturas emitidas y la de contabilización de las recibidas.",
           "Sin prorrata, sin recargo de equivalencia desglosado y sin ventanilla única (OSS).",
-          ACTIVITY_SCOPE,
-          ONLY_RECORDED,
+          activityScope(),
+          onlyRecorded(),
           "Con SII o solo alquileres urbanos (fuera de Navarra y el País Vasco) no presentas el 390: márcalo en el 303 del 4T.",
           "En las compras intracomunitarias y con inversión del sujeto pasivo se autorrepercute el IVA al 21 % y se deduce en la misma proporción que el resto del IVA de la factura.",
           "Solo se deduce el porcentaje de IVA imputado a la actividad en cada factura recibida. Los gastos sin factura no llevan IVA deducible.",
@@ -290,6 +291,7 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
 }
 
 function Vat390({ year, today }: { year: number; today: Date }) {
+  const { t } = useTranslation();
   const books = useTaxBooks();
   const party = usePartyBooks();
   const { tax } = useSettings();
@@ -311,20 +313,20 @@ function Vat390({ year, today }: { year: number; today: Date }) {
     ...aeatFile,
     missing:
       tax.vatRegime === "simplified"
-        ? "El fichero no cubre el régimen simplificado del IVA: rellena el 390 en la sede de la AEAT."
+        ? t("taxes.vat.file.fileRegime2")
         : year < FIRST_YEAR_390
-          ? `El fichero solo está disponible desde ${FIRST_YEAR_390}.`
+          ? t("taxes.vat.file.file2", { FIRST_YEAR_390 })
           : tax.activities.length === 0
-            ? "Para generar el fichero, añade tu actividad en Configuración › Impuestos."
+            ? t("taxes.vat.file.fileActivity")
             : aeatFile.missing,
   };
 
   const result: ResultSummary = {
-    label: "Resultado de la liquidación anual [86]",
+    label: t("taxes.vat.result.annual"),
     amount: r.result,
-    verdict: "Informativo",
+    verdict: t("taxes.vat.result.informative"),
     tone: "neutral",
-    detail: `Ingresado en los 303 del año: ${formatEUR(cents(r.boxes["95"]!))}`,
+    detail: t("taxes.vat.result.detail2", { eUR: formatEUR(cents(r.boxes["95"]!)) }),
   };
 
   return (
@@ -338,33 +340,34 @@ function Vat390({ year, today }: { year: number; today: Date }) {
         result={result}
         file={file}
       />
-      <section aria-label="Resultados de los 303 del año" className="grid grid-cols-2 gap-3 lg:gap-4 @5xl:grid-cols-4">
+      <section
+        aria-label={t("taxes.vat.vat390.ariaLabel")}
+        className="grid grid-cols-2 gap-3 lg:gap-4 @5xl:grid-cols-4"
+      >
         {r.quarters.map((q, i) => (
           <Link
             key={i}
             to={modelPath(VAT_PATH, { year, quarter: (i + 1) as Quarter })}
             className="flex flex-col gap-1 surface p-4 text-foreground no-underline transition-colors duration-150 hover:bg-muted"
           >
-            <span className="text-sm text-muted-foreground">303 · {i + 1}T</span>
+            <span className="text-sm text-muted-foreground">{t("taxes.vat.vat390.message", { value: i + 1 })}</span>
             <span className="amount text-lg font-semibold">{formatEUR(q)}</span>
             <span className="text-xs text-muted-foreground">
-              {q > 0 ? "A ingresar" : q < 0 ? "A compensar" : "Sin resultado"}
+              {q > 0 ? t("taxes.vat.vat390.pay") : q < 0 ? t("taxes.vat.vat390.offset") : t("taxes.vat.vat390.without")}
             </span>
           </Link>
         ))}
       </section>
       {r.unmappedBase !== 0 && (
-        <PageNotice tone="warning">
-          Hay {formatEUR(r.unmappedBase)} de base con tipos de IVA que el modelo no recoge. Revisa esas facturas.
-        </PageNotice>
+        <PageNotice tone="warning">{t("taxes.vat.vat390.baseTypesVat", { eUR: formatEUR(r.unmappedBase) })}</PageNotice>
       )}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold tracking-tight">Casillas del modelo 390</h2>
+        <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.vat.vat390.boxesForm")}</h2>
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
-      <FormAnswers title="Sujeto pasivo y devengo" rows={answers390(tax)} />
+      <FormAnswers title={t("taxes.vat.vat390.title")} rows={answers390(tax)} />
       <FormAnswers
-        title="Datos estadísticos · Actividades económicas"
+        title={t("taxes.vat.vat390.detailsActivities")}
         rows={[
           ...activities390(tax),
           {
@@ -373,10 +376,10 @@ function Vat390({ year, today }: { year: number; today: Date }) {
             box: "D",
           },
         ]}
-        note="Ordenadas de mayor a menor volumen de operaciones, como en Configuración › Impuestos. Los datos del representante se completan en la sede de la AEAT."
+        note={t("taxes.vat.activityOrder")}
       />
-      <FormSections sections={LAYOUT_390} boxes={r.boxes} showEmpty={showEmpty} />
-      <DocumentsPanel title="Documentos del año" groups={documents} />
+      <FormSections sections={layout390()} boxes={r.boxes} showEmpty={showEmpty} />
+      <DocumentsPanel title={t("taxes.vat.vat390.documents")} groups={documents} />
       <FormInfo form="390" />
       <Assumptions
         items={[
@@ -387,8 +390,8 @@ function Vat390({ year, today }: { year: number; today: Date }) {
           "Revisa antes el 303 del 4T: sus resultados pasan a este resumen.",
           "Las actividades se listan de mayor a menor volumen de operaciones, en el orden de Configuración › Impuestos. Si no sabes en cuáles estás de alta, míralo en el modelo 036 o 037 que presentaste.",
           "El apartado de tributación conjunta con Navarra o el País Vasco solo se rellena si, además de tu domicilio en territorio común, tienes un establecimiento allí.",
-          ACTIVITY_SCOPE,
-          ONLY_RECORDED,
+          activityScope(),
+          onlyRecorded(),
         ]}
       />
     </>
@@ -396,6 +399,7 @@ function Vat390({ year, today }: { year: number; today: Date }) {
 }
 
 export function VatPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -407,7 +411,7 @@ export function VatPage() {
         <PageHeader
           eyebrow={<ModuleBreadcrumb module="vat" form={annual ? "390" : "303"} />}
           back={<TaxesBackLink />}
-          title="IVA"
+          title={t("common.vat")}
           inline={
             <HelpTip side="bottom">
               {annual

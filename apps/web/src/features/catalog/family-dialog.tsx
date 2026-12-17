@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { ChevronRight, Folder, FolderOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import type { CatalogFamily } from "@cuentalibre/core";
@@ -51,6 +52,7 @@ function FamilyPicker({
   onCancel: () => void;
   onSelect: (id: string | null) => void;
 }) {
+  const { t } = useTranslation();
   const { families, products } = useCatalog();
   const [selected, setSelected] = useState<string | null>(initial);
   const [editing, setEditing] = useState<Editing>(null);
@@ -79,7 +81,7 @@ function FamilyPicker({
     const trimmed = name.trim();
     if (!editing) return;
     if (!trimmed) {
-      setError("Escribe el nombre de la familia.");
+      setError(t("catalog.familyDialog.save.nameFamily"));
       return;
     }
     const parentId =
@@ -91,7 +93,7 @@ function FamilyPicker({
         (editing.mode === "new" || f.id !== editing.id),
     );
     if (clash) {
-      setError("Ya hay una familia con ese nombre en el mismo nivel.");
+      setError(t("catalog.familyDialog.save.familyName"));
       return;
     }
     if (editing.mode === "new") setSelected(catalogStore.addFamily(trimmed, parentId).id);
@@ -102,13 +104,16 @@ function FamilyPicker({
   const remove = () => {
     if (!current) return;
     if (children(current.id).length > 0) {
-      window.alert(`«${current.name}» tiene subfamilias. Bórralas antes.`);
+      window.alert(t("catalog.familyDialog.remove.message", { name: current.name }));
       return;
     }
     const used = products.filter((p) => p.familyId === current.id).length;
     const message = used
-      ? `¿Borrar la familia «${current.name}»? ${used === 1 ? "1 producto se quedará" : `${used} productos se quedarán`} sin familia.`
-      : `¿Borrar la familia «${current.name}»?`;
+      ? t("catalog.familyDialog.message.familyWithoutFamily", {
+          name: current.name,
+          value: used === 1 ? "1 producto se quedará" : `${used} productos se quedarán`,
+        })
+      : t("catalog.familyDialog.message.family", { name: current.name });
     if (window.confirm(message)) {
       catalogStore.removeFamily(current.id);
       setSelected(current.parentId);
@@ -151,24 +156,21 @@ function FamilyPicker({
 
   return (
     <>
-      <DialogTitle>Seleccionar familia/subfamilia</DialogTitle>
-      <DialogDescription>
-        Elige la familia o subfamilia del producto. Desde aquí también puedes crear familias nuevas y editar o borrar
-        las que ya tienes.
-      </DialogDescription>
+      <DialogTitle>{t("catalog.familyDialog.familyPicker.selectFamily")}</DialogTitle>
+      <DialogDescription>{t("catalog.familyDialog.familyPicker.familyProduct")}</DialogDescription>
 
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={startNew}>
           <Plus strokeWidth={2} aria-hidden="true" />
-          {current ? "Nueva subfamilia" : "Nueva familia"}
+          {current ? t("catalog.familyDialog.familyPicker.new") : t("catalog.familyDialog.familyPicker.newFamily")}
         </Button>
         <Button variant="secondary" onClick={startRename} disabled={!current}>
           <Pencil strokeWidth={1.8} aria-hidden="true" />
-          Editar familia
+          {t("catalog.familyDialog.familyPicker.editFamily")}
         </Button>
         <Button variant="secondary" onClick={remove} disabled={!current} className="text-destructive">
           <Trash2 strokeWidth={1.8} aria-hidden="true" />
-          Borrar familia
+          {t("catalog.familyDialog.familyPicker.family")}
         </Button>
       </div>
 
@@ -176,10 +178,12 @@ function FamilyPicker({
         <form onSubmit={save} className="flex flex-col gap-1.5 rounded-lg bg-muted p-3">
           <label htmlFor="family-name" className="field-label">
             {editing.mode === "rename"
-              ? "Nuevo nombre"
+              ? t("catalog.familyDialog.familyPicker.newName")
               : editing.parentId
-                ? `Nombre de la subfamilia de «${families.find((f) => f.id === editing.parentId)?.name}»`
-                : "Nombre de la familia"}
+                ? t("catalog.familyDialog.familyPicker.name", {
+                    name: families.find((f) => f.id === editing.parentId)?.name,
+                  })
+                : t("catalog.familyDialog.familyPicker.nameFamily")}
           </label>
           <div className="flex gap-2">
             <Input
@@ -192,9 +196,9 @@ function FamilyPicker({
                 setError(null);
               }}
             />
-            <Button type="submit">{editing.mode === "new" ? "Crear" : "Guardar"}</Button>
+            <Button type="submit">{editing.mode === "new" ? t("common.create") : t("common.save")}</Button>
             <Button variant="secondary" onClick={() => setEditing(null)}>
-              Cancelar
+              {t("common.cancel")}
             </Button>
           </div>
           {error && <p className="m-0 text-xs text-destructive">{error}</p>}
@@ -215,8 +219,11 @@ function FamilyPicker({
               )}
             >
               <ChevronRight className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              Familias/Subfamilias
-              <span className="ml-auto text-xs font-normal text-muted-foreground">Sin familia</span>
+              <Trans
+                t={t}
+                i18nKey="catalog.familyDialog.familyPicker.familiesWithoutFamily"
+                components={{ span: <span className="ml-auto text-xs font-normal text-muted-foreground" /> }}
+              />
             </button>
             {children(null).length > 0 ? (
               <ul className="m-0 list-none p-0">
@@ -225,7 +232,9 @@ function FamilyPicker({
                 ))}
               </ul>
             ) : (
-              <p className="m-0 px-3 py-2 text-sm text-muted-foreground">Todavía no hay familias.</p>
+              <p className="m-0 px-3 py-2 text-sm text-muted-foreground">
+                {t("catalog.familyDialog.familyPicker.families")}
+              </p>
             )}
           </li>
         </ul>
@@ -233,9 +242,9 @@ function FamilyPicker({
 
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
-          Cancelar
+          {t("common.cancel")}
         </Button>
-        <Button onClick={() => onSelect(selected)}>Seleccionar</Button>
+        <Button onClick={() => onSelect(selected)}>{t("catalog.familyDialog.familyPicker.select")}</Button>
       </DialogFooter>
     </>
   );

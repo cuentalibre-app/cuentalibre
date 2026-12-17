@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type {
   BusinessProfile,
   EmailTemplate,
@@ -16,12 +17,42 @@ import { salesStore } from "./sales-store";
 
 /** The document data a template can show, written `{{name}}`. */
 export const EMAIL_PLACEHOLDERS = [
-  { name: "numero", label: "Número" },
-  { name: "fecha", label: "Fecha" },
-  { name: "vencimiento", label: "Vencimiento o validez" },
-  { name: "total", label: "Total" },
-  { name: "cliente", label: "Cliente" },
-  { name: "negocio", label: "Tu negocio" },
+  {
+    name: "numero",
+    get label() {
+      return t("common.numberFull");
+    },
+  },
+  {
+    name: "fecha",
+    get label() {
+      return t("common.date");
+    },
+  },
+  {
+    name: "vencimiento",
+    get label() {
+      return t("sales.emailTemplates.dueOrExpiry");
+    },
+  },
+  {
+    name: "total",
+    get label() {
+      return t("common.total");
+    },
+  },
+  {
+    name: "cliente",
+    get label() {
+      return t("navigation.labels.client");
+    },
+  },
+  {
+    name: "negocio",
+    get label() {
+      return t("sales.emailTemplates.business");
+    },
+  },
 ] as const;
 
 export const EMAIL_PLACEHOLDER_NAMES = EMAIL_PLACEHOLDERS.map((p) => p.name);

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation, Trans } from "react-i18next";
 import { useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Check, KeyRound, ShieldCheck } from "lucide-react";
@@ -39,13 +41,26 @@ import { userStore, useUserSettings } from "./user-store";
 import { Page } from "@/components/page";
 
 const PROVIDERS: { value: LinkedProvider; name: string; Logo: ComponentType<{ className?: string }> }[] = [
-  { value: "google", name: "Google", Logo: GoogleLogo },
-  { value: "apple", name: "Apple", Logo: AppleLogo },
+  {
+    value: "google",
+    get name() {
+      return t("settings.access.providers.name");
+    },
+    Logo: GoogleLogo,
+  },
+  {
+    value: "apple",
+    get name() {
+      return t("settings.access.providers.name2");
+    },
+    Logo: AppleLogo,
+  },
 ];
 
 const dateFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
 export function AccessPage() {
+  const { t } = useTranslation();
   const { profile, access } = useUserSettings();
   const connected = sessionState() === "connected";
   const [twoFactorOpen, setTwoFactorOpen] = useState(false);
@@ -57,7 +72,10 @@ export function AccessPage() {
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
-        <SettingsHeader title="Credenciales de acceso" description="Configura cómo accedes a cuentalibre." />
+        <SettingsHeader
+          title={t("settings.access.accessPage.access")}
+          description={t("settings.access.accessPage.description")}
+        />
 
         {notice && (
           <p role="status" className="m-0 flex items-center gap-2 text-sm text-success">
@@ -66,12 +84,12 @@ export function AccessPage() {
           </p>
         )}
 
-        <Section title="Datos de acceso" index={0}>
+        <Section title={t("settings.access.accessPage.detailsAccess")} index={0}>
           <dl className="m-0 flex flex-col divide-y divide-divider">
             {connected ? (
               <AccountEmailRow />
             ) : (
-              <Row label="Correo electrónico">
+              <Row label={t("settings.access.accessPage.email")}>
                 <span className="font-medium break-all">{profile.email}</span>
               </Row>
             )}
@@ -88,26 +106,24 @@ export function AccessPage() {
             {/* Only a mock-up: hidden on real accounts until the API asks for the code when signing in */}
             {!connected && (
               <Row
-                label="Autenticación por código"
+                label={t("settings.access.accessPage.code")}
                 action={
                   access.twoFactor ? (
                     <Button variant="secondary" onClick={() => setDisableOpen(true)}>
-                      Desactivar
+                      {t("common.deactivate")}
                     </Button>
                   ) : (
                     <Button variant="secondary" onClick={() => setTwoFactorOpen(true)}>
                       <ShieldCheck aria-hidden="true" />
-                      Activar
+                      {t("common.activate")}
                     </Button>
                   )
                 }
               >
                 <Badge tone={access.twoFactor ? "success" : "neutral"} className="self-start">
-                  {access.twoFactor ? "Activada" : "Desactivada"}
+                  {access.twoFactor ? t("settings.access.accessPage.badge") : t("settings.access.accessPage.badge2")}
                 </Badge>
-                <span className="text-sm text-muted-foreground">
-                  Al entrar, te pediremos también un código enviado a tu email.
-                </span>
+                <span className="text-sm text-muted-foreground">{t("settings.access.accessPage.code2")}</span>
               </Row>
             )}
           </dl>
@@ -116,10 +132,8 @@ export function AccessPage() {
         {connected ? (
           <LinkedAccountsSection />
         ) : (
-          <Section title="Cuentas vinculadas" index={1}>
-            <p className="m-0 max-w-3xl text-muted-foreground">
-              Si lo prefieres, puedes vincular tu cuenta de Google o Apple para entrar a cuentalibre en un solo clic.
-            </p>
+          <Section title={t("settings.access.accessPage.accounts")} index={1}>
+            <p className="m-0 max-w-3xl text-muted-foreground">{t("settings.access.accessPage.account")}</p>
             <ul className="m-0 flex list-none flex-col divide-y divide-divider p-0">
               {PROVIDERS.map(({ value, name, Logo }) => {
                 const email = access.linked[value];
@@ -132,11 +146,11 @@ export function AccessPage() {
                     action={
                       email ? (
                         <Button variant="secondary" onClick={() => setUnlink(value)}>
-                          Desvincular
+                          {t("settings.access.unlink")}
                         </Button>
                       ) : (
                         <Button variant="secondary" onClick={() => setLinking(value)}>
-                          Vincular
+                          {t("settings.access.link")}
                         </Button>
                       )
                     }
@@ -160,21 +174,23 @@ export function AccessPage() {
       <ConfirmDialog
         open={disableOpen}
         onOpenChange={setDisableOpen}
-        title="¿Desactivar la autenticación por código?"
-        confirmLabel="Desactivar"
+        title={t("settings.access.accessPage.code3")}
+        confirmLabel={t("settings.access.accessPage.confirmLabel")}
         danger
         onConfirm={() => {
           userStore.updateAccess({ twoFactor: false });
           setNotice("Autenticación por código desactivada.");
         }}
       >
-        <p className="m-0">Para entrar solo te pediremos la contraseña. Tu cuenta quedará menos protegida.</p>
+        <p className="m-0">{t("settings.access.accessPage.password")}</p>
       </ConfirmDialog>
       <ConfirmDialog
         open={unlink !== null}
         onOpenChange={(open) => !open && setUnlink(null)}
-        title={`¿Desvincular tu ${unlink === "apple" ? "cuenta de Apple" : "cuenta de Google"}?`}
-        confirmLabel="Desvincular"
+        title={t("settings.access.accessPage.title", {
+          value: unlink === "apple" ? t("settings.access.appleAccount") : t("settings.access.googleAccount"),
+        })}
+        confirmLabel={t("settings.access.accessPage.confirmLabel2")}
         danger
         onConfirm={() => {
           if (!unlink) return;
@@ -184,7 +200,7 @@ export function AccessPage() {
           setNotice("Cuenta desvinculada.");
         }}
       >
-        <p className="m-0">Ya no podrás entrar con ella; seguirás pudiendo entrar con tu correo y contraseña.</p>
+        <p className="m-0">{t("settings.access.accessPage.description2")}</p>
       </ConfirmDialog>
       <LinkDialog
         provider={linking}
@@ -204,6 +220,7 @@ export function AccessPage() {
  * code. Verifying it lets Google link itself to the account when signing in.
  */
 function AccountEmailRow() {
+  const { t } = useTranslation();
   const [state, setState] = useState<{ email: string; verified: boolean; canSend: boolean } | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -227,13 +244,13 @@ function AccountEmailRow() {
 
   return (
     <Row
-      label="Correo electrónico"
+      label={t("settings.access.accountEmailRow.email")}
       action={
         state &&
         !state.verified &&
         state.canSend && (
           <Button variant="secondary" onClick={() => setVerifying(true)}>
-            Verificar email
+            {t("settings.access.verifyEmail")}
           </Button>
         )
       }
@@ -241,13 +258,11 @@ function AccountEmailRow() {
       <span className="font-medium break-all">{state?.email ?? "…"}</span>
       {showStatus && (
         <Badge tone={state.verified ? "success" : "warning"} className="self-start">
-          {state.verified ? "Verificado" : "Sin verificar"}
+          {state.verified ? t("settings.access.accountEmailRow.badge") : t("settings.access.accountEmailRow.without")}
         </Badge>
       )}
       {showStatus && !state.verified && (
-        <span className="text-sm text-muted-foreground">
-          Verifícalo para poder entrar con Google sin vincularlo antes y para recuperar tu contraseña si la olvidas.
-        </span>
+        <span className="text-sm text-muted-foreground">{t("settings.access.accountEmailRow.without2")}</span>
       )}
       {notice && (
         <span role="status" className="flex items-center gap-2 text-sm text-success">
@@ -278,6 +293,7 @@ function AccountEmailRow() {
 
 /** The user's real password, if they have one: people who only sign in with Google don't. */
 function AccountPasswordRow() {
+  const { t } = useTranslation();
   const [state, setState] = useState<{ hasPassword: boolean; changedAt: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -307,21 +323,19 @@ function AccountPasswordRow() {
   }
   return (
     <Row
-      label="Contraseña"
+      label={t("settings.access.accountPasswordRow.password")}
       action={
         state && (
           <Button variant="secondary" onClick={() => setCreating(true)}>
             <KeyRound aria-hidden="true" />
-            Crear contraseña
+            {t("settings.access.createPassword")}
           </Button>
         )
       }
     >
-      <span className="text-muted-foreground">{state ? "No tienes contraseña: entras con Google." : "…"}</span>
+      <span className="text-muted-foreground">{state ? t("settings.access.accountPasswordRow.password2") : "…"}</span>
       {state && (
-        <span className="text-sm text-muted-foreground">
-          Crea una para poder entrar también con tu email, por si algún día no puedes usar Google.
-        </span>
+        <span className="text-sm text-muted-foreground">{t("settings.access.accountPasswordRow.message")}</span>
       )}
       {error && (
         <span role="alert" className="rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
@@ -352,23 +366,26 @@ function PasswordRow({
   /** What to say when it shows, such as that the password was just created. */
   notice?: string;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState(initialNotice);
   return (
     <Row
-      label="Contraseña"
+      label={t("settings.access.passwordRow.password")}
       action={
         <Button variant="secondary" onClick={() => setOpen(true)}>
           <KeyRound aria-hidden="true" />
-          Cambiar contraseña
+          {t("settings.access.changePassword")}
         </Button>
       }
     >
-      <span className="font-mono tracking-widest" aria-label="Contraseña oculta">
+      <span className="font-mono tracking-widest" aria-label={t("settings.access.passwordRow.password2")}>
         ••••••••
       </span>
       {changedAt && (
-        <span className="text-sm text-muted-foreground">Cambiada el {dateFormat.format(new Date(changedAt))}</span>
+        <span className="text-sm text-muted-foreground">
+          {t("settings.access.passwordRow.message", { format: dateFormat.format(new Date(changedAt)) })}
+        </span>
       )}
       {notice && (
         <span role="status" className="flex items-center gap-2 text-sm text-success">
@@ -388,12 +405,15 @@ function PasswordRow({
 
 /** The user's real sign-in methods, from the API: for now, Google. */
 function LinkedAccountsSection() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [state, setState] = useState<{ google: boolean; email: string; accounts: LinkedAccount[] } | null>(null);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [pending, setPending] = useState(false);
   // Google sends people back here with ?vinculada=google, or ?error= if linking failed
-  const [notice, setNotice] = useState(searchParams.get("vinculada") ? "Cuenta de Google vinculada." : "");
+  const [notice, setNotice] = useState(
+    searchParams.get("vinculada") ? t("settings.access.linkedAccountsSection.account") : "",
+  );
   const [error, setError] = useState(() => oauthErrorMessage(searchParams.get("error")));
 
   useEffect(() => {
@@ -430,18 +450,15 @@ function LinkedAccountsSection() {
     try {
       await unlinkAccount(google.id);
       setState({ ...state, accounts: state.accounts.filter((account) => account.id !== google.id) });
-      setNotice("Cuenta de Google desvinculada.");
+      setNotice(t("settings.access.unlinkAccount"));
     } catch (failure) {
       setError(authErrorMessage(failure));
     }
   };
 
   return (
-    <Section title="Cuentas vinculadas" index={1}>
-      <p className="m-0 max-w-3xl text-muted-foreground">
-        Si lo prefieres, puedes vincular tu cuenta de Google para entrar a cuentalibre en un solo clic. Debe usar el
-        mismo email que tu cuenta.
-      </p>
+    <Section title={t("settings.access.linkedAccountsSection.accounts")} index={1}>
+      <p className="m-0 max-w-3xl text-muted-foreground">{t("settings.access.linkedAccountsSection.account2")}</p>
       {notice && (
         <p role="status" className="m-0 flex items-center gap-2 text-sm text-success">
           <Check className="size-4" aria-hidden="true" />
@@ -462,11 +479,11 @@ function LinkedAccountsSection() {
             action={
               google ? (
                 <Button variant="secondary" onClick={() => setUnlinkOpen(true)}>
-                  Desvincular
+                  {t("settings.access.unlink")}
                 </Button>
               ) : (
                 <Button variant="secondary" disabled={pending} onClick={() => void link()}>
-                  {pending ? "Un momento…" : "Vincular"}
+                  {pending ? "Un momento…" : t("settings.access.link")}
                 </Button>
               )
             }
@@ -474,17 +491,17 @@ function LinkedAccountsSection() {
         </ul>
       )}
       {state && !state.google && !google && (
-        <p className="m-0 text-sm text-muted-foreground">Este servidor no tiene activado el acceso con Google.</p>
+        <p className="m-0 text-sm text-muted-foreground">{t("settings.access.linkedAccountsSection.access")}</p>
       )}
       <ConfirmDialog
         open={unlinkOpen}
         onOpenChange={setUnlinkOpen}
-        title="¿Desvincular tu cuenta de Google?"
-        confirmLabel="Desvincular"
+        title={t("settings.access.linkedAccountsSection.account3")}
+        confirmLabel={t("settings.access.linkedAccountsSection.confirmLabel")}
         danger
         onConfirm={() => void unlink()}
       >
-        <p className="m-0">Ya no podrás entrar con ella; seguirás pudiendo entrar con tu correo y contraseña.</p>
+        <p className="m-0">{t("settings.access.linkedAccountsSection.description")}</p>
       </ConfirmDialog>
     </Section>
   );
@@ -502,6 +519,7 @@ function ProviderRow({
   email: string | undefined;
   action: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <li className="flex items-center gap-3.5 py-3.5 first:pt-0 last:pb-0">
       <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-background">
@@ -509,7 +527,9 @@ function ProviderRow({
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-medium">{name}</span>
-        <span className="text-sm break-all text-muted-foreground">{email ?? "Sin vincular"}</span>
+        <span className="text-sm break-all text-muted-foreground">
+          {email ?? t("settings.access.providerRow.without")}
+        </span>
       </div>
       <div className="shrink-0">{action}</div>
     </li>
@@ -527,10 +547,11 @@ function Row({ label, action, children }: { label: string; action?: ReactNode; c
 }
 
 function DialogActions({ submitLabel, disabled }: { submitLabel: string; disabled?: boolean }) {
+  const { t } = useTranslation();
   return (
     <DialogFooter>
       <DialogClose asChild>
-        <Button variant="secondary">Cancelar</Button>
+        <Button variant="secondary">{t("common.cancel")}</Button>
       </DialogClose>
       <Button type="submit" disabled={disabled}>
         {submitLabel}
@@ -553,22 +574,23 @@ function PasswordDialog({
   onChanged: () => void;
   creating?: boolean;
 }) {
-  const title = creating ? "Crear contraseña" : "Cambiar contraseña";
+  const { t } = useTranslation();
+  const title = creating ? t("settings.access.title.createPassword") : t("settings.access.title.changePassword");
   const empty = { current: "", next: "", repeat: "" };
   const [form, setForm] = useState(empty);
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errors = {
-    current: form.current || creating ? undefined : "Introduce tu contraseña actual.",
+    current: form.current || creating ? undefined : t("settings.access.errors.enterPassword"),
     next: !form.next
-      ? "Introduce la nueva contraseña."
+      ? t("settings.access.errors.enterNewPassword")
       : form.next.length < MIN_PASSWORD_LENGTH
-        ? `Debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`
+        ? t("settings.access.errors.next", { MIN_PASSWORD_LENGTH })
         : form.next === form.current && !creating
-          ? "Debe ser distinta de la actual."
+          ? t("settings.access.errors.next2")
           : undefined,
-    repeat: form.repeat === form.next ? undefined : "Las contraseñas no coinciden.",
+    repeat: form.repeat === form.next ? undefined : t("settings.access.errors.repeat"),
   };
   const visible: Partial<typeof errors> = submitted ? errors : {};
 
@@ -618,19 +640,35 @@ function PasswordDialog({
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
           {creating
-            ? "Con ella podrás entrar también con tu email, además de con Google."
-            : "Al cambiarla se cerrará la sesión en el resto de dispositivos."}
+            ? t("settings.access.passwordDialog.dialogDescription")
+            : t("settings.access.passwordDialog.session")}
         </DialogDescription>
         <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-          {!creating && field("current", "Contraseña actual", "current-password", undefined, <ForgotPasswordLink />)}
-          {field("next", "Nueva contraseña", "new-password", newPasswordHint(form.next))}
-          {field("repeat", "Repite la nueva contraseña", "new-password")}
+          {!creating &&
+            field(
+              "current",
+              t("settings.access.passwordDialog.password"),
+              "current-password",
+              undefined,
+              <ForgotPasswordLink />,
+            )}
+          {field("next", t("settings.access.passwordDialog.newPassword"), "new-password", newPasswordHint(form.next))}
+          {field("repeat", t("settings.access.passwordDialog.newPassword2"), "new-password")}
           {error && (
             <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
               {error}
             </p>
           )}
-          <DialogActions submitLabel={pending ? (creating ? "Creando…" : "Cambiando…") : title} disabled={pending} />
+          <DialogActions
+            submitLabel={
+              pending
+                ? creating
+                  ? t("settings.access.passwordDialog.submitLabel")
+                  : t("settings.access.passwordDialog.submitLabel2")
+                : title
+            }
+            disabled={pending}
+          />
         </form>
       </DialogContent>
     </Dialog>
@@ -649,9 +687,10 @@ function TwoFactorDialog({
   email: string;
   onEnabled: () => void;
 }) {
+  const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const error = /^\d{6}$/.test(code) ? undefined : "El código tiene 6 cifras.";
+  const error = /^\d{6}$/.test(code) ? undefined : t("settings.access.error.code");
 
   const change = (open: boolean) => {
     if (!open) {
@@ -671,13 +710,17 @@ function TwoFactorDialog({
   return (
     <Dialog open={open} onOpenChange={change}>
       <DialogContent className="max-w-md">
-        <DialogTitle>Activar la autenticación por código</DialogTitle>
+        <DialogTitle>{t("settings.access.twoFactorDialog.code")}</DialogTitle>
         <DialogDescription>
-          Te hemos enviado un código de 6 cifras a <strong className="font-semibold text-foreground">{email}</strong>.
-          Escríbelo para confirmar que recibes los correos.
+          <Trans
+            t={t}
+            i18nKey="settings.access.twoFactorDialog.code2"
+            values={{ email }}
+            components={{ strong: <strong className="font-semibold text-foreground" /> }}
+          />
         </DialogDescription>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <Field label="Código de verificación" required error={submitted ? error : undefined}>
+          <Field label={t("settings.access.twoFactorDialog.code3")} required error={submitted ? error : undefined}>
             {(p) => (
               <Input
                 {...p}
@@ -690,7 +733,7 @@ function TwoFactorDialog({
               />
             )}
           </Field>
-          <DialogActions submitLabel="Activar" />
+          <DialogActions submitLabel={t("settings.access.twoFactorDialog.submitLabel")} />
         </form>
       </DialogContent>
     </Dialog>
@@ -709,15 +752,16 @@ function LinkDialog({
   onOpenChange: (open: boolean) => void;
   onLinked: (provider: LinkedProvider, email: string) => void;
 }) {
+  const { t } = useTranslation();
   const name = provider === "apple" ? "Apple" : "Google";
   return (
     <Dialog open={provider !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogTitle>Vincular tu cuenta de {name}</DialogTitle>
-        <DialogDescription>Después podrás entrar con {name} en un clic.</DialogDescription>
+        <DialogTitle>{t("settings.access.linkDialog.account", { name })}</DialogTitle>
+        <DialogDescription>{t("settings.access.linkDialog.dialogDescription", { name })}</DialogDescription>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cancelar</Button>
+            <Button variant="secondary">{t("common.cancel")}</Button>
           </DialogClose>
           <Button
             onClick={() => {
@@ -725,7 +769,7 @@ function LinkDialog({
               onOpenChange(false);
             }}
           >
-            Continuar con {name}
+            {t("settings.access.linkDialog.action", { name })}
           </Button>
         </DialogFooter>
       </DialogContent>

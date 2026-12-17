@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useState } from "react";
 import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -12,6 +13,7 @@ import { LegalConsent } from "./legal-consent";
 import { DEMO_PATH, ONBOARDING_PATH, SIGN_IN_PATH, leaveDemo } from "./session";
 
 export function SignUpPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [name, setName] = useState("");
@@ -36,25 +38,31 @@ export function SignUpPage() {
 
   return (
     <AuthLayout
-      title="Crear cuenta"
-      description="Empieza a llevar tus facturas e impuestos en cuentalibre."
+      title={t("auth.signUp.signUpPage.createAccount")}
+      description={t("auth.signUp.signUpPage.invoicesTaxes")}
       footer={
         <>
           <span>
-            ¿Ya tienes cuenta?{" "}
-            <Link to={SIGN_IN_PATH} className={buttonVariants({ variant: "link" })}>
-              Entrar
-            </Link>
+            <Trans
+              t={t}
+              i18nKey="auth.signUp.signUpPage.account"
+              components={{ action: <Link to={SIGN_IN_PATH} className={buttonVariants({ variant: "link" })} /> }}
+            />
           </span>
           <a href={DEMO_PATH} className={buttonVariants({ variant: "link" })}>
-            Probar la demo sin cuenta
+            {t("auth.tryDemo")}
           </a>
         </>
       }
     >
       <GoogleSignIn intent="sign-up" onError={setError} />
-      <AuthForm onSubmit={submit} submitLabel="Crear cuenta" pending={pending} error={error}>
-        <Field label="Nombre">
+      <AuthForm
+        onSubmit={submit}
+        submitLabel={t("auth.signUp.signUpPage.createAccount")}
+        pending={pending}
+        error={error}
+      >
+        <Field label={t("common.name")}>
           {(props) => (
             <Input
               {...props}
@@ -65,7 +73,7 @@ export function SignUpPage() {
             />
           )}
         </Field>
-        <Field label="Email">
+        <Field label={t("common.email")}>
           {(props) => (
             <Input
               {...props}
@@ -77,7 +85,7 @@ export function SignUpPage() {
             />
           )}
         </Field>
-        <Field label="Contraseña" hint={newPasswordHint(password)}>
+        <Field label={t("auth.signUp.signUpPage.password")} hint={newPasswordHint(password)}>
           {(props) => (
             <>
               <PasswordInput

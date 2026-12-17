@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { FileDown, Pencil } from "lucide-react";
@@ -68,6 +69,7 @@ export function SalesDocumentDialog({
   doc: SalesDocument;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   // Follows the store, so a collection registered from the list shows up while it is open
   const documents = useSalesDocuments();
   const current = documents.find((d) => d.id === doc.id) ?? doc;
@@ -86,7 +88,7 @@ export function SalesDocumentDialog({
       <DialogContent className="max-w-3xl gap-5" onOpenAutoFocus={focusPanel}>
         <div className="flex flex-col gap-1">
           <DialogTitle className="flex flex-wrap items-center gap-2">
-            {config.singular} {current.number ?? "sin número"}
+            {config.singular} {current.number ?? t("sales.documentDetail.salesDocumentDialog.withoutNumber")}
             <Badge tone={status.tone}>{status.label}</Badge>
           </DialogTitle>
           <DialogDescription>
@@ -95,7 +97,9 @@ export function SalesDocumentDialog({
         </div>
 
         <DetailSection
-          title={`Información ${config.noun.startsWith("el ") ? `del ${config.noun.slice(3)}` : `de ${config.noun}`}`}
+          title={t("sales.documentDetail.salesDocumentDialog.information", {
+            value: config.noun.startsWith("el ") ? `del ${config.noun.slice(3)}` : `de ${config.noun}`,
+          })}
         >
           <DetailList
             items={[
@@ -112,9 +116,9 @@ export function SalesDocumentDialog({
                     ["Tipo", RECTIFICATION_METHODS.find((m) => m.value === current.rectification!.method)?.label],
                   ] as [string, ReactNode][])
                 : []),
-              ["Tipo de ingreso", optionLabel(INCOME_TYPE_GROUPS, current.incomeType)],
-              ["Retención", optionLabel(WITHHOLDING_GROUPS, current.withholding)],
-              ["Tipo de operación", OPERATION_TYPES.find((o) => o.value === current.operationType)?.label],
+              [t("sales.incomeType"), optionLabel(INCOME_TYPE_GROUPS, current.incomeType)],
+              [t("common.withholding"), optionLabel(WITHHOLDING_GROUPS, current.withholding)],
+              [t("sales.operationType"), OPERATION_TYPES.find((o) => o.value === current.operationType)?.label],
               ["Fecha de operación", current.operationOn && formatDate(current.operationOn)],
               ["Criterio de caja", yesNo(current.cashBasis)],
               ["Idioma", language?.label ?? "El del cliente"],
@@ -125,18 +129,21 @@ export function SalesDocumentDialog({
           />
         </DetailSection>
 
-        <DetailSection title="Cliente">
+        <DetailSection title={t("navigation.labels.client")}>
           <ContactDetails contact={client} />
         </DetailSection>
 
-        <DetailSection title="Conceptos">
+        <DetailSection title={t("sales.documentDetail.salesDocumentDialog.concepts")}>
           <LinesTable lines={printed.lines} />
           <TotalsList totals={documentTotals(printed)} />
         </DetailSection>
 
         {isInvoice && (
-          <DetailSection title="Cobros">
-            <PaymentsTable payments={current.payments ?? []} empty="No se ha registrado ningún cobro." />
+          <DetailSection title={t("sales.documentDetail.salesDocumentDialog.collections")}>
+            <PaymentsTable
+              payments={current.payments ?? []}
+              empty={t("sales.documentDetail.salesDocumentDialog.collection")}
+            />
           </DetailSection>
         )}
 
@@ -144,18 +151,20 @@ export function SalesDocumentDialog({
 
         <DetailFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cerrar</Button>
+            <Button variant="secondary">{t("common.close")}</Button>
           </DialogClose>
           <Button
             variant="secondary"
             onClick={() => void import("./sales-pdf").then((m) => m.downloadDocumentPdf(current))}
           >
             <FileDown strokeWidth={1.8} aria-hidden="true" />
-            Descargar PDF
+            {t("sales.documentDetail.salesDocumentDialog.download")}
           </Button>
           <Link to={`${config.path}/${current.id}`} className={buttonVariants()}>
             <Pencil strokeWidth={1.8} aria-hidden="true" />
-            {isInvoice ? "Ver los datos de la factura" : `Editar ${config.singular.toLowerCase()}`}
+            {isInvoice
+              ? t("sales.documentDetail.salesDocumentDialog.viewDetailsInvoice")
+              : t("sales.documentDetail.salesDocumentDialog.edit", { lowerCase: config.singular.toLowerCase() })}
           </Link>
         </DetailFooter>
       </DialogContent>

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { ArrowUpRight, FileText, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -65,11 +67,11 @@ export function PercentInput({
 export function ReceiptDrop({
   attachments,
   onChange,
-  prompt = "Arrastra aquí la factura del proveedor",
-  label = "Justificante",
-  pickLabel = "Adjuntar la factura del proveedor",
-  moreLabel = "Adjuntar otro documento",
-  morePrompt = "Arrastra aquí otro documento",
+  prompt = t("purchases.formParts.receiptDrop.invoiceSupplier"),
+  label = t("purchases.formParts.receiptDrop.receipt"),
+  pickLabel = t("purchases.formParts.receiptDrop.attachInvoiceSupplier"),
+  moreLabel = t("purchases.formParts.receiptDrop.attachDocument"),
+  morePrompt = t("purchases.formParts.receiptDrop.document"),
   readLabel,
   note,
   accept = "application/pdf,image/*",
@@ -93,6 +95,7 @@ export function ReceiptDrop({
   onRead?: (attachment: Attachment) => void;
   readingId?: string;
 }) {
+  const { t } = useTranslation();
   const [over, setOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const add = (files: FileList | null) => {
@@ -139,19 +142,21 @@ export function ReceiptDrop({
       >
         <Upload className="size-5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
         <p className="m-0 font-medium">
-          {!readLabel && attachments.length > 0 ? morePrompt : prompt} o{" "}
+          {t("purchases.formParts.receiptDrop.description", {
+            value: !readLabel && attachments.length > 0 ? morePrompt : prompt,
+          })}
           <Button variant="link" onClick={() => inputRef.current?.click()}>
-            elige un archivo
+            {t("purchases.formParts.receiptDrop.file")}
           </Button>
         </p>
         <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
           {readLabel && <AiIcon className="size-3.5" />}
           {note ??
             (readLabel
-              ? "PDF o imagen. La IA rellena el formulario."
+              ? t("purchases.formParts.receiptDrop.description2")
               : filesAreStored()
-                ? "PDF o imagen."
-                : "PDF o imagen. Se guarda solo en esta sesión.")}
+                ? t("purchases.formParts.receiptDrop.description3")
+                : t("purchases.formParts.receiptDrop.description4"))}
         </p>
         <input
           ref={inputRef}
@@ -185,6 +190,7 @@ export function AttachmentList({
   onRead?: (attachment: Attachment) => void;
   readingId?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
       {attachments.map((a) => {
@@ -197,7 +203,7 @@ export function AttachmentList({
                 href={url}
                 target="_blank"
                 rel="noopener"
-                aria-label={`Abrir ${a.name}`}
+                aria-label={t("purchases.formParts.attachmentList.ariaLabel", { name: a.name })}
                 className="-my-1 -ml-1.5 flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-muted"
               >
                 <FileText className="size-4 shrink-0 text-primary" strokeWidth={1.8} aria-hidden="true" />
@@ -215,12 +221,10 @@ export function AttachmentList({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span tabIndex={0} className="text-xs text-muted-foreground">
-                      No disponible
+                      {t("purchases.formParts.attachmentList.message")}
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent>
-                    El archivo se adjuntó en otra sesión y no se guardó; vuelve a adjuntarlo.
-                  </TooltipContent>
+                  <TooltipContent>{t("purchases.formParts.attachmentList.fileAttachmentSession")}</TooltipContent>
                 </Tooltip>
               </>
             )}
@@ -230,17 +234,17 @@ export function AttachmentList({
                 size="sm"
                 disabled={readingId !== undefined}
                 onClick={() => onRead(a)}
-                aria-label={`Leer ${a.name} con IA`}
+                aria-label={t("purchases.formParts.attachmentList.read", { name: a.name })}
               >
                 {readingId === a.id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <AiIcon />}
-                Leer con IA
+                {t("purchases.formParts.attachmentList.read2")}
               </Button>
             )}
             {onRemove && (
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Quitar ${a.name}`}
+                aria-label={t("purchases.formParts.attachmentList.remove", { name: a.name })}
                 onClick={() => onRemove(a)}
                 className="hover:text-destructive"
               >
@@ -273,24 +277,25 @@ export function AttachmentsDialog({
   onChange: (attachments: Attachment[] | undefined) => void;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>Los archivos se guardan en cuanto los añades.</DialogDescription>
+        <DialogDescription>{t("purchases.formParts.attachmentsDialog.files")}</DialogDescription>
         <ReceiptDrop
           attachments={attachments}
           onChange={(next) => onChange(next.length ? next : undefined)}
-          label="Documentos adjuntos"
-          pickLabel="Adjuntar documentos"
-          prompt="Arrastra aquí los archivos"
-          morePrompt="Arrastra aquí otros archivos"
+          label={t("purchases.formParts.attachmentsDialog.documentsAttachments")}
+          pickLabel={t("contacts.attachments.attach")}
+          prompt={t("purchases.formParts.dropFiles")}
+          morePrompt={t("purchases.formParts.dropMoreFiles")}
           accept=""
-          note={filesAreStored() ? examples : `${examples} Se guardan solo en esta sesión.`}
+          note={filesAreStored() ? examples : t("purchases.formParts.examplesSessionOnly", { examples })}
         />
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cerrar</Button>
+            <Button variant="secondary">{t("common.close")}</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

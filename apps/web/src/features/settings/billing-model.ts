@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { Billing, BillingPeriod, Plan, Subscription } from "@cuentalibre/contracts";
 import { applyRate, cents, type Cents } from "@cuentalibre/core";
 
@@ -19,9 +20,39 @@ export interface PeriodOption {
 
 /** The Cloud prices, the same as Stripe's and the landing's. */
 export const PERIODS: PeriodOption[] = [
-  { value: "monthly", label: "Mensual", price: cents(499), months: 1, every: "al mes" },
-  { value: "quarterly", label: "Trimestral", price: cents(1347), months: 3, every: "cada trimestre" },
-  { value: "yearly", label: "Anual", price: cents(4788), months: 12, every: "al año" },
+  {
+    value: "monthly",
+    get label() {
+      return t("billing.periods.monthlyLabel");
+    },
+    price: cents(499),
+    months: 1,
+    get every() {
+      return t("billing.periods.month");
+    },
+  },
+  {
+    value: "quarterly",
+    get label() {
+      return t("billing.periods.quarterlyLabel");
+    },
+    price: cents(1347),
+    months: 3,
+    get every() {
+      return t("billing.periods.quarter");
+    },
+  },
+  {
+    value: "yearly",
+    get label() {
+      return t("billing.periods.yearlyLabel");
+    },
+    price: cents(4788),
+    months: 12,
+    get every() {
+      return t("billing.periods.every");
+    },
+  },
 ];
 
 export const periodOf = (value: BillingPeriod) => PERIODS.find((period) => period.value === value)!;
@@ -86,22 +117,30 @@ export function planHeadline(
   const left = trialDaysLeft(billing.plan, now);
   switch (state) {
     case "cancelled":
-      return { title: "cuentalibre Cloud", badge: "Cancelada", tone: "danger" };
+      return { title: t("billing.planHeadline.title"), badge: t("billing.planHeadline.badge"), tone: "danger" };
     case "pastDue":
-      return { title: "cuentalibre Cloud", badge: "Pago pendiente", tone: "warning" };
+      return {
+        title: t("billing.planHeadline.title"),
+        badge: t("billing.planHeadline.paymentPending"),
+        tone: "warning",
+      };
     case "active":
-      return { title: "cuentalibre Cloud", badge: "Activa", tone: "success" };
+      return { title: t("billing.planHeadline.title"), badge: t("billing.planHeadline.badge2"), tone: "success" };
     case "trial":
       return {
-        title: "Prueba gratuita",
-        badge: left === 1 ? "Queda 1 día" : `Quedan ${left} días`,
-        short: left === 1 ? "1 día" : `${left} días`,
+        title: t("billing.planHeadline.title2"),
+        badge: left === 1 ? t("billing.planHeadline.badge3") : t("billing.planHeadline.badge4", { left }),
+        short: left === 1 ? t("billing.planHeadline.short") : t("billing.planHeadline.short2", { left }),
         tone: "primary",
       };
     case "subscriptionEnded":
-      return { title: "Tu suscripción ha terminado", badge: "Solo lectura", tone: "warning" };
+      return {
+        title: t("billing.planHeadline.subscription"),
+        badge: t("billing.planHeadline.reading"),
+        tone: "warning",
+      };
     case "trialEnded":
-      return { title: "Tu prueba ha terminado", badge: "Solo lectura", tone: "warning" };
+      return { title: t("billing.planHeadline.title3"), badge: t("billing.planHeadline.reading"), tone: "warning" };
   }
 }
 

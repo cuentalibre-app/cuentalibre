@@ -63,10 +63,11 @@ const eur = (amount: Cents): number => centsToEuros(amount);
 const eurOrNull = (amount: Cents): number | null => (amount ? centsToEuros(amount) : null);
 const quarterCode = (isoDate: string) => `${quarterOfMonth(Number(isoDate.slice(5, 7)) - 1)}T`;
 
-const INCOME_TYPE_LABELS = new Map(INCOME_TYPE_GROUPS.flatMap((g) => g.options.map((o) => [o.value, o.label])));
+const INCOME_TYPE_LABELS = new Map(INCOME_TYPE_GROUPS.flatMap((g) => g.options.map((o) => [o.value, o.sourceLabel])));
 const incomeTypeLabel = (type: string) => INCOME_TYPE_LABELS.get(type as never) ?? type;
-const operationLabel = (type: string) => OPERATION_TYPES.find((o) => o.value === type)?.label ?? type;
-const purchaseOperationLabel = (type: string) => PURCHASE_OPERATION_TYPES.find((o) => o.value === type)?.label ?? type;
+const operationLabel = (type: string) => OPERATION_TYPES.find((o) => o.value === type)?.sourceLabel ?? type;
+const purchaseOperationLabel = (type: string) =>
+  PURCHASE_OPERATION_TYPES.find((o) => o.value === type)?.sourceLabel ?? type;
 const methodName = (id: string | undefined) => (id ? (paymentMethodName(id) ?? id) : null);
 
 interface RateRow {
@@ -355,7 +356,7 @@ function purchaseExpenseRow(doc: PurchaseInvoice): Cell[] {
     doc.number,
     supplier.taxId,
     supplier.name,
-    expenseTypeLabel(doc.expenseType),
+    expenseTypeLabel(doc.expenseType, true),
     eur(totals.base),
     doc.imputation,
     eur(deductible(doc).base),
@@ -373,7 +374,7 @@ function expenseRow(expense: Expense): Cell[] {
     expense.number,
     payee?.taxId ?? "",
     payee?.name ?? "",
-    expenseTypeLabel(expense.expenseType),
+    expenseTypeLabel(expense.expenseType, true),
     eur(expense.amount),
     expense.imputation,
     eur(deductibleOf(expense)),
@@ -433,7 +434,7 @@ export function unifiedBooks(
       date: doc.bookedOn,
       row: [
         ...row,
-        expenseTypeLabel(doc.expenseType),
+        expenseTypeLabel(doc.expenseType, true),
         i === 0 ? eur(deductible(doc).base) : null,
         i === 0 ? eurOrNull(totals.withholding) : null,
       ],
@@ -461,7 +462,7 @@ export function unifiedBooks(
         null,
         null,
         eur(e.amount),
-        expenseTypeLabel(e.expenseType),
+        expenseTypeLabel(e.expenseType, true),
         eur(deductibleOf(e)),
         null,
       ];
@@ -624,7 +625,7 @@ function purchaseListing(docs: PurchaseInvoice[], today: Date, assets: boolean):
       date(doc.dueOn),
       supplier.taxId,
       supplier.name,
-      expenseTypeLabel(doc.expenseType),
+      expenseTypeLabel(doc.expenseType, true),
       purchaseOperationLabel(doc.operationType),
       PURCHASE_STATUS[purchaseStatus(doc, today)].label,
       eur(totals.base),
@@ -800,7 +801,7 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
             e.concept,
             payee?.taxId ?? "",
             payee?.name ?? "",
-            expenseTypeLabel(e.expenseType),
+            expenseTypeLabel(e.expenseType, true),
             eur(e.amount),
             e.imputation,
             eur(deductibleOf(e)),

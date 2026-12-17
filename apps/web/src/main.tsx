@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { useTranslation } from "react-i18next";
 import { RouterProvider } from "react-router/dom";
+import { ModalCloseLabel } from "@cuentalibre/ui/components/dialog";
 import "./index.css";
 import "@/lib/appearance";
 import { router } from "@/app/router";
@@ -17,8 +19,17 @@ for (const type of ["gesturestart", "gesturechange"]) {
 // `VITE_API_URL=/` means the API serves the app from its own origin.
 await Promise.all([startI18n(), startSession()]);
 
+function App() {
+  const { t } = useTranslation();
+  return (
+    <ModalCloseLabel value={t("common.close")}>
+      <RouterProvider router={router} />
+    </ModalCloseLabel>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <App />
   </StrictMode>,
 );

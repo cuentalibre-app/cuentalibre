@@ -19,6 +19,7 @@ import {
 
 /** Lets the app through once it runs on the API or the demo; otherwise sends the user where they need to go. */
 export function RequireSession({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const { pathname, search } = useLocation();
   switch (sessionState()) {
     case "connected":
@@ -30,10 +31,15 @@ export function RequireSession({ children }: { children: ReactNode }) {
       return <Navigate to={ONBOARDING_PATH} replace />;
     case "unavailable":
       return (
-        <AuthLayout title="No se puede conectar" description="El servidor de cuentalibre no responde ahora mismo.">
-          <AuthButton onClick={() => reloadAt(window.location.pathname)}>Reintentar</AuthButton>
+        <AuthLayout
+          title={t("auth.sessionGate.requireSession.title")}
+          description={t("auth.sessionGate.requireSession.description")}
+        >
+          <AuthButton onClick={() => reloadAt(window.location.pathname)}>
+            {t("auth.sessionGate.requireSession.message")}
+          </AuthButton>
           <a href={DEMO_PATH} className={cn(buttonVariants({ variant: "link" }), "self-center")}>
-            Probar la demo mientras tanto
+            {t("auth.sessionGate.requireSession.message2")}
           </a>
         </AuthLayout>
       );

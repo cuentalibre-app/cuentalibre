@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation, Trans } from "react-i18next";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
@@ -94,18 +96,63 @@ const NO_FILTERS: Filters = {
 };
 
 const LEVEL_OPTIONS = [
-  { value: ALL, label: "Todos los productos (con y sin control de stock)" },
-  { value: "negative", label: "Stock a deber (negativo)" },
-  { value: "zero", label: "Stock agotado (cero)" },
-  { value: "positive", label: "Con stock" },
+  {
+    value: ALL,
+    get label() {
+      return t("catalog.catalogList.levelOptions.allLabel");
+    },
+  },
+  {
+    value: "negative",
+    get label() {
+      return t("catalog.catalogList.levelOptions.negativeLabel");
+    },
+  },
+  {
+    value: "zero",
+    get label() {
+      return t("catalog.catalogList.levelOptions.zeroLabel");
+    },
+  },
+  {
+    value: "positive",
+    get label() {
+      return t("catalog.catalogList.levelOptions.positiveLabel");
+    },
+  },
 ];
 
 const ALARM_OPTIONS = [
-  { value: ALL, label: "Todos los productos (con y sin control de stock)" },
-  { value: "out", label: "Alarma stock agotado" },
-  { value: "low", label: "Alarma stock bajo" },
-  { value: "lowOrOut", label: "Alarma stock bajo + stock agotado" },
-  { value: "ok", label: "Stock mayor o igual a las unidades mínimas de alarma" },
+  {
+    value: ALL,
+    get label() {
+      return t("catalog.catalogList.alarmOptions.allLabel");
+    },
+  },
+  {
+    value: "out",
+    get label() {
+      return t("catalog.catalogList.alarmOptions.outLabel");
+    },
+  },
+  {
+    value: "low",
+    get label() {
+      return t("catalog.catalogList.alarmOptions.lowLabel");
+    },
+  },
+  {
+    value: "lowOrOut",
+    get label() {
+      return t("catalog.catalogList.alarmOptions.lowOrOutLabel");
+    },
+  },
+  {
+    value: "ok",
+    get label() {
+      return t("catalog.catalogList.alarmOptions.okLabel");
+    },
+  },
 ];
 
 function between(value: number, from: string, to: string): boolean {
@@ -136,6 +183,7 @@ function matches(r: Row, f: Filters, familyIds: Set<string> | null): boolean {
 }
 
 export function CatalogListPage() {
+  const { t } = useTranslation();
   const desktop = useIsDesktop();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -181,13 +229,13 @@ export function CatalogListPage() {
 
   const options: Action[][] = [
     [
-      { label: "Importar productos", icon: FileUp, run: () => navigate(CATALOG_IMPORT_PATH) },
-      { label: "Exportar catálogo", icon: FileDown, run: () => navigate(CATALOG_EXPORT_PATH) },
+      { label: t("catalog.catalogList.importProducts"), icon: FileUp, run: () => navigate(CATALOG_IMPORT_PATH) },
+      { label: t("catalog.catalogList.export"), icon: FileDown, run: () => navigate(CATALOG_EXPORT_PATH) },
     ],
     [
-      { label: "Configuración del catálogo", icon: Settings, run: () => navigate(CATALOG_SETTINGS_PATH) },
+      { label: t("catalog.catalogList.settings"), icon: Settings, run: () => navigate(CATALOG_SETTINGS_PATH) },
       {
-        label: "Borrar elementos del catálogo",
+        label: t("catalog.catalogList.label"),
         icon: Trash2,
         danger: true,
         run: () => navigate(`${CATALOG_SETTINGS_PATH}#borrar-catalogo`),
@@ -199,19 +247,19 @@ export function CatalogListPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <PageHeader
-          title="Catálogo de productos y servicios"
-          inline={
-            <HelpTip side="bottom">
-              Lo que vendes a menudo, para añadirlo a facturas, presupuestos y albaranes en un clic.
-            </HelpTip>
-          }
+          title={t("catalog.catalogList.catalogListPage.productsServices")}
+          inline={<HelpTip side="bottom">{t("catalog.catalogList.overview")}</HelpTip>}
           actions={
             <>
               <ActionsMenu
                 groups={options}
                 trigger={
                   <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" size="icon" aria-label="Opciones del catálogo">
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      aria-label={t("catalog.catalogList.catalogListPage.ariaLabel")}
+                    >
                       <MoreHorizontal strokeWidth={1.8} aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -219,14 +267,14 @@ export function CatalogListPage() {
               />
               <Link to={NEW_PRODUCT_PATH} className={cn(buttonVariants(), "max-lg:size-10 max-lg:px-0")}>
                 <Plus strokeWidth={2} aria-hidden="true" />
-                <span className="max-lg:sr-only">Nuevo producto o servicio</span>
+                <span className="max-lg:sr-only">{t("catalog.catalogList.newProductOrService")}</span>
               </Link>
             </>
           }
         />
 
         <section
-          aria-label="Listado de productos"
+          aria-label={t("catalog.catalogList.catalogListPage.listProducts")}
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
@@ -234,8 +282,10 @@ export function CatalogListPage() {
             <SearchField
               value={filters.query}
               onChange={(e) => set("query", e.target.value)}
-              placeholder={desktop ? "Nombre, código o familia" : "Buscar"}
-              aria-label="Buscar"
+              placeholder={
+                desktop ? t("catalog.catalogList.catalogListPage.nameCodeFamilyPlaceholder") : t("common.search")
+              }
+              aria-label={t("common.search")}
             />
             <FiltersButton
               open={showFilters}
@@ -246,8 +296,8 @@ export function CatalogListPage() {
             <ToolbarButton
               to={CATALOG_EXPORT_PATH}
               icon={Download}
-              text="Exportar"
-              label="Exportar el catálogo"
+              text={t("catalog.catalogList.catalogListPage.export")}
+              label={t("catalog.catalogList.catalogListPage.export2")}
               className="lg:ml-auto"
             />
           </Toolbar>
@@ -255,9 +305,9 @@ export function CatalogListPage() {
           <FiltersSheet open={showFilters} onOpenChange={setShowFilters} results={rows.length}>
             <div
               id="catalog-filters"
-              className="grid gap-3 sm:grid-cols-2 lg:animate-fade-in lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3 lg:[&_:is(input,button)]:text-base @5xl:grid-cols-4"
+              className="grid gap-3 sm:grid-cols-2 lg:animate-fade-in lg:border-y lg:border-border lg:bg-muted/50 lg:px-4 lg:py-3 @5xl:grid-cols-4 lg:[&_:is(input,button)]:text-base"
             >
-              <FilterField label="Por estado">
+              <FilterField label={t("catalog.catalogList.catalogListPage.status")}>
                 <GroupedSelect
                   id="filter-status"
                   value={filters.status}
@@ -273,7 +323,7 @@ export function CatalogListPage() {
                   ]}
                 />
               </FilterField>
-              <FilterField label="Por familia">
+              <FilterField label={t("catalog.catalogList.catalogListPage.family")}>
                 <GroupedSelect
                   id="filter-family"
                   value={filters.family}
@@ -282,7 +332,7 @@ export function CatalogListPage() {
                   groups={[{ options: [{ value: ALL, label: "Todas" }, ...familyOptions] }]}
                 />
               </FilterField>
-              <FilterField label="Por IVA">
+              <FilterField label={t("catalog.catalogList.catalogListPage.vat")}>
                 <GroupedSelect
                   id="filter-vat"
                   value={filters.vat}
@@ -290,7 +340,7 @@ export function CatalogListPage() {
                   groups={[{ options: [{ value: ALL, label: "Todos" }, ...VAT_RATE_OPTIONS] }]}
                 />
               </FilterField>
-              <FilterField label="Por etiqueta">
+              <FilterField label={t("catalog.catalogList.catalogListPage.tag")}>
                 <GroupedSelect
                   id="filter-tag"
                   value={filters.tag}
@@ -307,21 +357,24 @@ export function CatalogListPage() {
                 />
               </FilterField>
               <RangeField
-                label="Por precio"
+                label={t("catalog.catalogList.catalogListPage.price")}
                 from={filters.priceFrom}
                 to={filters.priceTo}
                 onFrom={(v) => set("priceFrom", v)}
                 onTo={(v) => set("priceTo", v)}
               />
               <RangeField
-                label="Por rango de stock"
-                help="Solo productos con control de stock, con un stock entre estas unidades."
+                label={t("catalog.catalogList.catalogListPage.stock")}
+                help={t("catalog.catalogList.catalogListPage.productsStockHelp")}
                 from={filters.stockFrom}
                 to={filters.stockTo}
                 onFrom={(v) => set("stockFrom", v)}
                 onTo={(v) => set("stockTo", v)}
               />
-              <FilterField label="Por nivel de stock" help="Muestra los productos según su stock actual.">
+              <FilterField
+                label={t("catalog.catalogList.catalogListPage.stock2")}
+                help={t("catalog.catalogList.catalogListPage.productsStockHelp2")}
+              >
                 <GroupedSelect
                   id="filter-level"
                   value={filters.level}
@@ -329,7 +382,7 @@ export function CatalogListPage() {
                   groups={[{ options: LEVEL_OPTIONS }]}
                 />
               </FilterField>
-              <FilterField label="Por alarma de stock">
+              <FilterField label={t("catalog.catalogList.catalogListPage.stock3")}>
                 <GroupedSelect
                   id="filter-alarm"
                   value={filters.alarm}
@@ -343,7 +396,7 @@ export function CatalogListPage() {
                 className="justify-self-start sm:col-span-2 lg:col-span-4"
               >
                 <X strokeWidth={1.8} aria-hidden="true" />
-                Quitar filtros
+                {t("common.clearFilters")}
               </Button>
             </div>
           </FiltersSheet>
@@ -351,12 +404,14 @@ export function CatalogListPage() {
           {rows.length === 0 ? (
             <EmptyState
               message={
-                filtered ? "Ningún producto coincide con la búsqueda." : "Todavía no tienes productos en el catálogo."
+                filtered
+                  ? t("catalog.catalogList.catalogListPage.product")
+                  : t("catalog.catalogList.catalogListPage.products")
               }
               hint={
                 filtered
-                  ? "Prueba con otro término o quita algún filtro."
-                  : "Añádelos uno a uno o impórtalos desde un Excel."
+                  ? t("catalog.catalogList.catalogListPage.hint")
+                  : t("catalog.catalogList.catalogListPage.hint2")
               }
               action={
                 !filtered && (
@@ -365,12 +420,16 @@ export function CatalogListPage() {
                       <Plus strokeWidth={2} aria-hidden="true" />
                       {/* Short on phones, so both buttons share one row */}
                       <span>
-                        Nuevo producto<span className="max-sm:hidden"> o servicio</span>
+                        <Trans
+                          t={t}
+                          i18nKey="catalog.catalogList.catalogListPage.newProductService"
+                          components={{ span: <span className="max-sm:hidden" /> }}
+                        />
                       </span>
                     </Link>
                     <Link to={CATALOG_IMPORT_PATH} className={buttonVariants({ variant: "secondary" })}>
                       <FileUp strokeWidth={1.8} aria-hidden="true" />
-                      Importar
+                      {t("transfer.import.action")}
                     </Link>
                   </div>
                 )
@@ -415,13 +474,14 @@ function RangeField({
   onFrom: (v: string) => void;
   onTo: (v: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <FilterField label={label} help={help}>
       <div className="flex items-center gap-2">
         <Input
           inputMode="decimal"
-          placeholder="Desde"
-          aria-label={`${label}: desde`}
+          placeholder={t("catalog.catalogList.rangeField.placeholder")}
+          aria-label={t("catalog.catalogList.rangeField.ariaLabel", { label })}
           value={from}
           onChange={(e) => onFrom(e.target.value)}
           className="text-right amount"
@@ -429,8 +489,8 @@ function RangeField({
         <span className="text-muted-foreground">–</span>
         <Input
           inputMode="decimal"
-          placeholder="Hasta"
-          aria-label={`${label}: hasta`}
+          placeholder={t("catalog.catalogList.rangeField.placeholder2")}
+          aria-label={t("catalog.catalogList.rangeField.ariaLabel2", { label })}
           value={to}
           onChange={(e) => onTo(e.target.value)}
           className="text-right amount"
@@ -471,12 +531,19 @@ function sortRows(rows: Row[], sort: Sort): Row[] {
 }
 
 function StatusBadge({ active }: { active: boolean }) {
-  return <Badge tone={active ? "success" : "neutral"}>{active ? "Activo" : "Inactivo"}</Badge>;
+  const { t } = useTranslation();
+  return <Badge tone={active ? "success" : "neutral"}>{active ? t("common.active") : t("common.inactive")}</Badge>;
 }
 
 function StockCell({ row }: { row: Row }) {
+  const { t } = useTranslation();
   if (row.stock === null) return <span className="text-muted-foreground">—</span>;
-  const alarm = row.alarm === "out" ? "Stock agotado" : row.alarm === "low" ? "Stock bajo" : null;
+  const alarm =
+    row.alarm === "out"
+      ? t("catalog.catalogList.alarm.stock")
+      : row.alarm === "low"
+        ? t("catalog.catalogList.alarm.stock2")
+        : null;
   return (
     <span className="flex flex-col items-end gap-0.5">
       <span className={cn("amount whitespace-nowrap", row.stock < 0 && "text-destructive")}>
@@ -489,17 +556,18 @@ function StockCell({ row }: { row: Row }) {
 }
 
 function ProductsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSort: (sort: Sort) => void }) {
+  const { t } = useTranslation();
   const th = cn(table.th, "px-2.5");
   const td = cn(table.td, "px-2.5");
   const columns: { key: SortKey; label: string; numeric?: boolean }[] = [
-    { key: "family", label: "Familia" },
-    { key: "name", label: "Nombre" },
-    { key: "sku", label: "Código\n(SKU)" },
-    { key: "price", label: "Precio\nunitario", numeric: true },
-    { key: "discount", label: "Dto.", numeric: true },
-    { key: "discounted", label: "Precio\ndescontado", numeric: true },
-    { key: "vat", label: "IVA", numeric: true },
-    { key: "stock", label: "Stock\nactual", numeric: true },
+    { key: "family", label: t("catalog.catalogList.familyLabel") },
+    { key: "name", label: t("common.name") },
+    { key: "sku", label: t("catalog.catalogList.skuLabel") },
+    { key: "price", label: t("catalog.catalogList.priceLabel"), numeric: true },
+    { key: "discount", label: t("catalog.catalogList.discountLabel"), numeric: true },
+    { key: "discounted", label: t("catalog.catalogList.discountedLabel"), numeric: true },
+    { key: "vat", label: t("common.vat"), numeric: true },
+    { key: "stock", label: t("catalog.catalogList.stockLabel"), numeric: true },
   ];
   return (
     <div className="hidden overflow-x-auto lg:block">
@@ -523,7 +591,7 @@ function ProductsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSort
               />
             ))}
             <th scope="col" className={cn(th, "text-center")}>
-              Acciones
+              {t("common.actions")}
             </th>
           </tr>
         </thead>
@@ -577,7 +645,9 @@ function ProductsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSort
         <tfoot>
           <tr className="border-t border-border bg-muted">
             <td colSpan={9} className={cn(td, "text-sm text-muted-foreground")}>
-              {rows.length === 1 ? "1 producto" : `${rows.length} productos`}
+              {rows.length === 1
+                ? t("catalog.catalogList.productsTable.product")
+                : t("catalog.catalogList.productsTable.products", { length: rows.length })}
             </td>
           </tr>
         </tfoot>
@@ -587,6 +657,7 @@ function ProductsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSort
 }
 
 function ProductsList({ rows }: { rows: Row[] }) {
+  const { t } = useTranslation();
   return (
     <ul className="m-0 flex list-none flex-col overflow-hidden surface px-4 py-0 lg:hidden">
       {rows.map((r, i) => (
@@ -605,8 +676,8 @@ function ProductsList({ rows }: { rows: Row[] }) {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate font-medium">{r.product.name}</span>
               <span className="truncate text-sm text-muted-foreground">
-                {[r.product.sku, r.family, !r.product.active && "Inactivo"].filter(Boolean).join(" · ") ||
-                  "Sin familia"}
+                {[r.product.sku, r.family, !r.product.active && t("common.inactive")].filter(Boolean).join(" · ") ||
+                  t("catalog.catalogList.productsList.withoutFamily")}
               </span>
             </div>
             <div className="flex flex-col items-end gap-0.5">
@@ -618,7 +689,7 @@ function ProductsList({ rows }: { rows: Row[] }) {
                     r.alarm === "out" || r.alarm === "low" ? "text-warning" : "text-muted-foreground",
                   )}
                 >
-                  Stock {formatQuantity(r.stock)}
+                  {t("catalog.catalogList.productsList.stock", { quantity: formatQuantity(r.stock) })}
                 </span>
               )}
             </div>
@@ -627,40 +698,58 @@ function ProductsList({ rows }: { rows: Row[] }) {
         </li>
       ))}
       <li className="py-3 text-sm text-muted-foreground">
-        {rows.length === 1 ? "1 producto" : `${rows.length} productos`}
+        {rows.length === 1
+          ? t("catalog.catalogList.productsList.product")
+          : t("catalog.catalogList.productsList.products", { length: rows.length })}
       </li>
     </ul>
   );
 }
 
 function useProductActions(product: Product) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const edit: Action = { label: "Editar", icon: Pencil, run: () => navigate(productPath(product.id)) };
+  const edit: Action = { label: t("common.edit"), icon: Pencil, run: () => navigate(productPath(product.id)) };
   const regularize: Action = {
-    label: "Regularizar stock",
+    label: t("navigation.labels.adjustStock"),
     icon: ArrowRightLeft,
     run: product.stock ? () => navigate(`${STOCK_PATH}?producto=${product.id}&nueva=1`) : undefined,
   };
   const groups: Action[][] = [
-    [edit, { label: "Crear por copia", icon: Copy, run: () => navigate(`${NEW_PRODUCT_PATH}?desde=${product.id}`) }],
+    [
+      edit,
+      {
+        label: t("catalog.catalogList.groups.create"),
+        icon: Copy,
+        run: () => navigate(`${NEW_PRODUCT_PATH}?desde=${product.id}`),
+      },
+    ],
     [
       regularize,
       {
-        label: "Ver movimientos de stock",
+        label: t("catalog.catalogList.groups.viewMovementsStock"),
         icon: History,
         run: product.stock ? () => navigate(`${STOCK_PATH}?producto=${product.id}`) : undefined,
       },
     ],
     [
       product.active
-        ? { label: "Desactivar", icon: Power, run: () => catalogStore.setActive(product.id, false) }
-        : { label: "Activar", icon: Power, run: () => catalogStore.setActive(product.id, true) },
+        ? {
+            label: t("catalog.catalogList.groups.label"),
+            icon: Power,
+            run: () => catalogStore.setActive(product.id, false),
+          }
+        : {
+            label: t("catalog.catalogList.groups.label2"),
+            icon: Power,
+            run: () => catalogStore.setActive(product.id, true),
+          },
       {
-        label: "Eliminar",
+        label: t("common.delete"),
         icon: Trash2,
         danger: true,
         run: () => {
-          if (window.confirm(`¿Eliminar «${product.name}» del catálogo? Las facturas que ya lo usan no cambian.`))
+          if (window.confirm(t("catalog.catalogList.groups.deleteInvoices", { name: product.name })))
             catalogStore.removeProducts([product.id]);
         },
       },
@@ -670,17 +759,29 @@ function useProductActions(product: Product) {
 }
 
 function QuickActions({ product }: { product: Product }) {
+  const { t } = useTranslation();
   const { edit, regularize, groups } = useProductActions(product);
   return (
     <div className="flex items-center justify-center gap-0.5">
       <IconAction action={edit} />
       <IconAction action={regularize} />
-      <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label={`Más acciones de ${product.name}`} tooltip />} />
+      <ActionsMenu
+        groups={groups}
+        trigger={
+          <MoreActionsTrigger label={t("catalog.catalogList.quickActions.label", { name: product.name })} tooltip />
+        }
+      />
     </div>
   );
 }
 
 function RowActions({ product }: { product: Product }) {
+  const { t } = useTranslation();
   const { groups } = useProductActions(product);
-  return <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label={`Acciones de ${product.name}`} />} />;
+  return (
+    <ActionsMenu
+      groups={groups}
+      trigger={<MoreActionsTrigger label={t("catalog.catalogList.rowActions.label", { name: product.name })} />}
+    />
+  );
 }

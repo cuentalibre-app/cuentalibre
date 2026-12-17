@@ -1,3 +1,6 @@
+import { dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import i18n from "i18next";
 import { Link, useNavigate } from "react-router";
@@ -48,7 +51,7 @@ import { TagChips } from "@/features/settings/tag-chip";
 import { AnimatedAmount } from "@/components/animated-amount";
 import { HelpTip, Page, PageHeader, Toolbar } from "@/components/page";
 import { PeriodSelect } from "@/components/period-select";
-import { MONTHS, formatDate, formatPercent, formatShortDate, parseEuros, periodCode } from "@/lib/format";
+import { formatDate, formatPercent, formatShortDate, parseEuros, periodCode } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import {
@@ -165,6 +168,7 @@ const SETTINGS_PATHS: Record<SalesKind, string> = {
 };
 
 export function SalesListPage({ kind }: { kind: SalesKind }) {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const config = KINDS[kind];
   const today = useMemo(() => new Date(), []);
@@ -238,15 +242,15 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
   // On phones the status sits in the filter panel, so the toolbar fits on one line
   const statusFilter = config.statuses.length > 0 && (
     <Select value={status} onValueChange={setStatus}>
-      <SelectTrigger aria-label="Filtrar por estado" className="min-w-44">
+      <SelectTrigger aria-label={t("sales.salesList.statusFilter.status")} className="min-w-44">
         <span className="flex-1 text-left">
           <SelectValue />
         </span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>Todos los estados</SelectItem>
-        {defaults && <SelectItem value={OPEN}>Pendientes</SelectItem>}
+        <SelectItem value={ALL}>{t("sales.salesList.statusFilter.message")}</SelectItem>
+        {defaults && <SelectItem value={OPEN}>{t("sales.salesList.statusFilter.pending")}</SelectItem>}
         {config.statuses.map((s) => (
           <SelectItem key={s} value={s}>
             {STATUS[s].label}
@@ -267,8 +271,8 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
               <SettingsLink
                 to={SETTINGS_PATHS[kind]}
                 from={config.title.toLowerCase()}
-                aria-label={`Configurar ${config.title.toLowerCase()}`}
-                title={`Configurar ${config.title.toLowerCase()}`}
+                aria-label={t("sales.salesList.salesListPage.configure", { lowerCase: config.title.toLowerCase() })}
+                title={t("sales.salesList.salesListPage.configure", { lowerCase: config.title.toLowerCase() })}
                 // Off on phones, where it crowded the new-document button; the menu still reaches it
                 className={cn(buttonVariants({ variant: "secondary", size: "icon" }), "max-lg:hidden")}
               >
@@ -285,7 +289,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
         {kind === "invoice" && <InvoiceSummary rows={periodRows} />}
 
         <section
-          aria-label={`Listado de ${config.title.toLowerCase()}`}
+          aria-label={t("sales.salesList.salesListPage.list", { lowerCase: config.title.toLowerCase() })}
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
@@ -293,8 +297,10 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
             <SearchField
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={desktop ? "Número, cliente o NIF" : "Buscar"}
-              aria-label="Buscar"
+              placeholder={
+                desktop ? t("sales.salesList.salesListPage.numberClientTaxIdPlaceholder") : t("common.search")
+              }
+              aria-label={t("common.search")}
             />
             {statusFilter && <div className="max-lg:hidden">{statusFilter}</div>}
             <PeriodSelect
@@ -313,18 +319,18 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
               <Button
                 variant="secondary"
                 onClick={() => setThisMonth(false)}
-                aria-label="Quitar el filtro del mes en curso"
+                aria-label={t("sales.salesList.salesListPage.removeFilterMonth")}
               >
-                Solo {MONTH_NAME.format(today)}
+                {t("sales.salesList.salesListPage.action", { format: MONTH_NAME.format(today) })}
                 <X aria-hidden="true" />
               </Button>
             )}
             {defaults && (
-              <ToolbarTip label="Filtros por defecto">
+              <ToolbarTip label={t("sales.salesList.salesListPage.filtersDefault")}>
                 <SettingsLink
                   to={PREFERENCES_PATH}
                   from={config.title.toLowerCase()}
-                  aria-label="Filtros por defecto"
+                  aria-label={t("sales.salesList.salesListPage.filtersDefault")}
                   className={buttonVariants({ variant: "secondary", size: "icon" })}
                 >
                   <SlidersHorizontal strokeWidth={1.8} aria-hidden="true" />
@@ -340,16 +346,16 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
             />
             <ToolbarButton
               icon={Download}
-              text="CSV"
-              label="Descargar en CSV"
+              text={t("sales.salesList.salesListPage.text")}
+              label={t("sales.salesList.salesListPage.download")}
               className="max-lg:hidden lg:ml-auto"
               disabled={!canExport}
               onClick={downloadCsvFile}
             />
             <ToolbarButton
               icon={FileArchive}
-              text="PDF (.zip)"
-              label="Descargar los PDF en un .zip"
+              text={t("sales.salesList.salesListPage.text2")}
+              label={t("sales.salesList.salesListPage.download2")}
               className="max-lg:hidden"
               disabled={!canExport || exporting}
               onClick={downloadPdfs}
@@ -361,7 +367,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
               lead={
                 statusFilter && (
                   <div className="flex min-w-0 flex-col gap-1 lg:hidden">
-                    <span className="field-label">Estado</span>
+                    <span className="field-label">{t("common.status")}</span>
                     {statusFilter}
                   </div>
                 )
@@ -383,9 +389,9 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
 
           {rows.length === 0 ? (
             <EmptyState
-              message={filtered ? "Ningún resultado coincide con la búsqueda." : config.empty}
+              message={filtered ? t("sales.salesList.salesListPage.message") : config.empty}
               hint={
-                filtered ? "Prueba con otro término o quita algún filtro." : "Puedes cambiar el periodo en el selector."
+                filtered ? t("sales.salesList.salesListPage.hint") : t("sales.salesList.salesListPage.changePeriodHint")
               }
               action={
                 !filtered && (
@@ -431,6 +437,7 @@ function FiltersPanel({
   onChange: <K extends keyof Filters>(key: K, value: Filters[K]) => void;
   onClear: () => void;
 }) {
+  const { t } = useTranslation();
   const label = "field-label";
   const all = (text: string) => ({ value: ALL, label: text });
   return (
@@ -443,38 +450,43 @@ function FiltersPanel({
     >
       {lead}
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Cliente</span>
+        <span className={label}>{t("navigation.labels.client")}</span>
         <GroupedSelect
           id="filter-client"
           value={filters.client}
           onChange={(v) => onChange("client", v)}
-          groups={[{ options: [all("Todos"), ...clients.map(([key, name]) => ({ value: key, label: name }))] }]}
+          groups={[{ options: [all(t("common.all")), ...clients.map(([key, name]) => ({ value: key, label: name }))] }]}
         />
       </label>
       {incomeTypes && (
         <label className="flex min-w-0 flex-col gap-1">
-          <span className={label}>Tipo de ingreso</span>
+          <span className={label}>{t("sales.salesList.filtersPanel.typeIncome")}</span>
           <GroupedSelect
             id="filter-income-type"
             value={filters.incomeType}
             onChange={(v) => onChange("incomeType", v)}
-            groups={[{ options: [all("Todos")] }, ...INCOME_TYPE_GROUPS]}
+            groups={[{ options: [all(t("common.all"))] }, ...INCOME_TYPE_GROUPS]}
           />
         </label>
       )}
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Mes</span>
+        <span className={label}>{t("sales.salesList.filtersPanel.month")}</span>
         <GroupedSelect
           id="filter-month"
           value={filters.month}
           onChange={(v) => onChange("month", v)}
           groups={[
-            { options: [all("Todo el periodo"), ...months.map((m) => ({ value: String(m), label: MONTHS[m]! }))] },
+            {
+              options: [
+                all("Todo el periodo"),
+                ...months.map((m) => ({ value: String(m), label: dateLabels.month(m) })),
+              ],
+            },
           ]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className={label}>Etiqueta</span>
+        <span className={label}>{t("sales.salesList.filtersPanel.tag")}</span>
         <GroupedSelect
           id="filter-tag"
           value={filters.tag}
@@ -486,12 +498,12 @@ function FiltersPanel({
         />
       </label>
       <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-        <legend className={cn(label, "mb-1 p-0")}>Total entre</legend>
+        <legend className={cn(label, "mb-1 p-0")}>{t("sales.salesList.filtersPanel.total")}</legend>
         <div className="flex items-center gap-1.5">
           <Input
             inputMode="decimal"
-            placeholder="Desde"
-            aria-label="Total desde"
+            placeholder={t("sales.salesList.filtersPanel.placeholder")}
+            aria-label={t("sales.salesList.filtersPanel.total2")}
             value={filters.totalFrom}
             onChange={(e) => onChange("totalFrom", e.target.value)}
             aria-invalid={filters.totalFrom && parseEuros(filters.totalFrom) === null ? true : undefined}
@@ -500,8 +512,8 @@ function FiltersPanel({
           <span className="text-muted-foreground">–</span>
           <Input
             inputMode="decimal"
-            placeholder="Hasta"
-            aria-label="Total hasta"
+            placeholder={t("sales.salesList.filtersPanel.placeholder2")}
+            aria-label={t("sales.salesList.filtersPanel.total3")}
             value={filters.totalTo}
             onChange={(e) => onChange("totalTo", e.target.value)}
             aria-invalid={filters.totalTo && parseEuros(filters.totalTo) === null ? true : undefined}
@@ -511,7 +523,7 @@ function FiltersPanel({
       </fieldset>
       <Button variant="secondary" onClick={onClear} className="justify-self-start">
         <X strokeWidth={1.8} aria-hidden="true" />
-        Quitar filtros
+        {t("common.clearFilters")}
       </Button>
     </div>
   );
@@ -522,36 +534,40 @@ function FiltersPanel({
  * Inicio) and the collection cards use totals with VAT (as in its "Estado de cobro").
  */
 function InvoiceSummary({ rows }: { rows: Row[] }) {
+  const { t } = useTranslation();
   const of = (statuses: StatusKey[]) => rows.filter((r) => statuses.includes(r.status));
-  const invoices = (n: number) => (n === 1 ? "1 factura" : `${n} facturas`);
+  const invoices = (n: number) =>
+    n === 1 ? t("sales.salesList.invoices.invoice") : t("sales.salesList.invoices.invoices", { n });
   const total = sum(rows, "total");
   const pending = sum(rows, "outstanding");
   const paid = cents(total - pending);
   const overdue = sum(of(["overdue"]), "outstanding");
   const stats: { label: string; value: Cents; detail: ReactNode }[] = [
     {
-      label: "Ingresos",
+      label: t("sales.salesList.stats.income"),
       value: sum(rows, "base"),
-      detail: `Sin IVA · IVA repercutido ${formatEUR(sum(rows, "vat"))}`,
+      detail: t("sales.salesList.stats.withoutVatVat", { eUR: formatEUR(sum(rows, "vat")) }),
     },
     {
-      label: "Total facturado",
+      label: t("sales.salesList.stats.totalLabel"),
       value: total,
-      detail: `${invoices(rows.length)} · con IVA y retención`,
+      detail: t("sales.salesList.stats.totalDetail", { invoices: invoices(rows.length) }),
     },
     {
-      label: "Cobrado",
+      label: t("sales.salesList.stats.paidLabel"),
       value: paid,
       detail: `${invoices(of(["paid"]).length)} · ${formatPercent(total ? (paid / total) * 100 : 0)}`,
     },
     {
-      label: "Pendiente de cobro",
+      label: t("sales.salesList.stats.pendingLabel"),
       value: pending,
       detail:
         overdue > 0 ? (
-          <span className="text-destructive">{formatEUR(overdue)} vencido</span>
+          <span className="text-destructive">
+            {t("sales.salesList.stats.pendingDetail", { eUR: formatEUR(overdue) })}
+          </span>
         ) : (
-          `${invoices(of(["pending", "partial"]).length)} en plazo`
+          t("sales.salesList.stats.pendingDetail2", { invoices: invoices(of(["pending", "partial"]).length) })
         ),
     },
   ];
@@ -582,14 +598,61 @@ interface Sort {
 
 /** Columns marked `wide` only show when the page is wide; on small laptops the total is enough. */
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean; wide?: boolean }[] = [
-  { key: "number", label: "Nº" },
-  { key: "date", label: "Fecha" },
-  { key: "client", label: "Cliente" },
-  { key: "status", label: "Estado" },
-  { key: "base", label: "Base\nimponible", numeric: true, wide: true },
-  { key: "vat", label: "IVA", numeric: true, wide: true },
-  { key: "withholding", label: "Retención", numeric: true, wide: true },
-  { key: "total", label: "Total", numeric: true },
+  {
+    key: "number",
+    get label() {
+      return t("common.number");
+    },
+  },
+  {
+    key: "date",
+    get label() {
+      return t("common.date");
+    },
+  },
+  {
+    key: "client",
+    get label() {
+      return t("navigation.labels.client");
+    },
+  },
+  {
+    key: "status",
+    get label() {
+      return t("common.status");
+    },
+  },
+  {
+    key: "base",
+    get label() {
+      return t("sales.salesList.baseLabel");
+    },
+    numeric: true,
+    wide: true,
+  },
+  {
+    key: "vat",
+    get label() {
+      return t("common.vat");
+    },
+    numeric: true,
+    wide: true,
+  },
+  {
+    key: "withholding",
+    get label() {
+      return t("common.withholding");
+    },
+    numeric: true,
+    wide: true,
+  },
+  {
+    key: "total",
+    get label() {
+      return t("common.total");
+    },
+    numeric: true,
+  },
 ];
 const { wideOnly } = table;
 
@@ -628,6 +691,7 @@ function nextSort(current: Sort, key: SortKey): Sort {
 }
 
 function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSort: (sort: Sort) => void }) {
+  const { t } = useTranslation();
   // Tighter than the default so nine columns fit on a laptop screen, and six beside the assistant
   const th = cn(table.th, "px-3 @max-5xl:px-2");
   const td = cn(table.td, "px-3 @max-5xl:px-2");
@@ -648,7 +712,7 @@ function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSor
                 />
               ))}
               <th scope="col" className={cn(th, "text-center")}>
-                Acciones
+                {t("common.actions")}
               </th>
             </tr>
           </thead>
@@ -661,7 +725,11 @@ function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSor
               >
                 <td className={cn(td, "whitespace-nowrap tabular-nums")}>
                   <SalesDocumentLink doc={r.doc} className="text-foreground no-underline hover:text-primary">
-                    {r.doc.number ?? <span className="font-sans text-muted-foreground">Sin número</span>}
+                    {r.doc.number ?? (
+                      <span className="font-sans text-muted-foreground">
+                        {t("sales.salesList.documentsTable.withoutNumber")}
+                      </span>
+                    )}
                   </SalesDocumentLink>
                   <TagChips tags={r.doc.tags} className="mt-1 max-w-48" />
                 </td>
@@ -714,6 +782,7 @@ function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSor
 }
 
 function DocumentsList({ rows }: { rows: Row[] }) {
+  const { t } = useTranslation();
   return (
     <ul className="m-0 flex list-none flex-col overflow-hidden surface px-4 py-0 lg:hidden">
       {rows.map((r, i) => (
@@ -729,7 +798,7 @@ function DocumentsList({ rows }: { rows: Row[] }) {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate font-medium">{r.client.name}</span>
               <span className="text-sm text-muted-foreground">
-                {r.doc.number ?? "Sin número"} · {formatShortDate(r.doc.issuedOn)}
+                {r.doc.number ?? t("sales.salesList.documentsList.withoutNumber")} · {formatShortDate(r.doc.issuedOn)}
               </span>
               <TagChips tags={r.doc.tags} className="mt-0.5" />
             </div>
@@ -746,7 +815,8 @@ function DocumentsList({ rows }: { rows: Row[] }) {
           {rows.length} {rows.length === 1 ? "documento" : "documentos"}
         </span>
         <span>
-          Total <AnimatedAmount value={sum(rows, "total")} className="amount font-semibold text-foreground" />
+          {t("sales.salesList.documentsList.total")}{" "}
+          <AnimatedAmount value={sum(rows, "total")} className="amount font-semibold text-foreground" />
         </span>
       </li>
     </ul>
@@ -755,27 +825,35 @@ function DocumentsList({ rows }: { rows: Row[] }) {
 
 /** Every operation available on a document, grouped so the menu can split them with separators. */
 function useDocumentActions(doc: SalesDocument, status: StatusKey) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<"payment" | "attachments" | "tags" | "send" | "issuer" | null>(null);
   const config = KINDS[doc.kind];
-  const label = doc.number ?? "sin número";
+  const label = doc.number ?? t("sales.salesList.label.withoutNumber");
   const attachments = doc.attachments ?? [];
   // Drafts can't be issued into a closed quarter, nor invoices deleted from one
   const lockedQuarter = useLockedQuarter()(doc.issuedOn);
   const blocker =
-    doc.kind !== "invoice" ? null : lockedQuarter ? "trimestre cerrado" : deleteBlocker(doc, salesStore.all());
+    doc.kind !== "invoice"
+      ? null
+      : lockedQuarter
+        ? t("sales.salesList.blocker.quarterClosed")
+        : deleteBlocker(doc, salesStore.all());
   const original = originalToRectify(doc, salesStore.all());
   const rectifiedAway =
     doc.series === "normal" && original !== undefined && isFullyRectified(original, salesStore.all());
 
   const attach: Action = {
-    label: attachments.length > 0 ? `Documentos adjuntos (${attachments.length})` : "Adjuntar documentos",
+    label:
+      attachments.length > 0
+        ? t("sales.salesList.attach.documentsAttachments", { length: attachments.length })
+        : t("sales.salesList.attach.attachDocuments"),
     icon: Paperclip,
     run: () => setDialog("attachments"),
   };
 
   const pdf: Action = {
-    label: "Descargar PDF",
+    label: t("sales.salesList.pdf.download"),
     icon: FileDown,
     run: () => void import("./sales-pdf").then((m) => m.downloadDocumentPdf(doc)),
   };
@@ -783,7 +861,10 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   const tags = doc.tags ?? [];
   const extras = {
     view: {
-      label: `Ver ${config.singular.toLowerCase()} ${doc.number ?? ""}`.trim(),
+      label: t("sales.salesList.extras.viewLabel", {
+        lowerCase: config.singular.toLowerCase(),
+        value: doc.number ?? "",
+      }).trim(),
       icon: ExternalLink,
       run: () => {
         // Opened now, while the click still counts, and filled once the PDF code loads
@@ -792,27 +873,31 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       },
     },
     payments: {
-      label: "Gestionar el cobro",
+      label: t("sales.salesList.extras.paymentsLabel"),
       icon: CircleDollarSign,
       run: () => setDialog("payment"),
     },
     tags: {
-      label: tags.length > 0 ? `Gestionar etiquetas (${tags.length})` : "Gestionar etiquetas",
+      label:
+        tags.length > 0
+          ? t("sales.salesList.extras.tagsLabel", { length: tags.length })
+          : t("sales.salesList.extras.tagsLabel2"),
       icon: Tag,
       run: () => setDialog("tags"),
     },
     facturae: {
-      label: "Exportar Facturae",
+      label: t("sales.salesList.extras.facturaeLabel"),
       icon: FileCode2,
       run: () =>
         void import("./sales-facturae").then((m) => {
           const problems = m.facturaeProblems(doc);
-          if (problems.length > 0) window.alert(`Para exportar la factura en Facturae falta ${problems.join(" y ")}.`);
+          if (problems.length > 0)
+            window.alert(t("sales.salesList.extras.facturaeRun", { join: problems.join(" y ") }));
           else m.downloadFacturae(doc);
         }),
     },
     send: {
-      label: `Enviar ${config.singular.toLowerCase()}`,
+      label: t("sales.salesList.extras.sendLabel", { lowerCase: config.singular.toLowerCase() }),
       icon: Mail,
       run: () => (canSendEmail() ? setDialog("send") : sendWithMailClient(doc)),
     },
@@ -829,7 +914,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     const later = laterInvoice(draft, current.issuedOn, salesStore.all());
     if (later) {
       window.alert(
-        `No se puede emitir: la factura ${later.number} de esta serie es del ${formatDate(later.issuedOn)} y este borrador tiene una fecha anterior. Cambia su fecha antes de emitirlo.`,
+        t("sales.salesList.issueDraft.issueInvoice", { number: later.number, date: formatDate(later.issuedOn) }),
       );
       return;
     }
@@ -837,7 +922,8 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     const client = contactsStore.get("client", draft.clientId);
     if (invoiceSettingsStore.get().validateVies && draft.operationType === "intraEu" && client) {
       if (await clientFailsVies(client, draft.issuedOn)) {
-        if (window.confirm(i18n.t("vies.issue.openDraft", { name: client.name }))) navigate(`${config.path}/${current.id}`);
+        if (window.confirm(i18n.t("vies.issue.openDraft", { name: client.name })))
+          navigate(`${config.path}/${current.id}`);
         return;
       }
       // Changed while VIES was asked (in another tab, say): start over with the draft as it is now
@@ -859,11 +945,11 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     primary = extras.payments;
   } else if (doc.kind === "draft") {
     primary = lockedQuarter
-      ? { label: "Emitir factura (trimestre cerrado)", icon: ReceiptText }
-      : { label: "Emitir factura", icon: ReceiptText, run: () => void issueDraft() };
+      ? { label: t("sales.salesList.documentActions.issueInvoiceQuarterClosed"), icon: ReceiptText }
+      : { label: t("sales.salesList.documentActions.issueInvoice"), icon: ReceiptText, run: () => void issueDraft() };
   } else if (workflow && status !== "invoiced") {
     primary = {
-      label: "Convertir en factura",
+      label: t("sales.salesList.documentActions.convertInvoice"),
       icon: ReceiptText,
       run: () => navigate(`${KINDS.invoice.newPath}?desde=${doc.id}`),
     };
@@ -872,7 +958,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   // Any status can be chosen, back to "created" too; "invoiced" is set by converting the document into an invoice
   const changeStatus: Action | null = workflow
     ? {
-        label: "Cambiar estado",
+        label: t("sales.salesList.changeStatus.changeStatus"),
         icon: CircleDot,
         choice: {
           value: doc.status,
@@ -880,13 +966,20 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
             value,
             label: STATUS[value].label,
             ...(value === "invoiced" &&
-              doc.status !== "invoiced" && { disabled: true, hint: "Al convertirlo en factura" }),
+              doc.status !== "invoiced" && {
+                disabled: true,
+                hint: t("sales.salesList.changeStatus.choiceOptionsHint"),
+              }),
           })),
           onChange: (value) => {
             if (
               doc.status === "invoiced" &&
               !window.confirm(
-                `${config.noun[0]!.toUpperCase()}${config.noun.slice(1)} ${label} ya está facturado. Si cambias su estado, podrás volver a convertirlo en factura. ¿Continuar?`,
+                t("sales.salesList.changeStatus.choiceOnChange", {
+                  upperCase: config.noun[0]!.toUpperCase(),
+                  slice: config.noun.slice(1),
+                  label,
+                }),
               )
             )
               return;
@@ -901,11 +994,17 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     [
       extras.view,
       {
-        label: isInvoice ? `Ver los datos de ${config.noun}` : `Editar ${config.singular.toLowerCase()}`,
+        label: isInvoice
+          ? t("sales.salesList.groups.viewDetails", { noun: config.noun })
+          : t("sales.salesList.groups.edit", { lowerCase: config.singular.toLowerCase() }),
         icon: Pencil,
         run: () => navigate(`${config.path}/${doc.id}`),
       },
-      { label: "Crear por copia", icon: Copy, run: () => navigate(`${config.newPath}?desde=${doc.id}`) },
+      {
+        label: t("sales.salesList.groups.create"),
+        icon: Copy,
+        run: () => navigate(`${config.newPath}?desde=${doc.id}`),
+      },
     ],
     [...(primary ? [primary] : []), ...(changeStatus ? [changeStatus] : []), attach, extras.tags],
     [pdf, ...(isInvoice ? [extras.facturae] : []), extras.send],
@@ -913,7 +1012,9 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     original
       ? [
           {
-            label: `Generar factura rectificativa${rectifiedAway ? " (ya rectificada por completo)" : ""}`,
+            label: t("sales.salesList.groups.invoiceCorrective", {
+              value: rectifiedAway ? " (ya rectificada por completo)" : "",
+            }),
             icon: FileX2,
             run: rectifiedAway ? undefined : () => navigate(`${config.newPath}?desde=${doc.id}&rectificar=1`),
           },
@@ -922,13 +1023,17 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     [
       {
         label:
-          `Eliminar ${config.singular.toLowerCase()} ${doc.number ?? ""}`.trim() + (blocker ? ` (${blocker})` : ""),
+          t("sales.salesList.groups.delete", {
+            lowerCase: config.singular.toLowerCase(),
+            value: doc.number ?? "",
+          }).trim() + (blocker ? ` (${blocker})` : ""),
         icon: Trash2,
         danger: true,
         run: blocker
           ? undefined
           : () => {
-              if (window.confirm(`¿Eliminar ${config.noun} ${label}? No se puede deshacer.`)) salesStore.remove(doc.id);
+              if (window.confirm(t("sales.salesList.groups.delete2", { noun: config.noun, label })))
+                salesStore.remove(doc.id);
             },
       },
     ],
@@ -940,7 +1045,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       <PaymentDialog doc={doc} onOpenChange={close} />
     ) : dialog === "attachments" ? (
       <AttachmentsDialog
-        title={`Documentos de ${config.noun} ${label}`}
+        title={t("sales.salesList.dialogs.documents", { noun: config.noun, label })}
         attachments={attachments}
         examples="Contratos, albaranes firmados, pedidos del cliente…"
         onChange={(next) => salesStore.update(doc.id, { attachments: next })}
@@ -971,6 +1076,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
 
 /** Desktop: the usual operations one click away, the rest behind the ellipsis. */
 function QuickActions({ doc, status }: { doc: SalesDocument; status: StatusKey }) {
+  const { t } = useTranslation();
   const { attach, pdf, primary, groups, dialogs, attachments, label } = useDocumentActions(doc, status);
   return (
     <div className="flex items-center justify-center gap-0.5">
@@ -978,13 +1084,17 @@ function QuickActions({ doc, status }: { doc: SalesDocument; status: StatusKey }
       <IconAction action={attach} badge={attachments} />
       <IconAction action={pdf} />
       {primary ? <IconAction action={primary} /> : <span className="size-8" aria-hidden="true" />}
-      <ActionsMenu groups={groups} trigger={<MoreActionsTrigger label={`Más acciones de ${label}`} tooltip />} />
+      <ActionsMenu
+        groups={groups}
+        trigger={<MoreActionsTrigger label={t("sales.salesList.quickActions.label", { label })} tooltip />}
+      />
     </div>
   );
 }
 
 /** Mobile: the everyday actions first, everything else one tap further. */
 function RowActions({ doc, status }: { doc: SalesDocument; status: StatusKey }) {
+  const { t } = useTranslation();
   const { groups, essentials, dialogs, label } = useDocumentActions(doc, status);
   return (
     <>
@@ -993,7 +1103,7 @@ function RowActions({ doc, status }: { doc: SalesDocument; status: StatusKey }) 
         groups={groups}
         essentials={essentials}
         inlineChoices
-        trigger={<MoreActionsTrigger label={`Acciones de ${label}`} />}
+        trigger={<MoreActionsTrigger label={t("sales.salesList.rowActions.label", { label })} />}
       />
     </>
   );
@@ -1001,7 +1111,17 @@ function RowActions({ doc, status }: { doc: SalesDocument; status: StatusKey }) 
 
 function exportCsv(rows: Row[], name: string) {
   downloadCsv(
-    ["Número", "Fecha", "Cliente", "NIF", "Estado", "Base imponible", "IVA", "Retención", "Total"],
+    [
+      t("sales.salesList.exportCsv.number"),
+      t("common.date"),
+      t("navigation.labels.client"),
+      t("common.taxId"),
+      t("common.status"),
+      t("common.taxableBase"),
+      t("common.vat"),
+      t("common.withholding"),
+      t("common.total"),
+    ],
     rows.map((r) => [
       r.doc.number ?? "",
       r.doc.issuedOn,

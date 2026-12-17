@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation, Trans } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, KeyRound, Loader2, Trash2 } from "lucide-react";
 import type { ApiKey, CreatedApiKey } from "@cuentalibre/contracts";
@@ -15,16 +17,37 @@ import { SettingsHeader } from "./settings-parts";
 import { Page } from "@/components/page";
 
 const EXPIRY = [
-  { value: "never", label: "Nunca" },
-  { value: "30", label: "En 30 días" },
-  { value: "90", label: "En 90 días" },
-  { value: "365", label: "En un año" },
+  {
+    value: "never",
+    get label() {
+      return t("settings.apiKeys.expiry.neverLabel");
+    },
+  },
+  {
+    value: "30",
+    get label() {
+      return t("settings.apiKeys.expiry.code30Label");
+    },
+  },
+  {
+    value: "90",
+    get label() {
+      return t("settings.apiKeys.expiry.code90Label");
+    },
+  },
+  {
+    value: "365",
+    get label() {
+      return t("settings.apiKeys.expiry.code365Label");
+    },
+  },
 ];
 
 const day = (iso: string | null) => (iso ? formatDate(iso.slice(0, 10)) : "—");
 
 /** API keys for scripts and agents: each one acts as you in this company. */
 export function ApiKeysPage() {
+  const { t } = useTranslation();
   const api = currentBackend().apiKeys;
   const [keys, setKeys] = useState<ApiKey[] | null>(null);
   const [name, setName] = useState("");
@@ -38,8 +61,8 @@ export function ApiKeysPage() {
     api
       ?.list()
       .then(setKeys)
-      .catch(() => setError("No se han podido cargar tus claves."));
-  }, [api]);
+      .catch(() => setError(t("settings.apiKeys.load.message")));
+  }, [t, api]);
   useEffect(load, [load]);
 
   const create = async () => {
@@ -58,8 +81,8 @@ export function ApiKeysPage() {
     } catch (failure) {
       setError(
         failure instanceof ApiError && failure.code === "too_many_api_keys"
-          ? "Ya tienes el máximo de claves activas. Revoca una para crear otra."
-          : "No se ha podido crear la clave. Inténtalo de nuevo.",
+          ? t("settings.apiKeys.create.message")
+          : t("settings.apiKeys.create.createKey"),
       );
     } finally {
       setBusy(false);
@@ -67,8 +90,8 @@ export function ApiKeysPage() {
   };
 
   const revoke = async (key: ApiKey) => {
-    if (!api || !window.confirm(`¿Revocar la clave «${key.name}»? Lo que la use dejará de funcionar.`)) return;
-    await api.revoke(key.id).catch(() => setError("No se ha podido revocar la clave."));
+    if (!api || !window.confirm(t("settings.apiKeys.revoke.key", { name: key.name }))) return;
+    await api.revoke(key.id).catch(() => setError(t("settings.apiKeys.revoke.key2")));
     if (created?.id === key.id) setCreated(null);
     load();
   };
@@ -81,21 +104,18 @@ export function ApiKeysPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="API y agentes"
-          description="Claves para que tus scripts y asistentes de IA trabajen con tus datos."
+          title={t("settings.apiKeys.apiKeysPage.title")}
+          description={t("settings.apiKeys.apiKeysPage.description")}
         />
 
         {!api ? (
           <p className="m-0 max-w-3xl rounded-lg bg-muted px-4 py-3 text-sm">
-            Crea una cuenta para usar claves de API.
+            {t("settings.apiKeys.apiKeysPage.account")}
           </p>
         ) : (
           <>
-            <Section title="Nueva clave" index={0}>
-              <p className="m-0 max-w-3xl text-sm text-muted-foreground">
-                Una clave actúa en tu nombre en esta empresa, con tus mismos permisos: puede leer tus datos, crear
-                borradores y emitir facturas. Guárdala como una contraseña y revócala si ya no la usas.
-              </p>
+            <Section title={t("settings.apiKeys.apiKeysPage.newKey")} index={0}>
+              <p className="m-0 max-w-3xl text-sm text-muted-foreground">{t("settings.apiKeys.apiKeysPage.keyName")}</p>
               <form
                 className="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto]"
                 onSubmit={(e) => {
@@ -103,37 +123,39 @@ export function ApiKeysPage() {
                   void create();
                 }}
               >
-                <Field label="Nombre" required>
+                <Field label={t("common.name")} required>
                   {(p) => (
                     <Input
                       {...p}
                       maxLength={32}
-                      placeholder="Asistente, script de bancos…"
+                      placeholder={t("settings.apiKeys.apiKeysPage.banksPlaceholder")}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                     />
                   )}
                 </Field>
-                <Field label="Caduca">
+                <Field label={t("settings.apiKeys.apiKeysPage.label")}>
                   {(p) => <GroupedSelect {...p} value={expiry} onChange={setExpiry} groups={[{ options: EXPIRY }]} />}
                 </Field>
                 <Button type="submit" disabled={busy || !name.trim()}>
                   {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <KeyRound aria-hidden="true" />}
-                  Crear clave
+                  {t("settings.apiKeys.apiKeysPage.createKey")}
                 </Button>
               </form>
 
               {created && (
                 <div role="status" className="flex flex-col gap-2 rounded-xl bg-success-soft px-3.5 py-3 text-sm">
-                  <strong className="font-semibold text-success">Clave «{created.name}» creada</strong>
-                  <p className="m-0">Cópiala ahora: por seguridad no se volverá a mostrar.</p>
+                  <strong className="font-semibold text-success">
+                    {t("settings.apiKeys.apiKeysPage.key", { name: created.name })}
+                  </strong>
+                  <p className="m-0">{t("settings.apiKeys.apiKeysPage.description2")}</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <code className="min-w-0 flex-1 rounded-md border border-border bg-card px-3 py-2 font-mono text-xs break-all">
                       {created.key}
                     </code>
                     <Button variant="secondary" onClick={() => void copy(created.key)}>
                       {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                      {copied ? "Copiada" : "Copiar"}
+                      {copied ? t("settings.apiKeys.apiKeysPage.action") : t("common.copy")}
                     </Button>
                   </div>
                 </div>
@@ -145,11 +167,11 @@ export function ApiKeysPage() {
               )}
             </Section>
 
-            <Section title="Tus claves" index={1}>
+            <Section title={t("settings.apiKeys.apiKeysPage.title2")} index={1}>
               {keys === null ? (
-                <p className="m-0 text-sm text-muted-foreground">Cargando…</p>
+                <p className="m-0 text-sm text-muted-foreground">{t("settings.apiKeys.apiKeysPage.description3")}</p>
               ) : keys.length === 0 ? (
-                <p className="m-0 text-sm text-muted-foreground">Aún no has creado ninguna clave.</p>
+                <p className="m-0 text-sm text-muted-foreground">{t("settings.apiKeys.apiKeysPage.createdKey")}</p>
               ) : (
                 <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
                   {keys.map((key) => (
@@ -157,14 +179,22 @@ export function ApiKeysPage() {
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="font-medium">{key.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          <span className="font-mono">{key.start}…</span> · Creada el {day(key.createdAt)} · Último uso{" "}
-                          {key.lastUsedAt ? `el ${day(key.lastUsedAt)}` : "nunca"} ·{" "}
-                          {key.expiresAt ? `Caduca el ${day(key.expiresAt)}` : "No caduca"}
+                          <Trans
+                            t={t}
+                            i18nKey="settings.apiKeys.apiKeysPage.message"
+                            values={{
+                              start: key.start,
+                              day: day(key.createdAt),
+                              value: key.lastUsedAt ? `el ${day(key.lastUsedAt)}` : "nunca",
+                              value2: key.expiresAt ? `Caduca el ${day(key.expiresAt)}` : "No caduca",
+                            }}
+                            components={{ span: <span className="font-mono" /> }}
+                          />
                         </span>
                       </div>
                       <Button variant="secondary" size="sm" onClick={() => void revoke(key)}>
                         <Trash2 aria-hidden="true" />
-                        Revocar
+                        {t("settings.apiKeys.apiKeysPage.action2")}
                       </Button>
                     </li>
                   ))}
@@ -172,40 +202,47 @@ export function ApiKeysPage() {
               )}
             </Section>
 
-            <Section title="Cómo usarla" index={2}>
+            <Section title={t("settings.apiKeys.apiKeysPage.title3")} index={2}>
               <p className="m-0 max-w-3xl text-sm text-muted-foreground">
-                Envía la clave en la cabecera <code className="font-mono">Authorization</code>. La API está descrita en{" "}
-                <a
-                  href={`${API_URL}/v1/openapi.json`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-primary no-underline hover:text-primary-hover"
-                >
-                  OpenAPI
-                </a>
-                : facturas, borradores, compras, gastos, contactos y archivos.
+                <Trans
+                  t={t}
+                  i18nKey="settings.apiKeys.apiKeysPage.key2"
+                  components={{
+                    code: <code className="font-mono" />,
+                    link: (
+                      <a
+                        href={`${API_URL}/v1/openapi.json`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary no-underline hover:text-primary-hover"
+                      />
+                    ),
+                  }}
+                />
                 {SITE_URL && (
                   <>
-                    {" "}
-                    Para conectar un agente de IA, sigue la{" "}
-                    <a
-                      href={`${SITE_URL}/docs/agentes`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-medium text-primary no-underline hover:text-primary-hover"
-                    >
-                      guía
-                    </a>{" "}
-                    y la{" "}
-                    <a
-                      href={`${SITE_URL}/docs/api`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-medium text-primary no-underline hover:text-primary-hover"
-                    >
-                      referencia de la API
-                    </a>
-                    .
+                    <Trans
+                      t={t}
+                      i18nKey="settings.apiKeys.apiKeysPage.description4"
+                      components={{
+                        link: (
+                          <a
+                            href={`${SITE_URL}/docs/agentes`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-primary no-underline hover:text-primary-hover"
+                          />
+                        ),
+                        link2: (
+                          <a
+                            href={`${SITE_URL}/docs/api`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-primary no-underline hover:text-primary-hover"
+                          />
+                        ),
+                      }}
+                    />
                   </>
                 )}
               </p>

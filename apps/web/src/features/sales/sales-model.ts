@@ -1,3 +1,4 @@
+import { localizedOption, t, type LocalizedOption, type LocalizedOptionGroup } from "@/i18n";
 import {
   INVOICE_VAT_RATES,
   newId,
@@ -76,71 +77,149 @@ export interface KindConfig {
 
 export const KINDS: Record<SalesKind, KindConfig> = {
   invoice: {
-    title: "Facturas emitidas",
-    help: "Las facturas que emites a tus clientes. Cuentan para el IVA y el IRPF del trimestre.",
-    singular: "Factura",
-    noun: "la factura",
+    get title() {
+      return t("navigation.labels.issuedInvoices");
+    },
+    get help() {
+      return t("sales.sales.kinds.invoiceHelp");
+    },
+    get singular() {
+      return t("sales.sales.kinds.invoiceSingular");
+    },
+    get noun() {
+      return t("sales.sales.kinds.invoiceNoun");
+    },
     path: "/ventas/facturas",
     newPath: "/ventas/facturas/nueva",
-    newLabel: "Nueva factura",
-    createLabel: "Crear factura",
-    empty: "No hay facturas en este periodo.",
-    dueLabel: "Vencimiento",
+    get newLabel() {
+      return t("sales.sales.kinds.invoiceNewLabel");
+    },
+    get createLabel() {
+      return t("sales.sales.kinds.invoiceCreateLabel");
+    },
+    get empty() {
+      return t("sales.sales.kinds.invoiceEmpty");
+    },
+    get dueLabel() {
+      return t("sales.sales.kinds.invoiceDueLabel");
+    },
     numberPrefix: "",
-    seriesLabel: "Facturas normales",
+    get seriesLabel() {
+      return t("sales.sales.kinds.invoiceSeriesLabel");
+    },
     clientRequired: true,
-    clientPlaceholder: "Selecciona el cliente",
+    get clientPlaceholder() {
+      return t("sales.sales.kinds.invoiceClientPlaceholder");
+    },
     statuses: ["pending", "partial", "overdue", "paid"],
   },
   draft: {
-    title: "Borradores",
-    help: "Facturas aún sin número. No cuentan en tus impuestos hasta que las emites.",
-    singular: "Factura borrador",
-    noun: "la factura borrador",
+    get title() {
+      return t("navigation.labels.drafts");
+    },
+    get help() {
+      return t("sales.sales.kinds.draftHelp");
+    },
+    get singular() {
+      return t("sales.sales.kinds.draftSingular");
+    },
+    get noun() {
+      return t("sales.sales.kinds.draftNoun");
+    },
     path: "/ventas/borradores",
     newPath: "/ventas/borradores/nuevo",
-    newLabel: "Nueva factura borrador",
-    createLabel: "Crear factura borrador",
-    empty: "No hay borradores en este periodo.",
-    dueLabel: "Fecha de validez",
+    get newLabel() {
+      return t("sales.sales.kinds.draftNewLabel");
+    },
+    get createLabel() {
+      return t("sales.sales.kinds.draftCreateLabel");
+    },
+    get empty() {
+      return t("sales.sales.kinds.draftEmpty");
+    },
+    get dueLabel() {
+      return t("sales.sales.kinds.draftDueLabel");
+    },
     numberPrefix: "BOR-",
-    seriesLabel: "Facturas borrador",
+    get seriesLabel() {
+      return t("sales.sales.kinds.draftSeriesLabel");
+    },
     clientRequired: false,
-    clientPlaceholder: "Selecciona el cliente",
+    get clientPlaceholder() {
+      return t("sales.sales.kinds.invoiceClientPlaceholder");
+    },
     statuses: [],
   },
   quote: {
-    title: "Presupuestos",
-    help: "Propuestas de precio para tus clientes. Cuando te las aceptan, puedes convertirlas en factura.",
-    singular: "Presupuesto",
-    noun: "el presupuesto",
+    get title() {
+      return t("navigation.labels.quotes");
+    },
+    get help() {
+      return t("sales.sales.kinds.quoteHelp");
+    },
+    get singular() {
+      return t("navigation.labels.quote");
+    },
+    get noun() {
+      return t("sales.sales.kinds.quoteNoun");
+    },
     path: "/ventas/presupuestos",
     newPath: "/ventas/presupuestos/nuevo",
-    newLabel: "Nuevo presupuesto",
-    createLabel: "Crear presupuesto",
-    empty: "No hay presupuestos en este periodo.",
-    dueLabel: "Fecha de validez",
+    get newLabel() {
+      return t("sales.sales.kinds.quoteNewLabel");
+    },
+    get createLabel() {
+      return t("sales.sales.kinds.quoteCreateLabel");
+    },
+    get empty() {
+      return t("sales.sales.kinds.quoteEmpty");
+    },
+    get dueLabel() {
+      return t("sales.sales.kinds.draftDueLabel");
+    },
     numberPrefix: "P-",
-    seriesLabel: "Presupuestos",
+    get seriesLabel() {
+      return t("navigation.labels.quotes");
+    },
     clientRequired: false,
-    clientPlaceholder: "Sin datos de cliente",
+    get clientPlaceholder() {
+      return t("sales.sales.kinds.quoteClientPlaceholder");
+    },
     statuses: ["created", "sent", "accepted", "rejected", "invoiced"],
   },
   deliveryNote: {
-    title: "Albaranes",
-    help: "Justifican la entrega de un pedido. Puedes facturarlos después.",
-    singular: "Albarán",
-    noun: "el albarán",
+    get title() {
+      return t("navigation.labels.deliveryNotes");
+    },
+    get help() {
+      return t("sales.sales.kinds.deliveryNoteHelp");
+    },
+    get singular() {
+      return t("navigation.labels.deliveryNote");
+    },
+    get noun() {
+      return t("sales.sales.kinds.deliveryNoteNoun");
+    },
     path: "/ventas/albaranes",
     newPath: "/ventas/albaranes/nuevo",
-    newLabel: "Nuevo albarán",
-    createLabel: "Crear albarán",
-    empty: "No hay albaranes en este periodo.",
+    get newLabel() {
+      return t("sales.sales.kinds.deliveryNoteNewLabel");
+    },
+    get createLabel() {
+      return t("sales.sales.kinds.deliveryNoteCreateLabel");
+    },
+    get empty() {
+      return t("sales.sales.kinds.deliveryNoteEmpty");
+    },
     dueLabel: null,
     numberPrefix: "AL-",
-    seriesLabel: "Albaranes",
+    get seriesLabel() {
+      return t("navigation.labels.deliveryNotes");
+    },
     clientRequired: true,
-    clientPlaceholder: "Selecciona el cliente",
+    get clientPlaceholder() {
+      return t("sales.sales.kinds.invoiceClientPlaceholder");
+    },
     statuses: ["created", "sent", "accepted", "rejected", "invoiced"],
   },
 };
@@ -149,17 +228,67 @@ export const KINDS: Record<SalesKind, KindConfig> = {
 export type StatusKey = SalesDocument["status"] | "partial" | "overdue" | "draft";
 
 export const STATUS: Record<StatusKey, { label: string; tone: BadgeProps["tone"] }> = {
-  draft: { label: "Borrador", tone: "neutral" },
-  pending: { label: "Pendiente", tone: "primary" },
-  partial: { label: "Cobro parcial", tone: "warning" },
-  overdue: { label: "Vencida", tone: "danger" },
-  paid: { label: "Cobrada", tone: "success" },
-  created: { label: "Creado", tone: "neutral" },
-  sent: { label: "Enviado", tone: "primary" },
-  accepted: { label: "Aceptado", tone: "success" },
-  rejected: { label: "Rechazado", tone: "danger" },
+  draft: {
+    get label() {
+      return t("sales.sales.status.draftLabel");
+    },
+    tone: "neutral",
+  },
+  pending: {
+    get label() {
+      return t("common.pending");
+    },
+    tone: "primary",
+  },
+  partial: {
+    get label() {
+      return t("sales.sales.status.partialLabel");
+    },
+    tone: "warning",
+  },
+  overdue: {
+    get label() {
+      return t("sales.sales.status.overdueLabel");
+    },
+    tone: "danger",
+  },
+  paid: {
+    get label() {
+      return t("sales.sales.status.paidLabel");
+    },
+    tone: "success",
+  },
+  created: {
+    get label() {
+      return t("sales.sales.status.createdLabel");
+    },
+    tone: "neutral",
+  },
+  sent: {
+    get label() {
+      return t("sales.sales.status.sentLabel");
+    },
+    tone: "primary",
+  },
+  accepted: {
+    get label() {
+      return t("sales.sales.status.acceptedLabel");
+    },
+    tone: "success",
+  },
+  rejected: {
+    get label() {
+      return t("sales.sales.status.rejectedLabel");
+    },
+    tone: "danger",
+  },
   // Solid: the document reached the end of its workflow, past "accepted"
-  invoiced: { label: "Facturado", tone: "solidSuccess" },
+  invoiced: {
+    get label() {
+      return t("sales.sales.status.invoicedLabel");
+    },
+    tone: "solidSuccess",
+  },
 };
 
 export function displayStatus(doc: SalesDocument, today: Date): StatusKey {
@@ -205,15 +334,45 @@ export function documentTotals(
 
 /** Why a rectifying invoice corrects the original (art. 80 LIVA), with the AEAT's key for each cause. */
 export const RECTIFICATION_REASONS: { value: RectificationReason; label: string }[] = [
-  { value: "R1", label: "Error o art. 80.1, 80.2 y 80.6 LIVA" },
-  { value: "R2", label: "Concurso de acreedores (art. 80.3 LIVA)" },
-  { value: "R3", label: "Crédito incobrable (art. 80.4 LIVA)" },
-  { value: "R4", label: "Otras causas" },
+  {
+    value: "R1",
+    get label() {
+      return t("sales.sales.rectificationReasons.r1Label");
+    },
+  },
+  {
+    value: "R2",
+    get label() {
+      return t("sales.sales.rectificationReasons.r2Label");
+    },
+  },
+  {
+    value: "R3",
+    get label() {
+      return t("sales.sales.rectificationReasons.r3Label");
+    },
+  },
+  {
+    value: "R4",
+    get label() {
+      return t("sales.sales.rectificationReasons.r4Label");
+    },
+  },
 ];
 
 export const RECTIFICATION_METHODS: { value: RectificationMethod; label: string }[] = [
-  { value: "differences", label: "Por diferencias" },
-  { value: "substitution", label: "Por sustitución" },
+  {
+    value: "differences",
+    get label() {
+      return t("sales.sales.rectificationMethods.differencesLabel");
+    },
+  },
+  {
+    value: "substitution",
+    get label() {
+      return t("sales.sales.rectificationMethods.substitutionLabel");
+    },
+  },
 ];
 
 /**
@@ -267,10 +426,10 @@ export function linesToRectify(source: SalesDocument, docs: SalesDocument[], exc
 /** The client of a document; an issued invoice keeps the fiscal data it was issued with. */
 export function clientOf(doc: SalesDocument): Contact {
   // Drafts and quotes can be saved without a client
-  if (!doc.clientId) return { id: "", name: "Sin cliente", taxId: "" };
+  if (!doc.clientId) return { id: "", name: t("sales.sales.clientOf.withoutClient"), taxId: "" };
   const current = contactsStore.get("client", doc.clientId);
   if (doc.issued) return { ...current, id: doc.clientId, ...doc.issued.client };
-  return current ?? { id: doc.clientId, name: "Cliente eliminado", taxId: "" };
+  return current ?? { id: doc.clientId, name: t("sales.sales.clientOf.client"), taxId: "" };
 }
 
 /** "2026-0046-estudio-norte-s-l.pdf": number (or draft date) and client, for downloads. */
@@ -325,10 +484,10 @@ export function seriesGroups(list: InvoiceSeriesDefinition[], current?: string):
   const options = (type: InvoiceSeriesDefinition["type"]) =>
     list
       .filter((s) => s.type === type && (s.active !== false || s.id === current))
-      .map((s) => ({ value: s.id, label: s.active === false ? `${s.name} (inactiva)` : s.name }));
+      .map((s) => ({ value: s.id, label: s.active === false ? t("sales.sales.label", { name: s.name }) : s.name }));
   return [
-    { label: "Series normales", options: options("normal") },
-    { label: "Series rectificativas", options: options("rectifying") },
+    { label: t("sales.sales.seriesGroups.series"), options: options("normal") },
+    { label: t("sales.sales.seriesGroups.series2"), options: options("rectifying") },
   ];
 }
 
@@ -358,9 +517,10 @@ export function outOfOrderInvoice(invoice: SeriesRef & { number: string }, issue
  * while a rectifying invoice corrects it.
  */
 export function deleteBlocker(invoice: SalesDocument, docs: SalesDocument[]): string | null {
-  if (docs.some((d) => d.kind === "invoice" && d.rectifiesId === invoice.id)) return "tiene una rectificativa";
+  if (docs.some((d) => d.kind === "invoice" && d.rectifiesId === invoice.id))
+    return t("sales.sales.deleteBlocker.corrective");
   if (invoice.number && laterNumberInSeries(seriesOf(invoice).mask, invoice.number, issuedInvoices(docs)))
-    return "no es la última de su serie";
+    return t("sales.sales.deleteBlocker.series");
   return null;
 }
 
@@ -414,136 +574,238 @@ export interface OptionGroup<T extends string = string> {
 }
 
 /** Accounts of group 7 of the PGC, under their subgroup. */
-export const INCOME_TYPE_GROUPS: OptionGroup<IncomeType>[] = [
+export const INCOME_TYPE_GROUPS: LocalizedOptionGroup<IncomeType>[] = [
   {
-    label: "70. Venta de mercaderías o servicios",
+    get label() {
+      return t("sales.sales.incomeTypeGroups.saleServices");
+    },
     options: [
-      { value: "700", label: "700. Venta de mercaderías" },
-      { value: "705", label: "705. Prestación de servicios" },
-      { value: "7098", label: "7098. Otras prestaciones de servicios" },
-      { value: "7099", label: "7099. Otras ventas de mercaderías" },
+      localizedOption("700", "sales.sales.incomeTypeGroups.code700Label"),
+      localizedOption("705", "sales.sales.incomeTypeGroups.code705Label"),
+      localizedOption("7098", "sales.sales.incomeTypeGroups.code7098Label"),
+      localizedOption("7099", "sales.sales.incomeTypeGroups.code7099Label"),
     ],
   },
   {
-    label: "74. Subvenciones",
+    get label() {
+      return t("sales.sales.incomeTypeGroups.label");
+    },
     options: [
-      { value: "740", label: "740. Subvenciones a la explotación" },
-      { value: "746", label: "746. Subvenciones al capital" },
-      { value: "747", label: "747. Otras subvenciones" },
+      localizedOption("740", "sales.sales.incomeTypeGroups.code740Label"),
+      localizedOption("746", "sales.sales.incomeTypeGroups.code746Label"),
+      localizedOption("747", "sales.sales.incomeTypeGroups.code747Label"),
     ],
   },
-  { label: "75. Otros ingresos de gestión", options: [{ value: "752", label: "752. Ingresos por arrendamiento" }] },
-  { label: "76. Ingresos financieros", options: [{ value: "769", label: "769. Ingresos financieros" }] },
+  {
+    get label() {
+      return t("sales.sales.incomeTypeGroups.otherIncome");
+    },
+    options: [localizedOption("752", "sales.sales.incomeTypeGroups.code752Label")],
+  },
+  {
+    get label() {
+      return t("sales.sales.incomeTypeGroups.income");
+    },
+    options: [localizedOption("769", "sales.sales.incomeTypeGroups.code769Label")],
+  },
 ];
 
 export const WITHHOLDING_GROUPS: OptionGroup<WithholdingKind>[] = [
-  { options: [{ value: "none", label: "Sin retención" }] },
   {
-    label: "Valores actuales",
     options: [
-      { value: "modules", label: "1 % · Módulos o actividades ganaderas" },
-      { value: "farming", label: "2 % · Sector agrario" },
-      { value: "newProfessional", label: "7 % · Profesionales en los dos primeros años de actividad" },
-      { value: "professional", label: "15 % · Profesionales" },
-      { value: "rental", label: "19 % · Alquileres o intereses (capital mobiliario)" },
-      { value: "imageRights", label: "24 % · Cesión de derechos de imagen" },
+      {
+        value: "none",
+        get label() {
+          return t("sales.sales.withholdingGroups.noneLabel");
+        },
+      },
     ],
   },
   {
-    label: "Valores bonificados (Ceuta y Melilla)",
+    get label() {
+      return t("sales.sales.withholdingGroups.label");
+    },
+    options: [
+      {
+        value: "modules",
+        get label() {
+          return t("sales.sales.withholdingGroups.modulesLabel");
+        },
+      },
+      {
+        value: "farming",
+        get label() {
+          return t("sales.sales.withholdingGroups.farmingLabel");
+        },
+      },
+      {
+        value: "newProfessional",
+        get label() {
+          return t("sales.sales.withholdingGroups.newProfessionalLabel");
+        },
+      },
+      {
+        value: "professional",
+        get label() {
+          return t("sales.sales.withholdingGroups.professionalLabel");
+        },
+      },
+      {
+        value: "rental",
+        get label() {
+          return t("sales.sales.withholdingGroups.rentalLabel");
+        },
+      },
+      {
+        value: "imageRights",
+        get label() {
+          return t("sales.sales.withholdingGroups.imageRightsLabel");
+        },
+      },
+    ],
+  },
+  {
+    get label() {
+      return t("sales.sales.withholdingGroups.label2");
+    },
     options: [
       {
         value: "ceutaNewProfessional",
-        label: "2,8 % · Profesionales en los dos primeros años de actividad (Ceuta y Melilla)",
+        get label() {
+          return t("sales.sales.withholdingGroups.ceutaNewProfessionalLabel");
+        },
       },
-      { value: "ceutaProfessional", label: "6 % · Profesionales (de Ceuta y Melilla)" },
-      { value: "ceutaRental", label: "7,6 % · Alquiler (Ceuta y Melilla)" },
+      {
+        value: "ceutaProfessional",
+        get label() {
+          return t("sales.sales.withholdingGroups.ceutaProfessionalLabel");
+        },
+      },
+      {
+        value: "ceutaRental",
+        get label() {
+          return t("sales.sales.withholdingGroups.ceutaRentalLabel");
+        },
+      },
     ],
   },
   {
-    label: "Valores antiguos",
+    get label() {
+      return t("sales.sales.withholdingGroups.label3");
+    },
     options: [
       {
         value: "legacyCeutaNewProfessional2018",
-        label: "3,5 % · Profesionales Ceuta y Melilla en los dos primeros años (para facturas anteriores 05-Jul-18)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyCeutaNewProfessional2018Label");
+        },
       },
       {
         value: "legacyCeutaNewProfessional2015",
-        label: "4,5 % · Profesionales Ceuta y Melilla en los dos primeros años (para facturas anteriores 12-Jul-15)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyCeutaNewProfessional2015Label");
+        },
       },
       {
         value: "legacyCeutaProfessional2018",
-        label: "7,5 % · Profesionales de Ceuta y Melilla (para facturas anteriores al 05-Jul-18)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyCeutaProfessional2018Label");
+        },
       },
       {
         value: "legacyNewProfessional2015",
-        label: "9 % · Profesionales en los 2 primeros años de actividad (para facturas anteriores 12-Jul-15)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyNewProfessional2015Label");
+        },
       },
       {
         value: "legacyCeutaProfessional2015",
-        label: "9,5 % · Profesionales de Ceuta y Melilla (para facturas anteriores 12-Jul-15)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyCeutaProfessional2015Label");
+        },
       },
       {
         value: "legacyCeutaProfessional2014",
-        label: "10,5 % · Profesionales de Ceuta y Melilla (para ejercicios anteriores al 2015)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyCeutaProfessional2014Label");
+        },
       },
-      { value: "legacyRental2009", label: "18 % · Alquileres (para ejercicios anteriores al 2010)" },
+      {
+        value: "legacyRental2009",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyRental2009Label");
+        },
+      },
       {
         value: "legacyRental2015",
-        label: "19,5 % · Alquileres o intereses (capital mobiliario) (para ejercicios anteriores al 2016)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyRental2015Label");
+        },
       },
       {
         value: "legacyRentalJuly2015",
-        label: "20 % · Alquileres o intereses (capital mobiliario) (para facturas anteriores 12-Jul-15)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyRentalJuly2015Label");
+        },
       },
       {
         value: "legacyProfessional2014",
-        label: "21 % · Profesionales o alquileres (para ejercicios anteriores al 2015)",
+        get label() {
+          return t("sales.sales.withholdingGroups.legacyProfessional2014Label");
+        },
       },
     ],
   },
 ];
 
-export const OPERATION_TYPES: { value: OperationType; label: string; hint: string }[] = [
-  { value: "national", label: "Nacional", hint: "Si el destinatario tiene el domicilio social en España." },
-  {
-    value: "exempt",
-    label: "Nacional exenta",
-    hint: "Si la actividad está exenta de IVA: medicina, enseñanza reglada, seguros, etc.",
-  },
-  { value: "notSubject", label: "Nacional no sujeta", hint: "Si la actividad no está sujeta a IVA." },
-  {
-    value: "reverseCharge",
-    label: "Inversión del sujeto pasivo",
-    hint: "Por ejemplo, facturas de importación de servicios, ejecuciones de obra, entrega de chatarra, etc.",
-  },
-  {
-    value: "intraEu",
-    label: "Intracomunitaria",
-    hint: "Empresa o autónomo de otro país de la UE inscrito en el VIES.",
-  },
-  {
-    value: "export",
-    label: "Exportación",
-    hint: "Entregas a Canarias, Ceuta, Melilla o fuera de la UE.",
-  },
+export const OPERATION_TYPES: (LocalizedOption<OperationType> & { hint: string })[] = [
+  localizedOption("national", "sales.sales.operationTypes.nationalLabel", "sales.sales.operationTypes.nationalHint"),
+  localizedOption("exempt", "sales.sales.operationTypes.exemptLabel", "sales.sales.operationTypes.exemptHint"),
+  localizedOption(
+    "notSubject",
+    "sales.sales.operationTypes.notSubjectLabel",
+    "sales.sales.operationTypes.notSubjectHint",
+  ),
+  localizedOption(
+    "reverseCharge",
+    "sales.sales.operationTypes.reverseChargeLabel",
+    "sales.sales.operationTypes.reverseChargeHint",
+  ),
+  localizedOption("intraEu", "sales.sales.operationTypes.intraEuLabel", "sales.sales.operationTypes.intraEuHint"),
+  localizedOption("export", "sales.sales.operationTypes.exportLabel", "sales.sales.operationTypes.exportHint"),
 ];
 
 export const RENTAL_LOCATIONS: Option<RentalLocation>[] = [
   {
     value: "spain",
-    label: "Con referencia catastral, en España salvo País Vasco y Navarra",
+    get label() {
+      return t("sales.sales.rentalLocations.spainLabel");
+    },
   },
   {
     value: "basqueCountry",
-    label: "Con referencia catastral, en el País Vasco",
+    get label() {
+      return t("sales.sales.rentalLocations.basqueCountryLabel");
+    },
   },
-  { value: "navarre", label: "Con referencia catastral, en Navarra" },
+  {
+    value: "navarre",
+    get label() {
+      return t("sales.sales.rentalLocations.navarreLabel");
+    },
+  },
   {
     value: "noCadastralRef",
-    label: "En España, sin referencia catastral",
+    get label() {
+      return t("sales.sales.rentalLocations.noCadastralRefLabel");
+    },
   },
-  { value: "abroad", label: "En el extranjero" },
+  {
+    value: "abroad",
+    get label() {
+      return t("sales.sales.rentalLocations.abroadLabel");
+    },
+  },
 ];
 
 /** "7,5 %" */
@@ -552,18 +814,36 @@ export const ratePercent = (rate: number) => `${String(Math.round(rate * 10_000)
 export const VAT_RATE_OPTIONS: Option[] = INVOICE_VAT_RATES.map((r) => ({ value: String(r), label: ratePercent(r) }));
 
 const SURCHARGE_HINTS: Record<number, string> = {
-  0: "Para los artículos que no tienen recargo de equivalencia",
-  0.0026: "Para los artículos con IVA al tipo reducido del 2 %",
-  0.005: "Para los artículos con IVA al tipo reducido del 4 %",
-  0.0062: "Para los artículos con IVA al tipo reducido del 5 %",
-  0.01: "Para los artículos con IVA al tipo reducido del 7,5 %",
-  0.014: "Para los artículos con IVA al tipo reducido del 10 %",
-  0.0175: "Para la venta de tabaco",
-  0.052: "Para los artículos con IVA al tipo general del 21 %",
+  get 0() {
+    return t("sales.sales.surchargeHints.surcharge");
+  },
+  get 0.0026() {
+    return t("sales.sales.surchargeHints.vatType");
+  },
+  get 0.005() {
+    return t("sales.sales.surchargeHints.vatType2");
+  },
+  get 0.0062() {
+    return t("sales.sales.surchargeHints.vatType3");
+  },
+  get 0.01() {
+    return t("sales.sales.surchargeHints.vatType4");
+  },
+  get 0.014() {
+    return t("sales.sales.surchargeHints.vatType5");
+  },
+  get 0.0175() {
+    return t("sales.sales.surchargeHints.sale");
+  },
+  get 0.052() {
+    return t("sales.sales.surchargeHints.vatType6");
+  },
 };
 
 export const SURCHARGE_OPTIONS: Option[] = SURCHARGE_RATES.map((r) => ({
   value: String(r),
   label: ratePercent(r),
-  title: SURCHARGE_HINTS[r],
+  get title() {
+    return SURCHARGE_HINTS[r];
+  },
 }));

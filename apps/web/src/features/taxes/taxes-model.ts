@@ -1,5 +1,7 @@
+import { t } from "@/i18n";
 import {
   defaultPeriod,
+  periodKey,
   EXPENSE_BOXES_100,
   type CalendarStatus,
   type FilingStatus,
@@ -20,8 +22,7 @@ export const INTRA_EU_PATH = "/impuestos/intracomunitarias";
 
 /** A model page opened on a period: "/impuestos/iva?periodo=2026-T3". */
 export function modelPath(path: string, period: Period): string {
-  const key = period.quarter === null ? String(period.year) : `${period.year}-T${period.quarter}`;
-  return `${path}?periodo=${key}`;
+  return `${path}?periodo=${periodKey(period)}`;
 }
 
 /** Switching to a quarterly form keeps the year: the quarter being filed, or Q4 of past years. */
@@ -32,40 +33,104 @@ export function quarterOf(year: number, today: Date): Period {
 }
 
 export const FILING_STATUS: Record<FilingStatus, { label: string; tone: BadgeProps["tone"]; hint: string }> = {
-  upcoming: { label: "Sin empezar", tone: "neutral", hint: "El periodo todavía no ha empezado." },
-  inProgress: { label: "En curso", tone: "primary", hint: "El periodo no ha terminado: las cifras pueden cambiar." },
-  open: { label: "Por presentar", tone: "warning", hint: "Ya se puede presentar y el plazo sigue abierto." },
-  closed: { label: "Plazo cerrado", tone: "neutral", hint: "El plazo de presentación ya ha terminado." },
+  upcoming: {
+    get label() {
+      return t("taxes.taxes.filingStatus.upcomingLabel");
+    },
+    tone: "neutral",
+    get hint() {
+      return t("taxes.taxes.filingStatus.upcomingHint");
+    },
+  },
+  inProgress: {
+    get label() {
+      return t("taxes.taxes.filingStatus.inProgressLabel");
+    },
+    tone: "primary",
+    get hint() {
+      return t("taxes.taxes.filingStatus.inProgressHint");
+    },
+  },
+  open: {
+    get label() {
+      return t("taxes.taxes.filingStatus.openLabel");
+    },
+    tone: "warning",
+    get hint() {
+      return t("taxes.taxes.filingStatus.openHint");
+    },
+  },
+  closed: {
+    get label() {
+      return t("taxes.taxes.filingStatus.closedLabel");
+    },
+    tone: "neutral",
+    get hint() {
+      return t("taxes.taxes.filingStatus.closedHint");
+    },
+  },
 };
 
 export const CALENDAR_STATUS: Record<CalendarStatus, { label: string; tone: BadgeProps["tone"]; hint: string }> = {
   ...FILING_STATUS,
   waiting: {
-    label: "Plazo sin abrir",
+    get label() {
+      return t("taxes.taxes.calendarStatus.waitingLabel");
+    },
     tone: "neutral",
-    hint: "El periodo ha terminado, pero el plazo de presentación todavía no ha empezado.",
+    get hint() {
+      return t("taxes.taxes.calendarStatus.waitingHint");
+    },
   },
 };
 
 /** The monthly RETA fee is a direct debit, not a filing. */
 export const CHARGE_STATUS: Record<CalendarStatus, { label: string; tone: BadgeProps["tone"]; hint: string }> = {
   upcoming: {
-    label: "Próximo cargo",
+    get label() {
+      return t("taxes.taxes.chargeStatus.upcomingLabel");
+    },
     tone: "neutral",
-    hint: "La Seguridad Social la carga el último día hábil del mes.",
+    get hint() {
+      return t("taxes.taxes.chargeStatus.upcomingHint");
+    },
   },
   inProgress: {
-    label: "Próximo cargo",
+    get label() {
+      return t("taxes.taxes.chargeStatus.upcomingLabel");
+    },
     tone: "primary",
-    hint: "La Seguridad Social la carga el último día hábil del mes.",
+    get hint() {
+      return t("taxes.taxes.chargeStatus.upcomingHint");
+    },
   },
   waiting: {
-    label: "Próximo cargo",
+    get label() {
+      return t("taxes.taxes.chargeStatus.upcomingLabel");
+    },
     tone: "primary",
-    hint: "La Seguridad Social la carga el último día hábil del mes.",
+    get hint() {
+      return t("taxes.taxes.chargeStatus.upcomingHint");
+    },
   },
-  open: { label: "Se carga hoy", tone: "warning", hint: "Comprueba que tienes saldo en la cuenta domiciliada." },
-  closed: { label: "Cargada", tone: "neutral", hint: "La cuota de este mes ya se ha cargado." },
+  open: {
+    get label() {
+      return t("taxes.taxes.chargeStatus.openLabel");
+    },
+    tone: "warning",
+    get hint() {
+      return t("taxes.taxes.chargeStatus.openHint");
+    },
+  },
+  closed: {
+    get label() {
+      return t("taxes.taxes.chargeStatus.closedLabel");
+    },
+    tone: "neutral",
+    get hint() {
+      return t("taxes.taxes.chargeStatus.closedHint");
+    },
+  },
 };
 
 /** Official pages to file each form, linked as they are. */
@@ -88,11 +153,10 @@ export const ONLINE_ONLY_FORMS = new Set<FormCode>(["190", "180", "347"]);
 export type FormCode = keyof typeof AEAT_LINKS;
 
 /** Shared caveat of every calculation: it only knows what was recorded. */
-export const ONLY_RECORDED =
-  "Solo cuenta lo que has registrado en cuentalibre: si tienes otras actividades fuera de la app o usas otro método de estimación, ajusta las cifras antes de presentar.";
+export const onlyRecorded = () => t("taxes.taxes.onlyRecorded.account");
 
 /** Who the VAT and income tax calculations are for. */
-export const ACTIVITY_SCOPE = "No sirve para actividades agrícolas, ganaderas, forestales o pesqueras.";
+export const activityScope = () => t("taxes.taxes.activityScope.activities");
 
 /*
  * Layout of each form: sections of rows, each row a label and its cells. A cell is a box of
@@ -137,177 +201,111 @@ const info = (label: string, hint: Hint, ...cells: Cell[]): FormRow => ({ label,
 const totalInfo = (label: string, hint: Hint, ...cells: Cell[]): FormRow => ({ label, cells, hint, total: true });
 const rate = (text: string): Cell => ({ text, unit: "%" });
 /** A box of the form that is left blank. */
-const leave = (box: string): Cell => ({ text: "Dejar en blanco", box });
+const leave = (box: string): Cell => ({ text: t("taxes.taxes.leave.text"), box });
 
-export const LAYOUT_303: FormSection[] = [
+export const layout303 = (): FormSection[] => [
   {
-    title: "IVA devengado",
+    get title() {
+      return t("taxes.taxes.layout303.vat");
+    },
     columns: ["Base imponible", "Tipo %", "Cuota"],
     rows: [
-      row("Régimen general", "150", "151", "152"),
+      row(t("taxes.taxes.layout303.regime"), "150", "151", "152"),
       row("", "165", "166", "167"),
       row("", "01", "02", "03"),
       row("", "153", "154", "155"),
       row("", "04", "05", "06"),
       row("", "07", "08", "09"),
+      info(t("taxes.taxes.layout303.intraEuServices"), t("taxes.taxes.layout303.purchasesCountry"), "10", null, "11"),
+      info(t("taxes.taxes.layout303.operationsInvestment"), t("taxes.taxes.layout303.purchases"), "12", null, "13"),
       info(
-        "Adquisiciones intracomunitarias de bienes y servicios",
-        "Compras a empresas de otro país de la UE inscritas en el VIES: te repercutes el IVA aquí y lo deduces en [36] y [37] (o [38] y [39] si es un bien de inversión).",
-        "10",
-        null,
-        "11",
-      ),
-      info(
-        "Otras operaciones con inversión del sujeto pasivo (excepto adq. intracom.)",
-        "Compras en las que pagas tú el IVA en lugar del proveedor, como los servicios de empresas de fuera de la UE: te repercutes el IVA aquí y lo deduces en [28] y [29].",
-        "12",
-        null,
-        "13",
-      ),
-      info(
-        "Modificación de bases y cuotas",
-        "Facturas rectificativas emitidas en el trimestre que corrigen ventas de periodos anteriores.",
+        t("taxes.taxes.layout303.contributions"),
+        t("taxes.taxes.layout303.invoicesIssuedQuarter"),
         "14",
         null,
         "15",
       ),
-      row("Recargo de equivalencia", "156", "157", "158"),
+      row(t("taxes.taxes.layout303.surcharge"), "156", "157", "158"),
       row("", "168", "169", "170"),
       row("", "16", "17", "18"),
       row("", "19", "20", "21"),
       row("", "22", "23", "24"),
-      row("Modificación de bases y cuotas del recargo de equivalencia", "25", null, "26"),
-      total("Total cuota devengada", null, null, "27"),
+      row(t("taxes.taxes.layout303.contributionsSurcharge"), "25", null, "26"),
+      total(t("taxes.taxes.layout303.totalContribution"), null, null, "27"),
     ],
-    note: "Los tipos del 2 %, 5 % y 7,5 % y sus recargos ya no existen desde 2025: sus casillas quedan a cero. El recargo de equivalencia no se desglosa y el recargo al 0 % se trata como si no hubiera recargo: si lo repercutes, ajústalo a mano en la sede de la AEAT. En criterio de caja, los cobros de esos tipos antiguos se introducen a mano en la casilla [108] al presentar.",
+    get note() {
+      return t("taxes.taxes.layout303.types");
+    },
   },
   {
-    title: "IVA deducible",
+    get title() {
+      return t("common.deductibleVat");
+    },
     columns: ["Base", "Cuota"],
     rows: [
       info(
-        "Por cuotas soportadas en operaciones interiores corrientes",
-        "IVA de tus facturas recibidas de proveedores españoles, en la parte imputada a la actividad, más el IVA que te repercutes en [13].",
+        t("taxes.taxes.layout303.contributionsOperations"),
+        t("taxes.taxes.layout303.vatInvoicesReceivedSuppliers"),
         "28",
         "29",
       ),
-      info(
-        "Por cuotas soportadas en operaciones interiores con bienes de inversión",
-        "IVA de las compras de bienes de inversión (ordenadores, mobiliario, vehículos…) a proveedores españoles.",
-        "30",
-        "31",
-      ),
-      info(
-        "Por cuotas soportadas en las importaciones de bienes corrientes",
-        "IVA pagado en la aduana al importar bienes de fuera de la UE.",
-        "32",
-        "33",
-      ),
-      row("Por cuotas soportadas en las importaciones de bienes de inversión", "34", "35"),
-      info(
-        "En adquisiciones intracomunitarias de bienes y servicios corrientes",
-        "El IVA que te repercutes en [11] se deduce aquí en la misma proporción que el resto de la factura.",
-        "36",
-        "37",
-      ),
-      row("En adquisiciones intracomunitarias de bienes de inversión", "38", "39"),
-      info(
-        "Rectificación de deducciones",
-        "Facturas rectificativas recibidas que corrigen compras de periodos anteriores.",
-        "40",
-        "41",
-      ),
-      total("Total a deducir", null, "45"),
-      totalInfo(
-        "Resultado régimen general ([27] − [45])",
-        "IVA que has cobrado menos el que puedes deducir. Si es negativo, Hacienda te debe esa diferencia.",
-        null,
-        "46",
-      ),
+      info(t("taxes.taxes.layout303.contributionsOperations2"), t("taxes.taxes.layout303.vatPurchases"), "30", "31"),
+      info(t("taxes.taxes.layout303.contributionsImports"), t("taxes.taxes.layout303.vatPaidImport"), "32", "33"),
+      row(t("taxes.taxes.layout303.contributionsImports2"), "34", "35"),
+      info(t("taxes.taxes.layout303.intraEuServices2"), t("taxes.taxes.layout303.vat2"), "36", "37"),
+      row(t("taxes.taxes.layout303.intraEuInvestment"), "38", "39"),
+      info(t("taxes.taxes.layout303.rectification"), t("taxes.taxes.layout303.invoicesReceivedPurchases"), "40", "41"),
+      total(t("taxes.taxes.layout303.total"), null, "45"),
+      totalInfo(t("taxes.taxes.layout303.regime2"), t("taxes.taxes.layout303.vatCollected"), null, "46"),
     ],
   },
   {
-    title: "Información adicional",
+    get title() {
+      return t("taxes.taxes.layout303.information");
+    },
     rows: [
-      info(
-        "Entregas intracomunitarias de bienes y servicios",
-        "Ventas sin IVA a empresas de otro país de la UE inscritas en el VIES (tipo de operación Intracomunitaria). También se declaran en el 349.",
-        "59",
-      ),
-      info("Exportaciones y operaciones asimiladas", "Ventas de bienes que salen fuera de la UE.", "60"),
-      info(
-        "Operaciones no sujetas por reglas de localización (excepto las incluidas en la casilla 123)",
-        "Ventas que no tributan en España por el lugar donde se prestan, como servicios a empresas de fuera de la UE.",
-        "120",
-      ),
-      info(
-        "Operaciones sujetas con inversión del sujeto pasivo",
-        "Ventas en las que es tu cliente quien declara el IVA, por ejemplo algunas obras y entregas de inmuebles.",
-        "122",
-      ),
+      info(t("taxes.taxes.layout303.intraEuServices3"), t("taxes.taxes.layout303.salesWithoutVat"), "59"),
+      info(t("taxes.taxes.layout303.exportsOperations"), t("taxes.taxes.layout303.sales"), "60"),
+      info(t("taxes.taxes.layout303.operations"), t("taxes.taxes.layout303.sales2"), "120"),
+      info(t("taxes.taxes.layout303.operationsInvestment2"), t("taxes.taxes.layout303.salesClient"), "122"),
     ],
   },
   {
-    title: "Criterio de caja",
+    get title() {
+      return t("taxes.taxes.layout303.cash");
+    },
     columns: ["Base imponible", "Cuota"],
-    rows: [
-      row(
-        "Entregas y prestaciones en criterio de caja que se habrían devengado por la regla general (art. 75 LIVA)",
-        "62",
-        "63",
-      ),
-      row("Adquisiciones a las que se aplica o afecta el régimen especial del criterio de caja", "74", "75"),
-    ],
-    note: "Solo para quienes están acogidos al régimen especial del criterio de caja o son destinatarios de operaciones afectadas por él.",
+    rows: [row(t("taxes.taxes.layout303.cash2"), "62", "63"), row(t("taxes.taxes.layout303.rows"), "74", "75")],
+    get note() {
+      return t("taxes.taxes.layout303.regime3");
+    },
   },
   {
-    title: "Resultado",
+    get title() {
+      return t("taxes.taxes.layout303.title");
+    },
     rows: [
-      total("Suma de resultados", "64"),
-      info(
-        "Atribuible a la Administración del Estado (%)",
-        "Es el 100 %, salvo si tienes el domicilio fiscal en Navarra o el País Vasco: entonces indica el porcentaje que corresponda y ajusta el resto de casillas.",
-        "65",
-      ),
-      row("Atribuible a la Administración del Estado", "66"),
+      total(t("taxes.taxes.layout303.rows2"), "64"),
+      info(t("taxes.taxes.layout303.status"), t("taxes.taxes.layout303.rows3"), "65"),
+      row(t("taxes.taxes.layout303.status2"), "66"),
       {
-        label: "Cuotas a compensar pendientes de periodos anteriores",
+        get label() {
+          return t("taxes.taxes.layout303.rowsLabel");
+        },
         cells: ["110"],
         hint: {
-          text: [
-            "Si el 303 del periodo anterior salió negativo y lo dejaste **a compensar**, ese importe va aquí para descontarlo.",
-            "cuentalibre lo calcula con tus datos; puedes corregirlo.",
-          ],
+          text: [t("taxes.taxes.layout303.rowsHintText"), t("taxes.taxes.layout303.rowsHintText2")],
         },
       },
-      info(
-        "Cuotas a compensar de periodos anteriores aplicadas en este periodo",
-        "La parte de [110] que se descuenta este trimestre: como mucho, lo que sale a ingresar en [66].",
-        "78",
-      ),
-      info(
-        "Cuotas a compensar de periodos previos pendientes para periodos posteriores ([110] − [78])",
-        "Lo que queda de [110] para los trimestres siguientes. No incluye lo que este trimestre deja a compensar.",
-        "87",
-      ),
-      row("Resultado ([66] − [78] + [68])", "69"),
-      info(
-        "Resultados a ingresar de anteriores autoliquidaciones del mismo periodo",
-        "Solo en declaraciones complementarias: lo que ya ingresaste en declaraciones anteriores de este mismo periodo.",
-        leave("70"),
-      ),
-      info(
-        "Devoluciones acordadas por anteriores autoliquidaciones del mismo periodo",
-        "Solo en declaraciones complementarias: lo que Hacienda ya te devolvió por declaraciones anteriores de este mismo periodo.",
-        leave("109"),
-      ),
+      info(t("taxes.taxes.layout303.contributionsOffset"), t("taxes.taxes.layout303.rows4"), "78"),
+      info(t("taxes.taxes.layout303.contributionsOffsetPending"), t("taxes.taxes.layout303.quarters"), "87"),
+      row(t("taxes.taxes.layout303.rows5"), "69"),
+      info(t("taxes.taxes.layout303.pay"), t("taxes.taxes.layout303.rows6"), leave("70")),
+      info(t("taxes.taxes.layout303.rows7"), t("taxes.taxes.layout303.rows8"), leave("109")),
       totalInfo(
-        "Resultado de la liquidación ([69] − [70] + [109])",
+        t("taxes.taxes.layout303.rows9"),
         {
-          text: [
-            "**Negativo en el 1T, 2T o 3T:** queda a compensar en el trimestre siguiente.",
-            "**Negativo en el 4T:** puedes pedir la devolución o compensarlo el año siguiente. El fichero lleva lo que elijas junto al resultado; el IBAN de la devolución se indica en la sede.",
-          ],
+          text: [t("taxes.taxes.layout303.rowsText"), t("taxes.taxes.layout303.rowsText2")],
         },
         "71",
       ),
@@ -316,18 +314,20 @@ export const LAYOUT_303: FormSection[] = [
 ];
 
 /** Last 303 of the year of filers exempt from form 390: their volume of operations. */
-export const LAYOUT_303_ANNUAL: FormSection[] = [
+export const layout303Annual = (): FormSection[] => [
   {
-    title: "Operaciones realizadas en el ejercicio",
+    get title() {
+      return t("taxes.taxes.layout303Annual.operationsYear");
+    },
     rows: [
-      row("Operaciones en régimen general", "80"),
-      row("Operaciones en criterio de caja que se habrían devengado por la regla general (art. 75 LIVA)", "81"),
-      row("Entregas intracomunitarias de bienes y servicios", "93"),
-      row("Exportaciones y otras operaciones exentas con derecho a deducción", "94"),
-      row("Operaciones exentas sin derecho a deducción", "83"),
-      row("Operaciones no sujetas por reglas de localización (excepto las incluidas en la casilla 126)", "84"),
-      row("Operaciones sujetas con inversión del sujeto pasivo", "125"),
-      total("Total volumen de operaciones", "88"),
+      row(t("taxes.taxes.layout303Annual.operationsRegime"), "80"),
+      row(t("taxes.taxes.layout303Annual.operationsCash"), "81"),
+      row(t("taxes.taxes.layout303Annual.intraEuServices"), "93"),
+      row(t("taxes.taxes.layout303Annual.exportsOperations"), "94"),
+      row(t("taxes.taxes.layout303Annual.operationsWithoutDeduction"), "83"),
+      row(t("taxes.taxes.layout303Annual.operations"), "84"),
+      row(t("taxes.taxes.layout303Annual.operationsInvestment"), "125"),
+      total(t("taxes.taxes.layout303Annual.totalOperations"), "88"),
     ],
   },
 ];
@@ -335,13 +335,15 @@ export const LAYOUT_303_ANNUAL: FormSection[] = [
 const ratesRows = (label: string, boxes: [string, string][], rates: string[]): FormRow[] =>
   boxes.map(([base, vat], i) => row(i === 0 ? label : "", base, rate(rates[i]!), vat));
 
-export const LAYOUT_390: FormSection[] = [
+export const layout390 = (): FormSection[] => [
   {
-    title: "Operaciones en régimen general · IVA devengado",
+    get title() {
+      return t("taxes.taxes.layout390.operationsRegimeVat");
+    },
     columns: ["Base imponible", "Tipo %", "Cuota"],
     rows: [
       ...ratesRows(
-        "Régimen ordinario",
+        t("taxes.taxes.layout390.regime"),
         [
           ["700", "701"],
           ["01", "02"],
@@ -351,7 +353,7 @@ export const LAYOUT_390: FormSection[] = [
         ["0", "4", "10", "21"],
       ),
       ...ratesRows(
-        "Régimen especial del criterio de caja",
+        t("taxes.taxes.layout390.regimeCash"),
         [
           ["708", "709"],
           ["643", "644"],
@@ -361,7 +363,7 @@ export const LAYOUT_390: FormSection[] = [
         ["0", "4", "10", "21"],
       ),
       ...ratesRows(
-        "Adquisiciones intracomunitarias de bienes",
+        t("taxes.taxes.layout390.intraEu"),
         [
           ["716", "717"],
           ["21", "22"],
@@ -371,7 +373,7 @@ export const LAYOUT_390: FormSection[] = [
         ["0", "4", "10", "21"],
       ),
       ...ratesRows(
-        "Adquisiciones intracomunitarias de servicios",
+        t("taxes.taxes.layout390.intraEuServices"),
         [
           ["720", "721"],
           ["545", "546"],
@@ -380,11 +382,11 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["0", "4", "10", "21"],
       ),
-      row("IVA devengado en otros supuestos de inversión del sujeto pasivo", "27", null, "28"),
-      row("Modificación de bases y cuotas", "29", null, "30"),
-      total("Total bases y cuotas IVA", "33", null, "34"),
+      row(t("taxes.taxes.layout390.vatOtherInvestment"), "27", null, "28"),
+      row(t("taxes.taxes.layout390.contributions"), "29", null, "30"),
+      total(t("taxes.taxes.layout390.totalContributionsVat"), "33", null, "34"),
       ...ratesRows(
-        "Recargo de equivalencia",
+        t("taxes.taxes.layout390.surcharge"),
         [
           ["35", "36"],
           ["599", "600"],
@@ -393,16 +395,18 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["0,5", "1,4", "5,2", "1,75"],
       ),
-      row("Modificación recargo de equivalencia", "43", null, "44"),
-      total("Total cuotas IVA y recargo de equivalencia", null, null, "47"),
+      row(t("taxes.taxes.layout390.surcharge2"), "43", null, "44"),
+      total(t("taxes.taxes.layout390.totalContributionsVatSurcharge"), null, null, "47"),
     ],
   },
   {
-    title: "IVA deducible",
+    get title() {
+      return t("common.deductibleVat");
+    },
     columns: ["Base imponible", "Tipo %", "Cuota"],
     rows: [
       ...ratesRows(
-        "Operaciones interiores de bienes y servicios corrientes",
+        t("taxes.taxes.layout390.operationsServices"),
         [
           ["190", "191"],
           ["603", "604"],
@@ -410,9 +414,9 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["4", "10", "21"],
       ),
-      row("Total", "48", null, "49"),
+      row(t("common.total"), "48", null, "49"),
       ...ratesRows(
-        "Operaciones interiores de bienes de inversión",
+        t("taxes.taxes.layout390.operationsInvestment"),
         [
           ["196", "197"],
           ["611", "612"],
@@ -420,9 +424,9 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["4", "10", "21"],
       ),
-      row("Total", "50", null, "51"),
+      row(t("common.total"), "50", null, "51"),
       ...ratesRows(
-        "Importaciones de bienes corrientes",
+        t("taxes.taxes.layout390.imports"),
         [
           ["202", "203"],
           ["619", "620"],
@@ -430,9 +434,9 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["4", "10", "21"],
       ),
-      row("Total", "52", null, "53"),
+      row(t("common.total"), "52", null, "53"),
       ...ratesRows(
-        "Importaciones de bienes de inversión",
+        t("taxes.taxes.layout390.importsInvestment"),
         [
           ["208", "209"],
           ["623", "624"],
@@ -440,9 +444,9 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["4", "10", "21"],
       ),
-      row("Total", "54", null, "55"),
+      row(t("common.total"), "54", null, "55"),
       ...ratesRows(
-        "Adquisiciones intracomunitarias de bienes corrientes",
+        t("taxes.taxes.layout390.intraEu2"),
         [
           ["214", "215"],
           ["627", "628"],
@@ -450,9 +454,9 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["4", "10", "21"],
       ),
-      row("Total", "56", null, "57"),
+      row(t("common.total"), "56", null, "57"),
       ...ratesRows(
-        "Adquisiciones intracomunitarias de bienes de inversión",
+        t("taxes.taxes.layout390.intraEuInvestment"),
         [
           ["220", "221"],
           ["631", "632"],
@@ -460,9 +464,9 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["4", "10", "21"],
       ),
-      row("Total", "58", null, "59"),
+      row(t("common.total"), "58", null, "59"),
       ...ratesRows(
-        "Adquisiciones intracomunitarias de servicios",
+        t("taxes.taxes.layout390.intraEuServices"),
         [
           ["587", "588"],
           ["635", "636"],
@@ -470,164 +474,174 @@ export const LAYOUT_390: FormSection[] = [
         ],
         ["4", "10", "21"],
       ),
-      row("Total", "597", null, "598"),
-      row(
-        "Cuotas deducibles en virtud de resolución administrativa o sentencia firmes con tipos no vigentes",
-        "660",
-        null,
-        "661",
-      ),
-      row("Rectificación de deducciones", "639", null, "62"),
-      total("Suma de deducciones", null, null, "64"),
-      total("Resultado régimen general ([47] − [64])", null, null, "65"),
+      row(t("common.total"), "597", null, "598"),
+      row(t("taxes.taxes.layout390.contributions2"), "660", null, "661"),
+      row(t("taxes.taxes.layout390.rectification"), "639", null, "62"),
+      total(t("taxes.taxes.layout390.rows"), null, null, "64"),
+      total(t("taxes.taxes.layout390.regime2"), null, null, "65"),
     ],
   },
   {
-    title: "Resultado liquidación anual",
+    get title() {
+      return t("taxes.taxes.layout390.annual");
+    },
     rows: [
-      row("Regularización de cuotas del art. 80.Cinco.5ª LIVA", "658"),
-      row("Suma de resultados ([65] + [658])", "84"),
-      row("IVA a la importación liquidado por la Aduana", "659"),
+      row(t("taxes.taxes.layout390.contributions3"), "658"),
+      row(t("taxes.taxes.layout390.rows2"), "84"),
+      row(t("taxes.taxes.layout390.vatImport"), "659"),
       {
-        label: "Compensación de cuotas del ejercicio anterior",
+        get label() {
+          return t("taxes.taxes.layout390.rowsLabel");
+        },
         cells: ["85"],
-        hint: "Si el 303 del 4T del año anterior salió negativo y no pediste la devolución, el importe pendiente de compensar va aquí, en positivo.",
+        get hint() {
+          return t("taxes.taxes.layout390.rowsHint");
+        },
       },
-      total("Resultado de la liquidación ([84] + [659] − [85])", "86"),
+      total(t("taxes.taxes.layout390.rows3"), "86"),
     ],
   },
   {
-    title: "Resultado de las liquidaciones",
+    get title() {
+      return t("taxes.taxes.layout390.title");
+    },
     rows: [
       {
-        label: "Total resultados a ingresar en las autoliquidaciones de IVA del ejercicio",
+        get label() {
+          return t("taxes.taxes.layout390.rowsLabel2");
+        },
         cells: ["95"],
-        hint: "Suma de los [71] a ingresar de los cuatro 303 del año.",
+        get hint() {
+          return t("taxes.taxes.layout390.rowsHint2");
+        },
         total: true,
       },
       {
-        label: "Resultado a compensar de la autoliquidación del último periodo",
+        get label() {
+          return t("taxes.taxes.layout390.rowsLabel3");
+        },
         cells: ["97"],
-        hint: "Si el 303 del 4T salió negativo y lo dejaste a compensar. Si pediste la devolución, va en la casilla de devolución de la sede.",
+        get hint() {
+          return t("taxes.taxes.layout390.rowsHint3");
+        },
       },
-      row("Cuotas pendientes de compensación generadas en el ejercicio y distintas de las de la casilla [97]", "662"),
+      row(t("taxes.taxes.layout390.contributionsPending"), "662"),
     ],
   },
   {
-    title: "Volumen de operaciones",
+    get title() {
+      return t("taxes.taxes.layout390.operations");
+    },
     rows: [
-      row("Operaciones en régimen general", "99"),
-      row("Operaciones en criterio de caja que se habrían devengado por la regla general (art. 75 LIVA)", "653"),
-      row("Entregas intracomunitarias de bienes y servicios", "103"),
-      row("Exportaciones y otras operaciones exentas con derecho a deducción", "104"),
-      row("Operaciones exentas sin derecho a deducción", "105"),
-      row("Operaciones no sujetas por reglas de localización (excepto las incluidas en la casilla 126)", "110"),
-      row("Operaciones sujetas con inversión del sujeto pasivo", "125"),
-      total("Total volumen de operaciones", "108"),
+      row(t("taxes.taxes.layout390.operationsRegime"), "99"),
+      row(t("taxes.taxes.layout390.operationsCash"), "653"),
+      row(t("taxes.taxes.layout390.intraEuServices2"), "103"),
+      row(t("taxes.taxes.layout390.exportsOperations"), "104"),
+      row(t("taxes.taxes.layout390.operationsWithoutDeduction"), "105"),
+      row(t("taxes.taxes.layout390.operations2"), "110"),
+      row(t("taxes.taxes.layout390.operationsInvestment2"), "125"),
+      total(t("taxes.taxes.layout390.totalOperations"), "108"),
     ],
   },
   {
-    title: "Operaciones específicas",
+    get title() {
+      return t("taxes.taxes.layout390.operations3");
+    },
     columns: ["Base imponible", "Cuota"],
     rows: [
-      row("Adquisiciones interiores exentas", "230", null),
-      row("Bases imponibles del IVA soportado no deducible", "232", null),
-      row(
-        "Entregas y prestaciones en criterio de caja que se habrían devengado por la regla general (art. 75 LIVA)",
-        "654",
-        "655",
-      ),
-      row("Adquisiciones a las que se aplica o afecta el régimen especial del criterio de caja", "656", "657"),
+      row(t("taxes.taxes.layout390.rows4"), "230", null),
+      row(t("taxes.taxes.layout390.vatDeductible"), "232", null),
+      row(t("taxes.taxes.layout390.cash"), "654", "655"),
+      row(t("taxes.taxes.layout390.rows5"), "656", "657"),
     ],
   },
 ];
 
-export const LAYOUT_130: FormSection[] = [
+export const layout130 = (): FormSection[] => [
   {
-    title: "Actividades en estimación directa",
+    get title() {
+      return t("taxes.taxes.layout130.activities");
+    },
     rows: [
-      row("Ingresos computables desde el 1 de enero", "01"),
+      row(t("taxes.taxes.layout130.income"), "01"),
       {
-        label: "Gastos fiscalmente deducibles desde el 1 de enero",
+        get label() {
+          return t("taxes.taxes.layout130.rowsLabel");
+        },
         cells: ["02"],
-        hint: "En estimación directa simplificada incluyen el 5 % de gastos de difícil justificación, con un máximo de 2.000 € al año.",
+        get hint() {
+          return t("taxes.taxes.layout130.rowsHint");
+        },
       },
-      total("Rendimiento neto ([01] − [02])", "03"),
-      row("20 % del rendimiento neto, si es positivo", "04"),
+      total(t("taxes.taxes.layout130.income2"), "03"),
+      row(t("taxes.taxes.layout130.income3"), "04"),
       info(
-        "Pagos fraccionados de trimestres anteriores del año (suma de los [07] positivos)",
+        t("taxes.taxes.layout130.paymentsQuarters"),
         {
           text: [
-            "Suma de las casillas **[07] positivas** de los 130 anteriores de este año.",
-            "Si en esos trimestres rellenaste la casilla **[16]** por el préstamo de tu vivienda habitual, resta aquí la suma de esas deducciones.",
-            "Calculada con lo presentado en los trimestres cerrados. Si pagaste otra cantidad, corrígela.",
+            t("taxes.taxes.layout130.rowsText"),
+            t("taxes.taxes.layout130.rowsText2"),
+            t("taxes.taxes.layout130.rowsText3"),
           ],
         },
         "05",
       ),
-      info(
-        "Retenciones e ingresos a cuenta desde el 1 de enero",
-        "Retenciones que te han aplicado tus clientes en las facturas emitidas desde el 1 de enero hasta el final del trimestre.",
-        "06",
-      ),
-      total("Pago fraccionado previo del trimestre ([04] − [05] − [06])", "07"),
+      info(t("taxes.taxes.layout130.withholdingsIncomeAccount"), t("taxes.taxes.layout130.withholdingsClients"), "06"),
+      total(t("taxes.taxes.layout130.paymentQuarter"), "07"),
     ],
   },
   {
-    title: "Total liquidación",
+    get title() {
+      return t("taxes.taxes.layout130.total");
+    },
     rows: [
-      row("Suma de pagos fraccionados previos del trimestre", "12"),
+      row(t("taxes.taxes.layout130.paymentsQuarter"), "12"),
       {
-        label: "Minoración por rendimientos bajos (art. 110.3 c RIRPF)",
+        get label() {
+          return t("taxes.taxes.layout130.rowsLabel2");
+        },
         cells: ["13"],
         hint: {
-          text: [
-            "Opcional: cuentalibre la deja **en blanco** para que la rellenes tú, en positivo, si quieres aplicarla.",
-            "Te corresponde si tu rendimiento neto de actividades del año anterior fue **igual o inferior a 12.000 €**. Si no tuviste actividad, cuenta como cero. El importe sale de esta tabla:",
-          ],
+          text: [t("taxes.taxes.layout130.rowsHintText"), t("taxes.taxes.layout130.rowsHintText2")],
           table: {
-            columns: ["Rendimiento neto del año anterior", "Minoración"],
+            columns: [
+              t("taxes.taxes.layout130.rowsHintTableColumns"),
+              t("taxes.taxes.layout130.rowsHintTableColumns2"),
+            ],
             rows: [
-              ["Igual o inferior a 9.000 €", "100 €"],
-              ["Entre 9.000,01 y 10.000 €", "75 €"],
-              ["Entre 10.000,01 y 11.000 €", "50 €"],
-              ["Entre 11.000,01 y 12.000 €", "25 €"],
+              [t("taxes.taxes.layout130.rowsHintTableRows"), "100 €"],
+              [t("taxes.taxes.layout130.rowsHintTableRows2"), "75 €"],
+              [t("taxes.taxes.layout130.rowsHintTableRows3"), "50 €"],
+              [t("taxes.taxes.layout130.rowsHintTableRows4"), "25 €"],
             ],
           },
-          after: [
-            "**No es un ahorro:** solo adelantas menos, y la diferencia la pagas en la renta. En caso de duda, déjala en blanco.",
-          ],
+          after: [t("taxes.taxes.layout130.rowsHintAfter")],
         },
       },
-      total("Diferencia ([12] − [13])", "14"),
+      total(t("taxes.taxes.layout130.rows"), "14"),
       {
-        label: "Resultados negativos de trimestres anteriores",
+        get label() {
+          return t("taxes.taxes.layout130.rowsLabel3");
+        },
         cells: ["15"],
         hint: {
-          text: [
-            "Solo si **[14] es positiva**: resultados negativos de los 130 anteriores de este año que aún no hayas descontado.",
-            "No puedes descontar más que el importe de [14].",
-          ],
+          text: [t("taxes.taxes.layout130.rowsHintText3"), t("taxes.taxes.layout130.rowsHintText4")],
         },
       },
       {
-        label: "Por pagos de préstamos para la vivienda habitual",
+        get label() {
+          return t("taxes.taxes.layout130.rowsLabel4");
+        },
         cells: ["16"],
         hint: {
-          text: [
-            "Solo si **[14] es positiva** y pagas un préstamo para comprar o rehabilitar tu **vivienda habitual**, contratado antes de 2013 y que ya daba derecho a la deducción.",
-            "Puedes deducir el **2 % de [03]**, con un máximo de **660,14 € por trimestre**. Consulta las excepciones en las instrucciones del modelo.",
-          ],
+          text: [t("taxes.taxes.layout130.rowsHintText5"), t("taxes.taxes.layout130.rowsHintText6")],
         },
       },
-      total("Total ([14] − [15] − [16])", "17"),
+      total(t("taxes.taxes.layout130.total2"), "17"),
       totalInfo(
-        "Resultado de la declaración",
+        t("taxes.taxes.layout130.rows2"),
         {
-          text: [
-            "**A ingresar:** puedes domiciliar el pago o pagarlo con un NRC de tu banco al presentar.",
-            "**Negativo:** no pagas nada y puedes descontarlo en la casilla [15] de los siguientes trimestres del año.",
-          ],
+          text: [t("taxes.taxes.layout130.rowsText4"), t("taxes.taxes.layout130.rowsText5")],
         },
         "19",
       ),
@@ -639,198 +653,230 @@ export const LAYOUT_130: FormSection[] = [
 const MANUAL_EXPENSE_BOXES_100 = new Set(["0182", "0183", "0188", "0189", "0198", "0205"]);
 
 const EXPENSE_LABELS_100: Record<(typeof EXPENSE_BOXES_100)[number], string> = {
-  "0181": "Compras de existencias",
-  "0182": "Variación de existencias (disminución)",
-  "0183": "Otros consumos de explotación",
-  "0184": "Sueldos y salarios",
-  "0185": "Seguridad Social a cargo de la empresa",
-  "0186": "Seguridad Social o mutualidad del titular de la actividad",
+  get "0181"() {
+    return t("taxes.taxes.expenseLabels100.purchases");
+  },
+  get "0182"() {
+    return t("taxes.taxes.expenseLabels100.0182");
+  },
+  get "0183"() {
+    return t("taxes.taxes.expenseLabels100.other");
+  },
+  get "0184"() {
+    return t("taxes.taxes.expenseLabels100.0184");
+  },
+  get "0185"() {
+    return t("taxes.taxes.expenseLabels100.chargeBusiness");
+  },
+  get "0186"() {
+    return t("taxes.taxes.expenseLabels100.0186");
+  },
   "0187": "Indemnizaciones",
-  "0188": "Dietas y asignaciones de viaje del personal",
-  "0189": "Aportaciones a sistemas de previsión social del personal",
-  "0190": "Otros gastos de personal",
-  "0191": "Gastos de manutención del contribuyente",
-  "0192": "Arrendamientos y cánones",
-  "0193": "Reparaciones y conservación",
-  "0194": "Suministros (agua, gas, electricidad, telefonía, internet)",
-  "0198": "Otros suministros",
-  "0199": "Servicios de profesionales independientes",
-  "0200": "Primas de seguros",
-  "0202": "Otros servicios exteriores",
-  "0203": "Gastos financieros",
-  "0205": "IVA soportado (recargo de equivalencia…)",
-  "0206": "Otros tributos fiscalmente deducibles",
-  "0208": "Amortización del inmovilizado material",
-  "0227": "Amortización del inmovilizado inmaterial",
-  "0214": "Pérdidas por insolvencia de deudores",
-  "0215": "Mecenazgo: convenios de colaboración",
-  "0216": "Mecenazgo: gastos en actividades de interés general",
-  "0217": "Otros conceptos fiscalmente deducibles",
+  get "0188"() {
+    return t("taxes.taxes.expenseLabels100.0188");
+  },
+  get "0189"() {
+    return t("taxes.taxes.expenseLabels100.0189");
+  },
+  get "0190"() {
+    return t("taxes.taxes.expenseLabels100.otherExpenses");
+  },
+  get "0191"() {
+    return t("taxes.taxes.expenseLabels100.expenses");
+  },
+  get "0192"() {
+    return t("taxes.taxes.expenseLabels100.0192");
+  },
+  get "0193"() {
+    return t("taxes.taxes.expenseLabels100.0193");
+  },
+  get "0194"() {
+    return t("taxes.taxes.expenseLabels100.0194");
+  },
+  get "0198"() {
+    return t("taxes.taxes.expenseLabels100.other2");
+  },
+  get "0199"() {
+    return t("taxes.taxes.expenseLabels100.services");
+  },
+  get "0200"() {
+    return t("taxes.taxes.expenseLabels100.0200");
+  },
+  get "0202"() {
+    return t("taxes.taxes.expenseLabels100.otherServices");
+  },
+  get "0203"() {
+    return t("taxes.taxes.expenseLabels100.expenses2");
+  },
+  get "0205"() {
+    return t("taxes.taxes.expenseLabels100.vatSurcharge");
+  },
+  get "0206"() {
+    return t("taxes.taxes.expenseLabels100.other3");
+  },
+  get "0208"() {
+    return t("taxes.taxes.expenseLabels100.0208");
+  },
+  get "0227"() {
+    return t("taxes.taxes.expenseLabels100.0227");
+  },
+  get "0214"() {
+    return t("taxes.taxes.expenseLabels100.losses");
+  },
+  get "0215"() {
+    return t("taxes.taxes.expenseLabels100.0215");
+  },
+  get "0216"() {
+    return t("taxes.taxes.expenseLabels100.expensesActivities");
+  },
+  get "0217"() {
+    return t("taxes.taxes.expenseLabels100.otherConcepts");
+  },
 };
 
 export function layout100(simplified: boolean): FormSection[] {
   return [
     {
-      title: "Ingresos íntegros",
+      title: t("taxes.taxes.layout100.income"),
       rows: [
-        row("Ingresos de explotación", "0171"),
-        row("Ingresos financieros por aplazamiento o fraccionamiento de operaciones de la actividad", "0172"),
-        row("Ingresos por subvenciones corrientes", "0173"),
-        row("Imputación de ingresos por subvenciones de capital", "0174"),
-        info(
-          "Autoconsumo de bienes y servicios",
-          "Si tienes ingresos de este tipo, ajusta esta casilla a mano.",
-          "0175",
-        ),
-        info(
-          "IVA devengado (recargo de equivalencia, compensaciones de agricultura, ganadería y pesca)",
-          "Si tienes ingresos de este tipo, ajusta esta casilla a mano.",
-          "0176",
-        ),
-        info(
-          "Variación de existencias (incremento de existencias finales)",
-          "Si tienes ingresos de este tipo, ajusta esta casilla a mano.",
-          "0177",
-        ),
-        row("Otros ingresos", "0178"),
-        info(
-          "Exceso de amortización de elementos con libertad de amortización (DA 30ª LIRPF)",
-          "Si has vendido elementos que se amortizaron con libertad de amortización, ajusta esta casilla a mano.",
-          "0179",
-        ),
-        total("Total ingresos computables ([0171] a [0179])", "0180"),
+        row(t("taxes.taxes.layout100.income2"), "0171"),
+        row(t("taxes.taxes.layout100.income3"), "0172"),
+        row(t("taxes.taxes.layout100.income4"), "0173"),
+        row(t("taxes.taxes.layout100.incomeCapital"), "0174"),
+        info(t("taxes.taxes.layout100.services"), t("taxes.taxes.layout100.incomeType"), "0175"),
+        info(t("taxes.taxes.layout100.vatSurcharge"), t("taxes.taxes.layout100.incomeType"), "0176"),
+        info(t("taxes.taxes.layout100.rows"), t("taxes.taxes.layout100.incomeType"), "0177"),
+        row(t("taxes.taxes.layout100.otherIncome"), "0178"),
+        info(t("taxes.taxes.layout100.rows2"), t("taxes.taxes.layout100.rows3"), "0179"),
+        total(t("taxes.taxes.layout100.totalIncome"), "0180"),
       ],
-      note: "Las casillas 0172 a 0179 no se calculan con tus facturas: si tienes ingresos de ese tipo, ajústalas en Renta WEB.",
+      note: t("taxes.taxes.layout100.boxes"),
     },
     {
-      title: "Gastos fiscalmente deducibles",
+      title: t("taxes.taxes.layout100.expenses"),
       rows: [
         ...EXPENSE_BOXES_100.map((box) =>
           MANUAL_EXPENSE_BOXES_100.has(box)
-            ? info(EXPENSE_LABELS_100[box], "Si tienes gastos de este tipo, ajusta esta casilla a mano.", box)
+            ? info(EXPENSE_LABELS_100[box], t("taxes.taxes.layout100.expensesType"), box)
             : row(EXPENSE_LABELS_100[box], box),
         ),
-        total("Suma de gastos", "0218"),
+        total(t("taxes.taxes.layout100.expenses2"), "0218"),
       ],
     },
     ...(simplified
       ? [
           {
-            title: "Estimación directa normal",
+            title: t("taxes.taxes.layout100.normal"),
             rows: [
-              row("Provisiones fiscalmente deducibles", leave("0219")),
-              row("Total gastos deducibles ([0218] + [0219])", leave("0220")),
+              row(t("taxes.taxes.layout100.rows4"), leave("0219")),
+              row(t("taxes.taxes.layout100.totalExpenses"), leave("0220")),
             ],
-            note: "Solo para la modalidad normal: en la simplificada se dejan en blanco.",
+            note: t("taxes.taxes.layout100.normal2"),
           },
         ]
       : []),
     {
-      title: simplified ? "Estimación directa simplificada" : "Estimación directa normal",
+      title: simplified ? t("taxes.taxes.layout100.title") : t("taxes.taxes.layout100.normal"),
       rows: simplified
         ? [
-            row("Diferencia ([0180] − [0218])", "0221"),
+            row(t("taxes.taxes.layout100.rows5"), "0221"),
             {
-              label: "Provisiones y gastos de difícil justificación",
+              label: t("taxes.taxes.layout100.rowsLabel"),
               cells: ["0222"],
-              hint: "5 % de la diferencia, con un máximo de 2.000 € al año.",
+              hint: t("taxes.taxes.layout100.rowsHint"),
             },
-            total("Total gastos deducibles ([0218] + [0222])", "0223"),
+            total(t("taxes.taxes.layout100.totalExpenses2"), "0223"),
           ]
-        : [row("Provisiones fiscalmente deducibles", "0219"), total("Total gastos deducibles", "0220")],
+        : [row(t("taxes.taxes.layout100.rows4"), "0219"), total(t("taxes.taxes.layout100.totalExpenses3"), "0220")],
     },
     {
-      title: "Rendimiento neto",
+      title: t("taxes.taxes.layout100.income5"),
       rows: [
-        total("Rendimiento neto", "0224"),
-        info(
-          "Reducciones por rendimientos irregulares",
-          "Rendimientos generados en más de dos años u obtenidos de forma notoriamente irregular.",
-          "0225",
-        ),
-        total("Rendimiento neto reducido", "0226"),
+        total(t("taxes.taxes.layout100.income5"), "0224"),
+        info(t("taxes.taxes.layout100.rows6"), t("taxes.taxes.layout100.rows7"), "0225"),
+        total(t("taxes.taxes.layout100.income6"), "0226"),
       ],
     },
     {
-      title: "Retenciones y pagos a cuenta",
+      title: t("taxes.taxes.layout100.withholdingsPaymentsAccount"),
       rows: [
-        info(
-          "Retenciones por arrendamientos de inmuebles urbanos",
-          "Se rellena desde el apartado D1, en la ventana que se abre al pulsar la casilla 0171. Se supone que todos tus ingresos por alquiler son de inmuebles urbanos; si no, ajústalo: solo es informativo y no cambia el resultado.",
-          "0598",
-        ),
-        info(
-          "Retenciones por rendimientos de actividades económicas",
-          "Se rellena desde el apartado D1, en la ventana que se abre al pulsar la casilla 0171.",
-          "0599",
-        ),
+        info(t("taxes.taxes.layout100.withholdings"), t("taxes.taxes.layout100.rows8"), "0598"),
+        info(t("taxes.taxes.layout100.withholdingsActivities"), t("taxes.taxes.layout100.rows9"), "0599"),
         {
-          label: "Pagos fraccionados ingresados (modelo 130)",
+          label: t("taxes.taxes.layout100.rowsLabel2"),
           cells: ["0604"],
-          hint: "Suma de lo que has pagado con los cuatro 130 del año. Si no los presentaste, pon 0.",
+          hint: t("taxes.taxes.layout100.rowsHint2"),
         },
       ],
     },
   ];
 }
 
-const perceptorColumns = ["Nº de perceptores", "Importe de las percepciones", "Importe de las retenciones"];
+const perceptorColumns = () => [
+  t("taxes.taxes.perceptorColumns.message"),
+  t("taxes.taxes.perceptorColumns.amount"),
+  t("taxes.taxes.perceptorColumns.amountWithholdings"),
+];
 
-export const LAYOUT_111: FormSection[] = [
+export const layout111 = (): FormSection[] => [
   {
-    title: "I. Rendimientos del trabajo",
-    columns: perceptorColumns,
+    get title() {
+      return t("taxes.taxes.layout111.work");
+    },
+    columns: perceptorColumns(),
     rows: [
       {
-        label: "Rendimientos dinerarios",
+        get label() {
+          return t("taxes.taxes.layout111.rowsLabel");
+        },
         cells: ["01", "02", "03"],
-        hint: "Facturas de servicios esporádicos (cuenta 6231: cursos, conferencias, seminarios) con retención.",
+        get hint() {
+          return t("taxes.taxes.layout111.rowsHint");
+        },
       },
-      info(
-        "Rendimientos en especie",
-        "cuentalibre no los calcula: si pagas a trabajadores en especie, añádelos a mano en la sede.",
-        "04",
-        "05",
-        "06",
-      ),
+      info(t("taxes.taxes.layout111.rows"), t("taxes.taxes.layout111.rows2"), "04", "05", "06"),
     ],
-    note: "Las retenciones de las nóminas de tus trabajadores también van aquí: cuentalibre no las calcula, añádelas a mano en la sede.",
+    get note() {
+      return t("taxes.taxes.layout111.withholdings");
+    },
   },
   {
-    title: "II. Rendimientos de actividades económicas",
-    columns: perceptorColumns,
+    get title() {
+      return t("taxes.taxes.layout111.activities");
+    },
+    columns: perceptorColumns(),
     rows: [
       {
-        label: "Rendimientos dinerarios",
+        get label() {
+          return t("taxes.taxes.layout111.rowsLabel");
+        },
         cells: ["07", "08", "09"],
-        hint: "Facturas recibidas de profesionales con retención, salvo alquileres (van al 115).",
+        get hint() {
+          return t("taxes.taxes.layout111.rowsHint2");
+        },
       },
-      row("Rendimientos en especie", "10", "11", "12"),
+      row(t("taxes.taxes.layout111.rows"), "10", "11", "12"),
     ],
   },
   {
-    title: "V. Cesión de derechos de imagen (art. 92.8 LIRPF)",
-    columns: perceptorColumns,
-    rows: [row("Contraprestaciones dinerarias o en especie", "25", "26", "27")],
+    get title() {
+      return t("taxes.taxes.layout111.title");
+    },
+    columns: perceptorColumns(),
+    rows: [row(t("taxes.taxes.layout111.rows3"), "25", "26", "27")],
   },
   {
-    title: "Total liquidación",
+    get title() {
+      return t("taxes.taxes.layout111.total");
+    },
     rows: [
       totalInfo(
-        "Suma de retenciones e ingresos a cuenta",
-        "Si has practicado retenciones por otros conceptos (premios, otros rendimientos…), decláralos también en el 111 y ajusta los totales.",
+        t("taxes.taxes.layout111.withholdingsIncomeAccount"),
+        t("taxes.taxes.layout111.withholdingsOtherConcepts"),
         "28",
       ),
-      info(
-        "A deducir (solo en declaraciones complementarias)",
-        "Lo que ingresaste en la declaración anterior del mismo periodo.",
-        "29",
-      ),
-      totalInfo(
-        "Resultado a ingresar ([28] − [29])",
-        "Si es cero, preséntalo igualmente eligiendo el tipo de declaración «Resultado cero / sin actividad».",
-        "30",
-      ),
+      info(t("taxes.taxes.layout111.rows4"), t("taxes.taxes.layout111.previous"), "29"),
+      totalInfo(t("taxes.taxes.layout111.pay"), t("taxes.taxes.layout111.rows5"), "30"),
     ],
   },
 ];
@@ -839,27 +885,17 @@ export const LAYOUT_111: FormSection[] = [
 export const COUNT_BOXES_111 = new Set(["01", "04", "07", "10", "25"]);
 export const COUNT_BOXES_115 = new Set(["01"]);
 
-export const LAYOUT_115: FormSection[] = [
+export const layout115 = (): FormSection[] => [
   {
-    title: "Retenciones e ingresos a cuenta",
+    get title() {
+      return t("taxes.taxes.layout115.withholdingsIncomeAccount");
+    },
     rows: [
-      info("Nº de perceptores", "Número de arrendadores a los que has practicado retención en el trimestre.", "01"),
-      info(
-        "Base de las retenciones e ingresos a cuenta",
-        "Base imponible de las facturas de alquiler de inmuebles urbanos con retención.",
-        "02",
-      ),
-      info("Retenciones e ingresos a cuenta", "Retenciones de esas facturas, normalmente al 19 %.", "03"),
-      info(
-        "A deducir (solo en declaraciones complementarias)",
-        "Lo que ingresaste en la declaración anterior del mismo periodo. En una declaración normal, ignora esta casilla.",
-        "04",
-      ),
-      totalInfo(
-        "Resultado a ingresar ([03] − [04])",
-        "Si es cero y estás dado de alta en el 115, preséntalo igualmente.",
-        "05",
-      ),
+      info(t("taxes.taxes.layout115.rows"), t("taxes.taxes.layout115.number"), "01"),
+      info(t("taxes.taxes.layout115.baseWithholdingsIncome"), t("taxes.taxes.layout115.baseInvoices"), "02"),
+      info(t("taxes.taxes.layout115.withholdingsIncomeAccount"), t("taxes.taxes.layout115.withholdingsInvoices"), "03"),
+      info(t("taxes.taxes.layout115.rows2"), t("taxes.taxes.layout115.previous"), "04"),
+      totalInfo(t("taxes.taxes.layout115.pay"), t("taxes.taxes.layout115.rows3"), "05"),
     ],
   },
 ];
@@ -873,9 +909,9 @@ export interface FormAnswer {
   box?: string;
 }
 
-const yesNo = (yes: boolean) => (yes ? "SÍ" : "NO");
-const BLANK = "Dejar en blanco";
-const UNCHECKED = "Dejar desmarcado";
+const yesNo = (yes: boolean) => (yes ? t("taxes.taxes.yesNo.message") : "NO");
+const blankAnswer = () => t("taxes.taxes.blank.message");
+const uncheckedAnswer = () => t("taxes.taxes.unchecked.message");
 
 /**
  * Identification of the 303. In Q4, `exemption` holds the control that answers whether the filer
@@ -883,49 +919,49 @@ const UNCHECKED = "Dejar desmarcado";
  */
 export function answers303(tax: TaxSetup, exemption?: { control: ReactNode; volume: number | null }): FormAnswer[] {
   return [
-    { label: "Sujeto pasivo inscrito en el Registro de devolución mensual (art. 30 RIVA)", answer: "NO" },
+    { label: t("taxes.taxes.answers303.record"), answer: "NO" },
     {
-      label: "Sujeto pasivo que tributa exclusivamente en régimen simplificado",
+      label: t("taxes.taxes.answers303.regime"),
       answer: yesNo(tax.vatRegime === "simplified"),
     },
-    { label: "Autoliquidación conjunta", answer: "NO" },
+    { label: t("taxes.taxes.answers303.label"), answer: "NO" },
     {
-      label: "Sujeto pasivo acogido al régimen especial del criterio de caja (art. 163 undecies LIVA)",
+      label: t("taxes.taxes.answers303.regime2"),
       answer: yesNo(tax.vatRegime === "cashBasis"),
     },
     {
-      label: "Sujeto pasivo destinatario de operaciones acogidas al régimen especial del criterio de caja",
+      label: t("taxes.taxes.answers303.operations"),
       answer: "NO",
     },
-    { label: "Opción por la aplicación de la prorrata especial (art. 103.Dos.1º LIVA)", answer: BLANK },
+    { label: t("taxes.taxes.answers303.option"), answer: blankAnswer() },
     {
-      label: "Revocación de la opción por la aplicación de la prorrata especial (art. 103.Dos.1º LIVA)",
-      answer: BLANK,
+      label: t("taxes.taxes.answers303.option2"),
+      answer: blankAnswer(),
     },
-    { label: "Sujeto pasivo declarado en concurso de acreedores en el presente periodo de liquidación", answer: "NO" },
-    { label: "Sujeto pasivo acogido voluntariamente al SII", answer: "NO" },
+    { label: t("taxes.taxes.answers303.label2"), answer: "NO" },
+    { label: t("taxes.taxes.answers303.label3"), answer: "NO" },
     {
-      label: "Sujeto pasivo exonerado de la Declaración-resumen anual del IVA, modelo 390",
+      label: t("taxes.taxes.answers303.summary"),
       answer: exemption?.control ?? "NO",
     },
     {
-      label: "Sujeto pasivo con volumen anual de operaciones distinto de cero (art. 121 LIVA)",
-      answer: exemption?.volume == null ? BLANK : yesNo(exemption.volume !== 0),
+      label: t("taxes.taxes.answers303.annualOperations"),
+      answer: exemption?.volume == null ? blankAnswer() : yesNo(exemption.volume !== 0),
     },
   ];
 }
 
 export function answers390(tax: TaxSetup): FormAnswer[] {
   return [
-    { label: "Registro de devolución mensual en algún periodo del ejercicio", answer: UNCHECKED },
-    { label: "Régimen especial del grupo de entidades en algún periodo del ejercicio", answer: UNCHECKED },
-    { label: "¿Ha sido declarado en concurso de acreedores en este ejercicio?", answer: "NO" },
+    { label: t("taxes.taxes.answers390.recordRefundPeriod"), answer: uncheckedAnswer() },
+    { label: t("taxes.taxes.answers390.regime"), answer: uncheckedAnswer() },
+    { label: t("taxes.taxes.answers390.label"), answer: "NO" },
     {
-      label: "¿Ha optado por el régimen especial del criterio de caja (art. 163 undecies LIVA)?",
+      label: t("taxes.taxes.answers390.regime2"),
       answer: yesNo(tax.vatRegime === "cashBasis"),
     },
     {
-      label: "¿Ha sido destinatario de operaciones a las que aplique el régimen especial del criterio de caja?",
+      label: t("taxes.taxes.answers390.operations"),
       answer: "NO",
     },
   ];
@@ -934,7 +970,7 @@ export function answers390(tax: TaxSetup): FormAnswer[] {
 /** Statistical data of form 390: the activities, main one first, ordered by volume. */
 export function activities390(tax: TaxSetup): FormAnswer[] {
   return tax.activities.map((a, i) => ({
-    label: `${i === 0 ? "Principal · " : ""}${i + 1}. ${activityTypeLabel(a.type)}`,
+    label: `${i === 0 ? t("taxes.taxes.activities390.label") : ""}${i + 1}. ${activityTypeLabel(a.type)}`,
     answer: a.code ? `${a.code} ${a.name}` : a.name,
   }));
 }
@@ -943,43 +979,68 @@ export function answers100(tax: TaxSetup): FormAnswer[] {
   const main = tax.activities[0];
   return [
     {
-      label: "Contribuyente que realiza la actividad",
-      answer: "Se elige en la Modalidad de Renta WEB al indicar la actividad",
+      label: t("taxes.taxes.answers100.activity"),
+      answer: t("taxes.taxes.answers100.incomeTax"),
       box: "0165",
     },
     {
-      label: "Código y tipo de actividad",
-      answer: main ? activityTypeLabel(main.type) : "Configúralo en Impuestos",
+      label: t("taxes.taxes.answers100.codeTypeActivity"),
+      answer: main ? activityTypeLabel(main.type) : t("taxes.taxes.answers100.taxes"),
       box: "0166",
     },
     {
-      label: "Grupo o epígrafe del IAE",
-      answer: main?.code ? `${main.code} ${main.name}` : (main?.name ?? "Configúralo en Impuestos"),
+      label: t("taxes.taxes.answers100.label"),
+      answer: main?.code ? `${main.code} ${main.name}` : (main?.name ?? t("taxes.taxes.answers100.taxes")),
       box: "0167",
     },
     {
-      label: "Modalidad del método de estimación directa",
-      answer: tax.incomeTaxMethod === "normal" ? "N (normal)" : "S (simplificada)",
+      label: t("taxes.taxes.answers100.method"),
+      answer:
+        tax.incomeTaxMethod === "normal" ? t("taxes.taxes.answers100.normal") : t("taxes.taxes.answers100.answer"),
       box: "0168",
     },
-    { label: "Imputación temporal por el criterio de cobros y pagos", answer: BLANK, box: "0169" },
-    { label: "Imputación del anticipo de derechos de autor a medida que se devenguen", answer: BLANK, box: "0170" },
+    { label: t("taxes.taxes.answers100.collections"), answer: blankAnswer(), box: "0169" },
+    { label: t("taxes.taxes.answers100.label2"), answer: blankAnswer(), box: "0170" },
   ];
 }
 
 const ACTIVITY_TYPE_NAMES: Record<string, string> = {
-  A01: "Arrendadores de bienes inmuebles",
-  A02: "Ganadería independiente",
-  A03: "Resto de actividades empresariales",
-  A04: "Actividades profesionales de carácter artístico o deportivo",
-  A05: "Resto de actividades profesionales",
-  B01: "Actividad agrícola",
-  B02: "Actividad ganadera dependiente",
-  B03: "Actividad forestal",
-  B04: "Producción de mejillón en batea",
-  B05: "Actividad pesquera",
-  B06: "Otras actividades no sujetas al IAE",
-  C: "Actividades no iniciadas",
+  get A01() {
+    return t("taxes.taxes.activityTypeNames.a01");
+  },
+  get A02() {
+    return t("taxes.taxes.activityTypeNames.a02");
+  },
+  get A03() {
+    return t("taxes.taxes.activityTypeNames.activities");
+  },
+  get A04() {
+    return t("taxes.taxes.activityTypeNames.activities2");
+  },
+  get A05() {
+    return t("taxes.taxes.activityTypeNames.activities3");
+  },
+  get B01() {
+    return t("taxes.taxes.activityTypeNames.activity");
+  },
+  get B02() {
+    return t("taxes.taxes.activityTypeNames.activity2");
+  },
+  get B03() {
+    return t("taxes.taxes.activityTypeNames.activity3");
+  },
+  get B04() {
+    return t("taxes.taxes.activityTypeNames.b04");
+  },
+  get B05() {
+    return t("taxes.taxes.activityTypeNames.activity4");
+  },
+  get B06() {
+    return t("taxes.taxes.activityTypeNames.activities4");
+  },
+  get C() {
+    return t("taxes.taxes.activityTypeNames.activities5");
+  },
 };
 
 const activityTypeLabel = (type: string) => (ACTIVITY_TYPE_NAMES[type] ? `${type} ${ACTIVITY_TYPE_NAMES[type]}` : type);

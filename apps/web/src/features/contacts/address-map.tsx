@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { buttonVariants } from "@cuentalibre/ui/components/button";
@@ -46,7 +48,7 @@ async function findPortal(a: MapAddress): Promise<Place | null> {
 async function findOnOsm(a: MapAddress): Promise<Place | null> {
   for (const url of searchUrls(a)) {
     const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) throw new Error(t("contacts.addressMap.findOnOsm.message", { status: response.status }));
     const [hit] = (await response.json()) as { lat: string; lon: string; display_name: string }[];
     if (hit) return { lat: Number(hit.lat), lon: Number(hit.lon), label: hit.display_name };
   }
@@ -57,6 +59,7 @@ const link = cn(buttonVariants({ variant: "secondary", size: "sm" }), "[&_svg]:s
 
 /** A small map of the place: OpenStreetMap tiles with a pin in the middle, no map library. */
 function PlaceMap({ place }: { place: Place }) {
+  const { t } = useTranslation();
   // Enough tiles to fill the widest form and the map's height around the center
   const tiles = tilesAround(place.lat, place.lon, MAP_ZOOM, 2, 1);
   return (
@@ -84,7 +87,7 @@ function PlaceMap({ place }: { place: Place }) {
         rel="noopener noreferrer"
         className="absolute right-0 bottom-0 rounded-tl-md bg-background/85 px-1.5 py-0.5 text-2xs text-muted-foreground no-underline hover:text-foreground"
       >
-        © OpenStreetMap
+        {t("contacts.addressMap.placeMap.message")}
       </a>
     </div>
   );
@@ -96,6 +99,7 @@ function PlaceMap({ place }: { place: Place }) {
  * hides the map until it's looked up again.
  */
 export function AddressMap({ address }: { address: MapAddress }) {
+  const { t } = useTranslation();
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const key = addressKey(address);
   const current = lookup?.key === key ? lookup : null;
@@ -120,7 +124,7 @@ export function AddressMap({ address }: { address: MapAddress }) {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
           <span className="min-w-0 text-muted-foreground">{current.place.label}</span>
           <a href={placeUrl(current.place)} target="_blank" rel="noopener noreferrer" className={link}>
-            Abrir el mapa
+            {t("contacts.addressMap.message")}
             <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         </div>
@@ -136,16 +140,16 @@ export function AddressMap({ address }: { address: MapAddress }) {
         onClick={() => void locate()}
       >
         <MapPin aria-hidden="true" />
-        {current?.status === "loading" ? "Buscando…" : "Ver en el mapa"}
+        {current?.status === "loading" ? t("contacts.addressMap.action") : t("contacts.addressMap.view")}
       </Button>
       {current?.status === "notFound" && (
         <span role="status" className="text-sm text-muted-foreground">
-          No encontramos esta dirección. Revisa la calle y el código postal.
+          {t("contacts.addressMap.address")}
         </span>
       )}
       {current?.status === "error" && (
         <span role="status" className="text-sm text-muted-foreground">
-          No se ha podido consultar el mapa. Inténtalo de nuevo.
+          {t("contacts.addressMap.message2")}
         </span>
       )}
     </div>

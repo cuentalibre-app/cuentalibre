@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Fragment,
   useState,
@@ -77,6 +78,7 @@ export function ActionsMenu({
   inlineChoices?: boolean;
   essentials?: Action[];
 }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const phone = essentials !== undefined;
   const shown = phone && !expanded ? [essentials] : groups;
@@ -130,7 +132,7 @@ export function ActionsMenu({
               }}
             >
               <MoreHorizontal aria-hidden="true" />
-              Más acciones
+              {t("common.moreActions")}
             </DropdownMenuItem>
           </>
         )}
@@ -157,6 +159,7 @@ function ChoiceOptions({ label, choice }: { label: string; choice: Choice }) {
  * a larger round button that reads as one.
  */
 export function MoreActionsTrigger({ label, tooltip = false }: { label: string; tooltip?: boolean }) {
+  const { t } = useTranslation();
   const trigger = (
     <DropdownMenuTrigger asChild>
       <Button
@@ -175,7 +178,7 @@ export function MoreActionsTrigger({ label, tooltip = false }: { label: string; 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-      <TooltipContent>Más acciones</TooltipContent>
+      <TooltipContent>{t("common.moreActions")}</TooltipContent>
     </Tooltip>
   );
 }
@@ -258,10 +261,11 @@ export function FiltersButton({
   phoneCount?: number;
   onToggle: () => void;
 }) {
+  const { t } = useTranslation();
   const badge =
     "flex size-5 items-center justify-center rounded-sm bg-primary-fill text-2xs font-semibold text-primary-foreground";
   return (
-    <ToolbarTip label="Filtros">
+    <ToolbarTip label={t("sales.listParts.filtersButton.filters")}>
       <Button
         variant="secondary"
         aria-expanded={open}
@@ -271,7 +275,7 @@ export function FiltersButton({
         className="@max-5xl:min-w-10 @max-5xl:px-2.5"
       >
         <Filter strokeWidth={1.8} aria-hidden="true" />
-        <span className="@max-5xl:sr-only">Filtros</span>
+        <span className="@max-5xl:sr-only">{t("sales.listParts.filtersButton.filters")}</span>
         {phoneCount > 0 && <span className={cn(badge, "lg:hidden")}>{phoneCount}</span>}
         {count > 0 && <span className={cn(badge, "max-lg:hidden")}>{count}</span>}
       </Button>
@@ -311,15 +315,18 @@ export function FiltersSheet({
   results: number;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const desktop = useIsDesktop();
   if (desktop) return open ? children : null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent title="Filtros">
+      <SheetContent title={t("sales.listParts.filtersSheet.filters")}>
         {children}
         <SheetClose asChild>
           <Button size="xl" className="mt-4 w-full">
-            {results === 1 ? "Ver 1 resultado" : `Ver ${results} resultados`}
+            {results === 1
+              ? t("sales.listParts.filtersSheet.view")
+              : t("sales.listParts.filtersSheet.view2", { results })}
           </Button>
         </SheetClose>
       </SheetContent>

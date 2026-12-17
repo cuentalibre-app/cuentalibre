@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import {
   createContext,
   useContext,
@@ -39,9 +41,13 @@ const FoldedContext = createContext(false);
  * New records and desktop keep the sections open, since they are there to be filled in.
  */
 export function SectionsAtAGlance({ when, children }: { when: boolean; children: ReactNode }) {
+  const { t } = useTranslation();
   // Read once, at mount: rotating the phone mid-edit shouldn't fold what the user opened
   const [folded] = useState(
-    () => when && typeof window !== "undefined" && window.matchMedia("(width < 48rem)").matches,
+    () =>
+      when &&
+      typeof window !== "undefined" &&
+      window.matchMedia(t("sales.formFields.sectionsAtAGlance.message")).matches,
   );
   return <FoldedContext.Provider value={folded}>{children}</FoldedContext.Provider>;
 }
@@ -138,6 +144,7 @@ interface FieldProps {
 
 /** Label, control and message. The control receives the id and ARIA wiring. */
 export function Field({ label, required, error, warning, hint, help, action, className, name, children }: FieldProps) {
+  const { t } = useTranslation();
   const id = useId();
   const message = error ?? warning ?? hint;
   return (
@@ -159,7 +166,7 @@ export function Field({ label, required, error, warning, hint, help, action, cla
       {children({
         id,
         "aria-invalid": error || warning ? true : undefined,
-        "aria-describedby": message ? `${id}-msg` : undefined,
+        "aria-describedby": message ? t("sales.formFields.field.message", { id }) : undefined,
       })}
       {message && (
         <p
@@ -199,7 +206,7 @@ export function GroupedSelect({
   disabled,
   className,
   placeholder,
-  empty = "No hay opciones",
+  empty = t("sales.formFields.groupedSelect.message"),
   ...aria
 }: GroupedSelectProps) {
   const hasOptions = groups.some((g) => g.options.length > 0);
@@ -281,9 +288,9 @@ export function LocaleFields({
   numberFormat,
   allowClientDefault = true,
   defaultLabels = {
-    language: "Idioma por defecto del cliente",
+    language: t("sales.formFields.localeFields.languageDefaultClient"),
     format: "Formato por defecto del cliente",
-    note: "Se usa el idioma y formato configurados en la ficha del cliente.",
+    note: t("sales.formFields.localeFields.languageFormat"),
   },
   onLanguageChange,
   onNumberFormatChange,
@@ -296,6 +303,7 @@ export function LocaleFields({
   onLanguageChange: (value: string) => void;
   onNumberFormatChange: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const formats = language
     ? (NUMBER_FORMATS[language] ?? [])
     : [{ value: CLIENT_DEFAULT, label: defaultLabels.format }];
@@ -303,7 +311,7 @@ export function LocaleFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
       <div className="flex flex-col gap-4">
-        <Field label="Idioma">
+        <Field label={t("sales.formFields.localeFields.language")}>
           {(p) => (
             <GroupedSelect
               {...p}
@@ -319,7 +327,7 @@ export function LocaleFields({
             />
           )}
         </Field>
-        <Field label="Formato numérico">
+        <Field label={t("sales.formFields.localeFields.format")}>
           {(p) => (
             <GroupedSelect
               {...p}
@@ -332,14 +340,14 @@ export function LocaleFields({
       </div>
       {/* Lined up with the first select, below its label row (h-5 + gap-1.5) */}
       <div className="flex flex-col gap-1.5 self-start rounded-lg bg-muted p-4 text-sm sm:mt-6.5">
-        <span className="font-semibold">Ejemplo de formato</span>
+        <span className="font-semibold">{t("sales.formFields.localeFields.sampleFormat")}</span>
         {sample ? (
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            <dt className="text-muted-foreground">Números negativos</dt>
+            <dt className="text-muted-foreground">{t("sales.formFields.localeFields.message")}</dt>
             <dd className="m-0 amount">{sample.negative}</dd>
-            <dt className="text-muted-foreground">Números positivos</dt>
+            <dt className="text-muted-foreground">{t("sales.formFields.localeFields.message2")}</dt>
             <dd className="m-0 amount">{sample.positive}</dd>
-            <dt className="text-muted-foreground">Fecha</dt>
+            <dt className="text-muted-foreground">{t("common.date")}</dt>
             <dd className="m-0 amount">{sample.date}</dd>
           </dl>
         ) : (

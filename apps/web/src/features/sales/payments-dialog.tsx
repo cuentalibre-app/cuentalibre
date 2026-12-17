@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { amountOutstanding, newId, toIsoDate, type Cents } from "@cuentalibre/core";
@@ -28,22 +30,46 @@ const WORDS: Record<
   { title: string; amount: string; method: string; list: string; none: string; noun: string; done: string }
 > = {
   collection: {
-    title: "Gestión de cobros",
-    amount: "Cantidad cobrada",
+    get title() {
+      return t("sales.paymentsDialog.words.collectionTitle");
+    },
+    get amount() {
+      return t("sales.paymentsDialog.words.collectionAmount");
+    },
     method: "Método de cobro",
-    list: "Cobros realizados hasta la fecha",
-    none: "Todavía no hay cobros.",
-    noun: "cobro",
-    done: "Cobrada por completo. Para corregir un cobro, quítalo y regístralo de nuevo.",
+    get list() {
+      return t("sales.paymentsDialog.words.collectionList");
+    },
+    get none() {
+      return t("sales.paymentsDialog.words.collectionNone");
+    },
+    get noun() {
+      return t("sales.paymentsDialog.words.collectionNoun");
+    },
+    get done() {
+      return t("sales.paymentsDialog.words.collectionDone");
+    },
   },
   payment: {
-    title: "Gestión de pagos",
-    amount: "Cantidad pagada",
+    get title() {
+      return t("sales.paymentsDialog.words.paymentTitle");
+    },
+    get amount() {
+      return t("sales.paymentsDialog.words.paymentAmount");
+    },
     method: "Método de pago",
-    list: "Pagos realizados hasta la fecha",
-    none: "Todavía no hay pagos.",
-    noun: "pago",
-    done: "Pagada por completo. Para corregir un pago, quítalo y regístralo de nuevo.",
+    get list() {
+      return t("sales.paymentsDialog.words.paymentList");
+    },
+    get none() {
+      return t("sales.paymentsDialog.words.paymentNone");
+    },
+    get noun() {
+      return t("sales.paymentsDialog.words.paymentNoun");
+    },
+    get done() {
+      return t("sales.paymentsDialog.words.paymentDone");
+    },
   },
 };
 
@@ -70,6 +96,7 @@ export function PaymentsDialog({
   onChange: (payments: Payment[]) => void;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const words = WORDS[side];
   const pending = amountOutstanding(
     total,
@@ -84,9 +111,9 @@ export function PaymentsDialog({
   const parsed = parseEuros(amount);
   const error =
     parsed === null || parsed === 0
-      ? `Indica la ${words.amount.toLowerCase()}.`
+      ? t("sales.paymentsDialog.error.message", { lowerCase: words.amount.toLowerCase() })
       : Math.sign(parsed) !== Math.sign(total) || Math.abs(parsed) > Math.abs(pending)
-        ? `No puede superar lo pendiente de ${words.noun} (${formatEUR(pending)}).`
+        ? t("sales.paymentsDialog.error.pending", { noun: words.noun, eUR: formatEUR(pending) })
         : undefined;
 
   const save = (next: Payment[]) => {
@@ -110,7 +137,9 @@ export function PaymentsDialog({
   const statusLine = (
     <span className="flex min-h-10 flex-wrap items-center gap-2 text-sm text-muted-foreground">
       {status}
-      {pending !== 0 && pending !== total && <span>Quedan {formatEUR(pending)}</span>}
+      {pending !== 0 && pending !== total && (
+        <span>{t("sales.paymentsDialog.statusLine.message", { eUR: formatEUR(pending) })}</span>
+      )}
     </span>
   );
 
@@ -152,7 +181,7 @@ export function PaymentsDialog({
                   </span>
                 )}
               </Field>
-              <Field label="Fecha" required>
+              <Field label={t("common.date")} required>
                 {(p) => <Input {...p} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />}
               </Field>
               <Field label={words.method} required className="max-sm:col-span-2">
@@ -173,19 +202,19 @@ export function PaymentsDialog({
                       onClick={() => setCreatingMethod(true)}
                     >
                       <Plus aria-hidden="true" />
-                      Nuevo método
+                      {t("sales.paymentsDialog.newMethod")}
                     </Button>
                   </div>
                 )}
               </Field>
               <div className="flex flex-col gap-1.5 max-sm:hidden">
-                <span className="text-sm font-medium">Estado de la factura</span>
+                <span className="text-sm font-medium">{t("sales.paymentsDialog.statusInvoice")}</span>
                 {statusLine}
               </div>
             </div>
             <div className="flex items-center justify-between gap-3 sm:justify-center">
               <div className="sm:hidden">{statusLine}</div>
-              <Button type="submit">Registrar</Button>
+              <Button type="submit">{t("sales.paymentsDialog.record")}</Button>
             </div>
           </form>
         )}
@@ -200,15 +229,17 @@ export function PaymentsDialog({
             <table className="w-full border-collapse text-sm">
               <thead className="bg-muted text-xs text-foreground">
                 <tr>
-                  <th className="border-l border-border px-3 py-2 text-left font-semibold first:border-l-0">Fecha</th>
+                  <th className="border-l border-border px-3 py-2 text-left font-semibold first:border-l-0">
+                    {t("common.date")}
+                  </th>
                   <th className="border-l border-border px-3 py-2 text-right font-semibold first:border-l-0">
-                    Cantidad
+                    {t("sales.paymentsDialog.quantity")}
                   </th>
                   <th className="border-l border-border px-3 py-2 text-left font-semibold first:border-l-0">
                     {words.method}
                   </th>
                   <th className="w-12 border-l border-border px-3 py-2 first:border-l-0">
-                    <span className="sr-only">Operaciones</span>
+                    <span className="sr-only">{t("sales.paymentsDialog.operations")}</span>
                   </th>
                 </tr>
               </thead>
@@ -220,13 +251,13 @@ export function PaymentsDialog({
                       {formatEUR(p.amount)}
                     </td>
                     <td className="border-l border-border px-3 py-1.5 first:border-l-0">
-                      {paymentMethodName(p.paymentMethodId) ?? "Sin método"}
+                      {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
                     </td>
                     <td className="px-1.5 py-1 text-right">
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`Quitar el ${words.noun} del ${formatDate(p.date)}`}
+                        aria-label={t("sales.paymentsDialog.remove", { noun: words.noun, date: formatDate(p.date) })}
                         onClick={() => save(payments.filter((x) => x.id !== p.id))}
                         className="hover:text-destructive"
                       >
@@ -242,7 +273,7 @@ export function PaymentsDialog({
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cerrar</Button>
+            <Button variant="secondary">{t("common.close")}</Button>
           </DialogClose>
         </DialogFooter>
         {creatingMethod && <MethodDialog open onOpenChange={setCreatingMethod} method={null} onCreated={setMethodId} />}

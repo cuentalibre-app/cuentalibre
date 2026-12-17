@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   familyPath,
   isCatalogUnit,
@@ -57,8 +58,18 @@ export const STOCK_COLUMNS = [
 export type CatalogImportKind = "products" | "productsStock";
 
 export const IMPORT_KIND_OPTIONS: { value: CatalogImportKind; label: string }[] = [
-  { value: "products", label: "Productos sin stock" },
-  { value: "productsStock", label: "Productos con stock" },
+  {
+    value: "products",
+    get label() {
+      return t("transfer.import.productsWithoutStock");
+    },
+  },
+  {
+    value: "productsStock",
+    get label() {
+      return t("transfer.import.productsWithStock");
+    },
+  },
 ];
 
 const SAMPLE: Cell[] = [
@@ -258,7 +269,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
 
     if (!name) errors.push("Falta el nombre.");
     else if (name.length > MAX_TEXT.name) errors.push("El nombre supera los 2.048 caracteres.");
-    if (sku.length > MAX_TEXT.code) errors.push("El código de producto supera los 128 caracteres.");
+    if (sku.length > MAX_TEXT.code) errors.push(t("catalog.spreadsheet.codeTooLong"));
     if (sku) {
       const key = sku.toLowerCase();
       if (seenSku.has(key)) errors.push(`El código ${sku} ya aparece en la fila ${seenSku.get(key)}.`);
@@ -267,7 +278,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
     const description = get(cells, "Descripción");
     const privateNotes = get(cells, "Notas privadas");
     if (description.length > MAX_TEXT.long || privateNotes.length > MAX_TEXT.long)
-      errors.push("La descripción o las notas superan los 4.096 caracteres.");
+      errors.push(t("catalog.spreadsheet.descriptionTooLong"));
     const supplierRef = get(cells, "Referencia proveedor");
     if (supplierRef.length > MAX_TEXT.code) errors.push("La referencia del proveedor supera los 128 caracteres.");
 
@@ -276,7 +287,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
     if (unit === undefined) errors.push(`Tipo de unidad desconocido: «${unitText}».`);
 
     const visible = parseYesNo(get(cells, "Visible (activo)"));
-    if (visible === undefined) errors.push("«Visible (activo)» debe ser Sí o No.");
+    if (visible === undefined) errors.push(t("catalog.spreadsheet.invalidVisibility"));
 
     const priceText = get(cells, "Precio venta - Base imponible");
     const price = parseAmount(priceText);
@@ -339,7 +350,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
       if (absText && absolute === null) errors.push(`Stock absoluto no válido: «${absText}».`);
       if (relText && relative === null) errors.push(`Stock relativo no válido: «${relText}».`);
       if (enabled) {
-        if (!sku) errors.push("Con control de stock el código de producto es obligatorio.");
+        if (!sku) errors.push(t("catalog.spreadsheet.stockCodeRequired"));
         if (absText && relText) errors.push("Rellena el stock absoluto o el relativo, no los dos.");
         if (relText && !existing?.stock)
           errors.push("El stock relativo solo sirve para productos que ya tienen control de stock.");

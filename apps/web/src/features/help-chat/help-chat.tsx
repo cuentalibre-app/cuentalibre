@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { LoaderCircle, SendHorizontal } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -12,14 +13,15 @@ import { splitLinks } from "./links";
 
 /** Questions people ask while finding their way around, to start with a tap. */
 const SUGGESTIONS = [
-  "¿Cómo rectifico una factura?",
-  "¿Dónde cierro un trimestre?",
-  "¿Cómo registro un gasto con su ticket?",
-  "¿Cómo importo mis facturas de otra app?",
-];
+  "help.chat.suggestions.rectifyInvoice",
+  "help.chat.suggestions.closeQuarter",
+  "help.chat.suggestions.recordExpense",
+  "help.chat.suggestions.importInvoices",
+] as const;
 
 /** The conversation and its composer, shared by the desktop panel and the phone's sheet. */
 export function HelpChat({ className }: { className?: string }) {
+  const { t } = useTranslation();
   const { messages, pending, error } = useHelpChat();
   const end = useRef<HTMLDivElement>(null);
 
@@ -42,10 +44,18 @@ export function HelpChat({ className }: { className?: string }) {
             {pending && last?.role === "user" && (
               <li className="flex items-center gap-2 text-sm text-muted-foreground">
                 <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                Buscando en la guía…
+                {t("help.chat.searching")}
               </li>
             )}
-            {error && <li>{sessionState() === "demo" ? <DemoNotice>En la demo el asistente no responde. Crea una cuenta para preguntarle lo que necesites.</DemoNotice> : <Notice tone="warning">{error}</Notice>}</li>}
+            {error && (
+              <li>
+                {sessionState() === "demo" ? (
+                  <DemoNotice>{t("help.chat.demoRestriction")}</DemoNotice>
+                ) : (
+                  <Notice tone="warning">{error}</Notice>
+                )}
+              </li>
+            )}
           </ol>
         )}
         <div ref={end} />
@@ -56,22 +66,23 @@ export function HelpChat({ className }: { className?: string }) {
 }
 
 function Welcome() {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-1 flex-col justify-end gap-5 pb-4">
       <div className="flex flex-col gap-2">
         <LogoMark className="h-7 self-start text-foreground" />
-        <h2 className="m-0 text-lg font-semibold tracking-tight">¿En qué te ayudo?</h2>
-        <p className="m-0 text-sm text-muted-foreground">Pregúntame cómo hacer cualquier cosa en cuentalibre.</p>
+        <h2 className="m-0 text-lg font-semibold tracking-tight">{t("help.chat.greeting")}</h2>
+        <p className="m-0 text-sm text-muted-foreground">{t("help.chat.instructions")}</p>
       </div>
-      <ul className="m-0 flex list-none flex-col items-start gap-2 p-0" aria-label="Preguntas frecuentes">
+      <ul className="m-0 flex list-none flex-col items-start gap-2 p-0" aria-label={t("help.chat.faq")}>
         {SUGGESTIONS.map((suggestion) => (
           <li key={suggestion}>
             <Button
               variant="chip"
               className="h-auto min-h-8 py-1.5 text-left whitespace-normal"
-              onClick={() => askHelpChat(suggestion)}
+              onClick={() => askHelpChat(t(suggestion))}
             >
-              {suggestion}
+              {t(suggestion)}
             </Button>
           </li>
         ))}
@@ -95,7 +106,13 @@ function Message({ message }: { message: HelpMessage }) {
       <p className="m-0 text-base leading-relaxed break-words whitespace-pre-wrap">
         {splitLinks(message.text).map((part, i) =>
           "href" in part ? (
-            <a key={i} href={part.href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2 hover:text-primary-hover">
+            <a
+              key={i}
+              href={part.href}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary underline underline-offset-2 hover:text-primary-hover"
+            >
               {part.href}
             </a>
           ) : (
@@ -108,6 +125,7 @@ function Message({ message }: { message: HelpMessage }) {
 }
 
 function Composer({ disabled }: { disabled: boolean }) {
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const canSend = !disabled && text.trim().length > 0;
 
@@ -132,8 +150,8 @@ function Composer({ disabled }: { disabled: boolean }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Escribe tu pregunta"
-          aria-label="Tu pregunta"
+          placeholder={t("help.chat.questionPlaceholder")}
+          aria-label={t("help.chat.question")}
           // Over a phone keyboard the sheet can be left with little height: the field gives way
           // (it scrolls sooner) so the send button and the notice below it stay in view
           className="block max-h-[min(10rem,calc(var(--visible-height,100dvh)/4))] [overflow-y:auto] pr-12"
@@ -142,16 +160,14 @@ function Composer({ disabled }: { disabled: boolean }) {
           type="submit"
           size="icon-sm"
           disabled={!canSend}
-          aria-label="Enviar pregunta"
-          className="absolute right-1.25 bottom-1.25 size-8 rounded-full bg-brand-mark text-background shadow-sm pointer-coarse:size-8 hover:bg-brand-mark hover:text-background hover:brightness-110 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:opacity-100 [&_svg]:size-4"
+          aria-label={t("help.chat.send")}
+          className="absolute right-1.25 bottom-1.25 size-8 rounded-full bg-brand-mark text-background shadow-sm hover:bg-brand-mark hover:text-background hover:brightness-110 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none pointer-coarse:size-8 [&_svg]:size-4"
         >
           <SendHorizontal fill="currentColor" strokeWidth={1.5} className="translate-x-px" aria-hidden="true" />
         </Button>
       </div>
       {/* Required (EU AI Act art. 50): say it is an AI, and that it gives no tax advice */}
-      <p className="m-0 text-xs text-muted-foreground">
-        Respuestas generadas por IA. Tómalas como orientación general, no como asesoría fiscal.
-      </p>
+      <p className="m-0 text-xs text-muted-foreground">{t("help.chat.aiNotice")}</p>
     </form>
   );
 }

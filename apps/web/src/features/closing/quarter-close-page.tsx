@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import {
@@ -59,10 +61,30 @@ const CHECK_ICON: Record<QuarterCheck["tone"], { icon: LucideIcon; className: st
 type QuarterState = "closed" | "open" | "inProgress" | "upcoming";
 
 const QUARTER_STATE: Record<QuarterState, { label: string; tone: "neutral" | "primary" | "warning" | "success" }> = {
-  closed: { label: "Cerrado", tone: "success" },
-  open: { label: "Por cerrar", tone: "warning" },
-  inProgress: { label: "En curso", tone: "primary" },
-  upcoming: { label: "Sin empezar", tone: "neutral" },
+  closed: {
+    get label() {
+      return t("closing.quarterClose.quarterState.closedLabel");
+    },
+    tone: "success",
+  },
+  open: {
+    get label() {
+      return t("closing.quarterClose.quarterState.openLabel");
+    },
+    tone: "warning",
+  },
+  inProgress: {
+    get label() {
+      return t("closing.quarterClose.quarterState.inProgressLabel");
+    },
+    tone: "primary",
+  },
+  upcoming: {
+    get label() {
+      return t("closing.quarterClose.quarterState.upcomingLabel");
+    },
+    tone: "neutral",
+  },
 };
 
 function quarterState(period: Period, today: Date, closed: ClosedQuarter[]): QuarterState {
@@ -102,6 +124,7 @@ function Step({
 }
 
 function Checks({ checks }: { checks: QuarterCheck[] }) {
+  const { t } = useTranslation();
   return (
     <ul className="m-0 flex list-none flex-col p-0">
       {checks.map((check) => {
@@ -115,7 +138,7 @@ function Checks({ checks }: { checks: QuarterCheck[] }) {
             </div>
             {check.to && check.tone !== "ok" && (
               <Link to={check.to} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                <span className="sr-only sm:not-sr-only">Revisar</span>
+                <span className="sr-only sm:not-sr-only">{t("common.review")}</span>
                 <ArrowRight aria-hidden="true" />
               </Link>
             )}
@@ -149,6 +172,7 @@ function useQuarterReturns({ year, quarter }: Period & { quarter: Quarter }): Re
  * closed, plus reminders of the forms cuentalibre doesn't prepare yet.
  */
 function Returns({ period, today }: { period: Period & { quarter: Quarter }; today: Date }) {
+  const { t } = useTranslation();
   const inUse = useFormsInUse()(period.year);
   const [computedVat, computedIrpf] = useQuarterReturns(period);
   const filedVat = useFiledReturn("303", period);
@@ -156,21 +180,21 @@ function Returns({ period, today }: { period: Period & { quarter: Quarter }; tod
   const status = FILING_STATUS[filingStatus(period.year, period.quarter, today)];
   const deadline = formatDate(toIsoDate(filingDeadline(period.year, period.quarter)));
   const others = [
-    inUse.withholdings && "111 (retenciones de profesionales)",
-    inUse.rentals && "115 (retenciones de alquileres)",
-    inUse.intraEu && "349 (operaciones intracomunitarias)",
+    inUse.withholdings && t("closing.quarterClose.others.withholdings"),
+    inUse.rentals && t("closing.quarterClose.others.withholdings2"),
+    inUse.intraEu && t("closing.quarterClose.others.operationsIntraEu"),
   ].filter(Boolean);
 
   const forms = [
     {
       code: "303",
-      title: "IVA",
+      title: t("common.vat"),
       amount: (filedVat ?? computedVat!).result,
       to: modelPath(VAT_PATH, period),
     },
     inUse.incomeTax && {
       code: "130",
-      title: "IRPF",
+      title: t("common.incomeTax"),
       // A negative 130 is filed with nothing to pay
       amount: cents(Math.max(0, (filedIrpf ?? computedIrpf!).result)),
       to: modelPath(INCOME_TAX_PATH, period),
@@ -180,7 +204,7 @@ function Returns({ period, today }: { period: Period & { quarter: Quarter }; tod
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        Plazo hasta el {deadline}
+        {t("closing.quarterClose.returns.deadline", { deadline })}
         <Badge tone={status.tone}>{status.label}</Badge>
       </p>
       <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
@@ -191,7 +215,7 @@ function Returns({ period, today }: { period: Period & { quarter: Quarter }; tod
               className="flex items-center gap-4 rounded-xl border border-border bg-card px-4 py-3.5 text-foreground no-underline transition-[background-color,scale] duration-150 hover:bg-muted active:scale-[0.98]"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-semibold">Modelo {f.code}</span>
+                <span className="font-semibold">{t("closing.quarterClose.returns.form", { code: f.code })}</span>
                 <span className="text-sm text-muted-foreground">{f.title}</span>
               </span>
               <span className="flex flex-col items-end gap-0.5">
@@ -199,7 +223,11 @@ function Returns({ period, today }: { period: Period & { quarter: Quarter }; tod
                   {formatEUR(f.amount)}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {f.amount > 0 ? "A ingresar" : f.amount < 0 ? "A compensar" : "Sin cuota"}
+                  {f.amount > 0
+                    ? t("closing.quarterClose.returns.pay")
+                    : f.amount < 0
+                      ? t("closing.quarterClose.returns.offset")
+                      : t("closing.quarterClose.returns.withoutContribution")}
                 </span>
               </span>
               <ArrowRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
@@ -209,9 +237,10 @@ function Returns({ period, today }: { period: Period & { quarter: Quarter }; tod
       </ul>
       {others.length > 0 && (
         <p className="m-0 text-sm text-muted-foreground">
-          Tus documentos también piden el{" "}
-          {others.length > 1 ? `${others.slice(0, -1).join(", el ")} y el ${others.at(-1)}` : others[0]}. Por ahora,
-          prepára{others.length > 1 ? "los" : "lo"} en la sede de la AEAT.
+          {t("closing.quarterClose.returns.documents", {
+            value: others.length > 1 ? `${others.slice(0, -1).join(", el ")} y el ${others.at(-1)}` : others[0],
+            value2: others.length > 1 ? "los" : "lo",
+          })}
         </p>
       )}
     </div>
@@ -233,6 +262,7 @@ function ConfirmDialog({
   confirmLabel: string;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -242,7 +272,7 @@ function ConfirmDialog({
         </DialogDescription>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cancelar</Button>
+            <Button variant="secondary">{t("common.cancel")}</Button>
           </DialogClose>
           <Button
             onClick={() => {
@@ -267,6 +297,7 @@ function OpenQuarter({
   state: QuarterState;
   today: Date;
 }) {
+  const { t } = useTranslation();
   const checks = useQuarterChecks(period);
   const returns = useQuarterReturns(period);
   const [confirming, setConfirming] = useState(false);
@@ -275,16 +306,15 @@ function OpenQuarter({
 
   return (
     <>
-      <Step index={1} title="Revisa lo pendiente" style={{ "--i": 2 } as CSSProperties}>
+      <Step index={1} title={t("closing.quarterClose.openQuarter.pending")} style={{ "--i": 2 } as CSSProperties}>
         <Checks checks={checks} />
       </Step>
-      <Step index={2} title="Presenta los impuestos" style={{ "--i": 3 } as CSSProperties}>
+      <Step index={2} title={t("closing.quarterClose.openQuarter.taxes")} style={{ "--i": 3 } as CSSProperties}>
         <Returns period={period} today={today} />
       </Step>
-      <Step index={3} title="Cierra el trimestre" style={{ "--i": 4 } as CSSProperties}>
+      <Step index={3} title={t("closing.quarterClose.openQuarter.quarter")} style={{ "--i": 4 } as CSSProperties}>
         <p className="m-0 text-sm text-muted-foreground">
-          Al cerrarlo, sus facturas emitidas, facturas recibidas y gastos quedan bloqueados, así las cifras que has
-          presentado no cambian por error. Podrás reabrirlo si tienes que corregir algo.
+          {t("closing.quarterClose.openQuarter.invoicesIssuedInvoicesReceived")}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           {state === "upcoming" ? (
@@ -293,21 +323,23 @@ function OpenQuarter({
                 <span tabIndex={0}>
                   <Button disabled>
                     <Lock aria-hidden="true" />
-                    Cerrar el {name}
+                    {t("closing.quarterClose.openQuarter.close", { name })}
                   </Button>
                 </span>
               </TooltipTrigger>
-              <TooltipContent>El trimestre todavía no ha empezado.</TooltipContent>
+              <TooltipContent>{t("closing.quarterClose.openQuarter.quarter2")}</TooltipContent>
             </Tooltip>
           ) : (
             <Button onClick={() => setConfirming(true)}>
               <Lock aria-hidden="true" />
-              Cerrar el {name}
+              {t("closing.quarterClose.openQuarter.close", { name })}
             </Button>
           )}
           {warnings > 0 && state !== "upcoming" && (
             <span className="text-sm text-warning">
-              {warnings === 1 ? "Queda 1 aviso por revisar" : `Quedan ${warnings} avisos por revisar`}
+              {warnings === 1
+                ? t("closing.quarterClose.openQuarter.noticeReview")
+                : t("closing.quarterClose.openQuarter.review", { warnings })}
             </span>
           )}
         </div>
@@ -316,25 +348,22 @@ function OpenQuarter({
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`¿Cerrar el ${name}?`}
-        confirmLabel="Cerrar trimestre"
+        title={t("closing.quarterClose.openQuarter.close2", { name })}
+        confirmLabel={t("closing.quarterClose.openQuarter.closeQuarter")}
         onConfirm={() => closingStore.close(period, today, returns)}
       >
         <p className="m-0">
-          No podrás crear, editar ni eliminar facturas emitidas, facturas recibidas ni gastos con fecha del {name} (
-          {periodRange(period)}). Podrás seguir marcándolos como cobrados o pagados desde las listas.
+          {t("closing.quarterClose.openQuarter.createEditDeleteInvoices", { name, periodRange: periodRange(period) })}
         </p>
-        <p className="m-0">
-          {returns.length > 1 ? "Se guardan los modelos 303 y 130" : "Se guarda el modelo 303"} tal como{" "}
-          {returns.length > 1 ? "están" : "está"} ahora, como lo presentado: los trimestres siguientes parten de esas
-          cifras.
-        </p>
+        <p className="m-0">{t("closing.quarterClose.openQuarter.savedReturns", { count: returns.length })}</p>
         {state === "inProgress" && (
-          <p className="m-0 font-medium text-warning">El trimestre todavía no ha terminado.</p>
+          <p className="m-0 font-medium text-warning">{t("closing.quarterClose.openQuarter.quarter3")}</p>
         )}
         {warnings > 0 && (
           <p className="m-0 font-medium text-warning">
-            {warnings === 1 ? "Hay 1 aviso sin resolver." : `Hay ${warnings} avisos sin resolver.`}
+            {warnings === 1
+              ? t("closing.quarterClose.openQuarter.noticeWithout")
+              : t("closing.quarterClose.openQuarter.without", { warnings })}
           </p>
         )}
       </ConfirmDialog>
@@ -343,25 +372,23 @@ function OpenQuarter({
 }
 
 function ReopenButton({ period, size }: { period: Period; size?: "sm" }) {
+  const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const name = quarterName(period);
   return (
     <>
       <Button variant="secondary" size={size} onClick={() => setConfirming(true)}>
         <LockOpen aria-hidden="true" />
-        Reabrir
+        {t("closing.quarterClose.reopenButton.reopen")}
       </Button>
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`¿Reabrir el ${name}?`}
-        confirmLabel="Reabrir trimestre"
+        title={t("closing.quarterClose.reopenButton.reopen2", { name })}
+        confirmLabel={t("closing.quarterClose.reopenButton.reopenQuarter")}
         onConfirm={() => closingStore.reopen(period)}
       >
-        <p className="m-0">
-          Sus documentos volverán a poder editarse. Si cambias algo después de presentar los impuestos, tendrás que
-          presentar una declaración complementaria o rectificar la autoliquidación.
-        </p>
+        <p className="m-0">{t("closing.quarterClose.reopenButton.documents")}</p>
       </ConfirmDialog>
     </>
   );
@@ -376,10 +403,11 @@ function ClosedQuarterPanel({
   closedOn: string;
   today: Date;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <section
-        aria-label="Trimestre cerrado"
+        aria-label={t("closing.quarterClose.closedQuarterPanel.quarterClosed")}
         className="flex animate-rise-in flex-wrap items-center justify-between gap-4 surface p-4 lg:p-5"
         style={{ "--i": 2 } as CSSProperties}
       >
@@ -389,14 +417,23 @@ function ClosedQuarterPanel({
           </span>
           <div className="flex flex-col gap-0.5">
             <span className="font-semibold">
-              {quarterName(period)} cerrado el {formatDate(closedOn)}
+              {t("closing.quarterClose.closedQuarterPanel.closed", {
+                quarterName: quarterName(period),
+                date: formatDate(closedOn),
+              })}
             </span>
-            <span className="text-sm text-muted-foreground">Sus facturas y gastos son de solo lectura.</span>
+            <span className="text-sm text-muted-foreground">
+              {t("closing.quarterClose.closedQuarterPanel.invoicesExpenses")}
+            </span>
           </div>
         </div>
         <ReopenButton period={period} />
       </section>
-      <Step index={1} title="Impuestos del trimestre" style={{ "--i": 3 } as CSSProperties}>
+      <Step
+        index={1}
+        title={t("closing.quarterClose.closedQuarterPanel.taxesQuarter")}
+        style={{ "--i": 3 } as CSSProperties}
+      >
         <Returns period={period} today={today} />
       </Step>
     </>
@@ -416,10 +453,11 @@ function QuarterPicker({
   closed: ClosedQuarter[];
   onSelect: (quarter: Quarter) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       role="radiogroup"
-      aria-label="Trimestre"
+      aria-label={t("closing.quarterClose.quarterPicker.quarter")}
       className="grid animate-rise-in grid-cols-2 gap-2 @5xl:grid-cols-4"
       style={{ "--i": 1 } as CSSProperties}
     >
@@ -439,7 +477,7 @@ function QuarterPicker({
             )}
           >
             <span className="flex w-full items-baseline justify-between gap-2">
-              <span className="font-semibold">{quarter}T</span>
+              <span className="font-semibold">{t("closing.quarterClose.quarterPicker.message", { quarter })}</span>
               <span className="text-xs text-muted-foreground">{periodRange({ year, quarter })}</span>
             </span>
             <Badge tone={state.tone}>
@@ -454,6 +492,7 @@ function QuarterPicker({
 }
 
 function ClosedList({ closed, onSelect }: { closed: ClosedQuarter[]; onSelect: (period: Period) => void }) {
+  const { t } = useTranslation();
   const rows = [...closed]
     .sort((a, b) => b.period.localeCompare(a.period))
     .map((c) => {
@@ -468,11 +507,11 @@ function ClosedList({ closed, onSelect }: { closed: ClosedQuarter[]; onSelect: (
       style={{ "--i": 5 } as CSSProperties}
     >
       <h2 id="closed-title" className="m-0 text-lg font-semibold tracking-tight">
-        Trimestres cerrados
+        {t("closing.quarterClose.closedList.quarters")}
       </h2>
       {rows.length === 0 ? (
         <p className="m-0 rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
-          Aún no has cerrado ningún trimestre.
+          {t("closing.quarterClose.closedList.closedQuarter")}
         </p>
       ) : (
         <div className="overflow-hidden surface">
@@ -480,16 +519,16 @@ function ClosedList({ closed, onSelect }: { closed: ClosedQuarter[]; onSelect: (
             <thead>
               <tr className={table.headRow}>
                 <th scope="col" className={table.th}>
-                  Trimestre
+                  {t("closing.quarterClose.closedList.quarter")}
                 </th>
                 <th scope="col" className={cn(table.th, "hidden sm:table-cell")}>
-                  Periodo
+                  {t("closing.quarterClose.closedList.period")}
                 </th>
                 <th scope="col" className={table.th}>
-                  Cerrado el
+                  {t("closing.quarterClose.closedList.closed")}
                 </th>
                 <th scope="col" className={cn(table.th, "w-0")}>
-                  <span className="sr-only">Acciones</span>
+                  <span className="sr-only">{t("common.actions")}</span>
                 </th>
               </tr>
             </thead>
@@ -525,6 +564,7 @@ function ClosedList({ closed, onSelect }: { closed: ClosedQuarter[]; onSelect: (
 }
 
 export function QuarterClosePage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const closed = useClosedQuarters();
@@ -543,18 +583,17 @@ export function QuarterClosePage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <PageHeader
-          title="Cierre de trimestres"
-          inline={
-            <HelpTip side="bottom">
-              Cierra un trimestre cuando lo hayas presentado: sus documentos quedan bloqueados.
-            </HelpTip>
-          }
+          title={t("navigation.labels.quarterClosing")}
+          inline={<HelpTip side="bottom">{t("closing.quarterClose.overview")}</HelpTip>}
           actions={
             <Select
               value={String(period.year)}
               onValueChange={(y) => setPeriod({ year: Number(y), quarter: period.quarter })}
             >
-              <SelectTrigger aria-label={`Año ${period.year}`} className="min-w-32">
+              <SelectTrigger
+                aria-label={t("closing.quarterClose.quarterClosePage.ariaLabel", { year: period.year })}
+                className="min-w-32"
+              >
                 <Calendar className="size-4 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
                 <span className="flex-1 text-center">
                   <SelectValue />

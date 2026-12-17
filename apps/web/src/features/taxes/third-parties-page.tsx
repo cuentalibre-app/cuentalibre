@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation, Trans } from "react-i18next";
 import { useMemo, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { Calendar, ChevronDown, Info } from "lucide-react";
@@ -14,29 +16,64 @@ import { FormInfo } from "./form-info";
 import { usePartyBooks, type PartyBooks } from "./party-operations";
 import { RecordsTable, type RecordColumn, type RecordRow } from "./records-table";
 import { Assumptions, ResultPanel, type ResultSummary } from "./tax-form";
-import { ONLY_RECORDED } from "./taxes-model";
+import { onlyRecorded } from "./taxes-model";
 import { ModuleBreadcrumb, TaxesBackLink } from "./tax-intro";
 import { SettingsLink } from "@/features/settings/settings-parts";
 
 const COLUMNS: RecordColumn[] = [
-  { label: "NIF" },
-  { label: "Declarado" },
-  { label: "Provincia", secondary: true },
-  { label: "Clave" },
+  {
+    get label() {
+      return t("common.taxId");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.thirdParties.label");
+    },
+  },
+  {
+    get label() {
+      return t("common.province");
+    },
+    secondary: true,
+  },
+  {
+    get label() {
+      return t("taxes.thirdParties.key");
+    },
+  },
   { label: "1T", amount: true, secondary: true },
   { label: "2T", amount: true, secondary: true },
   { label: "3T", amount: true, secondary: true },
   { label: "4T", amount: true, secondary: true },
-  { label: "Importe anual", amount: true },
-  { label: "En metálico", amount: true, secondary: true },
+  {
+    get label() {
+      return t("taxes.thirdParties.amountAnnual");
+    },
+    amount: true,
+  },
+  {
+    get label() {
+      return t("taxes.thirdParties.label2");
+    },
+    amount: true,
+    secondary: true,
+  },
 ];
 
-const KEY_LABEL = { A: "A · Compras", B: "B · Ventas" };
+const KEY_LABEL = {
+  get A() {
+    return t("taxes.thirdParties.keyLabel.purchases");
+  },
+  get B() {
+    return t("taxes.thirdParties.keyLabel.sales");
+  },
+};
 
 function rows(books: PartyBooks, parties: Declared347[]): RecordRow[] {
   return parties.map((d) => {
     const contact = books.contacts.get(d.contactId);
-    const name = contact?.name ?? "Contacto eliminado";
+    const name = contact?.name ?? t("taxes.thirdParties.name.contact");
     return {
       id: `${d.contactId}-${d.key}`,
       title: name,
@@ -56,12 +93,15 @@ function rows(books: PartyBooks, parties: Declared347[]): RecordRow[] {
 
 /** Parties under the threshold, with how far each one has got. */
 function BelowThreshold({ books, parties }: { books: PartyBooks; parties: Declared347[] }) {
+  const { t } = useTranslation();
   if (parties.length === 0) return null;
   return (
     <details className="group surface px-4 py-3 text-sm">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium [&::-webkit-details-marker]:hidden">
-        <span>Por debajo del umbral · {parties.length}</span>
-        <span className="text-xs font-normal text-muted-foreground">No se declaran</span>
+        <span>{t("taxes.thirdParties.belowThreshold.message", { length: parties.length })}</span>
+        <span className="text-xs font-normal text-muted-foreground">
+          {t("taxes.thirdParties.belowThreshold.message2")}
+        </span>
       </summary>
       <ul className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0">
         {parties.map((d, i) => {
@@ -74,7 +114,7 @@ function BelowThreshold({ books, parties }: { books: PartyBooks; parties: Declar
             >
               <div className="flex items-baseline justify-between gap-3">
                 <span className="truncate">
-                  {books.contacts.get(d.contactId)?.name ?? "Contacto eliminado"}{" "}
+                  {books.contacts.get(d.contactId)?.name ?? t("taxes.thirdParties.belowThreshold.contact")}{" "}
                   <span className="text-xs text-muted-foreground">{d.key === "A" ? "compras" : "ventas"}</span>
                 </span>
                 <span className="shrink-0 amount text-muted-foreground">{formatEUR(d.total)}</span>
@@ -91,6 +131,7 @@ function BelowThreshold({ books, parties }: { books: PartyBooks; parties: Declar
 }
 
 function Excluded({ books, excluded }: { books: PartyBooks; excluded: ReturnType<typeof model347>["excluded"] }) {
+  const { t } = useTranslation();
   const byReason = useMemo(() => {
     const groups = new Map<string, typeof excluded>();
     for (const e of excluded) groups.set(e.reason, [...(groups.get(e.reason) ?? []), e]);
@@ -100,8 +141,8 @@ function Excluded({ books, excluded }: { books: PartyBooks; excluded: ReturnType
   return (
     <details className="group surface px-4 py-3 text-sm">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium [&::-webkit-details-marker]:hidden">
-        <span>Operaciones que no cuentan · {excluded.length}</span>
-        <span className="text-xs font-normal text-muted-foreground">Se declaran en otros modelos</span>
+        <span>{t("taxes.thirdParties.excluded.operations", { length: excluded.length })}</span>
+        <span className="text-xs font-normal text-muted-foreground">{t("taxes.thirdParties.excluded.otherForms")}</span>
       </summary>
       <div className="mt-3 flex flex-col gap-3">
         {byReason.map(([reason, items]) => (
@@ -121,7 +162,11 @@ function Excluded({ books, excluded }: { books: PartyBooks; excluded: ReturnType
                   </li>
                 );
               })}
-              {items.length > 40 && <li className="text-xs text-muted-foreground">y {items.length - 40} más</li>}
+              {items.length > 40 && (
+                <li className="text-xs text-muted-foreground">
+                  {t("taxes.thirdParties.excluded.message", { value: items.length - 40 })}
+                </li>
+              )}
             </ul>
           </div>
         ))}
@@ -131,6 +176,7 @@ function Excluded({ books, excluded }: { books: PartyBooks; excluded: ReturnType
 }
 
 export function ThirdPartiesPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -141,14 +187,19 @@ export function ThirdPartiesPage() {
   const purchases = r.declared.length - sales;
 
   const result: ResultSummary = {
-    label: "Importe total declarado",
+    label: t("taxes.thirdParties.result.amountTotal"),
     amount: sumBy(r.declared, (d) => d.total),
-    verdict: r.declared.length === 0 ? "No tienes que presentarlo" : "Informativo",
+    verdict:
+      r.declared.length === 0 ? t("taxes.thirdParties.result.verdict") : t("taxes.thirdParties.result.informative"),
     tone: "neutral",
     detail:
       r.declared.length === 0
-        ? "Según tus datos no hay ninguna operación a declarar."
-        : `${r.declared.length === 1 ? "1 declarado" : `${r.declared.length} declarados`}: ${purchases} de compras y ${sales} de ventas.`,
+        ? t("taxes.thirdParties.result.detailsOperation")
+        : t("taxes.thirdParties.result.purchasesSales", {
+            value: r.declared.length === 1 ? "1 declarado" : `${r.declared.length} declarados`,
+            purchases,
+            sales,
+          }),
   };
 
   return (
@@ -157,20 +208,15 @@ export function ThirdPartiesPage() {
         <PageHeader
           eyebrow={<ModuleBreadcrumb module="thirdParties" form="347" />}
           back={<TaxesBackLink />}
-          title="Operaciones con terceras personas"
+          title={t("taxes.thirdParties.thirdPartiesPage.operations")}
           inline={
             <HelpTip side="bottom">
-              {
-                <>
-                  Modelo 347: clientes y proveedores con los que has superado {formatEUR(THRESHOLD_347)} en el año, IVA
-                  incluido. No existe modelo trimestral.
-                </>
-              }
+              {<>{t("taxes.thirdParties.thirdPartiesPage.formClientsSuppliers", { eUR: formatEUR(THRESHOLD_347) })}</>}
             </HelpTip>
           }
           actions={
             <Select value={String(year)} onValueChange={(y) => setPeriod({ year: Number(y), quarter: null })}>
-              <SelectTrigger aria-label={`Ejercicio ${year}`} className="min-w-32">
+              <SelectTrigger aria-label={t("taxes.thirdParties.thirdPartiesPage.year", { year })} className="min-w-32">
                 <Calendar className="size-4 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
                 <span className="flex-1 text-center">
                   <SelectValue />
@@ -180,7 +226,7 @@ export function ThirdPartiesPage() {
               <SelectContent>
                 {availableYears.map((y) => (
                   <SelectItem key={y} value={String(y)}>
-                    Ejercicio {y}
+                    {t("taxes.thirdParties.thirdPartiesPage.year2", { y })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -197,23 +243,23 @@ export function ThirdPartiesPage() {
           result={result}
         />
 
-        <section aria-label="Declarados" className="flex flex-col gap-3">
+        <section aria-label={t("taxes.thirdParties.thirdPartiesPage.ariaLabel")} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="m-0 text-lg font-semibold tracking-tight">Declarados</h2>
+            <h2 className="m-0 text-lg font-semibold tracking-tight">
+              {t("taxes.thirdParties.thirdPartiesPage.ariaLabel")}
+            </h2>
             <span className="text-xs text-muted-foreground">
-              Compras y ventas con la misma persona se declaran por separado
+              {t("taxes.thirdParties.thirdPartiesPage.purchasesSales")}
             </span>
           </div>
           <RecordsTable
-            label="Declarados del modelo 347"
+            label={t("taxes.thirdParties.thirdPartiesPage.form")}
             columns={COLUMNS}
             rows={rows(books, r.declared)}
             books={books}
             empty={
               <>
-                No hay operaciones que declarar este año.
-                <br />
-                No es necesario que presentes el modelo 347.
+                <Trans t={t} i18nKey="taxes.thirdParties.thirdPartiesPage.operations2" components={{ br: <br /> }} />
               </>
             }
           />
@@ -225,11 +271,11 @@ export function ThirdPartiesPage() {
         <p className={cn("m-0 flex items-start gap-2 text-sm text-muted-foreground")}>
           <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
           <span>
-            Si agrupas las ventas a clientes sin identificar en un cliente ficticio, elígelo en{" "}
+            {t("taxes.thirdParties.thirdPartiesPage.salesClientsWithout")}
             <SettingsLink from="Operaciones con terceras personas" to={TAX_SETTINGS_PATH} className="text-primary">
-              Configuración › Impuestos
-            </SettingsLink>{" "}
-            para que no aparezca aquí.
+              {t("taxes.thirdParties.thirdPartiesPage.settingsTaxes")}
+            </SettingsLink>
+            {t("taxes.thirdParties.thirdPartiesPage.message")}
           </span>
         </p>
 
@@ -242,7 +288,7 @@ export function ThirdPartiesPage() {
             "Los gastos sin factura cuentan si están asociados a un proveedor.",
             "El importe en metálico solo se informa cuando lo cobrado en efectivo a una persona supera 6.000 €.",
             "Se calcula como una única declaración, sin sustitutivas.",
-            ONLY_RECORDED,
+            onlyRecorded(),
           ]}
         />
       </Page>

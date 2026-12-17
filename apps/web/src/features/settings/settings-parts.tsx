@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useBlocker, useLocation, type LinkProps } from "react-router";
 import { Check } from "lucide-react";
@@ -44,6 +45,7 @@ export function SettingsHeader({
   /** Actions at the end of the header, such as the save button. */
   children?: ReactNode;
 }) {
+  const { t } = useTranslation();
   const origin = (useLocation().state as { from?: Origin } | null)?.from;
   return (
     <PageHeader
@@ -58,7 +60,7 @@ export function SettingsHeader({
       back={
         <BackLink
           to={origin?.path ?? back}
-          label={`Volver a ${origin?.label ?? "configuración"}`}
+          label={t("settings.settingsParts.settingsHeader.back", { value: origin?.label ?? t("settings.backLabel") })}
           // Wide screens list the settings in a menu beside the page; a link from elsewhere still leads back there
           className={cn(!origin && back === SETTINGS_PATH && "min-[90rem]:hidden")}
         />
@@ -101,16 +103,17 @@ interface SaveProps {
  * saved fields end.
  */
 export function SaveButton({ dirty, justSaved, onSave, bottom }: SaveProps & { bottom?: boolean }) {
+  const { t } = useTranslation();
   return (
     <div className={cn("items-center gap-x-3 gap-y-2", bottom ? "flex flex-wrap lg:hidden" : "hidden lg:flex")}>
       {justSaved && !dirty && (
         <span role="status" className="flex items-center gap-1.5 text-sm text-success">
           <Check className="size-4" aria-hidden="true" />
-          Cambios guardados
+          {t("settings.settingsParts.saveButton.message")}
         </span>
       )}
       <Button onClick={onSave} disabled={!dirty} className={cn(bottom && "flex-1")}>
-        Guardar cambios
+        {t("common.saveChanges")}
       </Button>
     </div>
   );
@@ -118,6 +121,7 @@ export function SaveButton({ dirty, justSaved, onSave, bottom }: SaveProps & { b
 
 /** Asks before leaving the page, or closing the tab, while there are unsaved changes. */
 export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
+  const { t } = useTranslation();
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
   );
@@ -132,12 +136,12 @@ export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
     <ConfirmDialog
       open={blocker.state === "blocked"}
       onOpenChange={(open) => !open && blocker.state === "blocked" && blocker.reset()}
-      title="¿Salir sin guardar?"
-      confirmLabel="Salir sin guardar"
+      title={t("settings.settingsParts.unsavedChangesGuard.withoutSave")}
+      confirmLabel={t("settings.settingsParts.unsavedChangesGuard.withoutSave2")}
       danger
       onConfirm={() => blocker.proceed?.()}
     >
-      <p className="m-0">Tienes cambios sin guardar en esta página. Si sales, se perderán.</p>
+      <p className="m-0">{t("settings.settingsParts.unsavedChangesGuard.withoutSave3")}</p>
     </ConfirmDialog>
   );
 }
@@ -159,6 +163,7 @@ export function ConfirmDialog({
   danger?: boolean;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -168,7 +173,7 @@ export function ConfirmDialog({
         </DialogDescription>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="secondary">Cancelar</Button>
+            <Button variant="secondary">{t("common.cancel")}</Button>
           </DialogClose>
           <Button
             variant={danger ? "destructive" : "primary"}

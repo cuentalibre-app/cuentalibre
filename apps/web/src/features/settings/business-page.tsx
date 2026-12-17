@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import { useState } from "react";
 import { Link } from "react-router";
 import { normalizeTaxId } from "@cuentalibre/core";
@@ -21,8 +22,9 @@ import { Page } from "@/components/page";
 
 /** How the issuer block of an invoice will look with the current draft. */
 function InvoicePreview({ profile }: { profile: BusinessProfile }) {
+  const { t } = useTranslation();
   const lines = [
-    profile.taxId.trim() && `NIF ${normalizeTaxId(profile.taxId)}`,
+    profile.taxId.trim() && t("settings.business.lines.taxId", { normalizeTaxId: normalizeTaxId(profile.taxId) }),
     addressLine(profile),
     profile.province.trim() && profile.province !== profile.city ? profile.province : "",
     [profile.email, profile.phone]
@@ -33,13 +35,15 @@ function InvoicePreview({ profile }: { profile: BusinessProfile }) {
   ].filter(Boolean);
   return (
     <aside
-      aria-label="Vista previa en la factura"
+      aria-label={t("settings.business.invoicePreview.viewInvoice")}
       className="flex animate-rise-in flex-col gap-3 surface p-5 lg:sticky lg:top-6"
     >
-      <span className="text-sm font-semibold">Así apareces en tus facturas</span>
+      <span className="text-sm font-semibold">{t("settings.business.invoicePreview.invoices")}</span>
       <div className="flex flex-col gap-1 rounded-lg bg-muted px-4 py-3.5">
-        <span className="text-2xs text-muted-foreground">Emisor</span>
-        <span className="font-semibold">{businessName(profile) || "Sin nombre"}</span>
+        <span className="text-2xs text-muted-foreground">{t("settings.business.invoicePreview.message")}</span>
+        <span className="font-semibold">
+          {businessName(profile) || t("settings.business.invoicePreview.withoutName")}
+        </span>
         {lines.map((line) => (
           <span key={line} className="text-sm text-muted-foreground">
             {line}
@@ -47,17 +51,25 @@ function InvoicePreview({ profile }: { profile: BusinessProfile }) {
         ))}
       </div>
       <p className="m-0 text-sm text-muted-foreground">
-        El logotipo, la plantilla y el pie de las facturas se configuran en{" "}
-        <Link to={INVOICE_SETTINGS_PATH} className="font-medium text-primary no-underline hover:text-primary-hover">
-          Configuración de facturas
-        </Link>
-        .
+        <Trans
+          t={t}
+          i18nKey="settings.business.invoicePreview.template"
+          components={{
+            action: (
+              <Link
+                to={INVOICE_SETTINGS_PATH}
+                className="font-medium text-primary no-underline hover:text-primary-hover"
+              />
+            ),
+          }}
+        />
       </p>
     </aside>
   );
 }
 
 export function BusinessPage() {
+  const { t } = useTranslation();
   const saved = useSettings().profile;
   const { draft, set, dirty, justSaved, markSaved } = useDraft(saved);
   const [showErrors, setShowErrors] = useState(false);
@@ -78,17 +90,17 @@ export function BusinessPage() {
     <TooltipProvider delayDuration={300} skipDelayDuration={300}>
       <Page>
         <SettingsHeader
-          title="Datos de la empresa"
-          description="Tus datos fiscales, tal y como aparecen en facturas e informes."
+          title={t("settings.business.businessPage.detailsBusiness")}
+          description={t("settings.business.businessPage.details")}
         >
           <SaveButton dirty={dirty} justSaved={justSaved} onSave={save} />
         </SettingsHeader>
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
           <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
-            <Section title="Datos fiscales" index={0}>
+            <Section title={t("settings.business.businessPage.details2")} index={0}>
               <SegmentedControl
-                label="Tipo de empresa"
+                label={t("settings.business.businessPage.typeBusiness")}
                 value={draft.kind}
                 onChange={(kind) => set("kind", kind)}
                 options={BUSINESS_KINDS}
@@ -96,10 +108,10 @@ export function BusinessPage() {
               />
               <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
                 <Field
-                  label={draft.kind === "company" ? "CIF" : "NIF"}
+                  label={draft.kind === "company" ? t("settings.business.businessPage.label") : t("common.taxId")}
                   required
                   error={visible.taxId}
-                  help="Se comprueba la letra o el dígito de control. Es el que figura en tu alta censal (modelo 036 o 037)."
+                  help={t("settings.business.businessPage.help")}
                 >
                   {(p) => (
                     <Input
@@ -113,7 +125,7 @@ export function BusinessPage() {
                   )}
                 </Field>
                 {draft.kind === "company" && (
-                  <Field label="Razón social" required error={visible.legalName}>
+                  <Field label={t("settings.business.businessPage.legal")} required error={visible.legalName}>
                     {(p) => (
                       <Input
                         {...p}
@@ -127,7 +139,7 @@ export function BusinessPage() {
               </div>
               {draft.kind === "selfEmployed" && (
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label="Nombre" required error={visible.firstName}>
+                  <Field label={t("common.name")} required error={visible.firstName}>
                     {(p) => (
                       <Input
                         {...p}
@@ -137,7 +149,7 @@ export function BusinessPage() {
                       />
                     )}
                   </Field>
-                  <Field label="Primer apellido" required error={visible.lastName}>
+                  <Field label={t("settings.business.businessPage.label2")} required error={visible.lastName}>
                     {(p) => (
                       <Input
                         {...p}
@@ -147,7 +159,7 @@ export function BusinessPage() {
                       />
                     )}
                   </Field>
-                  <Field label="Segundo apellido">
+                  <Field label={t("settings.business.businessPage.label3")}>
                     {(p) => (
                       <Input
                         {...p}
@@ -159,8 +171,8 @@ export function BusinessPage() {
                 </div>
               )}
               <Field
-                label="Nombre a mostrar en las facturas"
-                hint="Tu nombre comercial, si tienes. Vacío, se usa el nombre completo."
+                label={t("settings.business.businessPage.nameInvoices")}
+                hint={t("settings.business.businessPage.nameHint")}
               >
                 {(p) => (
                   <Input
@@ -173,13 +185,13 @@ export function BusinessPage() {
               </Field>
             </Section>
 
-            <Section title="Dirección fiscal" index={1}>
+            <Section title={t("settings.business.businessPage.address")} index={1}>
               <AddressFields draft={draft} set={(key, value) => set(key, value)} />
             </Section>
 
-            <Section title="Contacto" index={2}>
+            <Section title={t("settings.business.businessPage.contact")} index={2}>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Email" error={visible.email}>
+                <Field label={t("common.email")} error={visible.email}>
                   {(p) => (
                     <Input
                       {...p}
@@ -190,7 +202,7 @@ export function BusinessPage() {
                     />
                   )}
                 </Field>
-                <Field label="Teléfono">
+                <Field label={t("common.phone")}>
                   {(p) => (
                     <Input
                       {...p}
@@ -201,7 +213,7 @@ export function BusinessPage() {
                     />
                   )}
                 </Field>
-                <Field label="Web">
+                <Field label={t("settings.business.businessPage.label4")}>
                   {(p) => (
                     <Input
                       {...p}

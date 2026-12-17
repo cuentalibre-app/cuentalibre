@@ -29,20 +29,21 @@ function EntryRow({ entry }: { entry: SettingsEntry }) {
 
 /** The plan gets a card of its own: when the trial runs out, nobody should miss it. */
 function PlanCard({ billing }: { billing: Billing }) {
+  const { t } = useTranslation();
   const { title, badge, tone } = planHeadline(billing);
   const { subscription } = billing;
   const period = subscription?.period ? periodOf(subscription.period) : null;
   const periodEnd = subscription?.currentPeriodEnd ? formatDate(localDate(subscription.currentPeriodEnd)) : "";
   const summary: Record<PlanState, string | null> = {
-    trial: "Suscríbete cuando quieras: no perderás nada de lo que hayas hecho.",
-    trialEnded: "Tus datos están a salvo. Suscríbete para volver a emitir facturas y registrar gastos.",
-    subscriptionEnded: "Tus datos están a salvo. Suscríbete para volver a emitir facturas y registrar gastos.",
+    trial: t("settings.settings.summary.trial"),
+    trialEnded: t("settings.settings.summary.details"),
+    subscriptionEnded: t("settings.settings.summary.details"),
     active: period
-      ? `Plan ${period.label.toLowerCase()}. Próximo cobro el ${periodEnd}.`
-      : `Próximo cobro el ${periodEnd}.`,
+      ? t("settings.settings.summary.planCollection", { lowerCase: period.label.toLowerCase(), periodEnd })
+      : t("settings.settings.summary.collection", { periodEnd }),
     // The badge says it all; the date and how to reactivate are on the plan page
     cancelled: null,
-    pastDue: "No hemos podido cobrar el último pago. Revisa tu tarjeta.",
+    pastDue: t("settings.settings.summary.collectPayment"),
   };
   return (
     <Link
@@ -80,7 +81,7 @@ export function SettingsPage() {
         title={t("settings.title")}
         inline={
           <TooltipProvider delayDuration={300}>
-            <HelpTip side="bottom">Los datos de tu negocio y cómo trabaja cuentalibre con ellos.</HelpTip>
+            <HelpTip side="bottom">{t("settings.overview")}</HelpTip>
           </TooltipProvider>
         }
       />

@@ -1,3 +1,4 @@
+import { localizedOption, t, type LocalizedOption } from "@/i18n";
 import {
   checkSpanishTaxId,
   formatIban,
@@ -46,8 +47,18 @@ export const BILLING_PATH = "/configuracion/plan";
 /* ───────────────────────────── Business profile ───────────────────────────── */
 
 export const BUSINESS_KINDS: Option<BusinessKind>[] = [
-  { value: "selfEmployed", label: "Autónomo" },
-  { value: "company", label: "Sociedad" },
+  {
+    value: "selfEmployed",
+    get label() {
+      return t("settings.settings.businessKinds.selfEmployedLabel");
+    },
+  },
+  {
+    value: "company",
+    get label() {
+      return t("settings.settings.businessKinds.companyLabel");
+    },
+  },
 ];
 
 export type ProfileErrors = Partial<Record<keyof BusinessProfile, string>>;
@@ -56,14 +67,12 @@ export type ProfileErrors = Partial<Record<keyof BusinessProfile, string>>;
 export function taxIdError(kind: BusinessKind, taxId: string): string | undefined {
   const check = checkSpanishTaxId(taxId);
   if (!check.valid) {
-    if (check.reason === "empty") return "Introduce tu NIF.";
-    if (check.reason === "checksum") return "La letra o el dígito de control no es correcto.";
-    return "Formato de NIF no válido. Ej.: 12345678Z, X1234567L o B12345674.";
+    if (check.reason === "empty") return t("settings.settings.taxIdError.enterTaxId");
+    if (check.reason === "checksum") return t("settings.settings.taxIdError.message");
+    return t("settings.settings.taxIdError.formatTaxId");
   }
-  if (kind === "selfEmployed" && check.kind === "cif")
-    return "Un CIF es de una sociedad. Cambia el tipo de empresa o revisa el NIF.";
-  if (kind === "company" && check.kind !== "cif")
-    return "Una sociedad se identifica con su CIF, no con un NIF personal.";
+  if (kind === "selfEmployed" && check.kind === "cif") return t("settings.settings.taxIdError.message2");
+  if (kind === "company" && check.kind !== "cif") return t("settings.settings.taxIdError.message3");
   return undefined;
 }
 
@@ -73,21 +82,35 @@ export function profileErrors(p: BusinessProfile): ProfileErrors {
   const taxId = taxIdError(p.kind, p.taxId);
   if (taxId) errors.taxId = taxId;
   if (p.kind === "selfEmployed") {
-    if (!p.firstName.trim()) errors.firstName = "Introduce tu nombre.";
-    if (!p.lastName.trim()) errors.lastName = "Introduce tu primer apellido.";
-  } else if (!p.legalName.trim()) errors.legalName = "Introduce la razón social.";
-  if (p.email.trim() && !isValidEmail(p.email)) errors.email = "El email no es válido.";
+    if (!p.firstName.trim()) errors.firstName = t("settings.settings.profileErrors.enterName");
+    if (!p.lastName.trim()) errors.lastName = t("settings.settings.profileErrors.enter");
+  } else if (!p.legalName.trim()) errors.legalName = t("settings.settings.profileErrors.enterLegal");
+  if (p.email.trim() && !isValidEmail(p.email)) errors.email = t("settings.settings.profileErrors.message");
   return errors;
 }
 
 const ISSUER_FIELD_LABELS: Record<IssuerField, string> = {
-  taxId: "el NIF",
-  firstName: "el nombre",
-  lastName: "el primer apellido",
-  legalName: "la razón social",
-  address: "la dirección",
-  postalCode: "el código postal",
-  city: "la población",
+  get taxId() {
+    return t("settings.settings.issuerFieldLabels.taxId");
+  },
+  get firstName() {
+    return t("settings.settings.issuerFieldLabels.name");
+  },
+  get lastName() {
+    return t("settings.settings.issuerFieldLabels.lastName");
+  },
+  get legalName() {
+    return t("settings.settings.issuerFieldLabels.legal");
+  },
+  get address() {
+    return t("settings.settings.issuerFieldLabels.address");
+  },
+  get postalCode() {
+    return t("settings.settings.issuerFieldLabels.code");
+  },
+  get city() {
+    return t("settings.settings.issuerFieldLabels.city");
+  },
 };
 
 /**
@@ -133,26 +156,96 @@ export function initials(name: string): string {
 /* ───────────────────────────────── Taxes ───────────────────────────────── */
 
 export const REGIONS: Option<FiscalRegion>[] = [
-  { value: "peninsula", label: "España - Península y Baleares" },
-  { value: "canarias", label: "España - Canarias" },
-  { value: "ceutaMelilla", label: "España - Ceuta y Melilla" },
-  { value: "navarra", label: "España - Navarra" },
-  { value: "alava", label: "España - Álava" },
-  { value: "vizcaya", label: "España - Vizcaya" },
-  { value: "guipuzcoa", label: "España - Guipúzcoa" },
+  {
+    value: "peninsula",
+    get label() {
+      return t("settings.settings.regions.peninsulaLabel");
+    },
+  },
+  {
+    value: "canarias",
+    get label() {
+      return t("settings.settings.regions.canariasLabel");
+    },
+  },
+  {
+    value: "ceutaMelilla",
+    get label() {
+      return t("settings.settings.regions.ceutaMelillaLabel");
+    },
+  },
+  {
+    value: "navarra",
+    get label() {
+      return t("settings.settings.regions.navarraLabel");
+    },
+  },
+  {
+    value: "alava",
+    get label() {
+      return t("settings.settings.regions.alavaLabel");
+    },
+  },
+  {
+    value: "vizcaya",
+    get label() {
+      return t("settings.settings.regions.vizcayaLabel");
+    },
+  },
+  {
+    value: "guipuzcoa",
+    get label() {
+      return t("settings.settings.regions.guipuzcoaLabel");
+    },
+  },
 ];
 
 export const INCOME_TAX_METHODS: Option<IncomeTaxMethod>[] = [
-  { value: "simplified", label: "Estimación directa simplificada" },
-  { value: "normal", label: "Estimación directa normal" },
-  { value: "modules", label: "Estimación objetiva (módulos)" },
+  {
+    value: "simplified",
+    get label() {
+      return t("settings.settings.incomeTaxMethods.simplifiedLabel");
+    },
+  },
+  {
+    value: "normal",
+    get label() {
+      return t("settings.settings.incomeTaxMethods.normalLabel");
+    },
+  },
+  {
+    value: "modules",
+    get label() {
+      return t("settings.settings.incomeTaxMethods.modulesLabel");
+    },
+  },
 ];
 
 export const VAT_REGIMES: Option<VatRegime>[] = [
-  { value: "general", label: "Régimen general" },
-  { value: "cashBasis", label: "Régimen especial del criterio de caja" },
-  { value: "simplified", label: "Régimen simplificado (módulos)" },
-  { value: "surcharge", label: "Régimen especial del recargo de equivalencia" },
+  {
+    value: "general",
+    get label() {
+      return t("settings.settings.vatRegimes.generalLabel");
+    },
+  },
+  {
+    value: "cashBasis",
+    get label() {
+      return t("settings.settings.vatRegimes.cashBasisLabel");
+    },
+  },
+  {
+    value: "simplified",
+    get label() {
+      return t("settings.settings.vatRegimes.simplifiedLabel");
+    },
+  },
+  {
+    value: "surcharge",
+    get label() {
+      return t("settings.settings.vatRegimes.surchargeLabel");
+    },
+  },
 ];
 
 const label = <T extends string>(options: Option<T>[], value: T) =>
@@ -161,7 +254,7 @@ export const regionLabel = (region: FiscalRegion) => label(REGIONS, region);
 export const incomeTaxMethodLabel = (method: IncomeTaxMethod) => label(INCOME_TAX_METHODS, method);
 /** How the business's profit is taxed: a company pays corporate tax, a self-employed worker IRPF by its method. */
 export const profitTaxLabel = (kind: BusinessKind, method: IncomeTaxMethod) =>
-  kind === "company" ? "Impuesto sobre Sociedades" : incomeTaxMethodLabel(method);
+  kind === "company" ? t("settings.settings.profitTaxLabel.tax") : incomeTaxMethodLabel(method);
 export const vatRegimeLabel = (regime: VatRegime) => label(VAT_REGIMES, regime);
 
 /**
@@ -170,44 +263,112 @@ export const vatRegimeLabel = (regime: VatRegime) => label(VAT_REGIMES, regime);
  */
 export function unsupportedSetup(tax: Pick<TaxSetup, "region" | "incomeTaxMethod" | "vatRegime">): string[] {
   const notes: string[] = [];
-  if (tax.region === "canarias") notes.push("En Canarias se aplica el IGIC en lugar del IVA (modelo 420).");
-  if (tax.region === "ceutaMelilla") notes.push("En Ceuta y Melilla se aplica el IPSI en lugar del IVA.");
+  if (tax.region === "canarias") notes.push(t("settings.settings.unsupportedSetup.message"));
+  if (tax.region === "ceutaMelilla") notes.push(t("settings.settings.unsupportedSetup.message2"));
   if (["navarra", "alava", "vizcaya", "guipuzcoa"].includes(tax.region))
-    notes.push("Los territorios forales tienen sus propios modelos y plazos de IVA e IRPF.");
-  if (tax.incomeTaxMethod === "modules")
-    notes.push("En módulos el pago fraccionado (modelo 131) no depende de tus ingresos y gastos.");
-  if (tax.vatRegime === "simplified") notes.push("En el régimen simplificado la cuota de IVA se calcula por módulos.");
-  if (tax.vatRegime === "surcharge")
-    notes.push("En el recargo de equivalencia no se presenta el modelo 303: el IVA lo ingresa tu proveedor.");
-  if (tax.vatRegime === "cashBasis")
-    notes.push("Con criterio de caja el IVA se declara al cobrar y pagar; cuentalibre lo calcula todavía por devengo.");
+    notes.push(t("settings.settings.unsupportedSetup.forms"));
+  if (tax.incomeTaxMethod === "modules") notes.push(t("settings.settings.unsupportedSetup.paymentForm"));
+  if (tax.vatRegime === "simplified") notes.push(t("settings.settings.unsupportedSetup.regimeContribution"));
+  if (tax.vatRegime === "surcharge") notes.push(t("settings.settings.unsupportedSetup.surcharge"));
+  if (tax.vatRegime === "cashBasis") notes.push(t("settings.settings.unsupportedSetup.cashVat"));
   return notes;
 }
 
 /** Activity types of forms 036/037. Their epígrafes live in the lazily loaded IAE catalog. */
 export const ACTIVITY_TYPES: { group: string; options: Option[] }[] = [
   {
-    group: "Actividades incluidas en el IAE",
+    get group() {
+      return t("settings.settings.activityTypes.activities");
+    },
     options: [
-      { value: "A01", label: "A01 - Arrendadores de bienes inmuebles" },
-      { value: "A02", label: "A02 - Ganadería independiente" },
-      { value: "A03", label: "A03 - Resto de actividades empresariales" },
-      { value: "A04", label: "A04 - Actividades profesionales de carácter artístico o deportivo" },
-      { value: "A05", label: "A05 - Resto de actividades profesionales" },
+      {
+        value: "A01",
+        get label() {
+          return t("settings.settings.activityTypes.a01Label");
+        },
+      },
+      {
+        value: "A02",
+        get label() {
+          return t("settings.settings.activityTypes.a02Label");
+        },
+      },
+      {
+        value: "A03",
+        get label() {
+          return t("settings.settings.activityTypes.a03Label");
+        },
+      },
+      {
+        value: "A04",
+        get label() {
+          return t("settings.settings.activityTypes.a04Label");
+        },
+      },
+      {
+        value: "A05",
+        get label() {
+          return t("settings.settings.activityTypes.a05Label");
+        },
+      },
     ],
   },
   {
-    group: "Actividades no incluidas en el IAE",
+    get group() {
+      return t("settings.settings.activityTypes.activities2");
+    },
     options: [
-      { value: "B01", label: "B01 - Actividad agrícola" },
-      { value: "B02", label: "B02 - Actividad ganadera dependiente" },
-      { value: "B03", label: "B03 - Actividad forestal" },
-      { value: "B04", label: "B04 - Producción de mejillón en batea" },
-      { value: "B05", label: "B05 - Actividad pesquera" },
-      { value: "B06", label: "B06 - Otras actividades no sujetas al IAE" },
+      {
+        value: "B01",
+        get label() {
+          return t("settings.settings.activityTypes.b01Label");
+        },
+      },
+      {
+        value: "B02",
+        get label() {
+          return t("settings.settings.activityTypes.b02Label");
+        },
+      },
+      {
+        value: "B03",
+        get label() {
+          return t("settings.settings.activityTypes.b03Label");
+        },
+      },
+      {
+        value: "B04",
+        get label() {
+          return t("settings.settings.activityTypes.b04Label");
+        },
+      },
+      {
+        value: "B05",
+        get label() {
+          return t("settings.settings.activityTypes.b05Label");
+        },
+      },
+      {
+        value: "B06",
+        get label() {
+          return t("settings.settings.activityTypes.b06Label");
+        },
+      },
     ],
   },
-  { group: "Otras", options: [{ value: "C", label: "C - Actividades no iniciadas" }] },
+  {
+    get group() {
+      return t("settings.settings.activityTypes.group");
+    },
+    options: [
+      {
+        value: "C",
+        get label() {
+          return t("settings.settings.activityTypes.optionsLabel");
+        },
+      },
+    ],
+  },
 ];
 
 /** The options in effect for forms 130 and 100. */
@@ -215,20 +376,30 @@ export const taxOptions = () => ({ simplified: settingsStore.get().tax.incomeTax
 
 /* ───────────────────────────── Payment methods ───────────────────────────── */
 
-export const METHOD_TYPES: Option<PaymentMethodType>[] = [
-  { value: "cash", label: "Efectivo" },
-  { value: "card", label: "Tarjeta" },
-  { value: "transfer", label: "Ingreso/Transferencia" },
-  { value: "directDebit", label: "Recibo bancario" },
-  { value: "promissory", label: "Pagaré/Cheque" },
-  { value: "paypal", label: "PayPal" },
+export const METHOD_TYPES: LocalizedOption<PaymentMethodType>[] = [
+  localizedOption("cash", "settings.settings.methodTypes.cashLabel"),
+  localizedOption("card", "settings.settings.methodTypes.cardLabel"),
+  localizedOption("transfer", "settings.settings.methodTypes.transferLabel"),
+  localizedOption("directDebit", "settings.settings.methodTypes.directDebitLabel"),
+  localizedOption("promissory", "settings.settings.methodTypes.promissoryLabel"),
+  localizedOption("paypal", "settings.settings.methodTypes.paypalLabel"),
 ];
 
 export const methodTypeLabel = (type: PaymentMethodType) => label(METHOD_TYPES, type);
 
 export const ACTIVE_STATUS: Record<"active" | "inactive", { label: string; tone: BadgeProps["tone"] }> = {
-  active: { label: "Activo", tone: "success" },
-  inactive: { label: "Inactivo", tone: "neutral" },
+  active: {
+    get label() {
+      return t("common.active");
+    },
+    tone: "success",
+  },
+  inactive: {
+    get label() {
+      return t("common.inactive");
+    },
+    tone: "neutral",
+  },
 };
 
 /** Methods that go through a bank account, and so may name its IBAN. */
@@ -238,8 +409,8 @@ export const isBankMethod = (type: PaymentMethodType) =>
 /** What the method's number holds; cash has none. */
 export function numberLabel(type: PaymentMethodType): string | null {
   if (type === "cash") return null;
-  if (type === "paypal") return "Email de PayPal";
-  if (type === "card") return "Número de tarjeta";
+  if (type === "paypal") return t("settings.settings.numberLabel.message");
+  if (type === "card") return t("settings.settings.numberLabel.numberCard");
   return "IBAN";
 }
 
@@ -275,7 +446,10 @@ export function paymentMethodOptions(currentId?: string): Option[] {
   const { paymentMethods, defaultPaymentMethodId } = settingsStore.get();
   return sortDefaultFirst(paymentMethods, defaultPaymentMethodId)
     .filter((m) => m.active || m.id === currentId)
-    .map((m) => ({ value: m.id, label: m.active ? m.name : `${m.name} (inactivo)` }));
+    .map((m) => ({
+      value: m.id,
+      label: m.active ? m.name : t("settings.settings.paymentMethodOptions.label", { name: m.name }),
+    }));
 }
 
 /** The method proposed on new documents: the default one while it's active. */

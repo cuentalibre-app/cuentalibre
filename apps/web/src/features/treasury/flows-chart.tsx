@@ -1,3 +1,5 @@
+import { dateLabels } from "@/i18n/dates";
+import { useTranslation } from "react-i18next";
 import { useState, type CSSProperties } from "react";
 import { cents, type monthlyFlows } from "@cuentalibre/core";
 import { ArrowLeftRight } from "lucide-react";
@@ -5,12 +7,13 @@ import { Card } from "@cuentalibre/ui/components/card";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { cardHeaderClass, cardIconClass, cardTitleClass } from "@/components/page";
-import { MONTHS, MONTHS_SHORT, formatThousands } from "@/lib/format";
+import { formatThousands } from "@/lib/format";
 
 const barClass =
   "origin-bottom animate-grow-up rounded-t-sm [animation-delay:calc(var(--i)*30ms)] transition-[height] duration-500 ease-out";
 
 export function FlowsChart({ months }: { months: ReturnType<typeof monthlyFlows> }) {
+  const { t } = useTranslation();
   // Start on the latest month with figures, not on a current month that has barely begun
   const [selected, setSelected] = useState(() => {
     const last = months.findLastIndex((m) => m.collected > 0);
@@ -27,19 +30,19 @@ export function FlowsChart({ months }: { months: ReturnType<typeof monthlyFlows>
       <div className={cn("px-4 pt-4", cardHeaderClass)}>
         <h2 id="flows-title" className={cardTitleClass}>
           <ArrowLeftRight className={cardIconClass} strokeWidth={1.8} aria-hidden="true" />
-          Cobros y pagos de los últimos 12 meses
+          {t("treasury.flowsChart.collectionsPaymentsMonths")}
         </h2>
       </div>
       <div className="flex flex-col gap-4 px-4 pb-4">
         <div aria-live="polite" className="flex min-h-[22px] flex-wrap items-baseline gap-x-[18px] gap-y-1.5 text-sm">
           <span className="font-semibold">
-            {MONTHS[current.month]} {current.year}
+            {dateLabels.month(current.month)} {current.year}
           </span>
           {(
             [
-              ["Cobros", current.collected, "bg-chart-income"],
-              ["Pagos", current.paid, "bg-chart-expense"],
-              ["Neto", cents(current.collected - current.paid), "bg-foreground"],
+              [t("treasury.flowsChart.collections"), current.collected, "bg-chart-income"],
+              [t("treasury.flowsChart.payments"), current.paid, "bg-chart-expense"],
+              [t("treasury.flowsChart.message"), cents(current.collected - current.paid), "bg-foreground"],
             ] as const
           ).map(([label, value, dot]) => (
             <span key={label} className="inline-flex items-center gap-1.5 text-muted-foreground">
@@ -69,7 +72,12 @@ export function FlowsChart({ months }: { months: ReturnType<typeof monthlyFlows>
                   <button
                     key={`${m.year}-${m.month}`}
                     type="button"
-                    aria-label={`${MONTHS[m.month]} ${m.year}: cobros ${formatEUR(m.collected)}, pagos ${formatEUR(m.paid)}`}
+                    aria-label={t("treasury.flowsChart.collectionsPayments", {
+                      value: dateLabels.month(m.month),
+                      year: m.year,
+                      eUR: formatEUR(m.collected),
+                      eUR2: formatEUR(m.paid),
+                    })}
                     aria-pressed={i === selected}
                     onClick={() => setSelected(i)}
                     onMouseEnter={() => setSelected(i)}
@@ -100,7 +108,7 @@ export function FlowsChart({ months }: { months: ReturnType<typeof monthlyFlows>
                     i === selected ? "font-semibold text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {MONTHS_SHORT[m.month]}
+                  {dateLabels.monthShort(m.month)}
                   {(m.month === 0 || i === 0) && <span className="hidden sm:inline"> {String(m.year).slice(2)}</span>}
                 </span>
               ))}

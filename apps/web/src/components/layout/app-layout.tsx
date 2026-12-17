@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 import { DemoBanner } from "@/features/auth/session-gate";
@@ -46,6 +47,7 @@ function Banners() {
 }
 
 export function AppLayout() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const { collapsed, canExpand, toggle } = useSidebarCollapsed();
   const helpChat = useHelpChatAvailable();
@@ -59,7 +61,7 @@ export function AppLayout() {
           href="#main"
           className="sr-only z-20 rounded-lg bg-primary-fill px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
-          Saltar al contenido
+          {t("navigation.skipToContent")}
         </a>
         <Sidebar className="hidden lg:flex" collapsed={collapsed} onToggle={canExpand ? toggle : undefined} />
         <main

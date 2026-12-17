@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -38,7 +39,7 @@ import { FamilyDialog } from "./family-dialog";
 import { SettingsLink } from "@/features/settings/settings-parts";
 import { scrollPageTo } from "@/lib/page-scroll";
 
-const DEFAULT_HELP = "Valor por defecto en las facturas; se puede cambiar en cada una.";
+const defaultHelp = () => t("catalog.productForm.defaultHelp.valueDefaultInvoices");
 
 interface Draft {
   familyId: string | null;
@@ -102,28 +103,26 @@ function toDraft(product: Product | undefined): Draft {
 function validate(draft: Draft, existingId: string | undefined, isNew: boolean): Errors {
   const errors: Errors = {};
   const { products } = catalogStore.get();
-  if (!draft.name.trim()) errors.name = "El nombre es obligatorio.";
+  if (!draft.name.trim()) errors.name = t("catalog.productForm.validate.name");
   const sku = draft.sku.trim();
   if (sku && products.some((p) => p.id !== existingId && p.sku.toLowerCase() === sku.toLowerCase()))
-    errors.sku = "Ya hay otro producto con este código.";
-  else if (draft.stockEnabled && !sku)
-    errors.sku = "Al habilitar el control de stock, el código de producto es obligatorio.";
-  if (!draft.price.trim()) errors.price = "El precio unitario es obligatorio.";
-  else if (parseDecimal(draft.price) === null) errors.price = "El precio unitario solo puede contener números.";
+    errors.sku = t("catalog.productForm.validate.productCode");
+  else if (draft.stockEnabled && !sku) errors.sku = t("catalog.productForm.validate.enableStock");
+  if (!draft.price.trim()) errors.price = t("catalog.productForm.validate.price");
+  else if (parseDecimal(draft.price) === null) errors.price = t("catalog.productForm.validate.price2");
   const discount = parseDecimal(draft.discount || "0");
   if (discount === null || discount < 0 || discount > 100)
-    errors.discount = "El descuento debe ser un número entre 0 y 100.";
+    errors.discount = t("catalog.productForm.validate.discountNumber");
   if (!surchargeFitsVat(draft.vatRate, draft.surchargeRate))
-    errors.surcharge = "Este recargo no corresponde al tipo de IVA elegido.";
-  if (draft.cost.trim() && parseDecimal(draft.cost) === null)
-    errors.cost = "El coste unitario solo puede contener números.";
+    errors.surcharge = t("catalog.productForm.validate.surchargeType");
+  if (draft.cost.trim() && parseDecimal(draft.cost) === null) errors.cost = t("catalog.productForm.validate.message");
   if (!surchargeFitsVat(draft.costVatRate, draft.costSurchargeRate))
-    errors.costSurcharge = "Este recargo no corresponde al tipo de IVA elegido.";
+    errors.costSurcharge = t("catalog.productForm.validate.surchargeType");
   if (draft.stockEnabled) {
     if (isNew && parseDecimal(draft.initialStock || "0") === null)
-      errors.initialStock = "Escribe un número de unidades válido.";
+      errors.initialStock = t("catalog.productForm.validate.numberUnits");
     if (draft.alarmOn && (!draft.minUnits.trim() || parseDecimal(draft.minUnits) === null))
-      errors.minUnits = "Indica a partir de cuántas unidades avisar.";
+      errors.minUnits = t("catalog.productForm.validate.units");
   }
   return errors;
 }
@@ -158,6 +157,7 @@ function fromDraft(draft: Draft, id: string): Product {
 }
 
 export function ProductFormPage() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const [params] = useSearchParams();
   const existing = id ? catalogStore.get().products.find((p) => p.id === id) : undefined;
@@ -165,9 +165,12 @@ export function ProductFormPage() {
   if (id && !existing)
     return (
       <Page>
-        <PageHeader title="No encontrado" description="Este producto no existe o se ha eliminado." />
+        <PageHeader
+          title={t("catalog.productForm.productFormPage.title")}
+          description={t("catalog.productForm.productFormPage.product")}
+        />
         <Link to={PRODUCTS_PATH} className={cn(buttonVariants({ variant: "secondary" }), "self-start")}>
-          Volver al catálogo
+          {t("catalog.productForm.productFormPage.back")}
         </Link>
       </Page>
     );
@@ -244,16 +247,16 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
     <div className={cn("flex gap-2.5", className)}>
       {existing ? (
         <Button type="submit" className="flex-1 lg:flex-none">
-          Guardar cambios
+          {t("common.saveChanges")}
         </Button>
       ) : (
         <div className="flex flex-1 lg:flex-none">
           <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
-            Crear producto
+            {t("catalog.productForm.actions.createProduct")}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label="Más formas de crear"
+              aria-label={t("catalog.productForm.actions.methodsCreate")}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "rounded-l-none border-l border-primary-foreground/25 px-2.5",
@@ -264,7 +267,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => save(true)}>
                 <FilePlus2 aria-hidden="true" />
-                Crear y añadir otro
+                {t("catalog.productForm.actions.createAdd")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -276,7 +279,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
   const advancedToggle = (open: boolean, toggle: () => void) => (
     <Button variant="secondary" size="sm" aria-pressed={open} onClick={toggle}>
       <ChevronDown className={cn("transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
-      {open ? "Ocultar edición avanzada" : "Mostrar edición avanzada"}
+      {open ? t("catalog.productForm.advancedToggle.action") : t("catalog.productForm.advancedToggle.action2")}
     </Button>
   );
 
@@ -287,34 +290,32 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
           <PageHeader
             title={
               <span className="block truncate">
-                {existing ? "Editar producto o servicio" : "Nuevo producto o servicio"}
+                {existing ? t("catalog.productForm.editProductService") : t("catalog.productForm.newProductService")}
               </span>
             }
             description={existing && <span className="block truncate">{existing.name}</span>}
-            back={<BackLink to={PRODUCTS_PATH} label="Volver al catálogo" />}
+            back={<BackLink to={PRODUCTS_PATH} label={t("catalog.productForm.back")} />}
             actions={actions("hidden lg:flex")}
           />
 
           {justSaved && !source && (
             <Notice role="status" tone="success">
-              Producto «{justSaved.name}» creado. Ya puedes añadir el siguiente.
+              {t("catalog.productForm.productCreatedAdd", { name: justSaved.name })}
             </Notice>
           )}
-          {source && (
-            <Notice>Copiado de «{source.name}». Cambia el nombre y ponle su propio código antes de crearlo.</Notice>
-          )}
+          {source && <Notice>{t("catalog.productForm.name", { name: source.name })}</Notice>}
 
           <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
-            <Section title="Información del producto" index={1}>
+            <Section title={t("catalog.productForm.informationProduct")} index={1}>
               <div className="flex flex-col gap-1.5">
-                <span className="field-label">Familia/Subfamilia</span>
+                <span className="field-label">{t("catalog.productForm.familyPath")}</span>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   {family ? (
                     <span className="flex items-center gap-1 rounded-full bg-accent py-1 pr-1 pl-3 text-sm font-medium">
                       {family}
                       <button
                         type="button"
-                        aria-label="Quitar la familia"
+                        aria-label={t("catalog.productForm.removeFamily")}
                         onClick={() => set("familyId", null)}
                         className="flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:bg-muted-strong hover:text-foreground"
                       >
@@ -322,29 +323,27 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                       </button>
                     </span>
                   ) : (
-                    <span className="text-sm text-muted-foreground italic">
-                      No has seleccionado ninguna familia/subfamilia
-                    </span>
+                    <span className="text-sm text-muted-foreground italic">{t("catalog.productForm.family")}</span>
                   )}
                   <Button variant="secondary" size="sm" onClick={() => setChoosingFamily(true)}>
                     <FolderTree strokeWidth={1.8} aria-hidden="true" />
-                    {family ? "Cambiar" : "Seleccionar una familia/subfamilia"}
+                    {family ? t("catalog.productForm.change") : t("catalog.productForm.selectFamily")}
                   </Button>
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
-                <Field label="Nombre" required name="name" error={errors.name}>
+                <Field label={t("common.name")} required name="name" error={errors.name}>
                   {(p) => (
                     <Input
                       {...p}
                       autoFocus={isNew}
-                      placeholder="Ej.: ordenador, programación…"
+                      placeholder={t("catalog.productForm.placeholder")}
                       value={draft.name}
                       onChange={(e) => set("name", e.target.value)}
                     />
                   )}
                 </Field>
-                <Field label="Descripción">
+                <Field label={t("common.description")}>
                   {(p) => (
                     <Textarea
                       {...p}
@@ -354,7 +353,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                     />
                   )}
                 </Field>
-                <Field label="Notas privadas" help="No aparecen en la factura.">
+                <Field label={t("catalog.productForm.notes")} help={t("catalog.productForm.invoiceHelp")}>
                   {(p) => (
                     <Textarea
                       {...p}
@@ -364,7 +363,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                     />
                   )}
                 </Field>
-                <Field label="Tipo de unidad">
+                <Field label={t("catalog.productForm.typeUnit")}>
                   {(p) => (
                     <GroupedSelect
                       {...p}
@@ -377,20 +376,20 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                 <TagsField tags={draft.tags} onChange={(tags) => set("tags", tags)} />
               </div>
               <CheckField
-                label="Producto visible (activo)"
-                hint="Los productos inactivos siguen en el catálogo, pero no se pueden elegir en las facturas."
+                label={t("catalog.productForm.product")}
+                hint={t("catalog.productForm.productsHint")}
                 checked={draft.active}
                 onChange={(v) => set("active", v)}
               />
             </Section>
 
-            <Section title="Referencias" index={2}>
+            <Section title={t("catalog.productForm.title")} index={2}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
-                  label="Código de producto (SKU)"
+                  label={t("catalog.productForm.codeProduct")}
                   name="sku"
                   error={errors.sku}
-                  help="Código para identificar el producto dentro de tu propia empresa. Si lo rellenas, debe ser único: no puede usarlo ningún otro producto."
+                  help={t("catalog.productForm.codeProductHelp")}
                 >
                   {(p) => (
                     <Input
@@ -401,7 +400,10 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                     />
                   )}
                 </Field>
-                <Field label="Referencia proveedor" help="Código de producto de tu proveedor.">
+                <Field
+                  label={t("catalog.productForm.referenceSupplier")}
+                  help={t("catalog.productForm.codeProductSupplierHelp")}
+                >
                   {(p) => (
                     <Input
                       {...p}
@@ -415,7 +417,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
             </Section>
 
             <Section
-              title="Precio de venta"
+              title={t("catalog.productForm.priceSale")}
               index={3}
               action={advancedToggle(advancedSale, () => {
                 if (advancedSale) set("surchargeRate", 0);
@@ -423,20 +425,20 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
               })}
             >
               <div className={cn("grid gap-4 sm:grid-cols-2", advancedSale ? "@5xl:grid-cols-4" : "@5xl:grid-cols-3")}>
-                <Field label="Precio unitario (base imponible)" required name="price" error={errors.price}>
+                <Field label={t("catalog.productForm.priceBase")} required name="price" error={errors.price}>
                   {(p) => <MoneyInput {...p} value={draft.price} onChange={(v) => set("price", v)} />}
                 </Field>
                 <Field
-                  label="Porcentaje de descuento"
+                  label={t("catalog.productForm.percentageDiscount")}
                   name="discount"
                   error={errors.discount}
-                  help="Descuento que se propone al añadir el producto a una factura."
+                  help={t("catalog.productForm.discountAddHelp")}
                 >
                   {(p) => (
                     <PercentInput {...p} value={draft.discount} placeholder="0" onChange={(v) => set("discount", v)} />
                   )}
                 </Field>
-                <Field label="Porcentaje de IVA" required help={DEFAULT_HELP}>
+                <Field label={t("catalog.productForm.percentageVat")} required help={defaultHelp()}>
                   {(p) => (
                     <GroupedSelect
                       {...p}
@@ -447,7 +449,12 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                   )}
                 </Field>
                 {advancedSale && (
-                  <Field label="Porcentaje de RE" name="surcharge" error={errors.surcharge} help={DEFAULT_HELP}>
+                  <Field
+                    label={t("catalog.productForm.percentage")}
+                    name="surcharge"
+                    error={errors.surcharge}
+                    help={defaultHelp()}
+                  >
                     {(p) => (
                       <GroupedSelect
                         {...p}
@@ -470,7 +477,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
             </Section>
 
             <Section
-              title="Coste de adquisición"
+              title={t("catalog.productForm.title2")}
               index={4}
               action={advancedToggle(advancedCost, () => {
                 if (advancedCost) set("costSurchargeRate", 0);
@@ -479,17 +486,17 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
             >
               <div className={cn("grid gap-4 sm:grid-cols-2", advancedCost ? "@5xl:grid-cols-3" : "@5xl:grid-cols-2")}>
                 <Field
-                  label="Coste unitario (base imponible)"
+                  label={t("catalog.productForm.base")}
                   name="cost"
                   error={errors.cost}
-                  help="Lo que te cuesta adquirir el producto más lo necesario para tenerlo disponible (transporte, aduanas…). Indica la base imponible total de esos costes."
+                  help={t("catalog.productForm.productHelp")}
                 >
                   {(p) => <MoneyInput {...p} value={draft.cost} onChange={(v) => set("cost", v)} />}
                 </Field>
                 <Field
-                  label="Porcentaje de IVA"
+                  label={t("catalog.productForm.percentageVat")}
                   required
-                  help="Se propone al añadir el producto a una factura recibida."
+                  help={t("catalog.productForm.addProductHelp")}
                 >
                   {(p) => (
                     <GroupedSelect
@@ -501,7 +508,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                   )}
                 </Field>
                 {advancedCost && (
-                  <Field label="Porcentaje de RE" name="costSurcharge" error={errors.costSurcharge}>
+                  <Field label={t("catalog.productForm.percentage")} name="costSurcharge" error={errors.costSurcharge}>
                     {(p) => (
                       <GroupedSelect
                         {...p}
@@ -519,7 +526,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                 extra={
                   draft.cost.trim() && sale.base > 0 ? (
                     <>
-                      <dt className="text-muted-foreground">Margen</dt>
+                      <dt className="text-muted-foreground">{t("catalog.productForm.margin")}</dt>
                       <dd className="m-0 text-right amount">
                         {formatEUR(cents(sale.base - cost.base))}
                         <span className="ml-1.5 text-muted-foreground">
@@ -532,7 +539,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
               />
             </Section>
 
-            <Section title="Campos personalizados" index={5} defaultOpen={draft.custom.some(Boolean)}>
+            <Section title={t("catalog.productForm.fields")} index={5} defaultOpen={draft.custom.some(Boolean)}>
               <div className="grid gap-4 sm:grid-cols-2">
                 {settings.customFieldNames.map((label, i) => (
                   <Field key={i} label={label}>
@@ -551,22 +558,22 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                 ))}
               </div>
               <p className="m-0 text-sm text-muted-foreground">
-                Cambia sus nombres en la{" "}
+                {t("catalog.productForm.description")}
                 <SettingsLink
                   from="el producto"
                   to={CATALOG_SETTINGS_PATH}
                   className="font-medium text-primary no-underline hover:text-primary-hover"
                 >
-                  configuración del catálogo
+                  {t("catalog.productForm.settings")}
                 </SettingsLink>
                 .
               </p>
             </Section>
 
-            <Section title="Control de stock" index={6}>
+            <Section title={t("catalog.productForm.stock")} index={6}>
               <CheckField
-                label="Habilitar control de stock"
-                hint="Cuenta las unidades que tienes y las que salen con cada venta."
+                label={t("catalog.productForm.enableStock")}
+                hint={t("catalog.productForm.accountUnitsHint")}
                 checked={draft.stockEnabled}
                 onChange={(v) => set("stockEnabled", v)}
               />
@@ -575,20 +582,25 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                   {!rulesActive(settings.rules) && (
                     <Notice tone="warning">
                       <p className="m-0">
-                        El stock solo cambia a mano hasta que elijas cuándo se descuenta en la{" "}
+                        {t("catalog.productForm.stock2")}
                         <SettingsLink
                           from="el producto"
                           to={CATALOG_SETTINGS_PATH}
                           className={buttonVariants({ variant: "link" })}
                         >
-                          configuración del catálogo
+                          {t("catalog.productForm.settings")}
                         </SettingsLink>
                         .
                       </p>
                     </Notice>
                   )}
                   {asksInitialStock ? (
-                    <Field label="Stock inicial" name="initialStock" error={errors.initialStock} className="max-w-xs">
+                    <Field
+                      label={t("catalog.productForm.stock3")}
+                      name="initialStock"
+                      error={errors.initialStock}
+                      className="max-w-xs"
+                    >
                       {(p) => (
                         <div className="flex items-center gap-2">
                           <Input
@@ -607,7 +619,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                     </Field>
                   ) : (
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="field-label">Stock actual</span>
+                      <span className="field-label">{t("catalog.productForm.stock4")}</span>
                       <span className="amount text-lg font-semibold">
                         {formatQuantity(stockOf(movements, existing!.id))}
                       </span>
@@ -615,25 +627,25 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                         to={`${STOCK_PATH}?producto=${existing!.id}`}
                         className={buttonVariants({ variant: "secondary", size: "sm" })}
                       >
-                        Regularizar stock
+                        {t("navigation.labels.adjustStock")}
                       </Link>
                     </div>
                   )}
                   <CheckField
-                    label="Permitir vender sin stock"
+                    label={t("catalog.productForm.withoutStock")}
                     checked={draft.allowWithoutStock}
                     onChange={(v) => set("allowWithoutStock", v)}
                   />
                   <CheckField
-                    label="Activar alarma de stock"
-                    help="Cuando el stock baja de las unidades que indiques, el producto aparece en los avisos del inicio hasta que lo marques como leído."
+                    label={t("catalog.productForm.stock5")}
+                    help={t("catalog.productForm.stockUnitsHelp")}
                     checked={draft.alarmOn}
                     onChange={(v) => set("alarmOn", v)}
                   />
                   {draft.alarmOn && (
                     <div className="flex animate-fade-in flex-col gap-3 rounded-xl bg-muted p-4">
                       <Field
-                        label="Avisar cuando queden menos de"
+                        label={t("catalog.productForm.label")}
                         required
                         name="minUnits"
                         error={errors.minUnits}
@@ -648,7 +660,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                               onChange={(e) => set("minUnits", e.target.value)}
                               className="text-right amount"
                             />
-                            <span className="text-sm text-muted-foreground">unidades</span>
+                            <span className="text-sm text-muted-foreground">{t("catalog.productForm.units")}</span>
                           </div>
                         )}
                       </Field>

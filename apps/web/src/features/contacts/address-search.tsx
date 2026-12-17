@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { MapPin, Signpost } from "lucide-react";
 import { Input } from "@cuentalibre/ui/components/input";
@@ -60,6 +61,7 @@ export function AddressSearchInput({
   onChange: (address: string) => void;
   onPick: (suggestion: AddressSuggestion) => void;
 }) {
+  const { t } = useTranslation();
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   // Only what the user types is searched, not what a pick or a saved contact puts in the field
@@ -168,7 +170,12 @@ export function AddressSearchInput({
         onMouseDown={(e) => e.preventDefault()}
         className="w-(--radix-popover-trigger-width) min-w-72 overflow-hidden p-1.5"
       >
-        <ul id={listId} role="listbox" aria-label="Direcciones sugeridas" className="m-0 flex list-none flex-col p-0">
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={t("contacts.addressSearch.addressSearchInput.ariaLabel")}
+          className="m-0 flex list-none flex-col p-0"
+        >
           {suggestions.map((s, i) => {
             const Icon = s.street ? Signpost : MapPin;
             const place = [[s.postalCode, s.city].filter(Boolean).join(" "), s.province].filter(Boolean).join(", ");

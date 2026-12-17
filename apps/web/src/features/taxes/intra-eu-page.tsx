@@ -1,3 +1,6 @@
+import { dateLabels } from "@/i18n/dates";
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Calendar, ChevronDown } from "lucide-react";
@@ -25,47 +28,92 @@ import { FormInfo } from "./form-info";
 import { usePartyBooks } from "./party-operations";
 import { RecordsTable, type RecordColumn, type RecordRow, type RecordValue } from "./records-table";
 import { Assumptions, Notice, ResultPanel, useAeatFile, type AeatFile, type ResultSummary } from "./tax-form";
-import { ONLY_RECORDED } from "./taxes-model";
+import { onlyRecorded } from "./taxes-model";
 import { ModuleBreadcrumb, TaxesBackLink } from "./tax-intro";
 
 const KEY_LABEL: Record<Key349, string> = {
-  E: "E · Entregas de bienes",
-  A: "A · Adquisiciones de bienes",
-  S: "S · Prestaciones de servicios",
-  I: "I · Adquisiciones de servicios",
+  get E() {
+    return t("taxes.intraEu.keyLabel.e");
+  },
+  get A() {
+    return t("taxes.intraEu.keyLabel.a");
+  },
+  get S() {
+    return t("taxes.intraEu.keyLabel.services");
+  },
+  get I() {
+    return t("taxes.intraEu.keyLabel.services2");
+  },
 };
 
 const COLUMNS: RecordColumn[] = [
-  { label: "País" },
-  { label: "NIF operador" },
-  { label: "Nombre o razón social" },
-  { label: "Clave" },
-  { label: "Base imponible", amount: true },
+  {
+    get label() {
+      return t("common.country");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.taxId");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.nameLegal");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.key");
+    },
+  },
+  {
+    get label() {
+      return t("common.taxableBase");
+    },
+    amount: true,
+  },
 ];
 
 const RECTIFICATION_COLUMNS: RecordColumn[] = [
-  { label: "País" },
-  { label: "NIF operador" },
-  { label: "Nombre o razón social" },
-  { label: "Clave" },
-  { label: "Periodo" },
-  { label: "Base declarada", amount: true, secondary: true },
-  { label: "Base rectificada", amount: true },
-];
-
-const MONTHS = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
+  {
+    get label() {
+      return t("common.country");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.rectificationColumns.taxId");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.rectificationColumns.nameLegal");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.rectificationColumns.key");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.rectificationColumns.period");
+    },
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.rectificationColumns.base");
+    },
+    amount: true,
+    secondary: true,
+  },
+  {
+    get label() {
+      return t("taxes.intraEu.rectificationColumns.base2");
+    },
+    amount: true,
+  },
 ];
 
 /** Due date of a monthly or bimonthly 349: the 20th of the next month; July until September 20th, December until January 30th. */
@@ -76,7 +124,7 @@ function monthlyDeadline(year: number, lastMonth: number): Date {
 }
 
 /** Period of a rectified return: "1T" stays, "05" is the month's name. */
-const periodLabel = (code: string) => (code.endsWith("T") ? code : MONTHS[Number(code) - 1]!);
+const periodLabel = (code: string) => (code.endsWith("T") ? code : dateLabels.month(Number(code) - 1));
 
 interface Selection {
   year: number;
@@ -97,7 +145,7 @@ function monthlyOptions(
     if (periodicity === "monthly") {
       return Array.from({ length: last + 1 }, (_, m) => ({
         key: `${year}-${m}`,
-        label: `${MONTHS[m]} ${year}`,
+        label: `${dateLabels.month(m)} ${year}`,
         year,
         months: [m],
       })).reverse();
@@ -108,7 +156,11 @@ function monthlyOptions(
         const first = (q - 1) * 3;
         return {
           key: `${year}-${first}`,
-          label: `${MONTHS[first]} y ${MONTHS[first + 1]!.toLowerCase()} ${year}`,
+          label: t("taxes.intraEu.monthlyOptions.label", {
+            value: dateLabels.month(first),
+            lowerCase: dateLabels.monthInSentence(first + 1),
+            year,
+          }),
           year,
           months: [first, first + 1],
         };
@@ -117,6 +169,7 @@ function monthlyOptions(
 }
 
 export function IntraEuPage() {
+  const { t } = useTranslation();
   const availableYears = useAvailableYears();
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
@@ -135,16 +188,19 @@ export function IntraEuPage() {
         year: period.year,
         quarter: q,
         months: q === null ? Array.from({ length: 12 }, (_, m) => m) : [(q - 1) * 3, (q - 1) * 3 + 1, (q - 1) * 3 + 2],
-        label: q === null ? `ejercicio ${period.year}` : `${q}T ${period.year}`,
+        label:
+          q === null
+            ? t("taxes.intraEu.selection.year", { year: period.year })
+            : t("taxes.intraEu.selection.label", { q, year: period.year }),
       };
     }
     const option = options.find((o) => o.key === monthKey) ?? options[0]!;
     return { year: option.year, quarter: null, months: option.months, label: option.label.toLowerCase() };
-  }, [periodicity, period, options, monthKey]);
+  }, [t, periodicity, period, options, monthKey]);
 
   const r = useMemo(() => model349(books.ops, selection), [books, selection]);
 
-  const nameOf = (contactId: string) => books.contacts.get(contactId)?.name ?? "Contacto eliminado";
+  const nameOf = (contactId: string) => books.contacts.get(contactId)?.name ?? t("taxes.intraEu.nameOf.contact");
   const operatorValues = (o: Operation349): RecordValue[] => [
     { text: o.code, mono: true },
     { text: o.number, mono: true },
@@ -188,8 +244,10 @@ export function IntraEuPage() {
   const deadline = quarterly ? obligation("349", selection.year, selection.quarter).dueOn : null;
   const deadlineText =
     periodicity === "quarterly"
-      ? `Declaración anual: hasta el ${formatDate(toIsoDate(new Date(selection.year + 1, 0, 30)))}, solo si tus operaciones no superan 35.000 €`
-      : `Plazo hasta el ${formatDate(toIsoDate(monthlyDeadline(selection.year, lastMonth)))}`;
+      ? t("taxes.intraEu.deadlineText.annual", { date: formatDate(toIsoDate(new Date(selection.year + 1, 0, 30))) })
+      : t("taxes.intraEu.deadlineText.deadline", {
+          date: formatDate(toIsoDate(monthlyDeadline(selection.year, lastMonth))),
+        });
 
   const filed = period349(selection.months);
   const built = useAeatFile("349", selection.year, filed?.period ?? "", (filer) =>
@@ -207,25 +265,27 @@ export function IntraEuPage() {
   const file: AeatFile = {
     ...built,
     missing: !filed
-      ? "El fichero es de un trimestre o un mes: elige uno en el selector de periodo."
+      ? t("taxes.intraEu.file.fileQuarter")
       : records.length === 0
-        ? `Sin operaciones intracomunitarias en ${selection.label} no hay que presentar el 349.`
+        ? t("taxes.intraEu.file.withoutOperationsIntraEu", { label: selection.label })
         : noCountry.length > 0
-          ? "Falta el código de país de algún operador: completa su NIF-IVA o su país."
+          ? t("taxes.intraEu.file.codeCountry")
           : built.missing,
-    invalid:
-      "Alguna base imponible sale negativa y el 349 solo admite importes positivos. Revisa las facturas rectificativas del periodo.",
+    invalid: t("taxes.intraEu.file.base"),
   };
 
   const result: ResultSummary = {
-    label: "Base imponible total",
+    label: t("taxes.intraEu.result.baseTotal"),
     amount: r.total,
-    verdict: "Informativo",
+    verdict: t("taxes.intraEu.result.informative"),
     tone: "neutral",
     detail:
       r.operators === 0
-        ? `Sin operaciones intracomunitarias en ${selection.label}.`
-        : `${r.operators === 1 ? "1 operador" : `${r.operators} operadores`} en ${selection.label}.`,
+        ? t("taxes.intraEu.result.withoutOperationsIntraEu", { label: selection.label })
+        : t("taxes.intraEu.result.detail", {
+            value: r.operators === 1 ? "1 operador" : `${r.operators} operadores`,
+            label: selection.label,
+          }),
   };
 
   return (
@@ -234,16 +294,12 @@ export function IntraEuPage() {
         <PageHeader
           eyebrow={<ModuleBreadcrumb module="intraEu" form="349" />}
           back={<TaxesBackLink />}
-          title="Operaciones intracomunitarias"
-          inline={
-            <HelpTip side="bottom">
-              Modelo 349: compras y ventas con empresas de otros países de la UE inscritas en el VIES.
-            </HelpTip>
-          }
+          title={t("taxes.intraEu.intraEuPage.operationsIntraEu")}
+          inline={<HelpTip side="bottom">{t("taxes.intraEu.overview")}</HelpTip>}
           actions={
             <>
               <SegmentedControl
-                label="Periodicidad"
+                label={t("taxes.intraEu.intraEuPage.label")}
                 value={periodicity}
                 onChange={(v) => {
                   setPeriodicity(v);
@@ -259,7 +315,10 @@ export function IntraEuPage() {
                 <PeriodSelect value={period} onChange={setPeriod} years={availableYears} today={today} />
               ) : (
                 <Select value={monthKey ?? options[0]!.key} onValueChange={setMonthKey}>
-                  <SelectTrigger aria-label={`Periodo: ${selection.label}`} className="min-w-48">
+                  <SelectTrigger
+                    aria-label={t("taxes.intraEu.intraEuPage.period", { label: selection.label })}
+                    className="min-w-48"
+                  >
                     <Calendar className="size-4 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
                     <span className="flex-1 text-center">
                       <SelectValue />
@@ -279,12 +338,7 @@ export function IntraEuPage() {
           }
         />
 
-        {periodicity === "bimonthly" && (
-          <Notice tone="info">
-            Bimensual solo aplica el trimestre en que superas por primera vez 50.000 € de entregas y prestaciones
-            intracomunitarias en sus dos primeros meses. A partir del tercer mes, la declaración es mensual.
-          </Notice>
-        )}
+        {periodicity === "bimonthly" && <Notice tone="info">{t("taxes.intraEu.intraEuPage.quarter")}</Notice>}
 
         <ResultPanel
           form="349"
@@ -297,17 +351,11 @@ export function IntraEuPage() {
           file={file}
         />
 
-        {noCountry.length > 0 && (
-          <Notice>
-            No se ha podido deducir el código de país de algún operador. Usa el NIF-IVA con el prefijo del país (por
-            ejemplo, DE123456789) o indica el país en su ficha.
-          </Notice>
-        )}
+        {noCountry.length > 0 && <Notice>{t("taxes.intraEu.intraEuPage.code")}</Notice>}
         {notInVies.length > 0 && (
           <Notice>
             <span>
-              {notInVies.length === 1 ? "Este operador no consta" : "Estos operadores no constan"} como inscritos en el
-              VIES en su ficha:{" "}
+              {t("taxes.intraEu.intraEuPage.missingVies", { count: notInVies.length })}
               {notInVies.map(({ contact, role }, i) => (
                 <span key={contact!.id}>
                   {i > 0 && ", "}
@@ -316,33 +364,33 @@ export function IntraEuPage() {
                   </Link>
                 </span>
               ))}
-              . Sin VIES la operación no es intracomunitaria.
+              {t("taxes.intraEu.intraEuPage.requiresVies")}
             </span>
           </Notice>
         )}
 
-        <section aria-label="Lista de operaciones" className="flex flex-col gap-3">
+        <section aria-label={t("taxes.intraEu.intraEuPage.operations")} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="m-0 text-lg font-semibold tracking-tight">Lista de operaciones</h2>
-            <span className="text-xs text-muted-foreground">Un registro por operador y clave</span>
+            <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.intraEu.intraEuPage.operations")}</h2>
+            <span className="text-xs text-muted-foreground">{t("taxes.intraEu.intraEuPage.recordKey")}</span>
           </div>
           <RecordsTable
-            label="Operaciones intracomunitarias"
+            label={t("taxes.intraEu.intraEuPage.operationsIntraEu")}
             columns={COLUMNS}
             rows={rows}
             books={books}
-            empty="No hay facturas con el tipo de operación Intracomunitaria en este periodo."
+            empty={t("taxes.intraEu.intraEuPage.invoicesType")}
           />
         </section>
 
         {rectificationRows.length > 0 && (
-          <section aria-label="Rectificaciones" className="flex flex-col gap-3">
+          <section aria-label={t("taxes.intraEu.intraEuPage.ariaLabel")} className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="m-0 text-lg font-semibold tracking-tight">Rectificaciones de periodos anteriores</h2>
-              <span className="text-xs text-muted-foreground">Un registro por operador, clave y periodo</span>
+              <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.intraEu.intraEuPage.heading")}</h2>
+              <span className="text-xs text-muted-foreground">{t("taxes.intraEu.intraEuPage.recordKeyPeriod")}</span>
             </div>
             <RecordsTable
-              label="Rectificaciones"
+              label={t("taxes.intraEu.intraEuPage.ariaLabel")}
               columns={RECTIFICATION_COLUMNS}
               rows={rectificationRows}
               books={books}
@@ -361,7 +409,7 @@ export function IntraEuPage() {
             "Los clientes y proveedores con el mismo NIF-IVA se declaran como un solo operador.",
             "Se calcula como una única declaración, sin complementarias ni sustitutivas.",
             "La periodicidad es trimestral; pasa a mensual si las entregas y prestaciones a la UE superan 50.000 € (sin IVA) en el trimestre o en alguno de los cuatro anteriores.",
-            ONLY_RECORDED,
+            onlyRecorded(),
           ]}
         />
       </Page>

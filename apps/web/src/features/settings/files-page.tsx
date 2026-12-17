@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { FileImage, FileText, Paperclip, Trash2 } from "lucide-react";
@@ -22,14 +24,25 @@ import { ConfirmDialog, SettingsHeader } from "./settings-parts";
 import { Page } from "@/components/page";
 
 const SORTS = [
-  { value: "recent", label: "Más recientes" },
-  { value: "size", label: "Más grandes" },
+  {
+    value: "recent",
+    get label() {
+      return t("settings.files.sorts.recentLabel");
+    },
+  },
+  {
+    value: "size",
+    get label() {
+      return t("settings.files.sorts.sizeLabel");
+    },
+  },
 ];
 
 const kindOf = (documentId: string) => salesStore.get(documentId)?.kind;
 
 /** The files the company keeps: how much of its space they take, where each is used, and deleting those nothing uses. */
 export function FilesPage() {
+  const { t } = useTranslation();
   const api = currentBackend().files;
   const billing = useBilling();
   const canDelete = !billing || billing.plan.canWrite;
@@ -43,8 +56,8 @@ export function FilesPage() {
     api
       ?.list()
       .then(setListing)
-      .catch(() => setError("No se han podido cargar tus archivos."));
-  }, [api]);
+      .catch(() => setError(t("settings.files.load.files")));
+  }, [t, api]);
   useEffect(load, [load]);
 
   const remove = async (file: FileUsage) => {
@@ -53,9 +66,7 @@ export function FilesPage() {
     try {
       await api.delete(file.id);
     } catch {
-      setError(
-        `No se ha podido eliminar «${file.name}». Si se ha adjuntado a algo entretanto, quítalo de ahí primero.`,
-      );
+      setError(t("settings.files.remove.delete", { name: file.name }));
     }
     load();
   };
@@ -65,28 +76,29 @@ export function FilesPage() {
 
   return (
     <Page>
-      <SettingsHeader title="Archivos" description="Los documentos que adjuntas y el espacio que ocupan." />
+      <SettingsHeader
+        title={t("settings.files.filesPage.files")}
+        description={t("settings.files.filesPage.documents")}
+      />
 
       {!api ? (
-        <p className="m-0 max-w-3xl rounded-lg bg-muted px-4 py-3 text-sm">
-          Los archivos se guardan cuando usas cuentalibre con tu cuenta. En esta sesión solo viven en el navegador.
-        </p>
+        <p className="m-0 max-w-3xl rounded-lg bg-muted px-4 py-3 text-sm">{t("settings.files.filesPage.files2")}</p>
       ) : listing === null ? (
         error ? (
           <p role="alert" className="m-0 rounded-xl bg-destructive-soft px-3.5 py-3 text-sm text-destructive">
             {error}
           </p>
         ) : (
-          <p className="m-0 text-sm text-muted-foreground">Cargando…</p>
+          <p className="m-0 text-sm text-muted-foreground">{t("settings.files.filesPage.description")}</p>
         )
       ) : (
         <>
           <Usage listing={listing} />
 
-          <section aria-label="Tus archivos" className="flex max-w-4xl flex-col gap-3">
+          <section aria-label={t("settings.files.filesPage.files3")} className="flex max-w-4xl flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <SegmentedControl
-                label="Qué archivos mostrar"
+                label={t("settings.files.filesPage.files4")}
                 value={filter}
                 onChange={setFilter}
                 options={[
@@ -97,7 +109,7 @@ export function FilesPage() {
               <div className="w-44">
                 <GroupedSelect
                   id="files-sort"
-                  aria-label="Ordenar"
+                  aria-label={t("settings.files.filesPage.ariaLabel")}
                   value={sort}
                   onChange={(value) => setSort(value as FilesSort)}
                   groups={[{ options: SORTS }]}
@@ -114,8 +126,8 @@ export function FilesPage() {
             {files.length === 0 ? (
               <p className="m-0 rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">
                 {filter === "unused"
-                  ? "Todos tus archivos están adjuntos a algo."
-                  : "Aquí aparecerán los justificantes que adjuntes."}
+                  ? t("settings.files.filesPage.filesAttachments")
+                  : t("settings.files.filesPage.receipts")}
               </p>
             ) : (
               <ul className="m-0 flex list-none flex-col divide-y divide-border surface p-0">
@@ -135,12 +147,12 @@ export function FilesPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Eliminar archivo"
-        confirmLabel="Eliminar"
+        title={t("settings.files.filesPage.deleteFile")}
+        confirmLabel={t("common.delete")}
         danger
         onConfirm={() => deleting && void remove(deleting)}
       >
-        <p className="m-0">Se eliminará «{deleting?.name}» y dejará de ocupar espacio. No se puede deshacer.</p>
+        <p className="m-0">{t("settings.files.filesPage.description2", { name: deleting?.name })}</p>
       </ConfirmDialog>
     </Page>
   );
@@ -148,30 +160,36 @@ export function FilesPage() {
 
 /** Space used against the quota, split into what records use and what could be freed. */
 function Usage({ listing }: { listing: FileListing }) {
+  const { t } = useTranslation();
   const { usedBytes, quotaBytes } = listing;
   const free = unusedBytes(listing.files);
   const share = (bytes: number) => (quotaBytes ? `${Math.min(100, (bytes / quotaBytes) * 100)}%` : "0%");
   const full = quotaBytes !== null && usedBytes / quotaBytes >= 0.9;
   return (
     <section
-      aria-label="Espacio"
+      aria-label={t("settings.files.usage.ariaLabel")}
       className="flex max-w-4xl animate-rise-in flex-col gap-3 surface p-5"
       style={{ "--i": 0 } as CSSProperties}
     >
       <p className="m-0 flex flex-wrap items-baseline gap-x-2">
         <span className="text-2xl font-semibold tracking-tight tabular-nums">{formatFileSize(usedBytes)}</span>
         <span className="text-muted-foreground">
-          {quotaBytes ? `de ${formatFileSize(quotaBytes)}` : "sin límite de espacio"}
+          {quotaBytes
+            ? t("settings.files.usage.message", { fileSize: formatFileSize(quotaBytes) })
+            : t("settings.files.usage.withoutLimit")}
         </span>
       </p>
       {quotaBytes !== null && (
         <div
           role="meter"
-          aria-label="Espacio ocupado"
+          aria-label={t("settings.files.usage.ariaLabel2")}
           aria-valuemin={0}
           aria-valuemax={quotaBytes}
           aria-valuenow={usedBytes}
-          aria-valuetext={`${formatFileSize(usedBytes)} de ${formatFileSize(quotaBytes)}`}
+          aria-valuetext={t("settings.files.usage.ariaValuetext", {
+            fileSize: formatFileSize(usedBytes),
+            fileSize2: formatFileSize(quotaBytes),
+          })}
           className="flex h-2.5 overflow-hidden rounded-full bg-muted"
         >
           <span className={full ? "bg-destructive" : "bg-primary"} style={{ width: share(usedBytes - free) }} />
@@ -181,7 +199,7 @@ function Usage({ listing }: { listing: FileListing }) {
       {free > 0 && (
         <p className="m-0 flex items-center gap-2 text-sm text-muted-foreground">
           <span className="size-2.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
-          {formatFileSize(free)} en archivos sin usar, que puedes eliminar.
+          {t("settings.files.usage.filesWithoutDelete", { fileSize: formatFileSize(free) })}
         </p>
       )}
     </section>
@@ -189,6 +207,7 @@ function Usage({ listing }: { listing: FileListing }) {
 }
 
 function FileRow({ file, onDelete }: { file: FileUsage; onDelete?: () => void }) {
+  const { t } = useTranslation();
   const url = currentBackend().fileUrl?.(file.id);
   const Icon = file.contentType.startsWith("image/")
     ? FileImage
@@ -209,12 +228,15 @@ function FileRow({ file, onDelete }: { file: FileUsage; onDelete?: () => void })
             {file.name}
           </a>
           <span className="text-xs text-muted-foreground">
-            {formatFileSize(file.size)}, subido el {formatDate(file.uploadedAt.slice(0, 10))}
+            {t("settings.files.fileRow.message", {
+              fileSize: formatFileSize(file.size),
+              date: formatDate(file.uploadedAt.slice(0, 10)),
+            })}
           </span>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:justify-end">
           {file.usedBy.length === 0 ? (
-            <Badge tone="warning">Sin usar</Badge>
+            <Badge tone="warning">{t("settings.files.fileRow.without")}</Badge>
           ) : (
             file.usedBy.map((user) => {
               const path = fileUserPath(user, kindOf);
@@ -235,7 +257,7 @@ function FileRow({ file, onDelete }: { file: FileUsage; onDelete?: () => void })
                   className="max-w-full truncate rounded-sm bg-muted px-2 py-0.5 text-xs text-muted-foreground sm:max-w-80"
                 >
                   {label}
-                  {user.deleted && " (eliminado)"}
+                  {user.deleted && t("settings.files.fileRow.message2")}
                 </span>
               );
             })
@@ -246,7 +268,7 @@ function FileRow({ file, onDelete }: { file: FileUsage; onDelete?: () => void })
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={`Eliminar ${file.name}`}
+          aria-label={t("settings.files.fileRow.delete", { name: file.name })}
           onClick={onDelete}
           className="hover:text-destructive"
         >

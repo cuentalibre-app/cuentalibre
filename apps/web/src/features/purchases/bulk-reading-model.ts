@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   SPAIN,
   WITHHOLDING_RATES,
@@ -164,7 +165,7 @@ export function planInvoice(item: BulkItem, ctx: BulkContext): BulkPlan {
     (read.name.trim() && read.taxId.trim()
       ? fromDraft("supplier", { ...toDraft(undefined), ...contactFromDraft(read) }, makeId())
       : undefined);
-  if (!supplier) return notReady({ code: "flag", message: "No se ha podido leer el proveedor." });
+  if (!supplier) return notReady({ code: "flag", message: t("purchases.bulkReading.planInvoice.readSupplier") });
   // Intra-EU, imports and reverse charge need their operation type chosen in the form
   if ((supplier.country || SPAIN) !== SPAIN) return notReady({ code: "foreign" });
 
@@ -176,7 +177,7 @@ export function planInvoice(item: BulkItem, ctx: BulkContext): BulkPlan {
   // What the form asks of every invoice: its number and a described concept per line
   if (!draft.number.trim()) return notReady({ code: "number" });
   const drafts = linesFromDraft(draft);
-  if (drafts.length === 0) return notReady({ code: "flag", message: "No se ha podido leer el desglose de IVA." });
+  if (drafts.length === 0) return notReady({ code: "flag", message: t("purchases.bulkReading.planInvoice.read") });
   if (!draft.concept.trim()) return notReady({ code: "concept" });
   const linesProblem = linesError(drafts);
   if (linesProblem) return notReady({ code: "flag", message: linesProblem });
@@ -229,7 +230,7 @@ export function planExpense(item: BulkItem, ctx: BulkContext): BulkPlan {
   const concept = draft.concept.trim() || name;
   if (!concept) return notReady({ code: "concept" });
   const amount = draftTotal(draft) ?? cents(0);
-  if (amount <= 0) return notReady({ code: "flag", message: "No se ha podido leer el importe." });
+  if (amount <= 0) return notReady({ code: "flag", message: t("purchases.bulkReading.planExpense.readAmount") });
 
   const last = supplier
     ? ctx.expenses.filter((e) => e.supplierId === supplier.id).sort((a, b) => b.date.localeCompare(a.date))[0]

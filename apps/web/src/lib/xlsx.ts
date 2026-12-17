@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { excelSerialToIso, formatSpanishDate, isoToExcelSerial } from "@cuentalibre/core";
 
@@ -54,7 +55,11 @@ function columnIndex(name: string): number {
 function sheetNames(names: string[]): string[] {
   const used = new Set<string>();
   return names.map((raw) => {
-    const base = raw.replace(/[[\]:*?/\\]/g, " ").trim().slice(0, 31) || "Hoja";
+    const base =
+      raw
+        .replace(/[[\]:*?/\\]/g, " ")
+        .trim()
+        .slice(0, 31) || "Hoja";
     let name = base;
     for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base.slice(0, 31 - String(i).length - 1)} ${i}`;
     used.add(name.toLowerCase());
@@ -168,7 +173,8 @@ export function csvText(sheet: Sheet): string {
 
 /** One listing as a CSV file, or several zipped together. */
 export function csvBlob(sheets: Sheet[]): { blob: Blob; extension: "csv" | "zip" } {
-  if (sheets.length === 1) return { blob: new Blob([csvText(sheets[0]!)], { type: "text/csv;charset=utf-8" }), extension: "csv" };
+  if (sheets.length === 1)
+    return { blob: new Blob([csvText(sheets[0]!)], { type: "text/csv;charset=utf-8" }), extension: "csv" };
   const names = sheetNames(sheets.map((s) => s.name));
   const files = Object.fromEntries(sheets.map((s, i) => [`${names[i]}.csv`, strToU8(csvText(s))]));
   return { blob: new Blob([zipSync(files)], { type: "application/zip" }), extension: "zip" };
@@ -224,11 +230,11 @@ function readXlsx(data: Uint8Array): string[][] {
   try {
     files = unzipSync(data);
   } catch {
-    throw new SpreadsheetError("El archivo está dañado o no es un Excel (.xlsx).");
+    throw new SpreadsheetError(t("transfer.files.damagedWorkbook"));
   }
   const text = (path: string) => (files[path] ? strFromU8(files[path]!) : undefined);
   const workbook = text("xl/workbook.xml");
-  if (!workbook) throw new SpreadsheetError("El archivo no es un libro de Excel (.xlsx).");
+  if (!workbook) throw new SpreadsheetError(t("transfer.files.notWorkbook"));
 
   // The first sheet in the workbook's order, through its relationship
   const firstSheet = byTag(parseXml(workbook), "sheet")[0];
@@ -241,7 +247,7 @@ function readXlsx(data: Uint8Array): string[][] {
   }
   const sheetPath = target.startsWith("/") ? target.slice(1) : `xl/${target.replace(/^\.\//, "")}`;
   const sheet = text(sheetPath);
-  if (!sheet) throw new SpreadsheetError("No se ha encontrado ninguna hoja en el archivo.");
+  if (!sheet) throw new SpreadsheetError(t("transfer.files.noSheet"));
 
   const sharedXml = text("xl/sharedStrings.xml");
   const shared = sharedXml
@@ -265,7 +271,10 @@ function readXlsx(data: Uint8Array): string[][] {
       const raw = byTag(c, "v")[0]?.textContent ?? "";
       let value: string;
       if (type === "s") value = shared[Number(raw)] ?? "";
-      else if (type === "inlineStr") value = byTag(c, "t").map((t) => t.textContent ?? "").join("");
+      else if (type === "inlineStr")
+        value = byTag(c, "t")
+          .map((t) => t.textContent ?? "")
+          .join("");
       else if (type === "b") value = raw === "1" ? "VERDADERO" : "FALSO";
       else if (type === "str" || type === "e") value = raw;
       else if (raw !== "" && dates.has(Number(c.getAttribute("s") ?? 0)))
@@ -282,9 +291,7 @@ function readXlsx(data: Uint8Array): string[][] {
 export function parseCsv(text: string): string[][] {
   const content = text.replace(/^﻿/, "");
   const firstLine = content.split(/\r?\n/, 1)[0] ?? "";
-  const separator = [";", ",", "\t"]
-    .map((s) => ({ s, n: firstLine.split(s).length }))
-    .sort((a, b) => b.n - a.n)[0]!.s;
+  const separator = [";", ",", "\t"].map((s) => ({ s, n: firstLine.split(s).length })).sort((a, b) => b.n - a.n)[0]!.s;
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -323,11 +330,8 @@ export async function readSpreadsheet(file: File): Promise<string[][]> {
   // .xlsx files are ZIP archives: "PK"
   if (data[0] === 0x50 && data[1] === 0x4b) return readXlsx(data);
   // Legacy .xls files are OLE compound documents
-  if (data[0] === 0xd0 && data[1] === 0xcf)
-    throw new SpreadsheetError(
-      "Los archivos .xls (Excel 97-2003) no se pueden leer. Ábrelo en Excel y guárdalo como .xlsx o .csv.",
-    );
-  if (name.endsWith(".xlsx")) throw new SpreadsheetError("El archivo está dañado o no es un Excel (.xlsx).");
+  if (data[0] === 0xd0 && data[1] === 0xcf) throw new SpreadsheetError(t("transfer.files.legacyWorkbook"));
+  if (name.endsWith(".xlsx")) throw new SpreadsheetError(t("transfer.files.damagedWorkbook"));
   // Anything else is read as text: UTF-8, or Windows-1252 when that fails (CSV saved by older Excel)
   let text: string;
   try {

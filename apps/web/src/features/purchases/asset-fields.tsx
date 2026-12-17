@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   ASSET_CATEGORIES,
@@ -45,12 +47,14 @@ export function toAssetDraft(asset: InvestmentAsset | undefined): AssetDraft {
 }
 
 export function assetDraftError(draft: AssetDraft): string | undefined {
-  if (!draft.category) return "Elige el tipo de bien.";
+  if (!draft.category) return t("purchases.assetFields.assetDraftError.type");
   if (isImmediate(draft.condition)) return undefined;
   const value = parseDecimal(draft.value);
   const plan = { category: draft.category, condition: draft.condition, method: draft.method, value: value ?? 0 };
   if (value === null || !isValidPlan(plan))
-    return `Indica un valor ${rangeText(draft.category, draft.condition, draft.method)}.`;
+    return t("purchases.assetFields.assetDraftError.value", {
+      rangeText: rangeText(draft.category, draft.condition, draft.method),
+    });
   return undefined;
 }
 
@@ -70,7 +74,9 @@ const number = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits:
 
 function rangeText(category: AssetCategory, condition: AssetCondition, method: AmortizationMethod): string {
   const { min, max } = method === "rate" ? rateRange(category, condition) : yearsRange(category, condition);
-  return method === "rate" ? `entre ${number(min)} y ${number(max)} %` : `entre ${number(min)} y ${number(max)} años`;
+  return method === "rate"
+    ? t("purchases.assetFields.rangeText.message", { number: number(min), number2: number(max) })
+    : t("purchases.assetFields.rangeText.message2", { number: number(min), number2: number(max) });
 }
 
 /** The highest rate, or the shortest period: what most people pick to deduct sooner. */
@@ -91,6 +97,7 @@ export function AssetSection({
   asset: AmortizedAsset | null;
   onChange: (draft: AssetDraft) => void;
 }) {
+  const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
   const immediate = isImmediate(draft.condition);
 
@@ -108,21 +115,23 @@ export function AssetSection({
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
         <Field
-          label="Tipo de bien"
+          label={t("purchases.assetFields.assetSection.type")}
           required
           error={!draft.category ? error : undefined}
-          help="Decide los coeficientes de amortización que permite la tabla simplificada de estimación directa."
+          help={t("purchases.assetFields.assetSection.help")}
           className="sm:col-span-2 @5xl:col-span-3"
         >
           {(p) => (
             <div className="flex flex-wrap items-center gap-3">
               <Button {...p} variant="secondary" onClick={() => setPicking(true)}>
-                {draft.category ? "Cambiar el tipo de bien" : "Seleccionar el tipo de bien"}
+                {draft.category
+                  ? t("purchases.assetFields.assetSection.changeType")
+                  : t("purchases.assetFields.assetSection.selectType")}
               </Button>
               <span className={cn("text-sm", !draft.category && "text-muted-foreground")}>
                 {draft.category
                   ? `${ASSET_CATEGORY_LABELS[draft.category]} · ${ASSET_CONDITIONS.find((c) => c.value === draft.condition)!.label}`
-                  : "Sin elegir"}
+                  : t("purchases.assetFields.assetSection.without")}
               </span>
             </div>
           )}
@@ -131,8 +140,8 @@ export function AssetSection({
         {draft.category && !immediate && (
           <>
             <Field
-              label="Método de amortización"
-              help="Un porcentaje del valor cada año, o el valor repartido en un número de años."
+              label={t("purchases.assetFields.assetSection.method")}
+              help={t("purchases.assetFields.assetSection.percentageValueHelp")}
             >
               {(p) => (
                 <GroupedSelect
@@ -144,9 +153,15 @@ export function AssetSection({
               )}
             </Field>
             <Field
-              label={draft.method === "rate" ? "Coeficiente anual" : "Número de años"}
+              label={
+                draft.method === "rate"
+                  ? t("purchases.assetFields.assetSection.annual")
+                  : t("purchases.assetFields.assetSection.number")
+              }
               error={draft.category ? error : undefined}
-              hint={`Valor ${rangeText(draft.category, draft.condition, draft.method)}.`}
+              hint={t("purchases.assetFields.assetSection.valueHint", {
+                rangeText: rangeText(draft.category, draft.condition, draft.method),
+              })}
             >
               {(p) => (
                 <span className="relative flex w-36 items-center">
@@ -161,7 +176,7 @@ export function AssetSection({
                     className="pointer-events-none absolute right-3 text-sm text-muted-foreground"
                     aria-hidden="true"
                   >
-                    {draft.method === "rate" ? "%" : "años"}
+                    {draft.method === "rate" ? "%" : t("purchases.assetFields.assetSection.message")}
                   </span>
                 </span>
               )}
@@ -169,7 +184,10 @@ export function AssetSection({
           </>
         )}
 
-        <Field label="Identificador" hint="Para vehículos o inmuebles: la matrícula o la referencia catastral.">
+        <Field
+          label={t("purchases.assetFields.assetSection.label")}
+          hint={t("purchases.assetFields.assetSection.hint")}
+        >
           {(p) => (
             <Input
               {...p}
@@ -205,30 +223,34 @@ export function AssetSection({
 
 /** Year by year: what is deducted, what is accumulated and what is left. */
 function AmortizationPreview({ asset }: { asset: AmortizedAsset }) {
+  const { t } = useTranslation();
   const rows = amortizationTable(asset);
   if (asset.value <= 0 || rows.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
       <p className="m-0 text-sm">
-        <span className="text-muted-foreground">Valor amortizable </span>
+        <span className="text-muted-foreground">{t("purchases.assetFields.amortizationPreview.value")} </span>
         <span className="amount font-semibold">{formatEUR(asset.value)}</span>
-        <span className="text-muted-foreground"> · base sin el IVA deducible, según la imputación</span>
+        <span className="text-muted-foreground">
+          {" "}
+          {t("purchases.assetFields.amortizationPreview.baseWithoutVatDeductible")}
+        </span>
       </p>
       <div className="max-h-72 overflow-auto rounded-lg border border-border">
         <table className="w-full border-collapse">
           <thead className="sticky top-0 bg-card">
             <tr className={table.headRow}>
               <th scope="col" className={table.th}>
-                Año
+                {t("purchases.assetFields.amortizationPreview.message")}
               </th>
               <th scope="col" className={cn(table.th, "text-right")}>
-                Amortización
+                {t("purchases.assetFields.amortizationPreview.message2")}
               </th>
               <th scope="col" className={cn(table.th, "text-right")}>
-                Acumulada
+                {t("purchases.assetFields.amortizationPreview.message3")}
               </th>
               <th scope="col" className={cn(table.th, "text-right")}>
-                Pendiente
+                {t("common.pending")}
               </th>
             </tr>
           </thead>
@@ -262,6 +284,7 @@ function CategoryDialog({
   condition: AssetCondition;
   onPick: (category: AssetCategory, condition: AssetCondition) => void;
 }) {
+  const { t } = useTranslation();
   const [state, setState] = useState(condition);
   const [selected, setSelected] = useState(category);
   const immediate = isImmediate(state);
@@ -278,12 +301,13 @@ function CategoryDialog({
       }}
     >
       <DialogContent className="max-w-3xl">
-        <DialogTitle>Tabla de amortizaciones</DialogTitle>
-        <DialogDescription>
-          Coeficientes de la tabla simplificada de estimación directa. Elige el estado de uso y el tipo de bien.
-        </DialogDescription>
+        <DialogTitle>{t("purchases.assetFields.categoryDialog.dialogTitle")}</DialogTitle>
+        <DialogDescription>{t("purchases.assetFields.categoryDialog.dialogDescription")}</DialogDescription>
 
-        <Field label="1. Estado de uso" hint={ASSET_CONDITIONS.find((c) => c.value === state)!.hint}>
+        <Field
+          label={t("purchases.assetFields.categoryDialog.status")}
+          hint={ASSET_CONDITIONS.find((c) => c.value === state)!.hint}
+        >
           {(p) => (
             <GroupedSelect
               {...p}
@@ -295,21 +319,19 @@ function CategoryDialog({
         </Field>
 
         <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
-          <legend className="mb-1.5 p-0 field-label">
-            2. Tipo de bien que amortizas
-          </legend>
+          <legend className="mb-1.5 p-0 field-label">{t("purchases.assetFields.categoryDialog.type")}</legend>
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full min-w-[520px] border-collapse">
               <thead>
                 <tr className={table.headRow}>
                   <th scope="col" className={table.th}>
-                    Tipo de bien
+                    {t("purchases.assetFields.categoryDialog.type2")}
                   </th>
                   <th scope="col" className={cn(table.th, "text-right")}>
-                    Coeficiente anual
+                    {t("purchases.assetFields.categoryDialog.annual")}
                   </th>
                   <th scope="col" className={cn(table.th, "text-right")}>
-                    Periodo (años)
+                    {t("purchases.assetFields.categoryDialog.period")}
                   </th>
                 </tr>
               </thead>
@@ -348,17 +370,18 @@ function CategoryDialog({
             </table>
           </div>
           <p className="m-0 text-xs text-muted-foreground">
-            Cuenta contable: {selected ? `${ASSET_CATEGORIES[selected].account}` : "según el tipo"}. Los intangibles van
-            a la 680 y el inmovilizado material a la 681.
+            {t("purchases.assetFields.categoryDialog.account", {
+              value: selected ? `${ASSET_CATEGORIES[selected].account}` : "según el tipo",
+            })}
           </p>
         </fieldset>
 
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t("common.cancel")}
           </Button>
           <Button disabled={!selected} onClick={() => selected && onPick(selected, state)}>
-            Seleccionar
+            {t("purchases.assetFields.categoryDialog.select")}
           </Button>
         </DialogFooter>
       </DialogContent>

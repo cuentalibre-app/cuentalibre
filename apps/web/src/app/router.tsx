@@ -279,8 +279,8 @@ const builtPaths = new Set(
 );
 
 const placeholders = [
-  ...allNavLeaves.filter((leaf) => leaf.to !== "/"),
-  ...createActions.flat().map((action) => ({ label: `Crear ${action.label.toLowerCase()}`, to: action.to })),
+  ...allNavLeaves.filter((leaf) => leaf.to !== "/").map(({ labelKey, to }) => ({ labelKey, to, create: false })),
+  ...createActions.flat().map(({ labelKey, to }) => ({ labelKey, to, create: true })),
 ].filter((p) => !builtPaths.has(p.to));
 
 /** Redirects an old address, keeping its query (?periodo=…) so the link opens the same period. */
@@ -346,8 +346,11 @@ export const router = createBrowserRouter(
                 closingRoute,
                 ...reportRoutes,
                 { element: <SettingsLayout />, children: settingsRoutes },
-                ...placeholders.map((p) => ({ path: p.to.slice(1), element: <PlaceholderPage title={p.label} /> })),
-                { path: "*", element: <PlaceholderPage title="Página no encontrada" /> },
+                ...placeholders.map((p) => ({
+                  path: p.to.slice(1),
+                  element: <PlaceholderPage titleKey={p.labelKey} create={p.create} />,
+                })),
+                { path: "*", element: <PlaceholderPage /> },
               ],
             },
           ],

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { Bot, CalendarCheck, ChartColumn, FileText, Percent, ScanText, type LucideIcon } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -72,18 +74,19 @@ function useInstance() {
 
 /** Logo and name: back to the public site, or to the app's start on instances without one. */
 function Brand({ cloud }: { cloud: boolean }) {
-  const name = cloud ? "cuentalibre Cloud" : "cuentalibre";
+  const { t } = useTranslation();
+  const name = cloud ? t("auth.authLayout.name.message") : "cuentalibre";
   return (
     <a
       href={SITE_URL ?? "/"}
-      aria-label={`${name}, página de inicio`}
+      aria-label={t("auth.authLayout.brand.start", { name })}
       className="flex items-center gap-2.5 self-start rounded-lg text-foreground"
     >
       <LogoMark className="h-6" />
-      <span className="font-brand text-xl font-semibold tracking-[-0.01em]">cuentalibre</span>
+      <span className="font-brand text-xl font-semibold tracking-[-0.01em]">{t("auth.authLayout.brand.message")}</span>
       {cloud && (
         <span className="animate-rise-in rounded-full px-2.5 py-0.5 text-sm font-semibold tracking-[0.01em] tag-cloud">
-          Cloud
+          {t("auth.authLayout.brand.message2")}
         </span>
       )}
     </a>
@@ -92,12 +95,43 @@ function Brand({ cloud }: { cloud: boolean }) {
 
 /** What the app does for whoever signs up, in the site's own claims. */
 const highlights: { icon: LucideIcon; text: string; ai?: boolean }[] = [
-  { icon: FileText, text: "Facturas, presupuestos y albaranes ilimitados" },
-  { icon: ScanText, text: "Escáner de tickets y facturas recibidas", ai: true },
-  { icon: Percent, text: "IVA e IRPF de cada trimestre, ya calculados" },
-  { icon: Bot, text: "API para conectar tus agentes de IA" },
-  { icon: CalendarCheck, text: "Calendario fiscal y cierre de trimestre" },
-  { icon: ChartColumn, text: "Cobros, pagos e informes" },
+  {
+    icon: FileText,
+    get text() {
+      return t("auth.authLayout.highlights.invoicesQuotes");
+    },
+  },
+  {
+    icon: ScanText,
+    get text() {
+      return t("auth.authLayout.highlights.invoicesReceived");
+    },
+    ai: true,
+  },
+  {
+    icon: Percent,
+    get text() {
+      return t("auth.authLayout.highlights.vatQuarter");
+    },
+  },
+  {
+    icon: Bot,
+    get text() {
+      return t("auth.authLayout.highlights.text");
+    },
+  },
+  {
+    icon: CalendarCheck,
+    get text() {
+      return t("auth.authLayout.highlights.calendarClosingQuarter");
+    },
+  },
+  {
+    icon: ChartColumn,
+    get text() {
+      return t("auth.authLayout.highlights.collectionsPaymentsReports");
+    },
+  },
 ];
 
 /**
@@ -105,11 +139,12 @@ const highlights: { icon: LucideIcon; text: string; ai?: boolean }[] = [
  * instance reads documents with AI. Only on wide screens.
  */
 function BrandPanel({ ai }: { ai: boolean }) {
+  const { t } = useTranslation();
   return (
     <aside className="relative m-3 hidden flex-col overflow-hidden rounded-[24px] border border-border bg-canvas lg:flex">
       <div className="flex flex-col gap-7 px-12 pt-12 xl:px-16 xl:pt-16">
         <p className="m-0 font-display text-[clamp(32px,3.2vw,46px)] leading-[1.06] font-semibold tracking-[-0.025em] text-balance">
-          Todo tu negocio, en una sola app.
+          {t("auth.authLayout.brandPanel.business")}
         </p>
         <ul className="m-0 grid list-none gap-y-3 p-0 text-md">
           {highlights
@@ -147,6 +182,7 @@ interface AuthFormProps {
 }
 
 export function AuthForm({ onSubmit, submitLabel, pending, error, children }: AuthFormProps) {
+  const { t } = useTranslation();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void onSubmit();
@@ -160,7 +196,7 @@ export function AuthForm({ onSubmit, submitLabel, pending, error, children }: Au
         </p>
       )}
       <AuthButton type="submit" disabled={pending} className="mt-1">
-        {pending ? "Un momento…" : submitLabel}
+        {pending ? t("auth.authLayout.authForm.message") : submitLabel}
       </AuthButton>
     </form>
   );

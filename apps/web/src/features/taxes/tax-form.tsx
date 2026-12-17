@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Check, ChevronDown, CircleHelp, Copy, Download, ExternalLink, Info, RotateCcw } from "lucide-react";
@@ -96,11 +98,12 @@ function BoxValue({
   onCopy: () => void;
   strong?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onCopy}
-      aria-label={`Copiar casilla ${box}: ${formatBox(value, percent, count)}`}
+      aria-label={t("taxes.taxForm.boxValue.copyBox", { box, box2: formatBox(value, percent, count) })}
       className="group inline-flex cursor-pointer items-center justify-end gap-2 rounded-md px-1.5 py-0.5 transition-colors duration-150 hover:bg-accent"
     >
       <BoxCode box={box} />
@@ -148,12 +151,13 @@ export function useEditable(computed: Cents): [Cents, EditableBox] {
 }
 
 function EditableValue({ box, edit }: { box: string; edit: EditableBox }) {
+  const { t } = useTranslation();
   return (
     <span className="inline-flex items-center justify-end gap-2">
       <BoxCode box={box} />
       <Input
         inputMode="decimal"
-        aria-label={`Casilla ${box}`}
+        aria-label={t("taxes.taxForm.editableValue.box", { box })}
         value={edit.value}
         onChange={(e) => edit.onChange(e.target.value)}
         aria-invalid={edit.invalid || undefined}
@@ -162,11 +166,16 @@ function EditableValue({ box, edit }: { box: string; edit: EditableBox }) {
       {edit.overridden ? (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Volver al valor calculado" onClick={edit.onReset}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("taxes.taxForm.editableValue.backValue")}
+              onClick={edit.onReset}
+            >
               <RotateCcw strokeWidth={1.8} aria-hidden="true" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Volver al valor calculado</TooltipContent>
+          <TooltipContent>{t("taxes.taxForm.editableValue.backValue")}</TooltipContent>
         </Tooltip>
       ) : (
         <span className="size-8" aria-hidden="true" />
@@ -184,9 +193,9 @@ const boxOf = (cell: Cell): string[] => (cell === null ? [] : isBox(cell) ? [cel
 
 /** "Casilla 13", "Casillas 28 y 29", "Casillas 01, 02 y 03" */
 function boxesTitle(boxes: string[]): string {
-  if (boxes.length === 0) return "Más información";
-  if (boxes.length === 1) return `Casilla ${boxes[0]}`;
-  return `Casillas ${boxes.slice(0, -1).join(", ")} y ${boxes.at(-1)}`;
+  if (boxes.length === 0) return t("taxes.taxForm.boxesTitle.information");
+  if (boxes.length === 1) return t("taxes.taxForm.boxesTitle.box", { value: boxes[0] });
+  return t("taxes.taxForm.boxesTitle.boxes", { join: boxes.slice(0, -1).join(", "), at: boxes.at(-1) });
 }
 
 /** A help text with **words** in bold. */
@@ -200,11 +209,12 @@ const helpTipClass =
 
 /** The help of a row of boxes, titled with its boxes as on the form. */
 function BoxHint({ boxes, hint }: { boxes: string[]; hint: Hint }) {
+  const { t } = useTranslation();
   const { text, table: helpTable, after = [] } = typeof hint === "string" ? { text: [hint] } : hint;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" aria-label="Más información" className={helpTipClass}>
+        <button type="button" aria-label={t("taxes.taxForm.boxHint.information")} className={helpTipClass}>
           <CircleHelp className="size-3.5" strokeWidth={2} aria-hidden="true" />
         </button>
       </TooltipTrigger>
@@ -268,6 +278,7 @@ export function FormSections({
   editable?: Record<string, EditableBox>;
   showEmpty: boolean;
 }) {
+  const { t } = useTranslation();
   const [copied, copy] = useCopied();
   const value = (box: string) => boxes[box] ?? 0;
 
@@ -301,7 +312,7 @@ export function FormSections({
             </div>
             {visible.length === 0 ? (
               <p className="m-0 border-t border-border px-4 py-3 text-sm text-muted-foreground">
-                Sin importes en este periodo.
+                {t("taxes.taxForm.formSections.withoutPeriod")}
               </p>
             ) : (
               <ul className="m-0 list-none p-0">
@@ -405,6 +416,7 @@ export function useAeatFile(
   period: Quarter | string | null,
   build: (filer: AeatFiler) => string,
 ): AeatFile {
+  const { t } = useTranslation();
   const { profile } = useSettings();
   const filer = aeatFiler(profile);
   return {
@@ -413,12 +425,12 @@ export function useAeatFile(
     missing: filer
       ? undefined
       : profile.kind === "company"
-        ? "Para generar el fichero, completa el NIF y la razón social en Configuración › Datos de la empresa."
-        : "Para generar el fichero, completa tu NIF, nombre y apellidos en Configuración › Datos de la empresa.",
+        ? t("taxes.taxForm.aeatFile.fileTaxId")
+        : t("taxes.taxForm.aeatFile.fileTaxId2"),
   };
 }
 
-const LABEL_AEAT_FILE = "Fichero para la AEAT";
+const aeatFileLabel = () => t("taxes.taxForm.labelAeatFile.file");
 
 /** A button that can't be clicked, with the reason in a tooltip. */
 function UnavailableFile({ label, reason }: { label: string; reason: string }) {
@@ -440,7 +452,7 @@ function UnavailableFile({ label, reason }: { label: string; reason: string }) {
 
 /** Downloads the AEAT file, or says why it can't be built. */
 function AeatFileButton({ file }: { file: AeatFile }) {
-  const label = file.label ?? LABEL_AEAT_FILE;
+  const label = file.label ?? aeatFileLabel();
   if (file.missing) return <UnavailableFile label={label} reason={file.missing} />;
   let blob: Blob;
   try {
@@ -499,13 +511,14 @@ export function ResultPanel({
   /** The file to import in the AEAT's form; online-only forms have none. */
   file?: AeatFile;
 }) {
+  const { t } = useTranslation();
   // Each form has its own window: a Q4 111 is due on January 20th, a Q4 303 on the 30th
   const status = deadline ? calendarStatus(obligation(form, year, quarter), today) : null;
   const days = deadline ? daysUntil(today, deadline) : null;
 
   return (
     <section
-      aria-label="Resultado"
+      aria-label={t("taxes.taxForm.resultPanel.ariaLabel")}
       className="flex animate-rise-in flex-col gap-5 surface p-5 lg:flex-row lg:items-center lg:justify-between"
     >
       <div className="flex flex-col gap-1">
@@ -532,7 +545,7 @@ export function ResultPanel({
         <div className="flex flex-wrap items-center gap-2 text-sm lg:justify-end">
           {deadline ? (
             <>
-              <span className="text-muted-foreground">Plazo hasta el</span>
+              <span className="text-muted-foreground">{t("taxes.taxForm.resultPanel.deadline")}</span>
               <span className="font-medium">{formatDate(toIsoDate(deadline))}</span>
               {status && (
                 <Tooltip>
@@ -562,10 +575,10 @@ export function ResultPanel({
           >
             <ExternalLink strokeWidth={1.8} aria-hidden="true" />
             {form === "100"
-              ? "Ir a Renta WEB"
+              ? t("taxes.taxForm.resultPanel.incomeTax")
               : ONLINE_ONLY_FORMS.has(form)
-                ? `Cumplimentar el ${form}`
-                : `Presentar el ${form}`}
+                ? t("taxes.taxForm.resultPanel.message", { form })
+                : t("taxes.taxForm.resultPanel.file", { form })}
           </a>
         </div>
       </div>
@@ -583,7 +596,10 @@ export function FormSwitch<T extends string>({
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
-  return <SegmentedControl label="Modelo" options={options} value={value} onChange={onChange} />;
+  const { t } = useTranslation();
+  return (
+    <SegmentedControl label={t("taxes.taxForm.formSwitch.form")} options={options} value={value} onChange={onChange} />
+  );
 }
 
 export interface DocumentRow {
@@ -606,6 +622,7 @@ export interface DocumentGroup {
 
 /** The documents behind the figures, to check them or jump to one. */
 export function DocumentsPanel({ title, groups }: { title: string; groups: DocumentGroup[] }) {
+  const { t } = useTranslation();
   const [active, setActive] = useState(groups[0]!.key);
   const group = groups.find((g) => g.key === active) ?? groups[0]!;
   const totals = group.columns.map((_, i) => sumBy(group.rows, (r) => r.amounts[i] ?? cents(0)));
@@ -617,7 +634,7 @@ export function DocumentsPanel({ title, groups }: { title: string; groups: Docum
       <div className={cn("flex flex-wrap items-center justify-between gap-3", cardHeaderClass)}>
         <h2 className={cardTitleClass}>{title}</h2>
         <SegmentedControl
-          label="Tipo de documento"
+          label={t("taxes.taxForm.documentsPanel.typeDocument")}
           value={active}
           onChange={setActive}
           options={groups.map((g) => ({ value: g.key, label: `${g.label} · ${g.rows.length}` }))}
@@ -635,16 +652,16 @@ export function DocumentsPanel({ title, groups }: { title: string; groups: Docum
               <thead>
                 <tr className={table.headRow}>
                   <th scope="col" className={th}>
-                    Fecha
+                    {t("common.date")}
                   </th>
                   <th scope="col" className={th}>
-                    Número
+                    {t("taxes.taxForm.documentsPanel.number")}
                   </th>
                   <th scope="col" className={th}>
-                    Contacto
+                    {t("taxes.taxForm.documentsPanel.contact")}
                   </th>
                   <th scope="col" className={th}>
-                    Operación
+                    {t("taxes.taxForm.documentsPanel.operation")}
                   </th>
                   {group.columns.map((c) => (
                     <th key={c} scope="col" className={cn(th, "text-right")}>
@@ -662,7 +679,7 @@ export function DocumentsPanel({ title, groups }: { title: string; groups: Docum
                         to={r.to}
                         className="text-sm font-medium text-foreground tabular-nums no-underline hover:text-primary"
                       >
-                        {r.number || "Sin número"}
+                        {r.number || t("taxes.taxForm.documentsPanel.withoutNumber")}
                       </Link>
                     </td>
                     <td className={cn(td, "max-w-56 truncate")} title={r.contact}>
@@ -680,7 +697,7 @@ export function DocumentsPanel({ title, groups }: { title: string; groups: Docum
               <tfoot>
                 <tr className="border-t border-border bg-muted/50 font-semibold">
                   <td className={td} colSpan={4}>
-                    Total
+                    {t("common.total")}
                   </td>
                   {totals.map((t, j) => (
                     <td key={j} className={cn(td, "text-right amount whitespace-nowrap")}>
@@ -702,7 +719,10 @@ export function DocumentsPanel({ title, groups }: { title: string; groups: Docum
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate font-medium">{r.contact}</span>
                     <span className="text-xs text-muted-foreground">
-                      {formatDate(r.date)} · <span className="tabular-nums">{r.number || "Sin número"}</span>
+                      {formatDate(r.date)} ·{" "}
+                      <span className="tabular-nums">
+                        {r.number || t("taxes.taxForm.documentsPanel.withoutNumber")}
+                      </span>
                       {r.tag && ` · ${r.tag}`}
                     </span>
                   </div>
@@ -726,16 +746,17 @@ export function DocumentsPanel({ title, groups }: { title: string; groups: Docum
 
 /** Questions of the form that the books don't answer, with what to answer in each. */
 export function FormAnswers({ title, rows, note }: { title: string; rows: FormAnswer[]; note?: ReactNode }) {
+  const { t } = useTranslation();
   const columns = { gridTemplateColumns: "minmax(0,1fr) minmax(0,22rem)" };
   return (
     <section aria-label={title} className="animate-rise-in overflow-hidden surface">
       <div className="flex items-center gap-4 px-4 py-2 text-xs text-muted-foreground lg:grid" style={columns}>
         <h2 className="m-0 text-xs font-semibold text-foreground">{title}</h2>
-        <span className="hidden text-right font-medium lg:block">Respuesta</span>
+        <span className="hidden text-right font-medium lg:block">{t("taxes.taxForm.formAnswers.message")}</span>
       </div>
       {rows.length === 0 ? (
         <p className="m-0 border-t border-border px-4 py-3 text-sm text-muted-foreground">
-          Sin datos: complétalos en Configuración › Impuestos.
+          {t("taxes.taxForm.formAnswers.withoutDetailsSettingsTaxes")}
         </p>
       ) : (
         <ul className="m-0 list-none p-0">
@@ -766,11 +787,12 @@ export function FormAnswers({ title, rows, note }: { title: string; rows: FormAn
 
 /** What the calculation assumes; open by default, foldable. */
 export function Assumptions({ items }: { items: ReactNode[] }) {
+  const { t } = useTranslation();
   return (
     <details open className="group surface px-5 py-4">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
         <Info className="size-4.5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-        Qué tiene en cuenta este cálculo
+        {t("taxes.taxForm.assumptions.account")}
         <ChevronDown
           className="ml-auto size-4 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
           strokeWidth={1.8}
@@ -788,6 +810,7 @@ export function Assumptions({ items }: { items: ReactNode[] }) {
 
 /** Toggle to show the boxes that are zero, as the paper form lists them all. */
 export function EmptyBoxesToggle({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  const { t } = useTranslation();
   return (
     <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground select-none">
       <input
@@ -796,7 +819,7 @@ export function EmptyBoxesToggle({ checked, onChange }: { checked: boolean; onCh
         onChange={(e) => onChange(e.target.checked)}
         className="size-4 cursor-pointer accent-primary"
       />
-      Mostrar casillas a cero
+      {t("taxes.taxForm.emptyBoxesToggle.boxes")}
     </label>
   );
 }
@@ -815,9 +838,10 @@ export function QuarterCards({
   values: Cents[];
   to: (quarter: Quarter) => string;
 }) {
+  const { t } = useTranslation();
   return (
     <section
-      aria-label={`Resultados de los ${form} del año`}
+      aria-label={t("taxes.taxForm.quarterCards.ariaLabel", { form })}
       className="grid grid-cols-2 gap-3 lg:gap-4 @5xl:grid-cols-4"
     >
       {values.map((v, i) => {
@@ -830,12 +854,15 @@ export function QuarterCards({
             className="flex flex-col gap-1 surface p-4 text-foreground no-underline transition-colors duration-150 hover:bg-muted"
           >
             <span className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-              {form} · {quarter}T<Badge tone={status.tone}>{status.label}</Badge>
+              {t("taxes.taxForm.quarterCards.message", { form, quarter })}
+              <Badge tone={status.tone}>{status.label}</Badge>
             </span>
             <span className={cn("amount text-lg font-semibold", v === 0 && "text-muted-foreground")}>
               {formatEUR(v)}
             </span>
-            <span className="text-xs text-muted-foreground">{v > 0 ? "A ingresar" : "Sin retenciones"}</span>
+            <span className="text-xs text-muted-foreground">
+              {v > 0 ? t("taxes.taxForm.quarterCards.pay") : t("taxes.taxForm.quarterCards.withoutWithholdings")}
+            </span>
           </Link>
         );
       })}

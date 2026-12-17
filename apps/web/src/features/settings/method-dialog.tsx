@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { formatIban, isValidEmail, isValidIban, newId } from "@cuentalibre/core";
 import type { PaymentMethod, PaymentMethodType } from "@cuentalibre/contracts";
@@ -20,11 +22,11 @@ import { settingsStore } from "./settings-store";
 function numberError(type: PaymentMethodType, number: string): string | undefined {
   const value = number.trim();
   if (!value || type === "cash") return undefined;
-  if (type === "paypal") return isValidEmail(value) ? undefined : "Introduce el email de la cuenta de PayPal.";
+  if (type === "paypal") return isValidEmail(value) ? undefined : t("settings.methodDialog.numberError.enterAccount");
   if (type === "card")
-    return /^[\d\s•*]{4,23}$/.test(value) ? undefined : "Solo dígitos: el número completo o los cuatro últimos.";
+    return /^[\d\s•*]{4,23}$/.test(value) ? undefined : t("settings.methodDialog.numberError.number");
   if (/^[\d\s]{4,8}$/.test(value) || isValidIban(value)) return undefined;
-  return "El IBAN no es válido. Revisa los dígitos de control.";
+  return t("settings.methodDialog.numberError.message");
 }
 
 export function MethodDialog({
@@ -39,12 +41,13 @@ export function MethodDialog({
   /** Called with the id of a newly created method, so a form can select it. */
   onCreated?: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const [type, setType] = useState<PaymentMethodType>(method?.type ?? "transfer");
   const [name, setName] = useState(method?.name ?? "");
   const [number, setNumber] = useState(method?.number ?? "");
   const [submitted, setSubmitted] = useState(false);
   const errors = {
-    name: name.trim() ? undefined : "Ponle un nombre a la forma de pago.",
+    name: name.trim() ? undefined : t("settings.methodDialog.errors.nameMethod"),
     number: numberError(type, number),
   };
   const label = numberLabel(type);
@@ -66,10 +69,12 @@ export function MethodDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
-        <DialogTitle>{method ? `Editar · ${method.name}` : "Nueva forma de cobro y pago"}</DialogTitle>
-        <DialogDescription>
-          Cómo te pagan tus clientes o pagas a tus proveedores, y por qué cuenta pasa.
-        </DialogDescription>
+        <DialogTitle>
+          {method
+            ? t("settings.methodDialog.edit", { name: method.name })
+            : t("settings.methodDialog.newMethodCollectionPayment")}
+        </DialogTitle>
+        <DialogDescription>{t("settings.methodDialog.clients")}</DialogDescription>
         <form
           className="flex flex-col gap-4"
           noValidate
@@ -81,7 +86,7 @@ export function MethodDialog({
           }}
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Tipo" required>
+            <Field label={t("settings.methodDialog.type")} required>
               {(p) => (
                 <GroupedSelect
                   {...p}
@@ -91,13 +96,13 @@ export function MethodDialog({
                 />
               )}
             </Field>
-            <Field label="Nombre" required error={submitted ? errors.name : undefined}>
+            <Field label={t("common.name")} required error={submitted ? errors.name : undefined}>
               {(p) => (
                 <Input
                   {...p}
                   autoFocus
                   value={name}
-                  placeholder="Cuenta del negocio"
+                  placeholder={t("settings.methodDialog.accountBusinessPlaceholder")}
                   onChange={(e) => setName(e.target.value)}
                 />
               )}
@@ -119,9 +124,9 @@ export function MethodDialog({
           )}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancelar</Button>
+              <Button variant="secondary">{t("common.cancel")}</Button>
             </DialogClose>
-            <Button type="submit">{method ? "Guardar" : "Crear"}</Button>
+            <Button type="submit">{method ? t("common.save") : t("common.create")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
