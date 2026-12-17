@@ -739,7 +739,7 @@ function PurchaseForm({
           }
         />
 
-        {locked && <LockedNotice period={locked} noun="Esta factura" />}
+        {locked && <LockedNotice period={locked} noun={t("purchases.purchaseForm.thisInvoice")} />}
 
         {justSaved && !source && (
           <Notice role="status" tone="success">
@@ -765,7 +765,7 @@ function PurchaseForm({
           <ReceiptDrop
             attachments={form.attachments}
             onChange={changeAttachments}
-            readLabel={autoRead ? "Leer factura con IA" : undefined}
+            readLabel={autoRead ? t("purchases.purchaseForm.readWithAi") : undefined}
             onRead={reading.available ? (a) => void reading.read(a) : undefined}
             readingId={reading.state.status === "reading" ? reading.state.attachment.id : undefined}
           />
@@ -880,7 +880,7 @@ function PurchaseForm({
                       groups={[
                         {
                           options: [
-                            { value: "none", label: "Sin factura asociada" },
+                            { value: "none", label: t("purchases.purchaseForm.noLinkedInvoice") },
                             ...creditable.map((d) => ({
                               value: d.id,
                               label: `${d.number} · ${supplierOf(d).name} · ${formatDate(d.issuedOn)}`,
@@ -1043,7 +1043,7 @@ function PurchaseForm({
                     className={cn("size-4 transition-transform duration-200", advanced && "rotate-180")}
                     aria-hidden="true"
                   />
-                  {advanced ? "Ocultar edición avanzada" : "Mostrar edición avanzada"}
+                  {advanced ? t("common.hideAdvanced") : t("common.showAdvanced")}
                 </Button>
               )
             }
@@ -1111,7 +1111,7 @@ function PurchaseForm({
 
           <DeductibleStrip
             base={isAssetForm ? (amortized?.value ?? cents(0)) : deductible.base}
-            baseLabel={isAssetForm ? "Valor amortizable" : "Gasto"}
+            baseLabel={isAssetForm ? t("purchases.purchaseForm.amortizableValue") : t("navigation.labels.expense")}
             vat={deductible.vat}
             imputation={imputation}
             vatImputation={vatImputation}

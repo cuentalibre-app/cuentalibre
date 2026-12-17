@@ -145,7 +145,7 @@ export function usePartyBooks(): PartyBooks {
         to: `${KINDS.invoice.path}/${d.id}`,
         date: d.issuedOn,
         number: d.number ?? "",
-        kind: "Factura emitida",
+        kind: t("navigation.labels.issuedInvoice"),
         contactId: d.clientId,
       });
     }
@@ -155,7 +155,7 @@ export function usePartyBooks(): PartyBooks {
         to: `${PURCHASES_PATH}/${p.id}`,
         date: p.bookedOn,
         number: p.number,
-        kind: "Factura recibida",
+        kind: t("navigation.labels.receivedInvoice"),
         contactId: p.supplierId,
       });
     }
@@ -165,7 +165,7 @@ export function usePartyBooks(): PartyBooks {
         to: `${EXPENSES_PATH}/${e.id}`,
         date: e.date,
         number: e.number,
-        kind: "Gasto",
+        kind: t("navigation.labels.expense"),
         contactId: e.supplierId ?? "",
         payee: e.otherPayee?.name || e.concept,
       });

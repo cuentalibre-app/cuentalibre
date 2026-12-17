@@ -315,7 +315,7 @@ function ContactForm({
                       groups={[
                         {
                           options: [
-                            { value: NO_DEFAULT, label: "El del documento" },
+                            { value: NO_DEFAULT, label: t("contacts.contactForm.documentMethod") },
                             ...paymentMethodOptions(draft.paymentMethodId),
                           ],
                         },
@@ -331,9 +331,9 @@ function ContactForm({
                     language={draft.language}
                     numberFormat={draft.numberFormat}
                     defaultLabels={{
-                      language: "Idioma por defecto del documento",
-                      format: "Formato por defecto del documento",
-                      note: "Se usa el idioma y formato de la configuración de facturas.",
+                      language: t("contacts.contactForm.defaultLanguage"),
+                      format: t("contacts.contactForm.defaultFormat"),
+                      note: t("contacts.contactForm.defaultLocaleNote"),
                     }}
                     onLanguageChange={(v) => {
                       const language = v === CLIENT_DEFAULT ? "" : v;

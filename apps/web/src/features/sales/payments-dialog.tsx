@@ -36,7 +36,9 @@ const WORDS: Record<
     get amount() {
       return t("sales.paymentsDialog.words.collectionAmount");
     },
-    method: "Método de cobro",
+    get method() {
+      return t("sales.salesForm.methodCollection");
+    },
     get list() {
       return t("sales.paymentsDialog.words.collectionList");
     },
@@ -57,7 +59,9 @@ const WORDS: Record<
     get amount() {
       return t("sales.paymentsDialog.words.paymentAmount");
     },
-    method: "Método de pago",
+    get method() {
+      return t("contacts.contactForm.methodPayment");
+    },
     get list() {
       return t("sales.paymentsDialog.words.paymentList");
     },

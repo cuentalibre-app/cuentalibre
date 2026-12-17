@@ -682,7 +682,7 @@ export function TaxesSummaryPage() {
                 {t("navigation.labels.taxCalendar")}
               </Link>
               <SettingsLink
-                from="Impuestos"
+                from={t("navigation.labels.taxes")}
                 to={TAX_SETTINGS_PATH}
                 aria-label={t("navigation.labels.taxSettings")}
                 className={buttonVariants({ variant: "secondary" })}

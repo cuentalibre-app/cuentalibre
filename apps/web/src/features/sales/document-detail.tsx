@@ -103,28 +103,39 @@ export function SalesDocumentDialog({
         >
           <DetailList
             items={[
-              ["Periodo", periodCode(quarterOfDate(current.issuedOn))],
-              ["Número", current.number && <span className="tabular-nums">{current.number}</span>],
-              ["Fecha", formatDate(current.issuedOn)],
+              [t("closing.quarterClose.closedList.period"), periodCode(quarterOfDate(current.issuedOn))],
+              [t("common.numberFull"), current.number && <span className="tabular-nums">{current.number}</span>],
+              [t("common.date"), formatDate(current.issuedOn)],
               ...(config.dueLabel
                 ? [[config.dueLabel, current.dueOn && formatDate(current.dueOn)] as [string, ReactNode]]
                 : []),
-              ...(rectified ? [["Rectifica a", rectified.number] as [string, ReactNode]] : []),
+              ...(rectified ? [[t("sales.documentDetail.rectifies"), rectified.number] as [string, ReactNode]] : []),
               ...(current.rectification
                 ? ([
-                    ["Motivo", RECTIFICATION_REASONS.find((r) => r.value === current.rectification!.reason)?.label],
-                    ["Tipo", RECTIFICATION_METHODS.find((m) => m.value === current.rectification!.method)?.label],
+                    [
+                      t("sales.salesForm.reason"),
+                      RECTIFICATION_REASONS.find((r) => r.value === current.rectification!.reason)?.label,
+                    ],
+                    [
+                      t("sales.documentDetail.rectificationType"),
+                      RECTIFICATION_METHODS.find((m) => m.value === current.rectification!.method)?.label,
+                    ],
                   ] as [string, ReactNode][])
                 : []),
               [t("sales.incomeType"), optionLabel(INCOME_TYPE_GROUPS, current.incomeType)],
               [t("common.withholding"), optionLabel(WITHHOLDING_GROUPS, current.withholding)],
               [t("sales.operationType"), OPERATION_TYPES.find((o) => o.value === current.operationType)?.label],
-              ["Fecha de operación", current.operationOn && formatDate(current.operationOn)],
-              ["Criterio de caja", yesNo(current.cashBasis)],
-              ["Idioma", language?.label ?? "El del cliente"],
-              ...(numberFormat ? [["Formato numérico", numberFormat.label] as [string, ReactNode]] : []),
-              ["Notas en el documento", current.publicNotes.trim()],
-              ["Notas privadas", current.privateNotes.trim()],
+              [t("sales.salesForm.dateOperation"), current.operationOn && formatDate(current.operationOn)],
+              [t("taxes.taxes.layout303.cash"), yesNo(current.cashBasis)],
+              [
+                t("sales.formFields.localeFields.language"),
+                language?.label ?? t("sales.documentDetail.clientLanguage"),
+              ],
+              ...(numberFormat
+                ? [[t("sales.formFields.localeFields.format"), numberFormat.label] as [string, ReactNode]]
+                : []),
+              [t("sales.documentDetail.publicNotes"), current.publicNotes.trim()],
+              [t("sales.salesForm.notes3"), current.privateNotes.trim()],
             ]}
           />
         </DetailSection>

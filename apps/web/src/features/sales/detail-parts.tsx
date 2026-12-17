@@ -68,13 +68,13 @@ export function ContactDetails({ contact }: { contact: Contact }) {
   return (
     <DetailList
       items={[
-        ["Nombre o razón social", contact.name],
-        ["NIF", contact.taxId && <span className="tabular-nums">{contact.taxId}</span>],
-        ["Dirección", contact.address],
-        ["Código postal", contact.postalCode],
-        ["Población", contact.city],
-        ["Provincia", contact.province],
-        ["País", contact.id ? countryOf(contact) : ""],
+        [t("contacts.contactFields.identityFields.nameLegal"), contact.name],
+        [t("common.taxId"), contact.taxId && <span className="tabular-nums">{contact.taxId}</span>],
+        [t("common.address"), contact.address],
+        [t("common.postalCode"), contact.postalCode],
+        [t("common.city"), contact.city],
+        [t("common.province"), contact.province],
+        [t("common.country"), contact.id ? countryOf(contact) : ""],
       ]}
     />
   );
@@ -157,7 +157,7 @@ export function TotalsList({ totals }: { totals: InvoiceTotals }) {
       .map((r): [string, Cents] => [t("sales.detailParts.rows.vat", { ratePercent: ratePercent(r.rate) }), r.vat]),
     ...(totals.surcharge ? [[t("sales.detailParts.rows.surcharge"), totals.surcharge] as [string, Cents]] : []),
     ...(totals.withholding ? [[t("common.withholding"), cents(-totals.withholding)] as [string, Cents]] : []),
-    ...(totals.supplies ? [["Suplidos", totals.supplies] as [string, Cents]] : []),
+    ...(totals.supplies ? [[t("sales.documentEditor.totals.message2"), totals.supplies] as [string, Cents]] : []),
   ];
   return (
     <dl className="m-0 ml-auto flex w-full max-w-72 flex-col gap-1 text-sm">

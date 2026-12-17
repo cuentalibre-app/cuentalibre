@@ -301,9 +301,9 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
       <InfoCard title={t("contacts.contactDetail.basicInfo.details")} index={0}>
         <Rows
           rows={[
-            ["Razón social", contact.name],
+            [t("settings.business.businessPage.legal"), contact.name],
             [
-              "NIF",
+              t("common.taxId"),
               <span className="flex flex-wrap items-center gap-2">
                 <span className="tabular-nums">{contact.taxId}</span>
                 {check.valid ? (
@@ -313,9 +313,11 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
                 )}
               </span>,
             ],
-            ["País", country],
+            [t("common.country"), country],
             ...(isOtherEuCountry(country)
-              ? ([["Operador intracomunitario", <ViesStatus role={role} contact={contact} />]] as [string, ReactNode][])
+              ? ([
+                  [t("contacts.contactDetail.basicInfo.intraEuOperator"), <ViesStatus role={role} contact={contact} />],
+                ] as [string, ReactNode][])
               : []),
           ]}
         />
@@ -324,11 +326,11 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
       <InfoCard title={t("common.address")} index={1}>
         <Rows
           rows={[
-            ["Dirección", contact.address],
-            ["Código postal", contact.postalCode],
-            ["Población", contact.city],
-            ["Provincia", contact.province],
-            ["País", country],
+            [t("common.address"), contact.address],
+            [t("common.postalCode"), contact.postalCode],
+            [t("common.city"), contact.city],
+            [t("common.province"), contact.province],
+            [t("common.country"), country],
           ]}
         />
         {(contact.address || contact.city) && (
@@ -348,18 +350,18 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
         <Rows
           rows={[
             [
-              "Email",
+              t("common.email"),
               contact.email && (
                 <a href={`mailto:${contact.email}`} className="text-foreground no-underline hover:text-primary">
                   {contact.email}
                 </a>
               ),
             ],
-            ["Teléfono", tel(contact.phone)],
-            ["Móvil", tel(contact.mobile)],
-            ["Fax", contact.fax],
+            [t("common.phone"), tel(contact.phone)],
+            [t("contacts.contactForm.label"), tel(contact.mobile)],
+            [t("contacts.contactForm.label2"), contact.fax],
             [
-              "Web",
+              t("contacts.contactForm.label3"),
               contact.website && (
                 <a
                   href={/^https?:\/\//.test(contact.website) ? contact.website : `https://${contact.website}`}
@@ -379,16 +381,25 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
       <InfoCard title={t("contacts.contactDetail.basicInfo.default")} index={3}>
         <Rows
           rows={[
-            ["Descuento", contact.discount ? <span className="amount">{contact.discount} %</span> : null],
-            ["Retención", contact.withholding && withholdingLabel.get(contact.withholding)?.label],
             [
-              role === "client" ? "Método de cobro" : "Método de pago",
+              t("contacts.contactForm.discount"),
+              contact.discount ? <span className="amount">{contact.discount} %</span> : null,
+            ],
+            [t("common.withholding"), contact.withholding && withholdingLabel.get(contact.withholding)?.label],
+            [
+              role === "client" ? t("contacts.contactForm.methodCollection") : t("contacts.contactForm.methodPayment"),
               contact.paymentMethodId && paymentMethodName(contact.paymentMethodId),
             ],
             ...(role === "client"
               ? ([
-                  ["Idioma", language ?? "Por defecto del documento"],
-                  ["Formato numérico", numberFormat ?? "Por defecto del documento"],
+                  [
+                    t("sales.formFields.localeFields.language"),
+                    language ?? t("contacts.contactDetail.basicInfo.documentDefault"),
+                  ],
+                  [
+                    t("sales.formFields.localeFields.format"),
+                    numberFormat ?? t("contacts.contactDetail.basicInfo.documentDefault"),
+                  ],
                 ] as [string, ReactNode][])
               : []),
           ]}
@@ -435,7 +446,7 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
             [customLabels[0], contact.custom1],
             [customLabels[1], contact.custom2],
             [
-              "Etiquetas",
+              t("contacts.contactsList.tagsEditor.tags"),
               contact.tags?.length ? (
                 <span className="flex flex-wrap gap-1">
                   {contact.tags.map((t) => (
@@ -444,7 +455,10 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
                 </span>
               ) : null,
             ],
-            ["Notas", contact.notes && <span className="whitespace-pre-line">{contact.notes}</span>],
+            [
+              t("contacts.contactDetail.basicInfo.notes"),
+              contact.notes && <span className="whitespace-pre-line">{contact.notes}</span>,
+            ],
           ]}
         />
       </InfoCard>
@@ -453,10 +467,22 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
         <InfoCard title={t("contacts.contactDetail.basicInfo.invoice")} index={6}>
           <Rows
             rows={[
-              ["Oficina contable", e.accountingOffice && <span className="tabular-nums">{e.accountingOffice}</span>],
-              ["Órgano gestor", e.managementBody && <span className="tabular-nums">{e.managementBody}</span>],
-              ["Unidad tramitadora", e.processingUnit && <span className="tabular-nums">{e.processingUnit}</span>],
-              ["Órgano proponente", e.proposingBody && <span className="tabular-nums">{e.proposingBody}</span>],
+              [
+                t("contacts.contactForm.message"),
+                e.accountingOffice && <span className="tabular-nums">{e.accountingOffice}</span>,
+              ],
+              [
+                t("contacts.contactForm.message2"),
+                e.managementBody && <span className="tabular-nums">{e.managementBody}</span>,
+              ],
+              [
+                t("contacts.contactForm.unit"),
+                e.processingUnit && <span className="tabular-nums">{e.processingUnit}</span>,
+              ],
+              [
+                t("contacts.contactForm.message3"),
+                e.proposingBody && <span className="tabular-nums">{e.proposingBody}</span>,
+              ],
             ]}
           />
         </InfoCard>

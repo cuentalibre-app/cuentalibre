@@ -46,7 +46,9 @@ const KEY_LABEL = {
 };
 
 const percent = (rate: number | null) =>
-  rate === null ? "Varios" : `${(rate * 100).toLocaleString("es-ES", { maximumFractionDigits: 2 })} %`;
+  rate === null
+    ? t("taxes.withholdings.severalRates")
+    : `${(rate * 100).toLocaleString("es-ES", { maximumFractionDigits: 2 })} %`;
 
 export const PERCEPTOR_COLUMNS: RecordColumn[] = [
   {
@@ -189,12 +191,12 @@ function Form111({ year, quarter, today }: { year: number; quarter: Quarter; tod
       <FormInfo form="111" />
       <Assumptions
         items={[
-          "Solo declara las retenciones de las facturas recibidas que no son alquileres (esas van al 115). Si tienes trabajadores o pagas premios, añade sus retenciones a mano en la sede de la AEAT.",
-          "Las facturas con la cuenta 6231 (servicios esporádicos: cursos, conferencias, seminarios) se declaran como rendimientos del trabajo; el resto, como actividades económicas.",
-          "Cuenta la fecha de contabilización de cada factura recibida.",
-          "La provincia de cada proveedor es obligatoria.",
+          t("taxes.assumptions.111.onlyReceived"),
+          t("taxes.assumptions.111.account6231"),
+          t("taxes.assumptions.111.bookedOn"),
+          t("taxes.assumptions.supplierProvince"),
           onlyRecorded(),
-          "Se calcula como una única declaración, sin complementarias.",
+          t("taxes.assumptions.singleReturn"),
         ]}
       />
     </>
@@ -266,11 +268,11 @@ function Form190({ year, today }: { year: number; today: Date }) {
       <FormInfo form="190" />
       <Assumptions
         items={[
-          "Para actividades económicas en estimación directa (normal o simplificada) con criterio de devengo, distintas de las agrícolas, ganaderas, forestales y pesqueras.",
-          "Solo recoge las retenciones de facturas recibidas. Las de trabajadores u otros perceptores se añaden a mano en la sede de la AEAT.",
-          "Las facturas con la cuenta 6231 se declaran con la clave F (cursos y conferencias); el resto, con la clave G (actividades profesionales). La subclave sale del tipo de retención: G01 general, G02 profesionales en sus primeros años, G04 Ceuta y Melilla.",
-          "Se calcula como una única declaración, sin complementarias ni sustitutivas.",
-          "La provincia de cada proveedor es obligatoria.",
+          t("taxes.assumptions.190.scope"),
+          t("taxes.assumptions.190.onlyReceived"),
+          t("taxes.assumptions.190.keys"),
+          t("taxes.assumptions.singleReturnNoReplacement"),
+          t("taxes.assumptions.supplierProvince"),
           onlyRecorded(),
         ]}
       />
@@ -295,8 +297,8 @@ export function WithholdingsPage() {
           inline={
             <HelpTip side="bottom">
               {annual
-                ? "Modelo 190: resumen anual de las retenciones practicadas, perceptor por perceptor."
-                : "Modelo 111: lo que has retenido a los profesionales que te facturan, a ingresar en Hacienda."}
+                ? t("taxes.withholdings.withholdingsPage.help190")
+                : t("taxes.withholdings.withholdingsPage.help111")}
             </HelpTip>
           }
           actions={

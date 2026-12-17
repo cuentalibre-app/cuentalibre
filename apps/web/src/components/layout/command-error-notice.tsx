@@ -43,7 +43,7 @@ function messageOf(error: unknown) {
   const code = error instanceof ApiError ? error.code : undefined;
   const detail = code === "vies_invalid" ? i18n.t("vies.issue.rejected") : code ? MESSAGES[code] : undefined;
   return t("common.commandErrorNotice.messageOf.message", {
-    value: detail ?? "Revisa los datos e inténtalo de nuevo.",
+    value: detail ?? t("common.commandErrorNotice.reviewData"),
   });
 }
 

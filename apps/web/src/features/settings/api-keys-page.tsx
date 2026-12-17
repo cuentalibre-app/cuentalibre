@@ -185,8 +185,12 @@ export function ApiKeysPage() {
                             values={{
                               start: key.start,
                               day: day(key.createdAt),
-                              value: key.lastUsedAt ? `el ${day(key.lastUsedAt)}` : "nunca",
-                              value2: key.expiresAt ? `Caduca el ${day(key.expiresAt)}` : "No caduca",
+                              value: key.lastUsedAt
+                                ? t("settings.apiKeys.apiKeysPage.lastUsedOn", { day: day(key.lastUsedAt) })
+                                : t("settings.apiKeys.apiKeysPage.neverUsed"),
+                              value2: key.expiresAt
+                                ? t("settings.apiKeys.apiKeysPage.expiresOn", { day: day(key.expiresAt) })
+                                : t("settings.apiKeys.apiKeysPage.noExpiry"),
                             }}
                             components={{ span: <span className="font-mono" /> }}
                           />

@@ -53,7 +53,9 @@ export const editContactPath = (role: ContactRole, id: string) => `${contactPath
 export const COUNTRIES: { label?: string; options: string[] }[] = [
   { options: [SPAIN] },
   {
-    label: "Unión Europea",
+    get label() {
+      return t("contacts.countries.eu");
+    },
     options: [
       "Alemania",
       "Austria",
@@ -84,7 +86,9 @@ export const COUNTRIES: { label?: string; options: string[] }[] = [
     ],
   },
   {
-    label: "Resto del mundo",
+    get label() {
+      return t("contacts.countries.rest");
+    },
     options: [
       "Andorra",
       "Arabia Saudí",

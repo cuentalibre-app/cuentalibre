@@ -62,7 +62,9 @@ const FORMS: Record<CalendarForm, FormInfo> = {
     get name() {
       return t("common.vat");
     },
-    row: "Trimestral",
+    get row() {
+      return t("taxes.intraEu.intraEuPage.quarterly");
+    },
     path: VAT_PATH,
     applies: true,
   },
@@ -720,17 +722,15 @@ export function FiscalCalendarPage() {
         <PageHeader
           title={t("navigation.labels.taxCalendar")}
           back={<TaxesBackLink />}
-          inline={
-            <HelpTip side="bottom">{`Plazos de cada modelo en ${year}. Si un plazo acaba en fin de semana, pasa al lunes; los festivos aún no se tienen en cuenta.`}</HelpTip>
-          }
+          inline={<HelpTip side="bottom">{t("taxes.fiscalCalendar.fiscalCalendarPage.help", { year })}</HelpTip>}
         />
 
         <div className="flex items-center gap-2 lg:flex-wrap lg:gap-3">
           <SegmentedControl<Scope>
             label={t("taxes.fiscalCalendar.fiscalCalendarPage.forms")}
             options={[
-              { value: "mine", label: "Mis modelos" },
-              { value: "all", label: "Todos los modelos" },
+              { value: "mine", label: t("taxes.fiscalCalendar.fiscalCalendarPage.mine") },
+              { value: "all", label: t("taxes.fiscalCalendar.fiscalCalendarPage.all") },
             ]}
             value={scope}
             onChange={setScope}
@@ -739,8 +739,8 @@ export function FiscalCalendarPage() {
             label={t("common.view")}
             className="hidden lg:ml-auto lg:flex"
             options={[
-              { value: "grid", label: "Cuadrícula" },
-              { value: "list", label: "Lista" },
+              { value: "grid", label: t("taxes.fiscalCalendar.fiscalCalendarPage.grid") },
+              { value: "list", label: t("taxes.fiscalCalendar.fiscalCalendarPage.list") },
             ]}
             value={view}
             onChange={setView}

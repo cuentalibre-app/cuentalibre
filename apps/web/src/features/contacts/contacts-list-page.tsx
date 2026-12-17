@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { countryOf, sumBy, type Cents } from "@cuentalibre/core";
+import { countryOf, SPAIN, sumBy, type Cents } from "@cuentalibre/core";
 import type { Contact, ContactRole } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { SearchField } from "@cuentalibre/ui/components/input";
@@ -152,8 +152,8 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
           inline={
             <HelpTip side="bottom">
               {role === "client"
-                ? "A quién facturas. Sus datos fiscales aparecen en las facturas que emites."
-                : "A quién compras. Sus datos fiscales se usan en las facturas recibidas y los gastos."}
+                ? t("contacts.contactsList.contactsListPage.helpClients")
+                : t("contacts.contactsList.contactsListPage.helpSuppliers")}
             </HelpTip>
           }
           actions={
@@ -383,7 +383,7 @@ function ContactsTable({
                   <span className="block max-w-56 truncate" title={r.address}>
                     {r.place || countryOf(c)}
                   </span>
-                  {r.place && countryOf(c) !== "España" && (
+                  {r.place && countryOf(c) !== SPAIN && (
                     <span className="block text-xs text-muted-foreground">{countryOf(c)}</span>
                   )}
                 </td>
@@ -703,11 +703,11 @@ function exportCsv(role: ContactRole, rows: Row[]) {
       t("common.phone"),
       t("contacts.contactsList.exportCsv.message"),
       t("common.email"),
-      "Web",
+      t("contacts.contactForm.label3"),
       t("contacts.contactsList.exportCsv.tags"),
       ...customFieldLabels(),
       t("contacts.contactsList.exportCsv.notes"),
-      role === "client" ? "Facturado" : "Gastado",
+      role === "client" ? t("contacts.contactsList.billedLabel") : t("contacts.contactsList.billedLabel2"),
     ],
     rows.map(({ contact: c, billed }) => [
       c.name,

@@ -1,38 +1,6 @@
 import { t } from "@/i18n";
 import { dateLabels } from "@/i18n/dates";
-import { centsToEuros, eurosToCents, type Cents, type Deadline, type Period } from "@cuentalibre/core";
-
-export const MONTHS = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-] as const;
-
-export const MONTHS_SHORT = [
-  "Ene",
-  "Feb",
-  "Mar",
-  "Abr",
-  "May",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dic",
-] as const;
-
-export const MONTHS_INITIAL = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const;
+import { centsToEuros, eurosToCents, type Cents, type Period } from "@cuentalibre/core";
 
 /** "3T 2026" or "Año 2026". */
 export function periodLabel(period: Period): string {
@@ -108,19 +76,6 @@ export function formatCompactEUR(amount: Cents): string {
 
 export function formatPercent(value: number): string {
   return `${Math.round(value)} %`;
-}
-
-export function deadlineTitle(deadline: Deadline): string {
-  switch (deadline.kind) {
-    case "vat-303":
-      return `Modelo 303 · IVA ${deadline.quarter}T`;
-    case "irpf-130":
-      return `Modelo 130 · IRPF ${deadline.quarter}T`;
-    case "vat-390":
-      return "Modelo 390 · Resumen IVA";
-    case "social-security":
-      return "Cuota de autónomos";
-  }
 }
 
 export function daysLeftLabel(days: number): string {

@@ -272,7 +272,11 @@ export function ThirdPartiesPage() {
           <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
           <span>
             {t("taxes.thirdParties.thirdPartiesPage.salesClientsWithout")}
-            <SettingsLink from="Operaciones con terceras personas" to={TAX_SETTINGS_PATH} className="text-primary">
+            <SettingsLink
+              from={t("taxes.thirdParties.thirdPartiesPage.title")}
+              to={TAX_SETTINGS_PATH}
+              className="text-primary"
+            >
               {t("taxes.thirdParties.thirdPartiesPage.settingsTaxes")}
             </SettingsLink>
             {t("taxes.thirdParties.thirdPartiesPage.message")}
@@ -282,12 +286,12 @@ export function ThirdPartiesPage() {
         <FormInfo form="347" />
         <Assumptions
           items={[
-            "Toda operación registrada se toma como entrega o adquisición de bienes y servicios. No contempla operaciones de seguros, transmisiones de inmuebles sujetas a IVA ni arrendamientos de locales de negocio.",
-            "Las facturas con retención, emitidas o recibidas, no cuentan: se declaran en el modelo de la retención.",
-            "Las operaciones intracomunitarias (349), las importaciones y exportaciones, y las de clientes o proveedores de fuera de España no se recogen.",
-            "Los gastos sin factura cuentan si están asociados a un proveedor.",
-            "El importe en metálico solo se informa cuando lo cobrado en efectivo a una persona supera 6.000 €.",
-            "Se calcula como una única declaración, sin sustitutivas.",
+            t("taxes.assumptions.347.allOperations"),
+            t("taxes.assumptions.347.withheld"),
+            t("taxes.assumptions.347.foreign"),
+            t("taxes.assumptions.347.expenses"),
+            t("taxes.assumptions.347.cash"),
+            t("taxes.assumptions.singleReturnNoReplacementOnly"),
             onlyRecorded(),
           ]}
         />

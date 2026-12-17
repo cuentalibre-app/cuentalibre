@@ -468,7 +468,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
               </div>
               <Breakdown
                 rows={[
-                  ["Precio descontado", sale.base],
+                  [t("catalog.productForm.discountedPrice"), sale.base],
                   ["IVA", sale.vat],
                   ...(advancedSale ? [["RE", sale.surcharge] as [string, Cents]] : []),
                 ]}
@@ -522,7 +522,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
               </div>
               <Breakdown
                 rows={[["IVA", cost.vat], ...(advancedCost ? [["RE", cost.surcharge] as [string, Cents]] : [])]}
-                total={["Total", cost.total]}
+                total={[t("common.total"), cost.total]}
                 extra={
                   draft.cost.trim() && sale.base > 0 ? (
                     <>
@@ -560,7 +560,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
               <p className="m-0 text-sm text-muted-foreground">
                 {t("catalog.productForm.description")}
                 <SettingsLink
-                  from="el producto"
+                  from={t("catalog.productForm.backLabel")}
                   to={CATALOG_SETTINGS_PATH}
                   className="font-medium text-primary no-underline hover:text-primary-hover"
                 >
@@ -584,7 +584,7 @@ function ProductForm({ existing, source, justSaved }: { existing?: Product; sour
                       <p className="m-0">
                         {t("catalog.productForm.stock2")}
                         <SettingsLink
-                          from="el producto"
+                          from={t("catalog.productForm.backLabel")}
                           to={CATALOG_SETTINGS_PATH}
                           className={buttonVariants({ variant: "link" })}
                         >

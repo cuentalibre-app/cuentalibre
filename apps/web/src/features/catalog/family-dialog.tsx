@@ -111,7 +111,7 @@ function FamilyPicker({
     const message = used
       ? t("catalog.familyDialog.message.familyWithoutFamily", {
           name: current.name,
-          value: used === 1 ? "1 producto se quedará" : `${used} productos se quedarán`,
+          value: t("catalog.familyDialog.message.productsLeft", { count: used }),
         })
       : t("catalog.familyDialog.message.family", { name: current.name });
     if (window.confirm(message)) {

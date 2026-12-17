@@ -44,7 +44,7 @@ export function ManualPaymentDialog({ open, onOpenChange }: { open: boolean; onO
   const errors = {
     amount: value === null || value === 0 ? t("treasury.treasuryParts.errors.enterAmount") : undefined,
     date: date ? undefined : t("treasury.treasuryParts.errors.date"),
-    method: methodId ? undefined : "Elige el método de cobro o pago.",
+    method: methodId ? undefined : t("treasury.treasuryParts.errors.method"),
     description: description.trim() ? undefined : t("treasury.treasuryParts.errors.collectionPayment"),
   };
   const show = (key: keyof typeof errors) => (submitted ? errors[key] : undefined);

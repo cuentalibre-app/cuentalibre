@@ -100,14 +100,14 @@ const PRESETS: Preset[] = [
       return t("purchases.expenseForm.presets.label2");
     },
     expenseType: "631",
-    concept: () => "Tasa",
+    concept: () => t("purchases.expenseForm.presets.feeConcept"),
   },
   {
     get label() {
       return t("purchases.expenseForm.presets.label3");
     },
     expenseType: "6292",
-    concept: () => "Desplazamiento",
+    concept: () => t("purchases.expenseForm.presets.travelConcept"),
   },
 ];
 
@@ -519,7 +519,7 @@ function ExpenseForm({
           actions={!locked && actions("hidden lg:flex")}
         />
 
-        {locked && <LockedNotice period={locked} noun="Este gasto" />}
+        {locked && <LockedNotice period={locked} noun={t("purchases.expenseForm.thisExpense")} />}
 
         {justSaved && !source && (
           <Notice role="status" tone="success">
@@ -545,7 +545,7 @@ function ExpenseForm({
             onChange={changeAttachments}
             prompt={t("purchases.expenseForm.dropReceipt")}
             pickLabel={t("purchases.expenseForm.attachReceipt")}
-            readLabel={autoRead ? "Leer ticket con IA" : undefined}
+            readLabel={autoRead ? t("purchases.expenseForm.readWithAi") : undefined}
             onRead={reading.available ? (a) => void reading.read(a) : undefined}
             readingId={reading.state.status === "reading" ? reading.state.attachment.id : undefined}
           />
@@ -670,7 +670,7 @@ function ExpenseForm({
                       set("expenseType", v as ExpenseType);
                       setPrefill(false);
                     }}
-                    groups={[{ label: "Grupo 6: Compras y gastos", options: [] }, ...EXPENSE_TYPE_GROUPS]}
+                    groups={[{ label: t("purchases.expenseForm.group6"), options: [] }, ...EXPENSE_TYPE_GROUPS]}
                   />
                 )}
               </Field>

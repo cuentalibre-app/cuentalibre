@@ -91,7 +91,7 @@ function accessStatus(user: CompanyUser): { label: string; tone: BadgeProps["ton
 
 /** "17 oct 2026, 19:29" */
 function formatAccess(at: string | null): string {
-  if (!at) return "Nunca";
+  if (!at) return t("settings.apiKeys.expiry.neverLabel");
   const [date, time] = at.split("T");
   return `${formatDate(date!)}, ${time!.slice(0, 5)}`;
 }
@@ -366,7 +366,13 @@ function UsersTable({
                       {!readOnly && (
                         <td className={cn(table.td, "whitespace-nowrap")}>
                           <span className="flex justify-end gap-0.5">
-                            <IconAction action={{ label: "Editar usuario", icon: Pencil, run: () => onEdit(u) }} />
+                            <IconAction
+                              action={{
+                                label: t("settings.users.actions.editUser"),
+                                icon: Pencil,
+                                run: () => onEdit(u),
+                              }}
+                            />
                             {menu(u, "")}
                           </span>
                         </td>

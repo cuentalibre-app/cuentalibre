@@ -76,7 +76,9 @@ export function PaymentsPage() {
     () =>
       periodPayments.map((payment): Row => ({
         payment,
-        method: paymentMethods.find((m) => m.id === payment.paymentMethodId)?.name ?? "Sin método",
+        method:
+          paymentMethods.find((m) => m.id === payment.paymentMethodId)?.name ??
+          t("treasury.payments.paymentsPage.noMethod"),
       })),
     [periodPayments, paymentMethods],
   );
@@ -216,7 +218,7 @@ export function PaymentsPage() {
               groups={[
                 {
                   options: [
-                    { value: ALL, label: "Todos los tipos" },
+                    { value: ALL, label: t("treasury.payments.paymentsPage.allTypes") },
                     ...PAYMENT_SOURCE_ORDER.map((s) => ({ value: s, label: PAYMENT_SOURCES[s].label })),
                   ],
                 },
@@ -231,7 +233,7 @@ export function PaymentsPage() {
               groups={[
                 {
                   options: [
-                    { value: ALL, label: "Todos los métodos" },
+                    { value: ALL, label: t("treasury.payments.paymentsPage.allMethods") },
                     ...paymentMethods.map((m) => ({ value: m.id, label: m.name })),
                   ],
                 },

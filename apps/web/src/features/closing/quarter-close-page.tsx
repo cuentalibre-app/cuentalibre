@@ -462,7 +462,8 @@ function QuarterPicker({
       style={{ "--i": 1 } as CSSProperties}
     >
       {QUARTERS.map((quarter) => {
-        const state = QUARTER_STATE[quarterState({ year, quarter }, today, closed)];
+        const key = quarterState({ year, quarter }, today, closed);
+        const state = QUARTER_STATE[key];
         const active = quarter === selected;
         return (
           <button
@@ -481,7 +482,7 @@ function QuarterPicker({
               <span className="text-xs text-muted-foreground">{periodRange({ year, quarter })}</span>
             </span>
             <Badge tone={state.tone}>
-              {state.label === "Cerrado" && <Lock className="mr-1 size-3" aria-hidden="true" />}
+              {key === "closed" && <Lock className="mr-1 size-3" aria-hidden="true" />}
               {state.label}
             </Badge>
           </button>

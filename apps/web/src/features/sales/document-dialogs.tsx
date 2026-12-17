@@ -176,9 +176,9 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
   const errors = {
     to:
       recipients.length === 0
-        ? "Indica al menos un destinatario."
+        ? t("sales.documentDialogs.errors.noRecipient")
         : recipients.some((e) => !EMAIL_RE.test(e))
-          ? "Algún email no es válido."
+          ? t("sales.documentDialogs.errors.invalidEmail")
           : undefined,
     cc: copies.some((e) => !EMAIL_RE.test(e)) ? t("sales.documentDialogs.errors.cc") : undefined,
     replyTo: replyAddress && !EMAIL_RE.test(replyAddress) ? t("sales.documentDialogs.errors.replyTo") : undefined,
@@ -309,7 +309,7 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
                   groups={[
                     {
                       options: [
-                        { value: BUILT_IN_TEMPLATE, label: "Texto de cuentalibre" },
+                        { value: BUILT_IN_TEMPLATE, label: t("sales.documentDialogs.builtInTemplate") },
                         ...templatesFor(templates, doc.kind).map((t) => ({ value: t.id, label: t.name })),
                       ],
                     },

@@ -411,7 +411,7 @@ function FiltersPanel({
           id="filter-payee"
           value={filters.payee}
           onChange={(v) => onChange("payee", v)}
-          groups={[{ options: [all("Todos"), ...payees] }]}
+          groups={[{ options: [all(t("common.all")), ...payees] }]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
@@ -420,7 +420,7 @@ function FiltersPanel({
           id="filter-expense-type"
           value={filters.expenseType}
           onChange={(v) => onChange("expenseType", v)}
-          groups={[{ options: [all("Todos")] }, ...EXPENSE_TYPE_GROUPS]}
+          groups={[{ options: [all(t("common.all"))] }, ...EXPENSE_TYPE_GROUPS]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
@@ -432,7 +432,7 @@ function FiltersPanel({
           groups={[
             {
               options: [
-                all("Todo el periodo"),
+                all(t("common.wholePeriod")),
                 ...periodMonths(period).map((m) => ({ value: String(m), label: dateLabels.month(m) })),
               ],
             },
@@ -447,7 +447,12 @@ function FiltersPanel({
           onChange={(v) => onChange("tag", v)}
           disabled={tags.length === 0}
           groups={[
-            { options: [all(tags.length ? "Todas" : "Sin etiquetas"), ...tags.map((t) => ({ value: t, label: t }))] },
+            {
+              options: [
+                all(tags.length ? t("common.allFeminine") : t("contacts.contactsList.contactsListPage.withoutTags")),
+                ...tags.map((t) => ({ value: t, label: t })),
+              ],
+            },
           ]}
         />
       </label>
@@ -704,7 +709,7 @@ function StatusBadge({ row }: { row: Row }) {
   const detail = payment
     ? t("purchases.expensesList.detail.paid", {
         date: formatDate(payment.date),
-        value: paymentMethodName(payment.paymentMethodId) ?? "Método eliminado",
+        value: paymentMethodName(payment.paymentMethodId) ?? t("purchases.deletedMethod"),
       })
     : status.hint;
   return (
@@ -785,7 +790,7 @@ function useExpenseActions(row: Row) {
       <AttachmentsDialog
         title={t("purchases.expensesList.dialogs.documentsExpense", { concept: doc.concept })}
         attachments={attachments}
-        examples="El ticket o el recibo, el justificante de pago…"
+        examples={t("purchases.expensesList.dialogs.examples")}
         onChange={(next) => expensesStore.update(doc.id, { attachments: next })}
         onOpenChange={close}
       />
@@ -920,7 +925,7 @@ function exportCsv(rows: Row[], name: string) {
       r.payee?.name ?? "",
       r.payee?.taxId ?? "",
       expenseTypeLabel(r.doc.expenseType, true),
-      EXPENSE_STATUS[r.status].label,
+      EXPENSE_STATUS[r.status].sourceLabel,
       r.doc.payment?.date ?? "",
       r.doc.payment ? (paymentMethodName(r.doc.payment.paymentMethodId) ?? "") : "",
       r.amount,

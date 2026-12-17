@@ -23,7 +23,7 @@ import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { table } from "@cuentalibre/ui/lib/table";
 import { Field, GroupedSelect } from "@/features/sales/form-fields";
 import { formatDecimalInput, parseDecimal } from "@/lib/format";
-import { AMORTIZATION_METHODS, ASSET_CATEGORY_LABELS, ASSET_CATEGORY_ORDER, ASSET_CONDITIONS } from "./purchases-model";
+import { AMORTIZATION_METHODS, assetCategoryLabel, ASSET_CATEGORY_ORDER, ASSET_CONDITIONS } from "./purchases-model";
 
 /* The amortization section of an investment good. Tooltips need a TooltipProvider above. */
 
@@ -130,7 +130,7 @@ export function AssetSection({
               </Button>
               <span className={cn("text-sm", !draft.category && "text-muted-foreground")}>
                 {draft.category
-                  ? `${ASSET_CATEGORY_LABELS[draft.category]} · ${ASSET_CONDITIONS.find((c) => c.value === draft.condition)!.label}`
+                  ? `${assetCategoryLabel(draft.category)} · ${ASSET_CONDITIONS.find((c) => c.value === draft.condition)!.label}`
                   : t("purchases.assetFields.assetSection.without")}
               </span>
             </div>
@@ -354,7 +354,7 @@ function CategoryDialog({
                             onChange={() => setSelected(c)}
                             className="size-4 shrink-0 accent-primary"
                           />
-                          {ASSET_CATEGORY_LABELS[c]}
+                          {assetCategoryLabel(c)}
                         </label>
                       </td>
                       <td className={cn(table.td, "text-right whitespace-nowrap text-muted-foreground")}>
@@ -371,7 +371,9 @@ function CategoryDialog({
           </div>
           <p className="m-0 text-xs text-muted-foreground">
             {t("purchases.assetFields.categoryDialog.account", {
-              value: selected ? `${ASSET_CATEGORIES[selected].account}` : "según el tipo",
+              value: selected
+                ? `${ASSET_CATEGORIES[selected].account}`
+                : t("purchases.assetFields.categoryDialog.byType"),
             })}
           </p>
         </fieldset>

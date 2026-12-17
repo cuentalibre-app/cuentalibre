@@ -306,9 +306,9 @@ export function IntraEuPage() {
                   setMonthKey(null);
                 }}
                 options={[
-                  { value: "quarterly", label: "Trimestral" },
-                  { value: "bimonthly", label: "Bimensual" },
-                  { value: "monthly", label: "Mensual" },
+                  { value: "quarterly", label: t("taxes.intraEu.intraEuPage.quarterly") },
+                  { value: "bimonthly", label: t("taxes.intraEu.intraEuPage.bimonthly") },
+                  { value: "monthly", label: t("taxes.intraEu.intraEuPage.monthly") },
                 ]}
               />
               {periodicity === "quarterly" ? (
@@ -402,13 +402,13 @@ export function IntraEuPage() {
         <FormInfo form="349" />
         <Assumptions
           items={[
-            "Recoge solo las facturas con el tipo de operación Intracomunitaria, sea cual sea el país del cliente o proveedor.",
-            "El país sale del prefijo del NIF-IVA o, si no lo tiene, de la ficha del contacto.",
-            "Las ventas de la cuenta 700 y las compras de las cuentas 600 y 602 son bienes (claves E y A); el resto, servicios (S e I).",
-            "Las facturas rectificativas de operaciones de un periodo anterior van como rectificaciones de ese periodo, con la base declarada y la base una vez rectificada. Las del mismo periodo se suman a su operación.",
-            "Los clientes y proveedores con el mismo NIF-IVA se declaran como un solo operador.",
-            "Se calcula como una única declaración, sin complementarias ni sustitutivas.",
-            "La periodicidad es trimestral; pasa a mensual si las entregas y prestaciones a la UE superan 50.000 € (sin IVA) en el trimestre o en alguno de los cuatro anteriores.",
+            t("taxes.assumptions.349.onlyIntraEu"),
+            t("taxes.assumptions.349.country"),
+            t("taxes.assumptions.349.keys"),
+            t("taxes.assumptions.349.rectifications"),
+            t("taxes.assumptions.349.sameVatId"),
+            t("taxes.assumptions.singleReturnNoReplacement"),
+            t("taxes.assumptions.349.periodicity"),
             onlyRecorded(),
           ]}
         />

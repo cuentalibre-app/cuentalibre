@@ -248,7 +248,9 @@ function initialState(kind: SalesKind, base: SalesDocument | undefined, isCopy: 
     publicNotes:
       rectify && original?.number
         ? t("sales.salesForm.initialState.invoice", { number: original.number })
-        : unlinked && rectified && base?.publicNotes === `Rectifica la factura ${rectified.number}.`
+        : unlinked &&
+            rectified &&
+            base?.publicNotes === t("sales.salesForm.initialState.invoice", { number: rectified.number })
           ? ""
           : (base?.publicNotes ?? ""),
     privateNotes: isCopy ? "" : (base?.privateNotes ?? ""),
@@ -271,9 +273,7 @@ function rectifyNotice(source: SalesDocument, rectification: Rectification) {
   const earlier = rectifyingInvoicesOf(source.id, salesStore.all()).length > 0;
   return t("sales.salesForm.rectifyNotice.invoice2", {
     number: source.number,
-    value: earlier
-      ? "Lo que queda por rectificar se ha puesto en negativo."
-      : "Las cantidades se han puesto en negativo.",
+    value: earlier ? t("sales.salesForm.rectifyNotice.remainingNegative") : t("sales.salesForm.rectifyNotice.negative"),
   });
 }
 
@@ -798,7 +798,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
           />
 
           {locked ? (
-            <LockedNotice period={locked} noun="Esta factura" />
+            <LockedNotice period={locked} noun={t("purchases.purchaseForm.thisInvoice")} />
           ) : (
             readOnly && <IssuedNotice invoice={existing} />
           )}
@@ -940,7 +940,10 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                         isInvoice
                           ? [
                               ...seriesGroups(invoiceSeriesList(storedSeries), form.seriesId ?? form.series),
-                              { label: "Opciones", options: [{ value: NEW_SERIES, label: "Crear nueva serie" }] },
+                              {
+                                label: t("sales.salesForm.seriesOptions"),
+                                options: [{ value: NEW_SERIES, label: t("sales.salesForm.newSeries") }],
+                              },
                             ]
                           : [{ options: [{ value: "normal", label: config.seriesLabel }] }]
                       }
@@ -1091,7 +1094,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                       className={cn("transition-transform duration-200", advanced && "rotate-180")}
                       aria-hidden="true"
                     />
-                    {advanced ? "Ocultar edición avanzada" : "Mostrar edición avanzada"}
+                    {advanced ? t("common.hideAdvanced") : t("common.showAdvanced")}
                   </Button>
                 )
               }

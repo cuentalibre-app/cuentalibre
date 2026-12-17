@@ -40,7 +40,9 @@ export const SERIES_TYPES: { value: InvoiceSeries; label: string }[] = [
 ];
 
 const MASK_PROBLEMS: Record<SeriesMaskProblem, string> = {
-  year: "Incluye el año una sola vez, como AAAA o AA.",
+  get year() {
+    return t("sales.seriesDialog.maskProblems.year");
+  },
   get counter() {
     return t("sales.seriesDialog.maskProblems.counter");
   },

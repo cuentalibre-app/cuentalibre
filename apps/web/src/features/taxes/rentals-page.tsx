@@ -138,7 +138,7 @@ function useRentalDocuments(ids: string[]): DocumentGroup[] {
       {
         key: "rentals",
         label: t("taxes.rentals.rentalDocuments.rentalsLabel"),
-        columns: ["Base", "Retención"],
+        columns: [t("common.base"), t("common.withholding")],
         rows,
         empty: t("taxes.rentals.rentalDocuments.rentalsEmpty"),
       },
@@ -197,10 +197,10 @@ function Form115({ year, quarter, today }: { year: number; quarter: Quarter; tod
       <FormInfo form="115" />
       <Assumptions
         items={[
-          "Tiene en cuenta las facturas recibidas marcadas como alquiler de inmueble que llevan retención.",
-          "Cuenta la fecha de contabilización de cada factura.",
+          t("taxes.assumptions.rentals.withheldRentals"),
+          t("taxes.assumptions.rentals.bookedOn"),
           onlyRecorded(),
-          "Se calcula como una única declaración, sin complementarias.",
+          t("taxes.assumptions.singleReturn"),
         ]}
       />
     </>
@@ -282,11 +282,11 @@ function Form180({ year, today }: { year: number; today: Date }) {
       <FormInfo form="180" />
       <Assumptions
         items={[
-          "Tiene en cuenta las facturas recibidas marcadas como alquiler de inmueble que llevan retención.",
-          "Un registro por arrendador e inmueble: si el mismo arrendador te alquila varios, se separan por su referencia catastral.",
-          "Supone que el alquiler se paga en dinero, no en especie.",
-          "La situación del inmueble y la referencia catastral salen de cada factura; revísalas si están vacías.",
-          "La provincia de cada proveedor es obligatoria.",
+          t("taxes.assumptions.rentals.withheldRentals"),
+          t("taxes.assumptions.180.perProperty"),
+          t("taxes.assumptions.180.inCash"),
+          t("taxes.assumptions.180.propertyData"),
+          t("taxes.assumptions.supplierProvince"),
           onlyRecorded(),
         ]}
       />
@@ -310,9 +310,7 @@ export function RentalsPage() {
           title={t("taxes.rentals.rentalsPage.withholdings")}
           inline={
             <HelpTip side="bottom">
-              {annual
-                ? "Modelo 180: resumen anual de las retenciones de alquileres, por arrendador e inmueble."
-                : "Modelo 115: la retención del alquiler de tu local u oficina, a ingresar en Hacienda."}
+              {annual ? t("taxes.rentals.rentalsPage.help180") : t("taxes.rentals.rentalsPage.help115")}
             </HelpTip>
           }
           actions={

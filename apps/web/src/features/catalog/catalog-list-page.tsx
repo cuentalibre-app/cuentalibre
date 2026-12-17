@@ -315,9 +315,9 @@ export function CatalogListPage() {
                   groups={[
                     {
                       options: [
-                        { value: ALL, label: "Todos" },
-                        { value: "active", label: "Activo" },
-                        { value: "inactive", label: "Inactivo" },
+                        { value: ALL, label: t("common.all") },
+                        { value: "active", label: t("common.active") },
+                        { value: "inactive", label: t("common.inactive") },
                       ],
                     },
                   ]}
@@ -329,7 +329,7 @@ export function CatalogListPage() {
                   value={filters.family}
                   onChange={(v) => set("family", v)}
                   disabled={families.length === 0}
-                  groups={[{ options: [{ value: ALL, label: "Todas" }, ...familyOptions] }]}
+                  groups={[{ options: [{ value: ALL, label: t("common.allFeminine") }, ...familyOptions] }]}
                 />
               </FilterField>
               <FilterField label={t("catalog.catalogList.catalogListPage.vat")}>
@@ -337,7 +337,7 @@ export function CatalogListPage() {
                   id="filter-vat"
                   value={filters.vat}
                   onChange={(v) => set("vat", v)}
-                  groups={[{ options: [{ value: ALL, label: "Todos" }, ...VAT_RATE_OPTIONS] }]}
+                  groups={[{ options: [{ value: ALL, label: t("common.all") }, ...VAT_RATE_OPTIONS] }]}
                 />
               </FilterField>
               <FilterField label={t("catalog.catalogList.catalogListPage.tag")}>
@@ -349,7 +349,12 @@ export function CatalogListPage() {
                   groups={[
                     {
                       options: [
-                        { value: ALL, label: tags.length ? "Todas" : "Sin etiquetas" },
+                        {
+                          value: ALL,
+                          label: tags.length
+                            ? t("common.allFeminine")
+                            : t("contacts.contactsList.contactsListPage.withoutTags"),
+                        },
                         ...tags.map((t) => ({ value: t, label: t })),
                       ],
                     },

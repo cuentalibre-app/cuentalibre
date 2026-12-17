@@ -211,8 +211,8 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
                 value={refund ? "refund" : "offset"}
                 onChange={(v) => setRefund(v === "refund")}
                 options={[
-                  { value: "offset", label: "A compensar" },
-                  { value: "refund", label: "Solicitar devolución" },
+                  { value: "offset", label: t("taxes.vat.vat303.offset") },
+                  { value: "refund", label: t("taxes.vat.vat303.refund") },
                 ]}
               />
             </div>
@@ -262,11 +262,11 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
             rows={[
               ...activities390(tax),
               {
-                label: "Ha efectuado operaciones por las que tenga obligación de presentar el modelo 347",
-                answer: annual.thirdParties ? "Marcar" : "Dejar desmarcado",
+                label: t("taxes.vat.answers.thirdParties"),
+                answer: annual.thirdParties ? t("taxes.vat.answers.check") : t("taxes.vat.answers.leaveUnchecked"),
                 box: "D",
               },
-              { label: "Tributación por razón de territorio: territorio común", answer: "100 %", box: "107" },
+              { label: t("taxes.vat.answers.territory"), answer: "100 %", box: "107" },
             ]}
           />
           <FormSections sections={layout303Annual()} boxes={annual.boxes} showEmpty={showEmpty} />
@@ -276,14 +276,14 @@ function Vat303({ year, quarter, today }: { year: number; quarter: Quarter; toda
       <FormInfo form="303" />
       <Assumptions
         items={[
-          "Régimen general del IVA con criterio de devengo: cuenta la fecha de expedición de las facturas emitidas y la de contabilización de las recibidas.",
-          "Sin prorrata, sin recargo de equivalencia desglosado y sin ventanilla única (OSS).",
+          t("taxes.assumptions.303.accrual"),
+          t("taxes.assumptions.303.noProrata"),
           activityScope(),
           onlyRecorded(),
-          "Con SII o solo alquileres urbanos (fuera de Navarra y el País Vasco) no presentas el 390: márcalo en el 303 del 4T.",
-          "En las compras intracomunitarias y con inversión del sujeto pasivo se autorrepercute el IVA al 21 % y se deduce en la misma proporción que el resto del IVA de la factura.",
-          "Solo se deduce el porcentaje de IVA imputado a la actividad en cada factura recibida. Los gastos sin factura no llevan IVA deducible.",
-          "Se calcula como una única declaración, sin complementarias. Un 4T negativo se propone a compensar, como hace el formulario de la AEAT.",
+          t("taxes.assumptions.303.no390"),
+          t("taxes.assumptions.303.reverseCharge"),
+          t("taxes.assumptions.303.imputation"),
+          t("taxes.assumptions.303.singleReturn"),
         ]}
       />
     </>
@@ -371,8 +371,8 @@ function Vat390({ year, today }: { year: number; today: Date }) {
         rows={[
           ...activities390(tax),
           {
-            label: "Ha efectuado operaciones por las que tenga obligación de presentar el modelo 347",
-            answer: thirdParties ? "Marcar" : "Dejar desmarcado",
+            label: t("taxes.vat.answers.thirdParties"),
+            answer: thirdParties ? t("taxes.vat.answers.check") : t("taxes.vat.answers.leaveUnchecked"),
             box: "D",
           },
         ]}
@@ -383,13 +383,13 @@ function Vat390({ year, today }: { year: number; today: Date }) {
       <FormInfo form="390" />
       <Assumptions
         items={[
-          "Resume todo el año: si empezaste a facturar antes de usar cuentalibre, registra también esas facturas.",
-          "Las adquisiciones intracomunitarias de mercaderías (cuentas 600 y 602) se declaran como bienes; el resto, como servicios.",
-          "Los datos del representante, la tributación conjunta con Navarra o el País Vasco y la prorrata se completan en la sede de la AEAT.",
-          "Con SII o solo alquileres urbanos no presentas el 390: márcalo en el 303 del 4T.",
-          "Revisa antes el 303 del 4T: sus resultados pasan a este resumen.",
-          "Las actividades se listan de mayor a menor volumen de operaciones, en el orden de Configuración › Impuestos. Si no sabes en cuáles estás de alta, míralo en el modelo 036 o 037 que presentaste.",
-          "El apartado de tributación conjunta con Navarra o el País Vasco solo se rellena si, además de tu domicilio en territorio común, tienes un establecimiento allí.",
+          t("taxes.assumptions.390.wholeYear"),
+          t("taxes.assumptions.390.intraEuGoods"),
+          t("taxes.assumptions.390.completeAtAeat"),
+          t("taxes.assumptions.390.no390"),
+          t("taxes.assumptions.390.review303"),
+          t("taxes.assumptions.390.activityOrder"),
+          t("taxes.assumptions.390.jointTaxation"),
           activityScope(),
           onlyRecorded(),
         ]}
@@ -413,11 +413,7 @@ export function VatPage() {
           back={<TaxesBackLink />}
           title={t("common.vat")}
           inline={
-            <HelpTip side="bottom">
-              {annual
-                ? "Modelo 390: resumen anual del IVA repercutido y soportado. Es informativo."
-                : "Modelo 303: el IVA que has cobrado menos el que puedes deducir en el trimestre."}
-            </HelpTip>
+            <HelpTip side="bottom">{annual ? t("taxes.vat.vatPage.help390") : t("taxes.vat.vatPage.help303")}</HelpTip>
           }
           actions={
             <>

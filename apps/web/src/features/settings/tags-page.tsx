@@ -133,10 +133,14 @@ export function TagsPage() {
       <span className="text-sm uppercase tabular-nums">{t.color}</span>
     </span>
   );
-  const operations = (t: Tag) => (
+  const operations = (tag: Tag) => (
     <span className="flex justify-end gap-0.5">
-      <IconAction action={{ label: `Editar etiqueta ${t.name}`, icon: Pencil, run: () => setEditing(t) }} />
-      <IconAction action={{ label: `Eliminar etiqueta ${t.name}`, icon: Trash2, run: () => setRemoving(t) }} />
+      <IconAction
+        action={{ label: t("settings.tags.editTag", { name: tag.name }), icon: Pencil, run: () => setEditing(tag) }}
+      />
+      <IconAction
+        action={{ label: t("settings.tags.deleteTag", { name: tag.name }), icon: Trash2, run: () => setRemoving(tag) }}
+      />
     </span>
   );
 

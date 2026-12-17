@@ -35,7 +35,7 @@ export function PeriodPicker({
             <span className={cn("amount font-semibold tracking-tight", rows ? "text-lg" : "text-2xl")}>
               {formatEUR(perMonth(option))}
             </span>
-            <span className="text-sm text-muted-foreground"> /mes</span>
+            <span className="text-sm text-muted-foreground"> {t("settings.periodPicker.perMonth")}</span>
           </span>
         );
         return (

@@ -109,7 +109,7 @@ function TaxIntro({ module }: { module: TaxModuleKey }) {
     <Page>
       <PageHeader
         title={title}
-        eyebrow={<Breadcrumb items={[{ label: "Impuestos", to: TAXES_PATH }]} />}
+        eyebrow={<Breadcrumb items={[{ label: t("navigation.labels.taxes"), to: TAXES_PATH }]} />}
         back={<TaxesBackLink />}
         actions={forms.map((f) => (
           <Link
@@ -193,7 +193,11 @@ export function ModuleBreadcrumb({ module, form }: { module: TaxModuleKey; form:
   const { title, path } = TAX_MODULES[module];
   return (
     <Breadcrumb
-      items={[{ label: "Impuestos", to: TAXES_PATH }, { label: title, to: path }, { label: `Cálculo modelo ${form}` }]}
+      items={[
+        { label: t("navigation.labels.taxes"), to: TAXES_PATH },
+        { label: title, to: path },
+        { label: t("taxes.taxIntro.calculation", { form }) },
+      ]}
     />
   );
 }

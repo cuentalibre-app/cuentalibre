@@ -80,7 +80,13 @@ export function SeriesTable() {
 
   const seriesActions = (series: InvoiceSeriesDefinition) => (
     <span className="flex shrink-0 justify-end gap-0.5">
-      <IconAction action={{ label: `Editar serie ${series.name}`, icon: Pencil, run: () => setEditing(series) }} />
+      <IconAction
+        action={{
+          label: t("sales.seriesTable.editSeriesNamed", { name: series.name }),
+          icon: Pencil,
+          run: () => setEditing(series),
+        }}
+      />
       <ActionsMenu
         groups={actions(series)}
         trigger={

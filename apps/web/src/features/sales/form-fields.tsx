@@ -289,7 +289,7 @@ export function LocaleFields({
   allowClientDefault = true,
   defaultLabels = {
     language: t("sales.formFields.localeFields.languageDefaultClient"),
-    format: "Formato por defecto del cliente",
+    format: t("sales.formFields.localeFields.formatDefaultClient"),
     note: t("sales.formFields.localeFields.languageFormat"),
   },
   onLanguageChange,

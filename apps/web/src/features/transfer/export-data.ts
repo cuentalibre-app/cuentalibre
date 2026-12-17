@@ -17,7 +17,7 @@ import {
 import type { Contact, Expense, PurchaseInvoice, SalesDocument, SalesLine } from "@cuentalibre/contracts";
 import { deductibleOf, EXPENSE_STATUS, expenseStatus, payeeOf } from "@/features/purchases/expenses-model";
 import {
-  ASSET_CATEGORY_LABELS,
+  assetCategoryLabel,
   ASSET_CONDITIONS,
   PURCHASE_OPERATION_TYPES,
   PURCHASE_STATUS,
@@ -271,7 +271,7 @@ function amortizationRows(purchases: PurchaseInvoice[], range: DateRange): Cell[
         supplier.taxId,
         supplier.name,
         describe(doc.lines),
-        ASSET_CATEGORY_LABELS[asset.plan.category],
+        assetCategoryLabel(asset.plan.category, true),
         eur(asset.value),
         roundHundredths(yearlyRate(asset.plan)),
         eur(amount),
@@ -589,7 +589,7 @@ function salesListing(docs: SalesDocument[], today: Date): Cell[][] {
       date(doc.dueOn),
       client.taxId,
       client.name,
-      STATUS[displayStatus(doc, today)].label,
+      STATUS[displayStatus(doc, today)].sourceLabel,
       eur(totals.base),
       eur(totals.vat),
       eurOrNull(totals.surcharge),
@@ -627,7 +627,7 @@ function purchaseListing(docs: PurchaseInvoice[], today: Date, assets: boolean):
       supplier.name,
       expenseTypeLabel(doc.expenseType, true),
       purchaseOperationLabel(doc.operationType),
-      PURCHASE_STATUS[purchaseStatus(doc, today)].label,
+      PURCHASE_STATUS[purchaseStatus(doc, today)].sourceLabel,
       eur(totals.base),
       eur(totals.vat),
       eurOrNull(totals.withholding),
@@ -640,8 +640,8 @@ function purchaseListing(docs: PurchaseInvoice[], today: Date, assets: boolean):
     if (assets && doc.asset) {
       const asset = assetOf(doc);
       row.push(
-        ASSET_CATEGORY_LABELS[doc.asset.category],
-        ASSET_CONDITIONS.find((c) => c.value === doc.asset!.condition)?.label ?? "",
+        assetCategoryLabel(doc.asset.category, true),
+        ASSET_CONDITIONS.find((c) => c.value === doc.asset!.condition)?.sourceLabel ?? "",
         roundHundredths(yearlyRate(doc.asset)),
         eur(asset.value),
         doc.asset.identifier ?? "",
@@ -805,7 +805,7 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
             eur(e.amount),
             e.imputation,
             eur(deductibleOf(e)),
-            EXPENSE_STATUS[expenseStatus(e)].label,
+            EXPENSE_STATUS[expenseStatus(e)].sourceLabel,
             date(e.payment?.date),
             methodName(e.payment?.paymentMethodId),
           ];

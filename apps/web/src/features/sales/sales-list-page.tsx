@@ -478,7 +478,7 @@ function FiltersPanel({
           groups={[
             {
               options: [
-                all("Todo el periodo"),
+                all(t("common.wholePeriod")),
                 ...months.map((m) => ({ value: String(m), label: dateLabels.month(m) })),
               ],
             },
@@ -493,7 +493,12 @@ function FiltersPanel({
           onChange={(v) => onChange("tag", v)}
           disabled={tags.length === 0}
           groups={[
-            { options: [all(tags.length ? "Todas" : "Sin etiquetas"), ...tags.map((t) => ({ value: t, label: t }))] },
+            {
+              options: [
+                all(tags.length ? t("common.allFeminine") : t("contacts.contactsList.contactsListPage.withoutTags")),
+                ...tags.map((t) => ({ value: t, label: t })),
+              ],
+            },
           ]}
         />
       </label>
@@ -1013,7 +1018,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       ? [
           {
             label: t("sales.salesList.groups.invoiceCorrective", {
-              value: rectifiedAway ? " (ya rectificada por completo)" : "",
+              value: rectifiedAway ? t("sales.salesList.groups.fullyRectified") : "",
             }),
             icon: FileX2,
             run: rectifiedAway ? undefined : () => navigate(`${config.newPath}?desde=${doc.id}&rectificar=1`),
@@ -1047,7 +1052,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       <AttachmentsDialog
         title={t("sales.salesList.dialogs.documents", { noun: config.noun, label })}
         attachments={attachments}
-        examples="Contratos, albaranes firmados, pedidos del cliente…"
+        examples={t("sales.salesList.dialogs.examples")}
         onChange={(next) => salesStore.update(doc.id, { attachments: next })}
         onOpenChange={close}
       />

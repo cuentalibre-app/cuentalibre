@@ -1,4 +1,4 @@
-import { localizedOption, t, type LocalizedOption, type LocalizedOptionGroup } from "@/i18n";
+import { localizedOption, sourceT, t, type LocalizedOption, type LocalizedOptionGroup } from "@/i18n";
 import {
   INVOICE_VAT_RATES,
   newId,
@@ -227,10 +227,13 @@ export const KINDS: Record<SalesKind, KindConfig> = {
 /** What the list shows: the stored status, with "partial" and "overdue" derived for unpaid invoices. */
 export type StatusKey = SalesDocument["status"] | "partial" | "overdue" | "draft";
 
-export const STATUS: Record<StatusKey, { label: string; tone: BadgeProps["tone"] }> = {
+export const STATUS: Record<StatusKey, { label: string; sourceLabel: string; tone: BadgeProps["tone"] }> = {
   draft: {
     get label() {
       return t("sales.sales.status.draftLabel");
+    },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.draftLabel");
     },
     tone: "neutral",
   },
@@ -238,11 +241,17 @@ export const STATUS: Record<StatusKey, { label: string; tone: BadgeProps["tone"]
     get label() {
       return t("common.pending");
     },
+    get sourceLabel() {
+      return sourceT("common.pending");
+    },
     tone: "primary",
   },
   partial: {
     get label() {
       return t("sales.sales.status.partialLabel");
+    },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.partialLabel");
     },
     tone: "warning",
   },
@@ -250,11 +259,17 @@ export const STATUS: Record<StatusKey, { label: string; tone: BadgeProps["tone"]
     get label() {
       return t("sales.sales.status.overdueLabel");
     },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.overdueLabel");
+    },
     tone: "danger",
   },
   paid: {
     get label() {
       return t("sales.sales.status.paidLabel");
+    },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.paidLabel");
     },
     tone: "success",
   },
@@ -262,11 +277,17 @@ export const STATUS: Record<StatusKey, { label: string; tone: BadgeProps["tone"]
     get label() {
       return t("sales.sales.status.createdLabel");
     },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.createdLabel");
+    },
     tone: "neutral",
   },
   sent: {
     get label() {
       return t("sales.sales.status.sentLabel");
+    },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.sentLabel");
     },
     tone: "primary",
   },
@@ -274,11 +295,17 @@ export const STATUS: Record<StatusKey, { label: string; tone: BadgeProps["tone"]
     get label() {
       return t("sales.sales.status.acceptedLabel");
     },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.acceptedLabel");
+    },
     tone: "success",
   },
   rejected: {
     get label() {
       return t("sales.sales.status.rejectedLabel");
+    },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.rejectedLabel");
     },
     tone: "danger",
   },
@@ -286,6 +313,9 @@ export const STATUS: Record<StatusKey, { label: string; tone: BadgeProps["tone"]
   invoiced: {
     get label() {
       return t("sales.sales.status.invoicedLabel");
+    },
+    get sourceLabel() {
+      return sourceT("sales.sales.status.invoicedLabel");
     },
     tone: "solidSuccess",
   },

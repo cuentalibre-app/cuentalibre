@@ -168,7 +168,7 @@ export function AccessPage() {
         email={profile.email}
         onEnabled={() => {
           userStore.updateAccess({ twoFactor: true });
-          setNotice("Autenticación por código activada.");
+          setNotice(t("settings.access.notices.twoFactorOn"));
         }}
       />
       <ConfirmDialog
@@ -179,7 +179,7 @@ export function AccessPage() {
         danger
         onConfirm={() => {
           userStore.updateAccess({ twoFactor: false });
-          setNotice("Autenticación por código desactivada.");
+          setNotice(t("settings.access.notices.twoFactorOff"));
         }}
       >
         <p className="m-0">{t("settings.access.accessPage.password")}</p>
@@ -197,7 +197,7 @@ export function AccessPage() {
           const linked = { ...access.linked };
           delete linked[unlink];
           userStore.updateAccess({ linked });
-          setNotice("Cuenta desvinculada.");
+          setNotice(t("settings.access.notices.unlinked"));
         }}
       >
         <p className="m-0">{t("settings.access.accessPage.description2")}</p>
@@ -208,7 +208,7 @@ export function AccessPage() {
         onOpenChange={(open) => !open && setLinking(null)}
         onLinked={(provider, email) => {
           userStore.updateAccess({ linked: { ...access.linked, [provider]: email } });
-          setNotice("Cuenta vinculada.");
+          setNotice(t("settings.access.notices.linked"));
         }}
       />
     </TooltipProvider>
@@ -282,7 +282,7 @@ function AccountEmailRow() {
           onOpenChange={setVerifying}
           onVerified={(email) => {
             setState({ ...state, email, verified: true });
-            setNotice("Email verificado.");
+            setNotice(t("settings.access.notices.emailVerified"));
             userStore.emailVerified(email);
           }}
         />
@@ -312,7 +312,7 @@ function AccountPasswordRow() {
   if (state?.hasPassword) {
     return (
       <PasswordRow
-        notice={created ? "Contraseña creada. Ya puedes entrar también con tu email y esta contraseña." : ""}
+        notice={created ? t("settings.access.notices.passwordCreated") : ""}
         changedAt={state.changedAt}
         change={async (current, next) => {
           await changePassword(current, next);
@@ -397,7 +397,7 @@ function PasswordRow({
         open={open}
         onOpenChange={setOpen}
         change={change}
-        onChanged={() => setNotice("Contraseña cambiada. Hemos cerrado la sesión en el resto de dispositivos.")}
+        onChanged={() => setNotice(t("settings.access.notices.passwordChanged"))}
       />
     </Row>
   );
@@ -483,7 +483,7 @@ function LinkedAccountsSection() {
                 </Button>
               ) : (
                 <Button variant="secondary" disabled={pending} onClick={() => void link()}>
-                  {pending ? "Un momento…" : t("settings.access.link")}
+                  {pending ? t("auth.emailCode.message") : t("settings.access.link")}
                 </Button>
               )
             }

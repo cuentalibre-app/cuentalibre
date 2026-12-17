@@ -25,7 +25,7 @@ import {
 import { WITHHOLDING_GROUPS } from "@/features/sales/sales-model";
 import { formatDate, periodCode } from "@/lib/format";
 import {
-  ASSET_CATEGORY_LABELS,
+  assetCategoryLabel,
   PURCHASE_OPERATION_TYPES,
   PURCHASE_STATUS,
   deductible,
@@ -87,31 +87,38 @@ export function PurchaseDialog({ doc, onOpenChange }: { doc: PurchaseInvoice; on
         <DetailSection title={t("purchases.purchaseDetail.purchaseDialog.informationInvoice")}>
           <DetailList
             items={[
-              ["Periodo", periodCode(quarterOfDate(current.bookedOn))],
-              ["Número", <span className="tabular-nums">{current.number}</span>],
-              ["Fecha de factura", formatDate(current.issuedOn)],
+              [t("closing.quarterClose.closedList.period"), periodCode(quarterOfDate(current.bookedOn))],
+              [t("common.numberFull"), <span className="tabular-nums">{current.number}</span>],
+              [t("purchases.purchaseDetail.invoiceDate"), formatDate(current.issuedOn)],
               ...(current.bookedOn !== current.issuedOn
-                ? [["Fecha contable", formatDate(current.bookedOn)] as [string, ReactNode]]
+                ? [[t("purchases.purchaseForm.date"), formatDate(current.bookedOn)] as [string, ReactNode]]
                 : []),
-              ["Vencimiento", current.dueOn && formatDate(current.dueOn)],
-              ...(rectified ? [["Abono de", rectified.number] as [string, ReactNode]] : []),
+              [t("purchases.purchaseForm.dueDate"), current.dueOn && formatDate(current.dueOn)],
+              ...(rectified
+                ? [[t("purchases.purchaseDetail.creditFor"), rectified.number] as [string, ReactNode]]
+                : []),
               ...(current.asset
-                ? [["Tipo de bien", ASSET_CATEGORY_LABELS[current.asset.category]] as [string, ReactNode]]
+                ? [
+                    [t("purchases.assetFields.assetSection.type"), assetCategoryLabel(current.asset.category)] as [
+                      string,
+                      ReactNode,
+                    ],
+                  ]
                 : []),
               [t("purchases.expenseType"), expenseTypeLabel(current.expenseType)],
               [
-                "Retención",
+                t("common.withholding"),
                 WITHHOLDING_GROUPS.flatMap((g) => g.options).find((o) => o.value === current.withholding)?.label,
               ],
-              ["Imputación", `${current.imputation} %`],
-              ["Imputación a IVA", `${current.vatImputation ?? current.imputation} %`],
+              [t("purchases.purchaseForm.label"), `${current.imputation} %`],
+              [t("purchases.purchaseForm.vat"), `${current.vatImputation ?? current.imputation} %`],
               [
                 t("purchases.operationType"),
                 PURCHASE_OPERATION_TYPES.find((o) => o.value === current.operationType)?.label,
               ],
-              ["Fecha de operación", current.operationOn && formatDate(current.operationOn)],
-              ["Criterio de caja", yesNo(current.cashBasis)],
-              ["Notas privadas", current.privateNotes.trim()],
+              [t("purchases.purchaseForm.dateOperation"), current.operationOn && formatDate(current.operationOn)],
+              [t("taxes.taxes.layout303.cash"), yesNo(current.cashBasis)],
+              [t("purchases.purchaseForm.notes2"), current.privateNotes.trim()],
             ]}
           />
         </DetailSection>

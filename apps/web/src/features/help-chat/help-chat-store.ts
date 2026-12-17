@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { HELP_CHAT_MAX_MESSAGES, type HelpChatMessage, type HelpChatScreen } from "@cuentalibre/contracts";
 import { ApiError } from "@/data/api";
+import { t } from "@/i18n";
 import { currentBackend } from "@/data/backend";
 import { signInMethods } from "@/features/auth/auth-api";
 import { routerBasename } from "@/features/auth/session";
@@ -121,11 +122,11 @@ function currentScreen(): HelpChatScreen {
 export function helpChatError(error: unknown): string {
   switch (error instanceof ApiError ? error.code : null) {
     case "ai_quota_exceeded":
-      return "Has hecho todas las preguntas de hoy. Podrás preguntar de nuevo mañana.";
+      return t("help.errors.quota");
     case "ai_unavailable":
-      return "Este servidor no tiene configurado el asistente.";
+      return t("help.errors.unavailable");
     default:
-      return "El asistente no ha podido responder. Vuelve a intentarlo en un rato.";
+      return t("help.errors.failed");
   }
 }
 

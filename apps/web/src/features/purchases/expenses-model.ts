@@ -1,4 +1,4 @@
-import { t } from "@/i18n";
+import { sourceT, t } from "@/i18n";
 import { deductibleExpense, type ExpenseIdentity } from "@cuentalibre/core";
 import type { Expense, OtherPayee } from "@cuentalibre/contracts";
 import type { BadgeProps } from "@cuentalibre/ui/components/badge";
@@ -10,10 +10,16 @@ export const expensePath = (expense: Pick<Expense, "id">) => `${EXPENSES_PATH}/$
 
 export type ExpenseStatus = "pending" | "paid";
 
-export const EXPENSE_STATUS: Record<ExpenseStatus, { label: string; tone: BadgeProps["tone"]; hint: string }> = {
+export const EXPENSE_STATUS: Record<
+  ExpenseStatus,
+  { label: string; sourceLabel: string; tone: BadgeProps["tone"]; hint: string }
+> = {
   pending: {
     get label() {
       return t("common.pending");
+    },
+    get sourceLabel() {
+      return sourceT("common.pending");
     },
     tone: "primary",
     get hint() {
@@ -23,6 +29,9 @@ export const EXPENSE_STATUS: Record<ExpenseStatus, { label: string; tone: BadgeP
   paid: {
     get label() {
       return t("purchases.expenses.expenseStatus.paidLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.expenses.expenseStatus.paidLabel");
     },
     tone: "success",
     get hint() {

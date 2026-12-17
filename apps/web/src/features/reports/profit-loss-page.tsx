@@ -234,8 +234,8 @@ export function ProfitLossPage() {
                 value={version}
                 onChange={setVersion}
                 options={[
-                  { value: "summary", label: "Resumida" },
-                  { value: "extended", label: "Extendida" },
+                  { value: "summary", label: t("reports.profitLoss.profitLossPage.summary") },
+                  { value: "extended", label: t("reports.profitLoss.profitLossPage.extended") },
                 ]}
               />
               <PeriodSelect value={period} onChange={setPeriod} years={availableYears} today={today} compact />

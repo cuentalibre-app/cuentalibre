@@ -57,7 +57,7 @@ export function GoogleSignIn({ intent, returnPath, onError }: GoogleSignInProps)
       </Button>
       {intent === "sign-in" && (
         <div className="-mt-2 text-center">
-          <LegalConsent lead="Si no tienes cuenta, se crea y aceptas los" />
+          <LegalConsent lead={t("auth.googleSignIn.consent")} />
         </div>
       )}
       <div className="flex items-center gap-3 text-sm text-muted-foreground">

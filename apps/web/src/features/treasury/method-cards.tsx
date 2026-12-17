@@ -106,7 +106,7 @@ export function MethodCards({
             {t("treasury.methodCards.newMethodPayment")}
           </button>
           <SettingsLink
-            from="Bancos"
+            from={t("navigation.labels.banks")}
             to={PAYMENT_METHODS_PATH}
             className="flex items-center gap-3 surface px-4 font-medium text-foreground no-underline transition-colors duration-150 hover:bg-accent"
           >

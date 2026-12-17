@@ -222,7 +222,10 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
           <Field
             label={t("sales.documentSettings.documentSettingsPage.label", { all: copy.all })}
             hint={t("sales.documentSettings.documentSettingsPage.hint", {
-              value: kind === "draft" ? "de la factura borrador" : `del ${copy.one}`,
+              value:
+                kind === "draft"
+                  ? t("sales.documentSettings.documentSettingsPage.ofDraft")
+                  : t("sales.documentSettings.documentSettingsPage.ofDocument", { noun: copy.one }),
             })}
           >
             {(p) => <Textarea {...p} rows={3} value={draft.footer} onChange={(e) => set("footer", e.target.value)} />}

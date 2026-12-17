@@ -186,7 +186,7 @@ function PersonalSection({ draft, set, errors }: DraftProps<UserProfile> & { err
               {...p}
               value={draft.gender || UNSET}
               onChange={(v) => set("gender", v === UNSET ? "" : (v as Gender))}
-              groups={[{ options: [{ value: UNSET, label: "Prefiero no decirlo" }, ...GENDERS] }]}
+              groups={[{ options: [{ value: UNSET, label: t("profile.genderUnset") }, ...GENDERS] }]}
             />
           )}
         </Field>

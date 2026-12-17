@@ -85,11 +85,21 @@ function ActivitiesTable({
 
   const rowActions = (a: EconomicActivity, i: number) => (
     <span className="flex shrink-0 justify-end gap-0.5">
-      <IconAction action={{ label: "Subir", icon: ArrowUp, run: i > 0 ? () => move(i, -1) : undefined }} />
       <IconAction
-        action={{ label: "Bajar", icon: ArrowDown, run: i < activities.length - 1 ? () => move(i, 1) : undefined }}
+        action={{
+          label: t("settings.taxSettings.activitiesTable.moveUp"),
+          icon: ArrowUp,
+          run: i > 0 ? () => move(i, -1) : undefined,
+        }}
       />
-      <IconAction action={{ label: "Eliminar", icon: Trash2, run: () => setRemoving(a) }} />
+      <IconAction
+        action={{
+          label: t("settings.taxSettings.activitiesTable.moveDown"),
+          icon: ArrowDown,
+          run: i < activities.length - 1 ? () => move(i, 1) : undefined,
+        }}
+      />
+      <IconAction action={{ label: t("common.delete"), icon: Trash2, run: () => setRemoving(a) }} />
     </span>
   );
   const principal = (
@@ -226,8 +236,11 @@ function VariousClients({ value, onChange }: { value: string | null; onChange: (
               value={value ?? NONE}
               onChange={(v) => onChange(v === NONE ? null : v)}
               groups={[
-                { options: [{ value: NONE, label: "Sin seleccionar" }] },
-                { label: "Clientes", options: clients.map((c) => ({ value: c.id, label: c.name })) },
+                { options: [{ value: NONE, label: t("settings.taxSettings.taxSettingsPage.unselected") }] },
+                {
+                  label: t("navigation.labels.clients"),
+                  options: clients.map((c) => ({ value: c.id, label: c.name })),
+                },
               ]}
             />
           )}
@@ -237,7 +250,12 @@ function VariousClients({ value, onChange }: { value: string | null; onChange: (
             variant="secondary"
             onClick={() => {
               const id = newId();
-              contactsStore.add("client", { id, name: "Clientes varios", taxId: "", variousClients: true });
+              contactsStore.add("client", {
+                id,
+                name: t("settings.taxSettings.taxSettingsPage.variousClients"),
+                taxId: "",
+                variousClients: true,
+              });
               onChange(id);
             }}
           >

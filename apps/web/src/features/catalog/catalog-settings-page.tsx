@@ -66,7 +66,7 @@ export function CatalogSettingsPage() {
     const next: CatalogSettings = {
       ...draft,
       customFieldNames: draft.customFieldNames.map(
-        (n, i) => n.trim() || `Personalizado${i + 1}`,
+        (n, i) => n.trim() || t("catalog.catalogSettings.customField", { number: i + 1 }),
       ) as CatalogSettings["customFieldNames"],
       defaults: {
         ...draft.defaults,

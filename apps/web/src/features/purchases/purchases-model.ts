@@ -1,4 +1,5 @@
-import { localizedOption, t, type LocalizedOption, type LocalizedOptionGroup } from "@/i18n";
+import type { ParseKeys } from "i18next";
+import { localizedOption, sourceT, t, type LocalizedOption, type LocalizedOptionGroup } from "@/i18n";
 import {
   ASSET_CATEGORIES,
   WITHHOLDING_RATES,
@@ -34,10 +35,16 @@ export const purchasePath = (doc: Pick<PurchaseInvoice, "id" | "asset">) =>
 /** What the list shows: the payment status, with "overdue" derived from the due date. */
 export type PurchaseStatus = "pending" | "partial" | "paid" | "overdue";
 
-export const PURCHASE_STATUS: Record<PurchaseStatus, { label: string; tone: BadgeProps["tone"]; hint: string }> = {
+export const PURCHASE_STATUS: Record<
+  PurchaseStatus,
+  { label: string; sourceLabel: string; tone: BadgeProps["tone"]; hint: string }
+> = {
   pending: {
     get label() {
       return t("common.pending");
+    },
+    get sourceLabel() {
+      return sourceT("common.pending");
     },
     tone: "primary",
     get hint() {
@@ -48,6 +55,9 @@ export const PURCHASE_STATUS: Record<PurchaseStatus, { label: string; tone: Badg
     get label() {
       return t("purchases.purchases.purchaseStatus.partialLabel");
     },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.purchaseStatus.partialLabel");
+    },
     tone: "warning",
     get hint() {
       return t("purchases.purchases.purchaseStatus.partialHint");
@@ -57,6 +67,9 @@ export const PURCHASE_STATUS: Record<PurchaseStatus, { label: string; tone: Badg
     get label() {
       return t("purchases.purchases.purchaseStatus.paidLabel");
     },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.purchaseStatus.paidLabel");
+    },
     tone: "success",
     get hint() {
       return t("purchases.purchases.purchaseStatus.paidHint");
@@ -65,6 +78,9 @@ export const PURCHASE_STATUS: Record<PurchaseStatus, { label: string; tone: Badg
   overdue: {
     get label() {
       return t("purchases.purchases.purchaseStatus.overdueLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.purchaseStatus.overdueLabel");
     },
     tone: "danger",
     get hint() {
@@ -121,62 +137,40 @@ export function assetOf(doc: PurchaseInvoice): AmortizedAsset {
   };
 }
 
-/** Labels of the simplified amortization table, in its order. */
-export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
-  get buildings() {
-    return t("purchases.purchases.assetCategoryLabels.buildings");
-  },
-  get installations() {
-    return t("purchases.purchases.assetCategoryLabels.installations");
-  },
-  machinery: "Maquinaria",
-  get transport() {
-    return t("purchases.purchases.assetCategoryLabels.transport");
-  },
-  get itEquipment() {
-    return t("purchases.purchases.assetCategoryLabels.information");
-  },
-  get software() {
-    return t("purchases.purchases.assetCategoryLabels.information2");
-  },
-  get tools() {
-    return t("purchases.purchases.assetCategoryLabels.tools");
-  },
-  get cattle() {
-    return t("purchases.purchases.assetCategoryLabels.cattle");
-  },
-  get horses() {
-    return t("purchases.purchases.assetCategoryLabels.horses");
-  },
-  get citrus() {
-    return t("purchases.purchases.assetCategoryLabels.citrus");
-  },
-  olives: "Olivar",
-  get research() {
-    return t("purchases.purchases.assetCategoryLabels.expenses");
-  },
-  development: "Desarrollo",
-  get concessions() {
-    return t("purchases.purchases.assetCategoryLabels.concessions");
-  },
-  get industrialProperty() {
-    return t("purchases.purchases.assetCategoryLabels.industrialProperty");
-  },
-  get goodwill() {
-    return t("purchases.purchases.assetCategoryLabels.goodwill");
-  },
-  get leaseRights() {
-    return t("purchases.purchases.assetCategoryLabels.leaseRights");
-  },
-};
+/** Labels of the simplified amortization table; the Spanish ones for spreadsheets that are read back. */
+const ASSET_CATEGORY_KEYS = {
+  buildings: "purchases.purchases.assetCategoryLabels.buildings",
+  installations: "purchases.purchases.assetCategoryLabels.installations",
+  machinery: "purchases.purchases.assetCategoryLabels.machinery",
+  transport: "purchases.purchases.assetCategoryLabels.transport",
+  itEquipment: "purchases.purchases.assetCategoryLabels.information",
+  software: "purchases.purchases.assetCategoryLabels.information2",
+  tools: "purchases.purchases.assetCategoryLabels.tools",
+  cattle: "purchases.purchases.assetCategoryLabels.cattle",
+  horses: "purchases.purchases.assetCategoryLabels.horses",
+  citrus: "purchases.purchases.assetCategoryLabels.citrus",
+  olives: "purchases.purchases.assetCategoryLabels.olives",
+  research: "purchases.purchases.assetCategoryLabels.expenses",
+  development: "purchases.purchases.assetCategoryLabels.development",
+  concessions: "purchases.purchases.assetCategoryLabels.concessions",
+  industrialProperty: "purchases.purchases.assetCategoryLabels.industrialProperty",
+  goodwill: "purchases.purchases.assetCategoryLabels.goodwill",
+  leaseRights: "purchases.purchases.assetCategoryLabels.leaseRights",
+} as const satisfies Record<AssetCategory, ParseKeys>;
+
+export const assetCategoryLabel = (category: AssetCategory, sourceLanguage = false) =>
+  (sourceLanguage ? sourceT : t)(ASSET_CATEGORY_KEYS[category]);
 
 export const ASSET_CATEGORY_ORDER = Object.keys(ASSET_CATEGORIES) as AssetCategory[];
 
-export const ASSET_CONDITIONS: { value: AssetCondition; label: string; hint: string }[] = [
+export const ASSET_CONDITIONS: { value: AssetCondition; label: string; sourceLabel: string; hint: string }[] = [
   {
     value: "new",
     get label() {
       return t("purchases.purchases.assetConditions.newLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.newLabel");
     },
     get hint() {
       return t("purchases.purchases.assetConditions.newHint");
@@ -187,6 +181,9 @@ export const ASSET_CONDITIONS: { value: AssetCondition; label: string; hint: str
     get label() {
       return t("purchases.purchases.assetConditions.usedLabel");
     },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.usedLabel");
+    },
     get hint() {
       return t("purchases.purchases.assetConditions.usedHint");
     },
@@ -195,6 +192,9 @@ export const ASSET_CONDITIONS: { value: AssetCondition; label: string; hint: str
     value: "accelerated",
     get label() {
       return t("purchases.purchases.assetConditions.acceleratedLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.acceleratedLabel");
     },
     get hint() {
       return t("purchases.purchases.assetConditions.acceleratedHint");
@@ -205,6 +205,9 @@ export const ASSET_CONDITIONS: { value: AssetCondition; label: string; hint: str
     get label() {
       return t("purchases.purchases.assetConditions.lowValueLabel");
     },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.lowValueLabel");
+    },
     get hint() {
       return t("purchases.purchases.assetConditions.lowValueHint");
     },
@@ -213,6 +216,9 @@ export const ASSET_CONDITIONS: { value: AssetCondition; label: string; hint: str
     value: "free",
     get label() {
       return t("purchases.purchases.assetConditions.freeLabel");
+    },
+    get sourceLabel() {
+      return sourceT("purchases.purchases.assetConditions.freeLabel");
     },
     get hint() {
       return t("purchases.purchases.assetConditions.freeHint");

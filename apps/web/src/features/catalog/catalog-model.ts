@@ -45,7 +45,9 @@ export const REASONS: Record<StockReason, string> = {
   get loss() {
     return t("catalog.catalog.reasons.loss");
   },
-  found: "Encontrado",
+  get found() {
+    return t("catalog.catalog.reasons.found");
+  },
   get purchase() {
     return t("catalog.catalog.reasons.purchase");
   },

@@ -149,7 +149,7 @@ export function StockPage() {
               groups={[
                 {
                   options: [
-                    { value: ALL, label: "Todos los productos" },
+                    { value: ALL, label: t("catalog.stock.stockPage.allProducts") },
                     ...stocked.map((p) => ({ value: p.id, label: p.sku ? `${p.name} · ${p.sku}` : p.name })),
                   ],
                 },
@@ -177,7 +177,7 @@ export function StockPage() {
                   groups={[
                     {
                       options: [
-                        { value: ALL, label: "Todas" },
+                        { value: ALL, label: t("common.allFeminine") },
                         ...families
                           .map((f) => ({ value: f.id, label: familyLabel(families, f.id) }))
                           .sort((a, b) => a.label.localeCompare(b.label, "es")),

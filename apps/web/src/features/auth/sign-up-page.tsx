@@ -100,7 +100,7 @@ export function SignUpPage() {
             </>
           )}
         </Field>
-        <LegalConsent lead="Al crear la cuenta aceptas los" />
+        <LegalConsent lead={t("auth.signUp.consent")} />
       </AuthForm>
     </AuthLayout>
   );

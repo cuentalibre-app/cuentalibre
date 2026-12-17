@@ -459,15 +459,7 @@ function AeatFileButton({ file }: { file: AeatFile }) {
     blob = file.build();
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return (
-      <UnavailableFile
-        label={label}
-        reason={
-          file.invalid ??
-          "Alguna casilla tiene un importe que el fichero de la AEAT no admite. Revisa las casillas que has cambiado a mano."
-        }
-      />
-    );
+    return <UnavailableFile label={label} reason={file.invalid ?? t("taxes.taxForm.invalidAmount")} />;
   }
   return (
     <Button variant="secondary" onClick={() => downloadBlob(blob, file.name)}>

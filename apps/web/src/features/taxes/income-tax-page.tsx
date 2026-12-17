@@ -58,7 +58,7 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
       {
         key: "income",
         label: t("taxes.incomeTax.incomeDocuments.incomeLabel"),
-        columns: ["Base", "Retención"],
+        columns: [t("common.base"), t("common.withholding")],
         empty: t("taxes.incomeTax.incomeDocuments.incomeEmpty"),
         rows: byDate(
           documents
@@ -80,7 +80,7 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
       {
         key: "purchases",
         label: t("navigation.labels.receivedInvoices"),
-        columns: ["Gasto deducible"],
+        columns: [t("purchases.purchasesList.stats.expenseDeductible")],
         empty: t("taxes.incomeTax.incomeDocuments.purchasesEmpty"),
         rows: byDate(
           purchases
@@ -99,7 +99,7 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
       {
         key: "expenses",
         label: t("navigation.labels.expenses"),
-        columns: ["Gasto deducible"],
+        columns: [t("purchases.purchasesList.stats.expenseDeductible")],
         empty: t("taxes.incomeTax.incomeDocuments.expensesEmpty"),
         rows: byDate(
           expenses
@@ -143,7 +143,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
   const result: ResultSummary = {
     label: t("taxes.incomeTax.result.label"),
     amount: cents(Math.max(0, r.result)),
-    verdict: r.result > 0 ? t("taxes.incomeTax.result.pay") : "Negativa",
+    verdict: r.result > 0 ? t("taxes.incomeTax.result.pay") : t("taxes.incomeTax.result.negative"),
     tone: r.result > 0 ? "danger" : "neutral",
     detail:
       r.result > 0
@@ -179,7 +179,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
                   row.cells[0] === "02"
                     ? {
                         ...row,
-                        hint: `Incluye ${formatEUR(r.hardToJustify)} de gastos de difícil justificación (5 %, máximo 2.000 € al año).`,
+                        hint: t("taxes.incomeTax.incomeTax130.hardToJustify", { amount: formatEUR(r.hardToJustify) }),
                       }
                     : row,
                 ),
@@ -194,20 +194,22 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
       <FormInfo form="130" />
       <Assumptions
         items={[
-          "Estimación directa con criterio de devengo: las cifras se acumulan desde el 1 de enero hasta el final del trimestre.",
-          TAX_OPTIONS.simplified
-            ? "Estimación directa simplificada: los gastos incluyen un 5 % de gastos de difícil justificación, con un máximo de 2.000 € al año."
-            : "Estimación directa normal: no se añaden gastos de difícil justificación.",
+          t("taxes.assumptions.130.accrual"),
+          TAX_OPTIONS.simplified ? t("taxes.assumptions.130.simplified") : t("taxes.assumptions.130.normal"),
           annual.previousNet === null
-            ? "La minoración de la casilla 13 queda a cero: indícala a mano si te corresponde."
+            ? t("taxes.assumptions.130.reductionUnknown")
             : annual.suggestedReduction > 0
-              ? `La minoración de la casilla 13 queda a cero: indícala a mano si quieres aplicarla. Con tu rendimiento neto de ${year - 1} (${formatEUR(annual.previousNet)}) te corresponderían ${formatEUR(annual.suggestedReduction)} por trimestre.`
-              : `La minoración de la casilla 13 queda a cero: con tu rendimiento neto de ${year - 1} (${formatEUR(annual.previousNet)}) no te corresponde.`,
-          "Las facturas recibidas y los gastos cuentan por su parte deducible. La cuota de autónomos cuenta como gasto.",
-          "Si más del 70 % de tus ingresos llevan retención puedes pedir no presentar el 130 (modelo 036 o 037).",
+              ? t("taxes.assumptions.130.reductionSuggested", {
+                  year: year - 1,
+                  net: formatEUR(annual.previousNet),
+                  reduction: formatEUR(annual.suggestedReduction),
+                })
+              : t("taxes.assumptions.130.reductionNone", { year: year - 1, net: formatEUR(annual.previousNet) }),
+          t("taxes.assumptions.130.deductible"),
+          t("taxes.assumptions.130.withheldIncome"),
           activityScope(),
           onlyRecorded(),
-          "Se calcula como una única declaración, sin complementarias.",
+          t("taxes.assumptions.singleReturn"),
         ]}
       />
     </>
@@ -264,7 +266,7 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
         year={year}
         quarter={null}
         deadline={null}
-        deadlineText={`Campaña de la renta ${year}: de abril a finales de junio de ${year + 1}`}
+        deadlineText={t("taxes.incomeTax.incomeTax100.campaign", { year, next: year + 1 })}
         today={today}
         result={result}
         file={file}
@@ -281,10 +283,10 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
       <FormInfo form="100" />
       <Assumptions
         items={[
-          "Solo el apartado de la actividad económica (D1) y sus retenciones: el resto de la renta (trabajo, ahorro, deducciones…) se completa en Renta WEB.",
-          "Una sola actividad. Cada gasto va a la casilla que le corresponde por su tipo de gasto.",
-          "La reducción por inicio de actividad y las de discapacidad no se aplican: márcalas en Renta WEB si te corresponden (la de discapacidad, en las casillas 0231 a 0235).",
-          "La casilla 0165 (quién realiza la actividad) la rellena Renta WEB al elegir la modalidad, después de indicar el código de actividad en la 0166.",
+          t("taxes.assumptions.100.onlyActivity"),
+          t("taxes.assumptions.100.singleActivity"),
+          t("taxes.assumptions.100.reductions"),
+          t("taxes.assumptions.100.box0165"),
           activityScope(),
           onlyRecorded(),
         ]}
@@ -309,9 +311,7 @@ export function IncomeTaxPage() {
           title={t("common.incomeTax")}
           inline={
             <HelpTip side="bottom">
-              {annual
-                ? "Modelo 100: lo que tu actividad aporta a la declaración de la renta."
-                : "Modelo 130: pago a cuenta del 20 % de lo que llevas ganado en el año."}
+              {annual ? t("taxes.incomeTax.incomeTaxPage.help100") : t("taxes.incomeTax.incomeTaxPage.help130")}
             </HelpTip>
           }
           actions={

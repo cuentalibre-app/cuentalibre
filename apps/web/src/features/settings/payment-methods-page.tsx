@@ -91,9 +91,9 @@ export function PaymentMethodsPage() {
           value={status}
           onChange={setStatus}
           options={[
-            { value: "all", label: "Todas" },
-            { value: "active", label: "Activas" },
-            { value: "inactive", label: "Inactivas" },
+            { value: "all", label: t("common.allFeminine") },
+            { value: "active", label: t("settings.paymentMethods.active") },
+            { value: "inactive", label: t("settings.paymentMethods.inactive") },
           ]}
           className="self-start"
         />
@@ -150,7 +150,7 @@ export function PaymentMethodsPage() {
                     </div>
                     <span className="flex gap-0.5">
                       <span className="hidden lg:contents">
-                        <IconAction action={{ label: "Editar", icon: Pencil, run: () => setEditing(m) }} />
+                        <IconAction action={{ label: t("common.edit"), icon: Pencil, run: () => setEditing(m) }} />
                       </span>
                       <ActionsMenu
                         groups={actions(m)}

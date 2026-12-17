@@ -102,8 +102,8 @@ export function FilesPage() {
                 value={filter}
                 onChange={setFilter}
                 options={[
-                  { value: "all", label: `Todos (${listing.files.length})` },
-                  { value: "unused", label: `Sin usar (${unusedCount})` },
+                  { value: "all", label: t("settings.files.filter.all", { count: listing.files.length }) },
+                  { value: "unused", label: t("settings.files.filter.unused", { count: unusedCount }) },
                 ]}
               />
               <div className="w-44">

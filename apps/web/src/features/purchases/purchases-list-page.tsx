@@ -55,7 +55,7 @@ import { AttachmentsDialog } from "./form-parts";
 import { PurchaseLink } from "./purchase-detail";
 import { PurchasePaymentsDialog } from "./payment-dialogs";
 import {
-  ASSET_CATEGORY_LABELS,
+  assetCategoryLabel,
   EXPENSE_TYPE_GROUPS,
   NEW_ASSET_PATH,
   NEW_PURCHASE_PATH,
@@ -549,7 +549,7 @@ function FiltersPanel({
           id="filter-supplier"
           value={filters.supplierId}
           onChange={(v) => onChange("supplierId", v)}
-          groups={[{ options: [all("Todos"), ...suppliers.map((s) => ({ value: s.id, label: s.name }))] }]}
+          groups={[{ options: [all(t("common.all")), ...suppliers.map((s) => ({ value: s.id, label: s.name }))] }]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
@@ -558,7 +558,7 @@ function FiltersPanel({
           id="filter-expense-type"
           value={filters.expenseType}
           onChange={(v) => onChange("expenseType", v)}
-          groups={[{ options: [all("Todos")] }, ...EXPENSE_TYPE_GROUPS]}
+          groups={[{ options: [all(t("common.all"))] }, ...EXPENSE_TYPE_GROUPS]}
         />
       </label>
       <label className="flex min-w-0 flex-col gap-1">
@@ -570,7 +570,7 @@ function FiltersPanel({
           groups={[
             {
               options: [
-                all("Todo el periodo"),
+                all(t("common.wholePeriod")),
                 ...periodMonths(period).map((m) => ({ value: String(m), label: dateLabels.month(m) })),
               ],
             },
@@ -585,7 +585,12 @@ function FiltersPanel({
           onChange={(v) => onChange("tag", v)}
           disabled={tags.length === 0}
           groups={[
-            { options: [all(tags.length ? "Todas" : "Sin etiquetas"), ...tags.map((t) => ({ value: t, label: t }))] },
+            {
+              options: [
+                all(tags.length ? t("common.allFeminine") : t("contacts.contactsList.contactsListPage.withoutTags")),
+                ...tags.map((t) => ({ value: t, label: t })),
+              ],
+            },
           ]}
         />
       </label>
@@ -797,9 +802,9 @@ function PurchasesTable({
                   {r.doc.asset && (
                     <span
                       className="block max-w-36 truncate font-sans text-xs text-muted-foreground"
-                      title={ASSET_CATEGORY_LABELS[r.doc.asset.category]}
+                      title={assetCategoryLabel(r.doc.asset.category)}
                     >
-                      {ASSET_CATEGORY_LABELS[r.doc.asset.category]}
+                      {assetCategoryLabel(r.doc.asset.category)}
                     </span>
                   )}
                 </td>
@@ -1027,7 +1032,7 @@ function usePurchaseActions(row: Row) {
       <AttachmentsDialog
         title={t("purchases.purchasesList.dialogs.documentsInvoice", { number: doc.number })}
         attachments={attachments}
-        examples="La factura del proveedor, el justificante de pago…"
+        examples={t("purchases.purchasesList.dialogs.examples")}
         onChange={(next) => purchasesStore.update(doc.id, { attachments: next })}
         onOpenChange={close}
       />
@@ -1175,7 +1180,7 @@ function exportCsv(rows: Row[], name: string, kind: PurchaseListKind) {
       r.doc.bookedOn,
       r.supplier.name,
       r.supplier.taxId,
-      r.doc.asset ? ASSET_CATEGORY_LABELS[r.doc.asset.category] : expenseTypeLabel(r.doc.expenseType as ExpenseType),
+      r.doc.asset ? assetCategoryLabel(r.doc.asset.category) : expenseTypeLabel(r.doc.expenseType as ExpenseType),
       PURCHASE_STATUS[r.status].label,
       r.base,
       r.vat,

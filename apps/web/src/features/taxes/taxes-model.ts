@@ -208,7 +208,7 @@ export const layout303 = (): FormSection[] => [
     get title() {
       return t("taxes.taxes.layout303.vat");
     },
-    columns: ["Base imponible", "Tipo %", "Cuota"],
+    columns: [t("common.taxableBase"), t("taxes.taxes.columns.ratePercent"), t("taxes.taxes.columns.quota")],
     rows: [
       row(t("taxes.taxes.layout303.regime"), "150", "151", "152"),
       row("", "165", "166", "167"),
@@ -241,7 +241,7 @@ export const layout303 = (): FormSection[] => [
     get title() {
       return t("common.deductibleVat");
     },
-    columns: ["Base", "Cuota"],
+    columns: [t("common.base"), t("taxes.taxes.columns.quota")],
     rows: [
       info(
         t("taxes.taxes.layout303.contributionsOperations"),
@@ -274,7 +274,7 @@ export const layout303 = (): FormSection[] => [
     get title() {
       return t("taxes.taxes.layout303.cash");
     },
-    columns: ["Base imponible", "Cuota"],
+    columns: [t("common.taxableBase"), t("taxes.taxes.columns.quota")],
     rows: [row(t("taxes.taxes.layout303.cash2"), "62", "63"), row(t("taxes.taxes.layout303.rows"), "74", "75")],
     get note() {
       return t("taxes.taxes.layout303.regime3");
@@ -340,7 +340,7 @@ export const layout390 = (): FormSection[] => [
     get title() {
       return t("taxes.taxes.layout390.operationsRegimeVat");
     },
-    columns: ["Base imponible", "Tipo %", "Cuota"],
+    columns: [t("common.taxableBase"), t("taxes.taxes.columns.ratePercent"), t("taxes.taxes.columns.quota")],
     rows: [
       ...ratesRows(
         t("taxes.taxes.layout390.regime"),
@@ -403,7 +403,7 @@ export const layout390 = (): FormSection[] => [
     get title() {
       return t("common.deductibleVat");
     },
-    columns: ["Base imponible", "Tipo %", "Cuota"],
+    columns: [t("common.taxableBase"), t("taxes.taxes.columns.ratePercent"), t("taxes.taxes.columns.quota")],
     rows: [
       ...ratesRows(
         t("taxes.taxes.layout390.operationsServices"),
@@ -547,7 +547,7 @@ export const layout390 = (): FormSection[] => [
     get title() {
       return t("taxes.taxes.layout390.operations3");
     },
-    columns: ["Base imponible", "Cuota"],
+    columns: [t("common.taxableBase"), t("taxes.taxes.columns.quota")],
     rows: [
       row(t("taxes.taxes.layout390.rows4"), "230", null),
       row(t("taxes.taxes.layout390.vatDeductible"), "232", null),
@@ -671,7 +671,7 @@ const EXPENSE_LABELS_100: Record<(typeof EXPENSE_BOXES_100)[number], string> = {
   get "0186"() {
     return t("taxes.taxes.expenseLabels100.0186");
   },
-  "0187": "Indemnizaciones",
+  "0187": t("taxes.taxes.expenseLabels100.0187"),
   get "0188"() {
     return t("taxes.taxes.expenseLabels100.0188");
   },

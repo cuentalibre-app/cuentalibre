@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
@@ -174,8 +175,12 @@ export function useSettingsMenuShown() {
 
 /** The menu is narrow: the plan's name without the product's, which the badge's state follows. */
 const MENU_TITLES: Record<PlanState, string> = {
-  trial: "Prueba",
-  trialEnded: "Prueba",
+  get trial() {
+    return t("settings.settingsNav.trial");
+  },
+  get trialEnded() {
+    return t("settings.settingsNav.trial");
+  },
   active: "Cloud",
   cancelled: "Cloud",
   pastDue: "Cloud",

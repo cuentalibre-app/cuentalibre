@@ -76,28 +76,36 @@ export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChang
         <DetailSection title={t("purchases.expenseDetail.expenseDialog.informationExpense")}>
           <DetailList
             items={[
-              ["Periodo", periodCode(quarterOfDate(current.date))],
-              ["Número de recibo", current.number && <span className="tabular-nums">{current.number}</span>],
-              ["Fecha", formatDate(current.date)],
-              ["Concepto", current.concept],
-              [t("purchases.expenseType"), expenseTypeLabel(current.expenseType)],
-              ["Importe", <span className="amount font-semibold">{formatEUR(current.amount)}</span>],
+              [t("closing.quarterClose.closedList.period"), periodCode(quarterOfDate(current.date))],
               [
-                "Imputación",
+                t("purchases.expenseDetail.receiptNumber"),
+                current.number && <span className="tabular-nums">{current.number}</span>,
+              ],
+              [t("common.date"), formatDate(current.date)],
+              [t("common.concept"), current.concept],
+              [t("purchases.expenseType"), expenseTypeLabel(current.expenseType)],
+              [t("common.amount"), <span className="amount font-semibold">{formatEUR(current.amount)}</span>],
+              [
+                t("purchases.expenseForm.label"),
                 <>
                   {current.imputation} % (<span className="amount">{formatEUR(deductibleOf(current))}</span>)
                 </>,
               ],
               [
-                "Pago",
+                t("purchases.expenseForm.payment"),
                 payment
-                  ? `${formatDate(payment.date)} · ${paymentMethodName(payment.paymentMethodId) ?? "Método eliminado"}`
-                  : "Pendiente de pago",
+                  ? `${formatDate(payment.date)} · ${paymentMethodName(payment.paymentMethodId) ?? t("purchases.deletedMethod")}`
+                  : t("purchases.expensesList.stats.pendingPayment"),
               ],
               ...(current.rental
-                ? [["Arrendamiento de inmueble", current.cadastralRef || "Sí"] as [string, ReactNode]]
+                ? [
+                    [t("purchases.expenseDetail.rental"), current.cadastralRef || t("common.yes")] as [
+                      string,
+                      ReactNode,
+                    ],
+                  ]
                 : []),
-              ["Notas privadas", current.privateNotes.trim()],
+              [t("purchases.expenseForm.notes2"), current.privateNotes.trim()],
             ]}
           />
         </DetailSection>
@@ -109,8 +117,8 @@ export function ExpenseDialog({ doc, onOpenChange }: { doc: Expense; onOpenChang
             ) : (
               <DetailList
                 items={[
-                  ["Nombre o razón social", payee.name],
-                  ["NIF", payee.taxId && <span className="tabular-nums">{payee.taxId}</span>],
+                  [t("contacts.contactFields.identityFields.nameLegal"), payee.name],
+                  [t("common.taxId"), payee.taxId && <span className="tabular-nums">{payee.taxId}</span>],
                 ]}
               />
             )}
