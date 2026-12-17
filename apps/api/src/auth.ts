@@ -72,6 +72,19 @@ export const CLOSED_EMAIL_OTP_PATHS = [
 ];
 
 /**
+ * The API key plugin's routes. Keys are created, listed and revoked through `routes/api-keys.ts`,
+ * which applies the key limit and binds each key to the active organization; these would skip both.
+ * `auth.api` still reaches them, since only HTTP is closed.
+ */
+export const CLOSED_API_KEY_PATHS = [
+  "/api-key/create",
+  "/api-key/get",
+  "/api-key/list",
+  "/api-key/update",
+  "/api-key/delete",
+];
+
+/**
  * How long a session lasts without activity: a working day with breaks, signed out overnight.
  * Each request extends it, writing to the database at most once every `SESSION_UPDATE_AGE`.
  */
@@ -112,7 +125,7 @@ export function createAuth(db: Db, env: Env, mailer: Mailer | null, newsletter: 
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/v1/auth",
     trustedOrigins: [env.WEB_ORIGIN],
-    disabledPaths: [...CLOSED_ORGANIZATION_PATHS, ...CLOSED_EMAIL_OTP_PATHS],
+    disabledPaths: [...CLOSED_ORGANIZATION_PATHS, ...CLOSED_EMAIL_OTP_PATHS, ...CLOSED_API_KEY_PATHS],
     database: drizzleAdapter(db, { provider: "pg", schema }),
     logger: {
       log(level, message, ...args: unknown[]) {
