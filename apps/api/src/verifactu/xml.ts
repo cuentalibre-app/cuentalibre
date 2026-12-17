@@ -1,13 +1,13 @@
-import { verifactuAmount as amount, verifactuDate as date } from "@cuentalibre/core";
+import { verifactuPeriod, verifactuAmount as amount, verifactuDate as date } from "@cuentalibre/core";
 import type { RecordData } from "./record";
 
 export const namespace =
   "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/";
 export const soap = "http://schemas.xmlsoap.org/soap/envelope/";
-const escapeXml = (value: string) =>
+export const escapeXml = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\r", "&#13;");
-const field = (name: string, value: string) => `<sf:${name}>${escapeXml(value)}</sf:${name}>`;
-const person = ({ name, taxId }: RecordData["issuer"]) => field("NombreRazon", name) + field("NIF", taxId);
+export const field = (name: string, value: string) => `<sf:${name}>${escapeXml(value)}</sf:${name}>`;
+export const person = ({ name, taxId }: RecordData["issuer"]) => field("NombreRazon", name) + field("NIF", taxId);
 const id = (taxId: string, number: string, issuedOn: string) =>
   field("IDEmisorFactura", taxId) + field("NumSerieFactura", number) + field("FechaExpedicionFactura", date(issuedOn));
 
@@ -83,4 +83,16 @@ export function submission(records: RecordData[], incident = false) {
  ${records.map(registration).join("")}
  </lr:RegFactuSistemaFacturacion>
  </soap:Body></soap:Envelope>`;
+}
+
+export function queryRecord(record: RecordData) {
+  const { year, month } = verifactuPeriod(record);
+  return `<soap:Envelope xmlns:soap="${soap}"><soap:Body>
+ <q:ConsultaFactuSistemaFacturacion xmlns:q="${namespace}ConsultaLR.xsd" xmlns:sf="${namespace}SuministroInformacion.xsd">
+ <q:Cabecera><sf:IDVersion>1.0</sf:IDVersion><sf:ObligadoEmision>${person(record.issuer)}</sf:ObligadoEmision></q:Cabecera>
+ <q:FiltroConsulta><q:PeriodoImputacion>${field("Ejercicio", year)}${field("Periodo", month)}</q:PeriodoImputacion>
+ <q:NumSerieFactura>${escapeXml(record.number)}</q:NumSerieFactura>
+ <q:FechaExpedicionFactura>${field("FechaExpedicionFactura", date(record.issuedOn))}</q:FechaExpedicionFactura></q:FiltroConsulta>
+ <q:DatosAdicionalesRespuesta><q:MostrarSistemaInformatico>S</q:MostrarSistemaInformatico></q:DatosAdicionalesRespuesta>
+ </q:ConsultaFactuSistemaFacturacion></soap:Body></soap:Envelope>`;
 }

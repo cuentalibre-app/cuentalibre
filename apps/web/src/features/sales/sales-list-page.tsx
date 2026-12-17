@@ -1,7 +1,7 @@
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import i18n from "i18next";
 import { Link, useNavigate } from "react-router";
 import {
@@ -26,7 +26,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { RecordStatus } from "./verifactu";
 import {
+  verifactuNeedsAttention,
   claimBalance,
   cents,
   periodKey,
@@ -201,6 +203,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
   // Quotes and delivery notes open with the filters chosen in "Filtros de listados"
   const defaults = kind === "quote" || kind === "deliveryNote" ? userStore.get().lists[kind] : null;
   const [status, setStatus] = useState<string>(defaults?.status === "open" ? OPEN : ALL);
+  const [attention, setAttention] = useState(false);
   const [thisMonth, setThisMonth] = useState(defaults?.date === "month");
   const [filters, setFilters] = useState(NO_FILTERS);
   const desktop = useIsDesktop();
@@ -227,21 +230,33 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
     [documents, kind, period, today, thisMonth, monthPrefix],
   );
 
+  const [now, setNow] = useState(Date.now);
+  const hasPending = periodRows.some((r) => r.doc.verifactu?.status === "pending");
+  useEffect(() => {
+    if (!hasPending) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, [hasPending]);
+  const issues = useMemo(
+    () => periodRows.filter(({ doc }) => doc.verifactu && verifactuNeedsAttention(doc.verifactu, now)),
+    [periodRows, now],
+  );
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const matching = periodRows.filter(
+    const matching = (attention ? issues : periodRows).filter(
       (r) =>
         (status === ALL || r.status === status || (status === OPEN && isOpen(r.status))) &&
         matches(r, filters) &&
         (!q || [r.doc.number ?? "", r.client.name, r.client.taxId].some((v) => v.toLowerCase().includes(q))),
     );
     return sortRows(matching, sort);
-  }, [periodRows, query, status, filters, sort]);
+  }, [periodRows, issues, attention, query, status, filters, sort]);
 
   // A new period, search or filter starts with nothing marked
   const selection = useSelection(
     rows.map((r) => r.doc.id),
-    JSON.stringify([kind, periodKey(period), thisMonth, query, status, filters]),
+    JSON.stringify([kind, periodKey(period), thisMonth, attention, query, status, filters]),
   );
   const selectedRows = rows.filter((r) => selection.has(r.doc.id));
 
@@ -249,7 +264,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
   const extraFilters = (Object.keys(NO_FILTERS) as (keyof Filters)[]).filter(
     (k) => filters[k] !== NO_FILTERS[k],
   ).length;
-  const filtered = query.trim() !== "" || status !== ALL || thisMonth || extraFilters > 0;
+  const filtered = attention || query.trim() !== "" || status !== ALL || thisMonth || extraFilters > 0;
   const tags = [...new Set(documents.filter((d) => d.kind === kind).flatMap((d) => d.tags ?? []))].sort();
   const periodClients = [...new Map(periodRows.map((r) => [clientKey(r), r.client.name]))].sort(([, a], [, b]) =>
     a.localeCompare(b, "es"),
@@ -349,6 +364,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
                 value={period}
                 onChange={(p) => {
                   setPeriod(p);
+                  setAttention(false);
                   setThisMonth(false);
                   // The month belongs to the old period
                   set("month", ALL);
@@ -429,6 +445,27 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
             />
           </FiltersSheet>
 
+          {(issues.length > 0 || attention) && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-2 rounded-lg bg-warning-soft px-4 py-2 text-sm text-warning lg:rounded-none"
+            >
+              <span className="font-medium">{t("verifactu.attention", { count: issues.length })}</span>
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-pressed={attention}
+                onClick={() => {
+                  setAttention(!attention);
+                  setQuery("");
+                  setStatus(ALL);
+                  setFilters(NO_FILTERS);
+                }}
+              >
+                {attention ? t("verifactu.all") : t("verifactu.filter")}
+              </Button>
+            </div>
+          )}
           {rows.length === 0 ? (
             <EmptyState
               message={filtered ? t("sales.salesList.salesListPage.message") : config.empty}
@@ -707,7 +744,6 @@ const COLUMNS: { key: SortKey; label: string; numeric?: boolean; wide?: boolean 
     numeric: true,
   },
 ];
-const { wideOnly } = table;
 
 const byText = (a: string, b: string) => a.localeCompare(b, "es", { numeric: true, sensitivity: "base" });
 
@@ -756,6 +792,7 @@ function DocumentsTable({
 }) {
   const { t } = useTranslation();
   // Tighter than the default so nine columns fit on a laptop screen, and six beside the assistant
+  const wideOnly = rows.some((r) => r.doc.verifactu) ? "@max-6xl:hidden" : table.wideOnly;
   const th = cn(table.th, "px-3 @max-5xl:px-2");
   const td = cn(table.td, "px-3 @max-5xl:px-2");
   return (
@@ -804,6 +841,7 @@ function DocumentsTable({
                       </span>
                     )}
                   </SalesDocumentLink>
+                  {r.doc.verifactu && <RecordStatus compact record={r.doc.verifactu} />}
                   <TagChips tags={r.doc.tags} className="mt-1 max-w-48" />
                 </td>
                 <td className={cn(td, "whitespace-nowrap text-muted-foreground")}>{formatDate(r.doc.issuedOn)}</td>
@@ -907,6 +945,7 @@ function DocumentsList({ rows }: { rows: Row[] }) {
               <span className="text-sm text-muted-foreground">
                 {r.doc.number ?? t("sales.salesList.documentsList.withoutNumber")} · {formatShortDate(r.doc.issuedOn)}
               </span>
+              {r.doc.verifactu && <RecordStatus compact record={r.doc.verifactu} />}
               <TagChips tags={r.doc.tags} className="mt-0.5" />
             </div>
             <div className="flex flex-col items-end gap-1">
@@ -977,9 +1016,11 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   const blocker =
     doc.kind !== "invoice"
       ? null
-      : lockedQuarter
-        ? t("sales.salesList.blocker.quarterClosed")
-        : deleteBlocker(doc, salesStore.all());
+      : doc.verifactu
+        ? t("verifactu.registered")
+        : lockedQuarter
+          ? t("sales.salesList.blocker.quarterClosed")
+          : deleteBlocker(doc, salesStore.all());
   const original = originalToRectify(doc, salesStore.all());
   const rectifiedAway =
     doc.series === "normal" && original !== undefined && isFullyRectified(original, salesStore.all());

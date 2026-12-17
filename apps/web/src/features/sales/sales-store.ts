@@ -1,4 +1,4 @@
-import type { SalesDocument, SalesKind } from "@cuentalibre/contracts";
+import type { CorrectVerifactu, SalesDocument, SalesKind } from "@cuentalibre/contracts";
 import { createCollection } from "@/data/collection";
 import { syncCollection } from "@/data/sync";
 import { releaseDocumentStock, syncDocumentStock } from "@/features/catalog/catalog-store";
@@ -56,6 +56,25 @@ export const salesStore = {
     syncDocumentStock(issued, before && before.kind !== invoice.kind ? before.kind : origin);
   },
 
+  correct(doc: SalesDocument, changes: CorrectVerifactu["changes"]) {
+    if (!doc.verifactu?.correction) return;
+    const {
+      id,
+      verifactu: { revision },
+    } = doc;
+    void documents.write(
+      {
+        ...doc,
+        verifactu: {
+          revision: revision + 1,
+          hasResponse: doc.verifactu.hasResponse,
+          status: "pending",
+          generatedAt: new Date().toISOString(),
+        },
+      },
+      [{ type: "correctVerifactu", id, revision, changes }],
+    );
+  },
   remove: (id: string) => {
     const doc = documents.get(id);
     void documents.remove(id);

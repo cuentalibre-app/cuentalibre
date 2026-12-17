@@ -38,6 +38,7 @@ import {
   documentTotals,
   printedDocument,
 } from "./sales-model";
+import { RecordDetail } from "./verifactu";
 import { useSalesDocuments } from "./sales-store";
 
 const optionLabel = (groups: { options: { value: string; label: string }[] }[], value: string) =>
@@ -100,6 +101,7 @@ export function SalesDocumentDialog({
           </DialogDescription>
         </div>
 
+        <RecordDetail doc={current} />
         <DetailSection
           title={t("sales.documentDetail.salesDocumentDialog.information", {
             value: config.noun.startsWith("el ") ? `del ${config.noun.slice(3)}` : `de ${config.noun}`,

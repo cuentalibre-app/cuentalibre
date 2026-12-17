@@ -1,4 +1,56 @@
 {
+  "verifactu": {
+    "title": "VERI*FACTU",
+    "unauthorized": "Revisa el certificado y, si usas Cloud, el apoderamiento IZ860.",
+    "invalid": "Comprueba los datos que la AEAT te ha pedido corregir.",
+    "stale": "El registro ha cambiado. Vuelve a abrir la factura para ver la última respuesta.",
+    "aeat": "AEAT",
+    "csv": "CSV {{csv}}",
+    "registered": "Registro VERI*FACTU",
+    "locked": "La factura emitida no se puede modificar ni eliminar.",
+    "paused": "Envío pausado",
+    "status": {
+      "pending": "Pendiente",
+      "accepted": "Aceptada",
+      "warnings": "Aceptada con errores",
+      "rejected": "Rechazada"
+    },
+    "attention_one": "VERI*FACTU · 1 factura por revisar",
+    "attention_other": "VERI*FACTU · {{count}} facturas por revisar",
+    "attention_zero": "VERI*FACTU · Todo al día",
+    "filter": "Revisar",
+    "all": "Ver todas",
+    "sending": "El registro está pendiente de envío a la AEAT. Se enviará automáticamente.",
+    "pause": {
+      "authorization": "El envío está en pausa. Revisa el certificado y, si usas Cloud, el apoderamiento IZ860. Conservamos todos los registros pendientes.",
+      "fault": "La AEAT no ha confirmado el envío. Contacta con soporte para revisar el envío.",
+      "reconciling": "Estamos comprobando si la AEAT recibió el registro. No tienes que volver a emitir la factura."
+    },
+    "fix": {
+      "issuer": "La AEAT no ha identificado al emisor. Comprueba el nombre fiscal de tu negocio.",
+      "recipient": "Comprueba que el NIF y el nombre del cliente coincidan con los del censo de la AEAT."
+    },
+    "name": {
+      "issuer": "Nombre fiscal del emisor",
+      "recipient": "Nombre fiscal del cliente"
+    },
+    "review": "Revisa la respuesta de la AEAT y consulta con soporte antes de modificar la factura.",
+    "correct": "Subsanar registro",
+    "explain": "Se enviará un nuevo registro a la AEAT. La factura original se conserva. Si el error está en la propia factura, comprueba si corresponde emitir una rectificativa.",
+    "submit": "Enviar subsanación",
+    "download": "Descargar respuestas de la AEAT",
+    "census": {
+      "check": "Comprobar NIF en la AEAT",
+      "checking": "Comprobando…",
+      "identified": "Identificado",
+      "unknown": "No identificado",
+      "similar": "Nombre parecido",
+      "revoked": "NIF revocado",
+      "inactive": "De baja",
+      "unprocessed": "Sin comprobar",
+      "unavailable": "Consulta no disponible"
+    }
+  },
   "userMenu": {
     "account": "Tu cuenta",
     "accountOf": "Cuenta de {{name}}",

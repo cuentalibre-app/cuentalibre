@@ -1,3 +1,4 @@
+import { verifactuStateSchema } from "./verifactu";
 import { z } from "zod";
 import {
   claimBalance,
@@ -220,6 +221,8 @@ export const lateClaimSchema = z
 export type LateClaim = z.infer<typeof lateClaimSchema>;
 
 export const salesDocumentSchema = z.object({
+  /** Derived from the most recent record, never writable as invoice data. */
+  verifactu: verifactuStateSchema.optional(),
   id,
   kind: salesKindSchema,
   /** Drafts are numbered in their own series (BOR-); issuing one gives it an invoice number. Null on older drafts. */
