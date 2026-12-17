@@ -260,6 +260,13 @@
       "when": 1797798344325,
       "tag": "0036_late_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797881400032,
+      "tag": "0037_verifactu_chain",
+      "breakpoints": true
     }
   ]
 }
