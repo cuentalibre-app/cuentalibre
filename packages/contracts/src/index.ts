@@ -7,6 +7,7 @@ export * from "./common";
 export * from "./core";
 export * from "./contacts";
 export * from "./sales";
+export * from "./verifactu";
 export * from "./purchases";
 export * from "./treasury";
 export * from "./catalog";

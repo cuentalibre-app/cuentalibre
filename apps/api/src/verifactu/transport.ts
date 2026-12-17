@@ -1,7 +1,7 @@
 import { createPrivateKey, X509Certificate } from "node:crypto";
 import { request } from "node:https";
 import { checkSpanishTaxId, type VerifactuEnvironment } from "@cuentalibre/core";
-import type { Credential } from "./authority";
+import { AuthorityError, type Credential } from "./authority";
 
 const endpoint = {
   test: "https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP",
@@ -31,43 +31,51 @@ export function certificateCredential(
     environment,
     validFrom: leaf.validFromDate,
     validUntil: leaf.validToDate,
-    send(xml) {
-      return new Promise<string>((resolve, reject) => {
-        const req = request(
-          endpoint[environment],
-          {
-            method: "POST",
-            cert,
-            key,
-            agent: false,
-            signal: AbortSignal.timeout(30_000),
-            headers: {
-              "Content-Type": "text/xml; charset=utf-8",
-              SOAPAction: '""',
-              "Content-Length": Buffer.byteLength(xml),
-            },
-          },
-          (res) => {
-            // A SOAP fault can arrive with HTTP 500. Never redirect a client certificate.
-            if (res.statusCode !== 200 && res.statusCode !== 500) {
-              res.destroy();
-              reject(new Error("AEAT unavailable"));
-              return;
-            }
-            let size = 0;
-            const parts: Buffer[] = [];
-            res.on("data", (part: Buffer) => {
-              size += part.length;
-              if (size > 12 * 1024 * 1024) res.destroy(new Error("Excessive AEAT response"));
-              else parts.push(part);
-            });
-            res.on("error", reject);
-            res.on("end", () => resolve(Buffer.concat(parts).toString("utf8")));
-          },
-        );
-        req.on("error", reject);
-        req.end(xml);
-      });
-    },
+    send: (xml) => post(endpoint[environment], xml),
+    // The census WSDL publishes production ports only. Never send test data there.
+    ...(environment === "production" && {
+      census: (xml: string) => post("https://www1.agenciatributaria.gob.es/wlpl/BURT-JDIT/ws/VNifV2SOAP", xml),
+    }),
   };
+
+  function post(url: string, xml: string) {
+    return new Promise<string>((resolve, reject) => {
+      const req = request(
+        url,
+        {
+          method: "POST",
+          cert,
+          key,
+          agent: false,
+          signal: AbortSignal.timeout(30_000),
+          headers: {
+            "Content-Type": "text/xml; charset=utf-8",
+            SOAPAction: '""',
+            "Content-Length": Buffer.byteLength(xml),
+          },
+        },
+        (res) => {
+          // A SOAP fault can arrive with HTTP 500. Never redirect a client certificate.
+          if (res.statusCode !== 200 && res.statusCode !== 500) {
+            res.destroy();
+            reject([401, 403].includes(res.statusCode ?? 0) ? new AuthorityError() : new Error("AEAT unavailable"));
+            return;
+          }
+          let size = 0;
+          const parts: Buffer[] = [];
+          res.on("data", (part: Buffer) => {
+            size += part.length;
+            if (size > 12 * 1024 * 1024) res.destroy(new Error("Excessive AEAT response"));
+            else parts.push(part);
+          });
+          res.on("error", reject);
+          res.on("end", () => resolve(Buffer.concat(parts).toString("utf8")));
+        },
+      );
+      req.on("error", (error) =>
+        reject(/certificate|unknown ca|bad cert/i.test(error.message) ? new AuthorityError() : error),
+      );
+      req.end(xml);
+    });
+  }
 }

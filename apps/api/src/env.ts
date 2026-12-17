@@ -16,6 +16,7 @@ const BREVO_VARIABLES = ["BREVO_API_KEY", "BREVO_NEWS_LIST_ID", "BREVO_WEBHOOK_T
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    HA_AVISOS_WEBHOOK: z.url().optional(),
     VERIFACTU_ENV: z.enum(["test", "production"]).default("production"),
     VERIFACTU_PRODUCER_NAME: z.string().trim().optional(),
     VERIFACTU_PRODUCER_NIF: z.string().trim().optional(),
@@ -197,7 +198,9 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   const replaced = REPLACED_AI_VARIABLES.filter((name) => source[name]);
   if (replaced.length > 0) {
     // A warning, not a refusal: the books keep working while AI is off
-    console.warn(`${replaced.join(", ")} no longer apply: set AI_MODEL, AI_API_KEY and AI_BASE_URL, one model for both.`);
+    console.warn(
+      `${replaced.join(", ")} no longer apply: set AI_MODEL, AI_API_KEY and AI_BASE_URL, one model for both.`,
+    );
   }
   const publicUrl = source.PUBLIC_URL?.replace(/\/$/, "") || undefined;
   return envSchema.parse({

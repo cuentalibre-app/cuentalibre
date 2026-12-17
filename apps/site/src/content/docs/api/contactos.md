@@ -65,3 +65,11 @@ curl https://api.cuentalibre.es/v1/contacts \
   -d '{ "role": "client", "name": "Estudio Nube SL", "taxId": "B12345674",
         "email": "admin@estudionube.es", "city": "Valencia", "withholding": "professional" }'
 ```
+
+## Comprobar el NIF y el nombre en la AEAT
+
+Esta función está en preparación. `GET /v1/census-checks` devuelve un booleano que indica si el negocio puede consultar VNifV2. Requiere el certificado local del negocio o, en Cloud, un permiso censal específico además de IZ860.
+
+`POST /v1/census-checks` recibe un array de 1 a 100 pares como `{ "taxId": "B12345674", "name": "Estudio Norte SL" }`. Devuelve un array en el mismo orden con `identified`, `unknown`, `similar`, `inactive`, `revoked` o `unprocessed`. Cada negocio guarda los resultados por NIF y nombre. Si el resultado es distinto de `identified`, la siguiente consulta después de 24 horas lo comprueba de nuevo.
+
+Un NIF o nombre inválido devuelve `400 invalid_request`. Sin permiso devuelve `403 verifactu_unauthorized`. Si el censo no responde correctamente, devuelve `503 census_unavailable`.

@@ -91,3 +91,13 @@ La **máscara** decide el aspecto del número: `AAAA` es el año con cuatro cifr
 En **Configuración › Facturas** eliges la plantilla del PDF, la fuente y los colores, subes tu logotipo y escribes el pie fijo que llevan todas las facturas (por ejemplo, los datos del Registro Mercantil). También decides si se muestran las unidades, la forma de pago o las fechas de prestación del servicio.
 
 El idioma y el formato de los números de cada factura siguen los de la ficha del cliente.
+
+## Estado del registro VERI*FACTU
+
+La activación está en preparación. En las facturas con registro, junto al número se indica si la AEAT lo tiene pendiente, lo ha aceptado, lo ha aceptado con errores o lo ha rechazado. El cobro se muestra por separado. Pulsa **Revisar** para ver los registros del periodo con incidencias o pendientes desde hace una hora.
+
+Abre la factura para leer el motivo y **Descargar respuestas de la AEAT**. Si aparece **Subsanar registro**, comprueba los datos fiscales y pulsa **Enviar subsanación**. Se conserva la factura original. Si el error afecta a la factura, revisa si corresponde emitir una factura rectificativa.
+
+Si el envío se interrumpe, cuentalibre comprueba qué recibió la AEAT antes de repetirlo. Si falta autorización, revisa el certificado o el apoderamiento. Los registros pendientes se conservan.
+
+Cuando el negocio tiene permiso para consultar el censo, **Comprobar NIF en la AEAT** está disponible en la ficha del cliente y al preparar la factura.

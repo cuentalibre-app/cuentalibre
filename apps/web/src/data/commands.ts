@@ -9,7 +9,12 @@
  * them.
  */
 
-import type { FiledReturn, SalesDocument, SettingsSection as OrganizationSection } from "@cuentalibre/contracts";
+import type {
+  CorrectVerifactu,
+  FiledReturn,
+  SalesDocument,
+  SettingsSection as OrganizationSection,
+} from "@cuentalibre/contracts";
 
 /** Collections of records, named like the tables they will be stored in. */
 export type Entity =
@@ -31,14 +36,10 @@ export type Entity =
  * `organizationSettingsSchema`), plus the ones the server doesn't store yet.
  */
 export type SettingsSection =
-  | OrganizationSection
-  | "userProfile"
-  | "notificationPrefs"
-  | "userTour"
-  | "listPreferences"
-  | "userAccess";
+  OrganizationSection | "userProfile" | "notificationPrefs" | "userTour" | "listPreferences" | "userAccess";
 
 export type Command =
+  | CorrectVerifactu
   | { type: "create"; entity: Entity; data: { id: string } }
   | { type: "update"; entity: Entity; id: string; changes: object }
   | { type: "delete"; entity: Entity; id: string }
