@@ -49,18 +49,19 @@ cuentalibre es una aplicación libre y gratuita de contabilidad e impuestos para
 
 Te paso los cambios de la versión ${tag.slice(1)}: un pull request por cambio, escritos para programadores y en inglés.
 
-- Escribe en español de España, tuteando, cercano y claro, para autónomos que no saben de programación. Nada de jerga técnica (API, endpoint, migración, refactor, CI, PR, commit…).
-- Cuenta qué puede hacer ahora la persona o qué le resulta más fácil, no cómo está hecho. Empieza por lo más útil.
-- Deja fuera lo que no nota quien usa la aplicación: cambios internos, pruebas, dependencias, despliegue, documentación para programadores.
+- Escribe en español de España, tuteando, para autónomos que no saben de programación. Nada de jerga técnica (API, endpoint, migración, refactor, CI, PR, commit…).
+- Sé breve y fácil de leer: frases cortas, una línea por novedad, sin introducciones ni despedidas. Menos es más.
+- Cuenta qué puede hacer ahora la persona, no cómo está hecho. Empieza por lo más útil.
+- Deja fuera lo que no nota quien usa la aplicación: cambios internos, pruebas, dependencias, despliegue, documentación para programadores. Junta los arreglos pequeños en una sola línea.
 - No inventes nada que no esté en los cambios. Con impuestos y facturas sé exacto: si no está claro cómo funciona, no lo cuentes.
 - No promociones ningún plan de pago ni la versión en la nube; habla de la aplicación libre y gratuita.
 - No nombres ningún programa de contabilidad comercial.
 - Si nada lo nota quien usa la aplicación, dilo en una frase corta.
 
 Devuelve:
-- discord: el mensaje para Discord, en Markdown, de 1800 caracteres como mucho, con algún emoji si encaja.
-- reddit_title y reddit_body: el post para Reddit, en Markdown, algo más explicado.
-- screenshots: hasta ${MAX_SCREENSHOTS} capturas de las pantallas donde se ve algo nuevo, solo si ayudan. Elige la dirección (path) de esta lista, tal cual; mobile si el cambio es del móvil; caption, una frase que diga qué se ve.
+- discord: el mensaje para Discord en Markdown: una línea de título y una lista de novedades, una línea cada una, con un emoji al principio. 600 caracteres como mucho.
+- reddit_title y reddit_body: el post para Reddit en Markdown: la misma lista, con media frase más en cada punto si hace falta. 1200 caracteres como mucho.
+- screenshots: hasta ${MAX_SCREENSHOTS} capturas de las pantallas donde se ve algo nuevo, solo si ayudan. Elige la dirección (path) de esta lista, tal cual; mobile si el cambio es del móvil; caption, unas pocas palabras que digan qué se ve.
 
 Pantallas:
 ${screens.map((screen) => `- ${screen.path}: ${screen.title}`).join("\n")}`;
@@ -119,6 +120,14 @@ if (shots.length > 0) {
   const server = await createServer({ root: ROOT, logLevel: "error", server: { port: 5198 } });
   await server.listen();
   const origin = server.resolvedUrls!.local[0]!.replace(/\/$/, "");
+  // The guide writes a period as "trimestre" or "año"; the demo opens the period it would pick today
+  const { defaultPeriod, periodKey } = (await server.ssrLoadModule(
+    "@cuentalibre/core",
+  )) as typeof import("@cuentalibre/core");
+  const today = defaultPeriod(new Date());
+  const periods: Record<string, string> = { trimestre: periodKey(today), año: String(today.year) };
+  const address = (path: string) =>
+    path.replace(/periodo=(trimestre|año)$/, (_, period: string) => `periodo=${periods[period]}`);
   const browser = await chromium.launch();
   try {
     for (const [i, shot] of shots.entries()) {
@@ -131,7 +140,7 @@ if (shots.length > 0) {
         timezoneId: "Europe/Madrid",
       });
       await page.addInitScript(() => sessionStorage.setItem("cuentalibre:demo-tour", "skipped"));
-      await page.goto(`${origin}/demo${shot.path === "/" ? "" : shot.path}`);
+      await page.goto(`${origin}/demo${shot.path === "/" ? "" : address(shot.path)}`);
       await page.locator("main h1").first().waitFor({ state: "attached", timeout: 10_000 });
       await page.waitForLoadState("networkidle");
       // The demo's banner asks to sign up: the news show the app, not an offer

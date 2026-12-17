@@ -236,7 +236,8 @@ jobs:
   # private Discord channel: the repository and its logs are public, so the script never prints it.
   release-news:
     needs: publish-version
-    if: needs.publish-version.outputs.version != ''
+    # Also when only the changelog commit failed: the version is out and keeps its draft
+    if: ${{ !cancelled() && needs.publish-version.outputs.version != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
