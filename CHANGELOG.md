@@ -4,6 +4,30 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.5.0 (2026-12-17)
+
+* Serve cuentalibre.es from jesuspb.dev's IPs ([#253](https://github.com/cuentalibre-app/cuentalibre/pull/253))
+* Shorter API and deploy READMEs for self-hosters ([#258](https://github.com/cuentalibre-app/cuentalibre/pull/258))
+* Bump the production group across 1 directory with 17 updates ([#250](https://github.com/cuentalibre-app/cuentalibre/pull/250))
+* Bump the development group across 1 directory with 5 updates ([#260](https://github.com/cuentalibre-app/cuentalibre/pull/260))
+* Bump pnpm/action-setup from 6.1.0 to 6.1.1 in the actions group ([#180](https://github.com/cuentalibre-app/cuentalibre/pull/180))
+* Give report chart bars a minimum height ([#275](https://github.com/cuentalibre-app/cuentalibre/pull/275))
+* Add Galician translation (gl.json) ([#277](https://github.com/cuentalibre-app/cuentalibre/pull/277))
+* Make app screens translatable and move the language picker to settings ([#280](https://github.com/cuentalibre-app/cuentalibre/pull/280))
+* Close the API key plugin routes that bypass the key limit ([#276](https://github.com/cuentalibre-app/cuentalibre/pull/276))
+* Draft community news for each released version ([#281](https://github.com/cuentalibre-app/cuentalibre/pull/281))
+* Keep exported CSV text from running as formulas ([#259](https://github.com/cuentalibre-app/cuentalibre/pull/259))
+* Bump the actions group across 1 directory with 2 updates ([#283](https://github.com/cuentalibre-app/cuentalibre/pull/283))
+* Bump the production group with 11 updates ([#274](https://github.com/cuentalibre-app/cuentalibre/pull/274))
+* Bump semver from 7.8.5 to 7.8.6 ([#282](https://github.com/cuentalibre-app/cuentalibre/pull/282))
+* Keep the screens script off the network and skip TypeScript 7 updates ([#284](https://github.com/cuentalibre-app/cuentalibre/pull/284))
+
+### New Contributors
+* @choquelloi made their first contribution in [#277](https://github.com/cuentalibre-app/cuentalibre/pull/277)
+* @kaileyventures made their first contribution in [#259](https://github.com/cuentalibre-app/cuentalibre/pull/259)
+
+[Compare v1.4.3...v1.5.0](https://github.com/cuentalibre-app/cuentalibre/compare/v1.4.3...v1.5.0)
+
 ## 1.4.3 (2026-12-11)
 
 * Link the community Discord and stop announcing the launch offer ([#247](https://github.com/cuentalibre-app/cuentalibre/pull/247))
