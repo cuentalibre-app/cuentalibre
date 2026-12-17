@@ -21,9 +21,13 @@ import {
   outOfOrderInSeries,
   parseSeriesNumber,
   paymentStatus,
+  prepareVerifactuInvoice,
   rectifiedPastZero,
   type Cents,
+  type VerifactuInvoice,
   countryOf,
+  verifactuAmounts,
+  verifactuToday,
   viesCheckApplies,
   viesNumber,
   viesVatNumber,
@@ -408,6 +412,9 @@ export async function deleteSalesDocument(tx: Tx, organizationId: string, id: st
     .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, id)));
 }
 
+/** Writes the record in the invoice transaction. Only the server can supply this writer. */
+export type RegisterVerifactuInvoice = (tx: Tx, organizationId: string, invoice: VerifactuInvoice) => Promise<void>;
+
 /**
  * Issues an invoice: a new one, or the draft with the same ID. It takes the
  * next number of its series (or `number`, for an imported invoice), and its
@@ -419,6 +426,7 @@ export async function issueInvoice(
   data: unknown,
   number: string | undefined,
   viesChecks: ViesChecks = new Map(),
+  register?: RegisterVerifactuInvoice,
 ) {
   const { issued: _, ...record } = parse(data);
   if (record.lateClaim) invalid("lateClaim: only on an already issued invoice.");
@@ -478,6 +486,14 @@ export async function issueInvoice(
   if (series.active === false && number === undefined)
     throw new ApiError(409, "series_inactive", `${series.name} is inactive and takes no new invoices.`);
 
+  // An import already has its number and was issued outside this system.
+  const issuedAt = new Date();
+  const prepared =
+    register && number === undefined
+      ? prepareVerifactuInvoice(record, settings, client, verifactuToday(issuedAt))
+      : undefined;
+  if (prepared?.problem) invalid(`${prepared.problem}: can't register this invoice as a domestic F1.`);
+
   const issued = await issuedInvoices(tx, organizationId);
   if (number !== undefined) {
     // Imported numbers of a custom series follow its mask; the built-in series only tell rectifying ones by "R-"
@@ -507,7 +523,7 @@ export async function issueInvoice(
     // Stated on the invoice, so any later read agrees on it
     ...(record.series === "rectifying" && { rectification: record.rectification ?? DEFAULT_RECTIFICATION }),
   };
-  const values = { ...toColumns(invoice), organizationId, issuedAt: new Date() };
+  const values = { ...toColumns(invoice), organizationId, issuedAt };
   if (existing)
     await tx
       .update(salesDocument)
@@ -516,13 +532,25 @@ export async function issueInvoice(
   else await tx.insert(salesDocument).values(values);
   await writeLines(tx, organizationId, invoice);
   await writePayments(tx, organizationId, invoice);
-  await freezeInvoice(tx, organizationId, invoice, client);
+  const totals = await freezeInvoice(tx, organizationId, invoice, client);
+  if (register && prepared?.data) {
+    // Storage rounds unit prices and quantities. Check the definitive amounts too.
+    const amounts = verifactuAmounts(totals);
+    if (!amounts) invalid("amount: the stored amounts do not fit the billing record.");
+    await register(tx, organizationId, {
+      id: invoice.id,
+      number: invoice.number,
+      issuedAt,
+      ...prepared.data,
+      ...amounts,
+    });
+  }
 }
 
 /**
  * Stores what an issued invoice keeps as it was: its client's fiscal data and
  * its totals, from the lines as stored so they match what a later read returns.
- * Answers the stored lines.
+ * Returns the same totals for the billing record.
  */
 async function freezeInvoice(
   tx: Tx,
@@ -557,7 +585,7 @@ async function freezeInvoice(
       status: collectionStatus(totals.total, invoice.payments),
     })
     .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, invoice.id)));
-  return lines;
+  return totals;
 }
 
 /**
