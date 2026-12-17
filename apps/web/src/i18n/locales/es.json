@@ -2037,7 +2037,8 @@
       "bothStocks": "Rellena el stock absoluto o el relativo, no los dos.",
       "relativeStockNeedsControl": "El stock relativo solo sirve para productos que ya tienen control de stock.",
       "invalidMinUnits": "Unidades mínimas no válidas: «{{value}}».",
-      "stockColumnsIgnored": "Sin control de stock, las columnas de stock no se usan."
+      "stockColumnsIgnored": "Sin control de stock, las columnas de stock no se usan.",
+      "noRows": "El archivo no tiene ninguna fila con datos."
     }
   },
   "closing": {

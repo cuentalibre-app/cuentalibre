@@ -418,7 +418,7 @@ export function previewCatalogImport(kind: CatalogImportKind, table: string[][])
     kind,
     rows,
     newFamilies: newFamilyKeys.size,
-    fileErrors: rows.length ? [] : ["El archivo no tiene ninguna fila con datos."],
+    fileErrors: rows.length ? [] : [t("catalog.spreadsheet.noRows")],
   };
 }
 
