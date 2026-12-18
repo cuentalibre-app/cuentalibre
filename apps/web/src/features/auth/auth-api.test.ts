@@ -4,12 +4,12 @@ import { sessionState } from "./session";
 
 vi.mock("./session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./session")>()),
-  sessionState: vi.fn(() => "app"),
+  sessionState: vi.fn(() => "connected"),
 }));
 
 describe("signInMethods", () => {
   afterEach(() => {
-    vi.mocked(sessionState).mockReturnValue("app");
+    vi.mocked(sessionState).mockReturnValue("connected");
     vi.restoreAllMocks();
   });
 
