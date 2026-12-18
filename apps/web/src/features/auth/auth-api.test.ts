@@ -1,5 +1,35 @@
-import { describe, expect, it } from "vitest";
-import { AuthError, authErrorMessage, oauthErrorMessage, slugFor } from "./auth-api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AuthError, authErrorMessage, oauthErrorMessage, signInMethods, slugFor } from "./auth-api";
+import { sessionState } from "./session";
+
+vi.mock("./session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./session")>()),
+  sessionState: vi.fn(() => "app"),
+}));
+
+describe("signInMethods", () => {
+  afterEach(() => {
+    vi.mocked(sessionState).mockReturnValue("app");
+    vi.restoreAllMocks();
+  });
+
+  it("uses the sample instance flags in demo without requesting the API", async () => {
+    vi.mocked(sessionState).mockReturnValue("demo");
+    const fetch = vi.spyOn(globalThis, "fetch");
+
+    await expect(signInMethods()).resolves.toEqual({
+      google: false,
+      email: true,
+      billing: true,
+      ai: true,
+      chat: true,
+      newsletter: true,
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    fetch.mockRestore();
+    expect(sessionState).toHaveBeenCalled();
+  });
+});
 
 describe("slugFor", () => {
   it("makes a URL-safe slug with a unique suffix", () => {
