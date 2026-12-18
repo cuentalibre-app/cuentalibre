@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 import { DemoBanner } from "@/features/auth/session-gate";
 import { VerifyEmailBanner } from "@/features/auth/verify-email-banner";
+import { CertificateProvider, CertificateBanner } from "@/features/settings/certificate-status";
 import { ReadOnlyBanner } from "@/features/settings/read-only-banner";
 import { SubscribedNotice } from "@/features/settings/subscribed-notice";
 import { FirstRunTour } from "@/features/tour/first-run-tour";
@@ -39,6 +40,7 @@ function Banners() {
     <div ref={ref} className="sticky top-0 z-30">
       <DemoBanner />
       <ReadOnlyBanner />
+      <CertificateBanner />
       <SubscribedNotice />
       <VerifyEmailBanner />
       <CommandErrorNotice />
@@ -53,7 +55,7 @@ export function AppLayout() {
   const helpChat = useHelpChatAvailable();
 
   return (
-    <>
+    <CertificateProvider>
       <Banners />
       {/* On wide screens the row fills the window and the main panel scrolls inside it, keeping its corners */}
       <div className="relative isolate flex min-h-[calc(100dvh-var(--banners-h,0px))] bg-canvas lg:h-[calc(100dvh-var(--banners-h,0px))]">
@@ -82,6 +84,6 @@ export function AppLayout() {
       </div>
       {helpChat && <HelpChatSheet />}
       <FirstRunTour />
-    </>
+    </CertificateProvider>
   );
 }

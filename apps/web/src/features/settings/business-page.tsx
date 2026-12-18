@@ -18,6 +18,7 @@ import {
   profileErrors,
 } from "./settings-model";
 import { settingsStore, useSettings } from "./settings-store";
+import { CertificateSection } from "./certificate-section";
 import { Page } from "@/components/page";
 
 /** How the issuer block of an invoice will look with the current draft. */
@@ -226,6 +227,7 @@ export function BusinessPage() {
                 </Field>
               </div>
             </Section>
+            <CertificateSection dirty={dirty} />
           </div>
 
           <InvoicePreview profile={draft} />

@@ -72,7 +72,7 @@ export type Authority = {
       deployment: "selfHosted";
       environment: VerifactuEnvironment;
       profile: (tx: Tx) => Promise<Producer | null>;
-      local: Lookup<{ organizationId: string; credential: Credential }>;
+      local: Lookup<{ organizationId: string; credential: Credential; fingerprint?: string }>;
     }
 );
 
@@ -97,6 +97,7 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     !(active.activeFrom <= at)
   )
     denied();
+  let verificationId = active.verificationId;
   let credential: Credential | null;
   let producer: Producer | null;
   let environment: VerifactuEnvironment;
@@ -131,6 +132,7 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     const local = await authority.local(tx, organizationId).catch(denied);
     if (!local || local.organizationId !== organizationId) denied();
     credential = local.credential;
+    if (local.fingerprint) verificationId += "/" + local.fingerprint;
   }
   const now = new Date();
   if (
@@ -167,5 +169,5 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     producer,
     environment,
   };
-  return { installation, credential, verificationId: active.verificationId };
+  return { installation, credential, verificationId };
 }
