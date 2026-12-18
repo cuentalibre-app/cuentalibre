@@ -18,7 +18,7 @@ export function certificateCredential(
 ): Credential {
   const leaf = new X509Certificate(cert);
   const subject = leaf.toLegacyObject().subject;
-  const id = subject.organizationIdentifier ?? subject.serialNumber;
+  const id = subject.organizationIdentifier ?? subject["2.5.4.97"] ?? subject.serialNumber;
   const holder = typeof id === "string" ? id.replace(/^(IDCES-|VATES-)/, "") : "";
   if (
     !checkSpanishTaxId(holder).valid ||

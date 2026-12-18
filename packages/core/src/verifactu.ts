@@ -1,6 +1,7 @@
 import { aeatFiler, filerTaxId, type FilerProfile } from "./aeat-files";
 import { COUNTRY_CODES, checkSpanishTaxId, countryOf, SPAIN } from "./contacts";
 import {
+  addDays,
   invoiceTotals,
   isSupportedDate,
   missingIssuerFields,
@@ -227,4 +228,14 @@ export function verifactuNeedsAttention(record: { status: string; generatedAt: s
       (!!record.pause && record.pause !== "reconciling") ||
       now - Date.parse(record.generatedAt) >= 60 * 60 * 1000)
   );
+}
+
+/** Madrid calendar days for reminders, exact validity instant for authorization. */
+export function certificateWarning(expires: Date, now: Date) {
+  if (expires <= now) return "expired";
+  const day = verifactuToday(expires);
+  const today = verifactuToday(now);
+  if (day <= addDays(today, 7)) return "week";
+  if (day <= addDays(today, 30)) return "month";
+  return null;
 }

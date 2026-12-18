@@ -113,3 +113,15 @@ export const censusCheck = pgTable(
   },
   (t) => [primaryKey({ columns: [t.organizationId, t.taxId, t.name] })],
 );
+
+export const localCertificate = pgTable("verifactu_certificate", {
+  organizationId: uuid()
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  holder: text().notNull(),
+  taxId: text().notNull(),
+  fingerprint: text().notNull(),
+  expires: timestamp({ withTimezone: true }).notNull(),
+  sealed: text().notNull(),
+  notified: integer(),
+});

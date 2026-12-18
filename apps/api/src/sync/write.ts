@@ -34,6 +34,8 @@ export interface Scope {
   userId: string | null;
   /** Server-side record writer for an enabled organization. Never part of a command. */
   authority?: Authority | null;
+  /** Private operation under the same lock as issuance, never serialized into the change feed. */
+  certificateChange?: (tx: Tx) => Promise<void>;
   registerVerifactu?: RegisterVerifactuInvoice;
 }
 
@@ -59,6 +61,7 @@ export function applyCommands(
   return db.transaction(async (tx) => {
     await lockOrganization(tx, scope.organizationId);
 
+    if (scope.certificateChange) await scope.certificateChange(tx);
     const touched: RecordRef[] = [];
     for (const command of commands) {
       const refs = await apply(tx, scope, command, viesChecks);

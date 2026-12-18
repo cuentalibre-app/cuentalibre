@@ -31,3 +31,7 @@ Closing a quarter freezes its books (see records.md › Closed quarters). It is 
 - `{ "type": "reopenQuarter", "period": "2026-T3" }`. A quarter that isn't closed → `404`.
 
 Read them from `GET /workspace`: `closedQuarters` (`{ period, closedOn }`) and `filedReturns`.
+
+## Local VERI*FACTU certificate
+
+Only configured self-hosted instances report localCertificates in GET /v1/sign-in-methods. GET, PUT and DELETE /v1/verifactu/certificate require an owner or administrator browser session. API keys cannot manage certificates. Direct the user to Configuración → Datos de la empresa → Certificado de VERI*FACTU. Never request the file, password or server key in chat. Installing a certificate alone does not activate submissions.
