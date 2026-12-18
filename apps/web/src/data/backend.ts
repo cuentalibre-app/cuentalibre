@@ -1,4 +1,5 @@
 import type {
+  CertificateStatus,
   CensusPair,
   CensusResult,
   ApiKey,
@@ -63,6 +64,11 @@ export interface Backend {
     pdfUrl(invoiceId: string): string;
   };
   verifactuResponses?(id: string): string;
+  certificate?: {
+    status(): Promise<CertificateStatus>;
+    save(data: FormData): Promise<CertificateStatus>;
+    remove(organizationId: string): Promise<CertificateStatus>;
+  };
   census?: { available(): Promise<boolean>; check(pairs: CensusPair[]): Promise<CensusResult[]> };
   /** Asks VIES about a VAT number of another EU member state; nothing saved. Without a server there is no VIES. */
   checkVies?(request: ViesCheckRequest): Promise<ViesCheck>;

@@ -4,6 +4,7 @@ import { invoiceTotals } from "./invoices";
 import { cents } from "./money";
 import { model303 } from "./tax-returns";
 import {
+  certificateWarning,
   priorRejection,
   verifactuPeriod,
   verifactuNeedsAttention,
@@ -270,4 +271,14 @@ describe("VERI*FACTU delivery", () => {
     expect(verifactuNeedsAttention(record, 3600000)).toBe(true);
     expect(verifactuNeedsAttention({ ...record, pause: "authorization" }, 1)).toBe(true);
   });
+});
+
+it("warns at 30 and 7 Madrid calendar days and expires at the precise instant", () => {
+  const expiry = new Date("2026-03-31T22:15:00Z");
+  const check = (at: string) => certificateWarning(expiry, new Date(at));
+  expect(check("2026-03-01T22:59:59Z")).toBeNull();
+  expect(check("2026-03-01T23:00:00Z")).toBe("month");
+  expect(check("2026-03-24T23:00:00Z")).toBe("week");
+  expect(check("2026-03-31T22:14:59Z")).toBe("week");
+  expect(check(expiry.toISOString())).toBe("expired");
 });

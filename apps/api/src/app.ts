@@ -28,6 +28,8 @@ import { purchaseRoutes } from "./routes/purchases";
 import { syncRoutes } from "./routes/sync";
 import type { FileStorage } from "./storage";
 import type { Authority } from "./verifactu/authority";
+import { certificateConfig } from "./verifactu/certificate";
+import { certificateRoutes } from "./routes/certificate";
 import { verifactuRoutes } from "./routes/verifactu";
 import { viesRoutes } from "./routes/vies";
 import { viesService, type Vies } from "./vies";
@@ -141,11 +143,13 @@ export function createApp({
   });
 
   // Not basePath(): OpenAPIHono's copy of the app drops the notFound handler.
+  const localConfig = !billing && authority?.deployment !== "cloud" && !env.STRIPE_SECRET_KEY && certificateConfig(env);
   const routes = app
     .route(
       "/v1",
       metaRoutes(
         {
+          ...(localConfig && { localCertificates: true as const }),
           google: hasGoogleSignIn(env),
           email: Boolean(mailer),
           billing: Boolean(billing),
@@ -167,6 +171,8 @@ export function createApp({
     .route("/v1", emailRoutes)
     .route("/v1", helpChatRoutes)
     .route("/v1", apiKeyRoutes(auth));
+
+  if (localConfig) routes.route("/v1", certificateRoutes(localConfig, env.WEB_ORIGIN));
   if (billing) routes.route("/v1", billingRoutes(billing, env.WEB_ORIGIN, accountMailer));
   if (newsletter) routes.route("/v1", newsletterRoutes(newsletter));
   routes.openAPIRegistry.registerComponent("securitySchemes", "apiKey", {

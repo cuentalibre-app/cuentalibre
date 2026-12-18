@@ -21,6 +21,7 @@ const health = createRoute({
 });
 
 const signInMethodsSchema = z.object({
+  localCertificates: z.literal(true).optional(),
   google: z.boolean(),
   email: z.boolean(),
   billing: z.boolean(),

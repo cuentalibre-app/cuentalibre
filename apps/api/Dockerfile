@@ -30,6 +30,7 @@ ARG UPDATE_CHECK=""
 RUN VITE_VERSION="${VERSION#v}" VITE_UPDATE_CHECK="$UPDATE_CHECK" VITE_API_URL=/ pnpm --filter @cuentalibre/web exec vite build
 
 FROM node:26-alpine AS api
+RUN apk add --no-cache openssl
 # The commit, for error reports: CI passes --build-arg SENTRY_RELEASE=<sha>.
 ARG SENTRY_RELEASE=""
 ENV NODE_ENV=production STORAGE_DIR=/app/data/files SENTRY_RELEASE=$SENTRY_RELEASE
