@@ -4,6 +4,7 @@ import { sessionState } from "./session";
 
 vi.mock("./session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./session")>()),
+  API_URL: "https://api.example.test",
   sessionState: vi.fn(() => "connected"),
 }));
 
@@ -26,8 +27,15 @@ describe("signInMethods", () => {
       newsletter: true,
     });
     expect(fetch).not.toHaveBeenCalled();
-    fetch.mockRestore();
-    expect(sessionState).toHaveBeenCalled();
+  });
+
+  it("uses the API's flags on the sign-in page and shares the request", async () => {
+    vi.mocked(sessionState).mockReturnValue("signed-out");
+    const flags = { google: true, email: false, billing: false, ai: false, chat: false, newsletter: false };
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(flags));
+
+    await expect(Promise.all([signInMethods(), signInMethods()])).resolves.toEqual([flags, flags]);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://api.example.test/v1/sign-in-methods");
   });
 });
 

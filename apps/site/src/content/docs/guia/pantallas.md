@@ -674,13 +674,6 @@ Dirección: /configuracion/ayuda
 - Botones de arriba: «Volver a configuración».
 - cuentalibre: «Changelog», «Guía de uso», «Sitio web», «Código fuente», «Copiar email», «Escríbenos», «Comunidad en Discord», «Informar de un problema», «Aviso legal», «Privacidad», «Cookies», «Términos».
 
-## Crear cuenta
-
-Dirección: /registro
-
-- Botones de arriba: «Mostrar contraseña»; «términos del servicio»; «política de privacidad»; «Entrar»; «Probar la demo sin cuenta».
-- «cuentalibre, página de inicio», Nombre, Email, Contraseña, «Aviso legal», «Privacidad», «Cookies», «Términos».
-
 ## Editar cliente
 
 Dirección: /contactos/clientes/:id/editar
@@ -702,10 +695,3 @@ Dirección: /contactos/proveedores/:id/editar
 - Datos de contacto: lo mismo que en Nuevo proveedor.
 - Condiciones por defecto: Descuento, Retención, Método de pago.
 - Otros: Personalizado 1, Personalizado 2, Notas, Etiquetas, «Añadir etiqueta», «Quitar etiqueta».
-
-## Hola de nuevo
-
-Dirección: /entrar
-
-- Botones de arriba: «Mostrar contraseña»; «Entrar»; «Crear cuenta»; «Probar la demo sin cuenta».
-- «cuentalibre, página de inicio», Email, Contraseña, «Aviso legal», «Privacidad», «Cookies», «Términos».
