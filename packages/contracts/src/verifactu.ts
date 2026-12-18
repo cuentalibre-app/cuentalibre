@@ -36,3 +36,16 @@ export const correctVerifactuSchema = z.strictObject({
   ]),
 });
 export type CorrectVerifactu = z.infer<typeof correctVerifactuSchema>;
+
+export const certificateStatusSchema = z.strictObject({
+  organizationId: z.uuid(),
+  certificate: z
+    .strictObject({
+      holder: z.string(),
+      taxId: z.string(),
+      expires: z.iso.datetime(),
+      warning: z.enum(["month", "week", "expired"]).nullable(),
+    })
+    .nullable(),
+});
+export type CertificateStatus = z.infer<typeof certificateStatusSchema>;

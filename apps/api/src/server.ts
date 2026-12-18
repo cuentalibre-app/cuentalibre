@@ -10,6 +10,9 @@ import { createAccountMailer, createMailer } from "./email/mailer";
 import { emailHandler } from "./email/messages";
 import { loadEnv } from "./env";
 import { handleUncaughtErrors, startErrorReporting, stopErrorReporting } from "./error-reporting";
+import type { Authority } from "./verifactu/authority";
+import { certificateConfig, localCredentials } from "./verifactu/certificate";
+import { startReminders } from "./verifactu/reminders";
 import { deliveryHandler } from "./verifactu/worker";
 import { startWorker } from "./outbox/worker";
 import { createNewsletter } from "./newsletter";
@@ -25,8 +28,17 @@ const accountMailer = createAccountMailer(env);
 const billing = createBilling(env);
 const chatProvider = createChatProvider(env);
 const newsletter = createNewsletter(env);
-// No live sender until #264, #265 and #269 supply verified installation credentials.
-const authority = null;
+const localConfig = !billing && !env.STRIPE_SECRET_KEY && certificateConfig(env);
+// Fail closed until the activation (#265) and declaration (#269) stores are available.
+const authority: Authority | null = localConfig
+  ? {
+      deployment: "selfHosted",
+      environment: localConfig.environment,
+      local: localCredentials(localConfig),
+      activation: async () => null,
+      profile: async () => null,
+    }
+  : null;
 const app = createApp({
   authority,
   db,
@@ -45,6 +57,8 @@ const app = createApp({
   },
 });
 
+const stopReminders =
+  localConfig && accountMailer ? startReminders(db, accountMailer, env.HA_AVISOS_WEBHOOK) : async () => {};
 const stopWorker = startWorker(db, {
   verifactu: deliveryHandler(db, authority, env.HA_AVISOS_WEBHOOK),
   email: emailHandler(db, storage, mailer),
@@ -71,7 +85,10 @@ const server = serve(
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () =>
     server.close(
-      () => void Promise.all([stopWorker(), stopRetention(), stopErrorReporting()]).then(() => process.exit(0)),
+      () =>
+        void Promise.all([stopWorker(), stopReminders(), stopRetention(), stopErrorReporting()]).then(() =>
+          process.exit(0),
+        ),
     ),
   );
 }

@@ -611,3 +611,19 @@ it("keeps background alerts free of fiscal data and ignores monitoring outages",
     webhook.mockRestore();
   }
 });
+
+it("pauses issuance and pending deliveries until a local credential is renewed", async () => {
+  const a = await setup();
+  await a.issue(undefined, a.self);
+  a.local.credential.validUntil = new Date(0);
+  await expect(a.issue(undefined, a.self)).rejects.toThrow("authorization");
+  expect(await dispatch(db, a.id, a.self)).toBe("suspended");
+  expect(a.send).not.toHaveBeenCalled();
+  expect(await a.chain()).toHaveLength(1);
+  a.self.local = async () => null;
+  expect(await dispatch(db, a.id, a.self)).toBe("suspended");
+  a.self.local = async () => ({ ...a.local, credential: { ...a.local.credential, ...period }, fingerprint: "renewed" });
+  expect(await dispatch(db, a.id, a.self)).toBe("answered");
+  expect(a.send).toHaveBeenCalledTimes(1);
+  expect((await a.receipts())[0]?.result?.status).toBe("Correcto");
+});
