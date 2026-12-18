@@ -7,7 +7,7 @@ import { lockOrganization } from "../sync/write";
 import type { Authority } from "./authority";
 import { dispatch } from "./dispatch";
 
-async function notify(url: string, failed: boolean) {
+export async function notify(url: string, failed: boolean, certificates = false) {
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -15,10 +15,15 @@ async function notify(url: string, failed: boolean) {
       signal: AbortSignal.timeout(3000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        origen: "cuentalibre-verifactu",
+        origen: certificates ? "cuentalibre-certificados" : "cuentalibre-verifactu",
         estado: failed ? "error" : "ok",
-        titulo: "Envío de registros VERI*FACTU",
-        mensaje: failed ? "El servicio de envío necesita revisión." : "El servicio funciona correctamente.",
+        titulo: certificates ? "Avisos de caducidad de certificados" : "Envío de registros VERI*FACTU",
+        mensaje:
+          certificates && failed
+            ? "No se han podido completar los avisos de caducidad."
+            : failed
+              ? "El servicio de envío necesita revisión."
+              : "El servicio funciona correctamente.",
         detalle: "",
       }),
     });

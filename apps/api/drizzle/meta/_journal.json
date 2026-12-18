@@ -239,6 +239,13 @@
       "when": 1797545782617,
       "tag": "0033_verifactu_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797624966527,
+      "tag": "0034_verifactu_certificate",
+      "breakpoints": true
     }
   ]
 }
