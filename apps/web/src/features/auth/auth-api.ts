@@ -1,7 +1,8 @@
 import { t } from "@/i18n";
+import { demoSignInMethods } from "@/mocks/sign-in-methods";
 import { newId } from "@cuentalibre/core";
 import type { BillingPeriod, SyncCommand } from "@cuentalibre/contracts";
-import { API_URL, ONBOARDING_PATH, RESET_PASSWORD_PATH, SIGN_UP_PATH, signInPath } from "./session";
+import { API_URL, ONBOARDING_PATH, RESET_PASSWORD_PATH, SIGN_UP_PATH, sessionState, signInPath } from "./session";
 
 /** Better Auth rejected the request; `code` says why. */
 export class AuthError extends Error {
@@ -120,7 +121,8 @@ export interface SignInMethods {
 let methods: Promise<SignInMethods> | undefined;
 
 /** Asked once per load: several parts of a screen want it. */
-export const signInMethods = () => (methods ??= fetchSignInMethods());
+export const signInMethods = (): Promise<SignInMethods> =>
+  sessionState() === "demo" ? Promise.resolve(demoSignInMethods) : (methods ??= fetchSignInMethods());
 
 async function fetchSignInMethods(): Promise<SignInMethods> {
   try {
