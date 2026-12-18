@@ -79,3 +79,13 @@ Al cerrar un trimestre se congelan sus libros (ver [Trimestres cerrados](/docs/a
 - `{ "type": "reopenQuarter", "period": "2026-T3" }` lo reabre. Si no estaba cerrado, responde `404`.
 
 Los trimestres cerrados (`closedQuarters`, `{ period, closedOn }`) y los modelos presentados (`filedReturns`) están en `GET /v1/workspace`.
+
+## Certificado local de VERI*FACTU
+
+Solo aparece en instalaciones propias configuradas con `localCertificates: true` en `GET /v1/sign-in-methods`. Requiere una sesión de propietario o administrador. Cloud no expone estas rutas y las claves de API no dan acceso.
+
+- `GET /v1/verifactu/certificate` devuelve `organizationId` y `certificate`. Este último es nulo o contiene `holder`, `taxId`, `expires` y `warning` (nulo, `month`, `week` o `expired`).
+- `PUT /v1/verifactu/certificate` instala o sustituye el certificado mediante `multipart/form-data` con `organizationId`, `file` (.p12 o .pfx de hasta 512 KB) y `password`. Un fallo conserva el anterior.
+- `DELETE /v1/verifactu/certificate?organizationId=…` retira el certificado y conserva los registros pendientes.
+
+Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el mismo estado que la consulta. Si la validación falla, el error 400 distingue `certificate_file`, `certificate_password`, `certificate_key`, `certificate_future`, `certificate_expired`, `certificate_qualification` y `certificate_holder`. El error 503 `certificate_service` indica que no se pudo ejecutar la comprobación. La respuesta nunca incluye la contraseña ni la clave privada.

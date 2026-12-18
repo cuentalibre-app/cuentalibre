@@ -233,6 +233,12 @@ export function createApiBackend(
     },
 
     verifactuResponses: (id) => `${baseUrl}/v1/sales-documents/${encodeURIComponent(id)}/verifactu-responses`,
+    certificate: {
+      status: () => request("/v1/verifactu/certificate", {}, true),
+      save: (body) => request("/v1/verifactu/certificate", { method: "PUT", body }),
+      remove: (organizationId) =>
+        request("/v1/verifactu/certificate?organizationId=" + encodeURIComponent(organizationId), { method: "DELETE" }),
+    },
     census: {
       available: () => request("/v1/census-checks", {}, true),
       check: (pairs) => request("/v1/census-checks", { method: "POST", body: JSON.stringify(pairs) }),

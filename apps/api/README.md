@@ -59,6 +59,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 - `GET /v1/workspace`, `GET /v1/sync`, `POST /v1/commands`: what the web app uses to load, follow and change the data.
 - `/v1/contacts`, `/v1/sales-documents`, `/v1/invoices`, `/v1/purchase-invoices`, `/v1/expenses`: the public API.
 - `/v1/census-checks`, `/v1/sales-documents/{id}/verifactu-responses`.
+- `/v1/verifactu/certificate` (configured self-hosted installations only).
 - `/v1/files`, `/v1/emails`, `/v1/vies-checks`, `/v1/purchases/extract`, `/v1/help-chat`, `/v1/api-keys`, `/v1/billing`.
 
 ## How it works
@@ -67,7 +68,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 
 **Invoices.** Drafts, quotes and delivery notes are plain records. An invoice only exists through the `issue` command (`src/sync/sales.ts`), which gives it the next gapless number of its series, freezes the client's data and totals, and checks the client in VIES for intra-EU invoices (`src/vies.ts`). After that it is corrected with a rectifying invoice.
 
-**VERI*FACTU (pending activation).** The API and outbox worker must share the same server-side authority provider. None is configured until #264, #265 and #269. Missing verification suspends delivery. A remote denial needs a new verification ID before recovery. The worker reconciles uncertain attempts by invoice, installation and fingerprint before retrying. `correctVerifactu` appends a record for an eligible identity error without changing the invoice. The optional monitoring webhook receives only generic service health information.
+**VERI\*FACTU (pending activation).** The API and outbox worker must share the same server-side authority provider. The local certificate provider still requires activation (#265) and a producer declaration (#269). Missing verification suspends delivery. A remote denial needs a new verification ID before recovery. The worker reconciles uncertain attempts by invoice, installation and fingerprint before retrying. `correctVerifactu` appends a record for an eligible identity error without changing the invoice. The optional monitoring webhook receives only generic service health information.
 
 **Closed quarters.** Closing a quarter stores its filed returns (`filed_return`) and locks the documents in it: only payments, tags, attachments and private notes can change (`409 quarter_closed`).
 
@@ -102,3 +103,15 @@ CI fails if the migrations are out of date with the schema.
 ## Tests
 
 Integration tests run against a real Postgres: the `cuentalibre_test` database on the compose server, or `TEST_DATABASE_URL`. Each run wipes and migrates it.
+
+## Local VERI*FACTU certificates
+
+Only on a self-hosted installation, configure HTTPS and OpenSSL 3 or later (included in the image). Set these runtime variables together. They are separate from producer and Cloud credentials.
+
+- `VERIFACTU_CERTIFICATE_KEY` is a fresh 32-byte key from `openssl rand -base64 32`. Back it up separately from PostgreSQL. Replacing it requires re-enrolling each certificate. Keep it out of images and source control.
+- `VERIFACTU_TRUSTED_ISSUERS` is the path to a PEM bundle of approved **direct issuing CA certificates**. Mount it read-only in the application container, for example `/srv/cuentalibre/issuers.pem:/run/verifactu/issuers.pem:ro`. Do not use the system web trust store or uploaded certificates.
+- `VERIFACTU_QUALIFIED_POLICIES` lists the comma-separated numeric policy OIDs approved for qualified holders or representatives under those issuers. Check the provider's policies and the trusted list before adding them. Maintain these pins as issuers change. Verification checks the local trust configuration and validity, without fetching a live trust list or revocation status.
+
+The session-only `/v1/verifactu/certificate` route accepts one PKCS#12 certificate and matching private key per business. Only the leaf and key are sealed with AES-256-GCM and the organization ID as associated data. A replacement must pass the same checks. Keep request body logging off at the reverse proxy. Configure SMTP for owner reminders. The optional `HA_AVISOS_WEBHOOK` receives the reminder job's success or failure without customer data.
+
+Enrollment alone cannot enable submissions or census access. Both still require a verified activation and producer declaration. Test mode never sends census requests.

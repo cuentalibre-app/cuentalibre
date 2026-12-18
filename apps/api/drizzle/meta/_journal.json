@@ -274,6 +274,13 @@
       "when": 1797881400033,
       "tag": "0038_verifactu_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797881400034,
+      "tag": "0039_verifactu_certificate",
+      "breakpoints": true
     }
   ]
 }
