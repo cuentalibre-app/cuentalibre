@@ -259,3 +259,10 @@ Tickets, the autónomo fee, fees and anything without a full invoice. The amount
 ## Closed quarters
 
 While a quarter is closed, issued invoices (by `issuedOn`), received invoices (by `bookedOn`) and expenses (by `date`) in it only take changes to payments, tags, attachments and private notes. Creating, deleting, issuing or moving records into or out of it → `409 quarter_closed`. Drafts, quotes and delivery notes have no legal effect and aren't locked. The user reopens it in the app (or with `reopenQuarter`, see settings.md).
+
+## VERI*FACTU delivery and census (activation pending)
+
+- An invoice's optional, read-only `verifactu` includes `revision` (from 0), `generatedAt`, `status` (pending, accepted, warnings, rejected), `hasResponse` and any `code`, `description`, `csv` or `pause` (authorization, fault, reconciling). Follow sync. Never issue again because of a timeout, suspension or duplicate. Registered invoice data cannot be revised or deleted even in an open quarter.
+- When `hasResponse`, `GET /sales-documents/{id}/verifactu-responses` returns JSON with each revision, receivedAt and xml, excluding other invoice lines. A missing history returns 404.
+- Only if `verifactu.correction` is present and the user confirms a record error, send `{type:"correctVerifactu",id,revision,changes}` in `POST /commands`. For target `recipient`, use `{recipient:{taxId,name}}`. For `issuer`, only `{issuerName}`. This appends a record and leaves the invoice untouched. A rectifying invoice is a separate operation. Check the latest state on 409 `verifactu_stale`. Stop on 400 `verifactu_correction` or 403 `verifactu_unauthorized`.
+- Check `GET /census-checks` first. Only when true, `POST /census-checks` takes 1–100 Spanish `{taxId,name}` pairs as an array. Results in order are identified, unknown, similar, inactive, revoked or unprocessed. Other than identified, cached results expire after 24 hours. Cloud requires separate census permission. Never treat a 503 `census_unavailable` as identification.

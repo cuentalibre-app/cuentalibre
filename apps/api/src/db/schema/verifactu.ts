@@ -1,3 +1,4 @@
+import type { CensusResult } from "@cuentalibre/contracts";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -46,6 +47,9 @@ export const verifactuOutbox = pgTable(
   {
     organizationId: uuid().notNull(),
     position: integer().notNull(),
+    incident: boolean().notNull().default(false),
+    hasResponse: boolean().notNull().default(false),
+    uncertain: boolean().notNull().default(false),
     result: jsonb().$type<LineResult>(),
     csv: text(),
     answeredAt: timestamp({ withTimezone: true }),
@@ -76,4 +80,36 @@ export const verifactuFlow = pgTable("verifactu_flow", {
   lockedUntil: timestamp({ withTimezone: true }),
   incident: boolean().notNull().default(false),
   fault: text(),
+  failures: integer().notNull().default(0),
+  suspended: boolean().notNull().default(false),
+  deniedVerification: text(),
 });
+
+/** One original SOAP envelope per attempt, even for a thousand-line batch. */
+export const verifactuResponse = pgTable(
+  "verifactu_response",
+  {
+    id: uuid().primaryKey(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    positions: integer().array().notNull(),
+    receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    xml: text().notNull(),
+  },
+  (t) => [index().on(t.organizationId)],
+);
+
+export const censusCheck = pgTable(
+  "verifactu_census",
+  {
+    organizationId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    taxId: text().notNull(),
+    name: text().notNull(),
+    result: text().$type<CensusResult>().notNull(),
+    checkedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.organizationId, t.taxId, t.name] })],
+);

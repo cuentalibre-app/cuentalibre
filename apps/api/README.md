@@ -40,7 +40,7 @@ src/routes/            Route modules, defined with @hono/zod-openapi
 src/sync/              Commands, the workspace and the change feed
 src/storage/           Uploaded files: local disk or an S3-compatible bucket
 src/outbox/            Background jobs and the worker that runs them
-src/verifactu/         Internal billing records, authority checks and SOAP dispatch
+src/verifactu/         Billing records, authority checks, SOAP dispatch, reconciliation and census checks
 src/email/             Outgoing email: SMTP, the queue and the account emails
 src/ai/                Reading documents with AI, and the help chat
 src/billing/           Stripe, plans and the retention of unpaid organizations
@@ -58,6 +58,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 - `/v1/me`, `/v1/organization`: the signed-in user, their settings and the active organization.
 - `GET /v1/workspace`, `GET /v1/sync`, `POST /v1/commands`: what the web app uses to load, follow and change the data.
 - `/v1/contacts`, `/v1/sales-documents`, `/v1/invoices`, `/v1/purchase-invoices`, `/v1/expenses`: the public API.
+- `/v1/census-checks`, `/v1/sales-documents/{id}/verifactu-responses`.
 - `/v1/files`, `/v1/emails`, `/v1/vies-checks`, `/v1/purchases/extract`, `/v1/help-chat`, `/v1/api-keys`, `/v1/billing`.
 
 ## How it works
@@ -65,6 +66,8 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 **Sync.** The web app downloads the workspace at boot, applies its changes optimistically, sends them as commands and then follows the change feed. Every write goes through `applyCommands` (`src/sync/write.ts`): it locks the organization, validates each command and logs it in `change_log`, whose `seq` is the feed's cursor. Deletes leave a tombstone (`deleted_at`).
 
 **Invoices.** Drafts, quotes and delivery notes are plain records. An invoice only exists through the `issue` command (`src/sync/sales.ts`), which gives it the next gapless number of its series, freezes the client's data and totals, and checks the client in VIES for intra-EU invoices (`src/vies.ts`). After that it is corrected with a rectifying invoice.
+
+**VERI*FACTU (pending activation).** The API and outbox worker must share the same server-side authority provider. None is configured until #264, #265 and #269. Missing verification suspends delivery. A remote denial needs a new verification ID before recovery. The worker reconciles uncertain attempts by invoice, installation and fingerprint before retrying. `correctVerifactu` appends a record for an eligible identity error without changing the invoice. The optional monitoring webhook receives only generic service health information.
 
 **Closed quarters.** Closing a quarter stores its filed returns (`filed_return`) and locks the documents in it: only payments, tags, attachments and private notes can change (`409 quarter_closed`).
 

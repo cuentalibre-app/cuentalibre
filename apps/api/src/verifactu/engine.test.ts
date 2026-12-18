@@ -2,17 +2,27 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { newId, substitutionLines } from "@cuentalibre/core";
-import { verifactuFlow as flow, verifactuOutbox as outbox, verifactuRecord as records } from "../db/schema";
+import {
+  censusCheck,
+  session,
+  outbox as jobs,
+  verifactuFlow as flow,
+  verifactuOutbox as outbox,
+  verifactuRecord as records,
+} from "../db/schema";
 import { loadEnv } from "../env";
+import { RetryLater } from "../outbox/worker";
 import { applyCommands, lockOrganization } from "../sync/write";
 import { db } from "../test/harness";
 import { client, document, issuer, line, workspace } from "../test/sync";
 import type { Authority, Credential } from "./authority";
+import { checkCensus } from "./census";
+import { deliveryHandler } from "./worker";
 import { dispatch } from "./dispatch";
 import { system } from "./record";
 import { recordWriter, registerCorrection } from "./register";
 import { parseResponse } from "./response";
-import { submission } from "./xml";
+import { namespace, soap, submission } from "./xml";
 
 const accepted = readFileSync(new URL("./fixtures/accepted.xml", import.meta.url), "utf8");
 const fault =
@@ -32,6 +42,26 @@ const duplicate = answer(
   "3000",
   `<tikR:RegistroDuplicado><tik:IdPeticionRegistroDuplicado>ABC</tik:IdPeticionRegistroDuplicado><tik:EstadoRegistroDuplicado>Correcta</tik:EstadoRegistroDuplicado></tikR:RegistroDuplicado>`,
 );
+function consultation(record?: { hash: string; installation: string }) {
+  return `<s:Envelope xmlns:s="${soap}" xmlns:i="${namespace}SuministroInformacion.xsd"><s:Body>
+    <RespuestaConsultaFactuSistemaFacturacion xmlns="${namespace}RespuestaConsultaLR.xsd">
+    <Cabecera><i:ObligadoEmision><i:NIF>50123456Q</i:NIF></i:ObligadoEmision></Cabecera>
+    <PeriodoImputacion><Ejercicio>2026</Ejercicio><Periodo>10</Periodo></PeriodoImputacion>
+    <IndicadorPaginacion>N</IndicadorPaginacion>
+    <ResultadoConsulta>${record ? "ConDatos" : "SinDatos"}</ResultadoConsulta>
+    ${
+      record
+        ? `<RegistroRespuestaConsultaFactuSistemaFacturacion>
+    <IDFactura><i:IDEmisorFactura>50123456Q</i:IDEmisorFactura><i:NumSerieFactura>2026-0001</i:NumSerieFactura>
+    <i:FechaExpedicionFactura>05-10-2026</i:FechaExpedicionFactura></IDFactura>
+    <DatosRegistroFacturacion><SistemaInformatico><i:NumeroInstalacion>${record.installation}</i:NumeroInstalacion>
+    <i:IdSistemaInformatico>CL</i:IdSistemaInformatico><i:NIF>B12345674</i:NIF></SistemaInformatico>
+    <Huella>${record.hash}</Huella></DatosRegistroFacturacion>
+    <EstadoRegistro><EstadoRegistro>Correcto</EstadoRegistro></EstadoRegistro></RegistroRespuestaConsultaFactuSistemaFacturacion>`
+        : ""
+    }
+    </RespuestaConsultaFactuSistemaFacturacion></s:Body></s:Envelope>`;
+}
 const producer = { name: "Fabricante de prueba", taxId: "B12345674", address: "Calle Mayor 1" };
 const period = { validFrom: new Date(0), validUntil: new Date("2100-01-01") };
 const sellerId = "50123456Q";
@@ -41,6 +71,7 @@ async function setup() {
   const id = user.organizationId;
   const buyer = client();
   const activation = {
+    verificationId: newId(),
     organizationId: id,
     issuer: sellerId,
     activeFrom: new Date(0),
@@ -56,7 +87,15 @@ async function setup() {
     },
   };
   const send = vi.fn<Credential["send"]>().mockResolvedValue(accepted);
-  const grant = { organizationId: id, issuer: sellerId, proxy: "89890001K", power: "IZ860", revoked: false, ...period };
+  const grant = {
+    organizationId: id,
+    issuer: sellerId,
+    proxy: "89890001K",
+    power: "IZ860",
+    verified: true,
+    revoked: false,
+    ...period,
+  };
   const operator: Credential = { holder: grant.proxy, environment: "test", send, ...period };
   const env = loadEnv({
     VERIFACTU_ENV: "test",
@@ -158,7 +197,7 @@ it("uses the corrected invoice for a substitution and keeps the original amounts
 });
 
 it("matches reordered replies by fiscal ID, saves each result and honors flow control", async () => {
-  const { id, cloud, issue, send, receipts } = await setup();
+  const { id, cloud, issue, send, receipts, user, chain } = await setup();
   await issue();
   await issue();
   const second = answer("AceptadoConErrores", "2000")
@@ -171,6 +210,11 @@ it("matches reordered replies by fiscal ID, saves each result and honors flow co
       .replace(">60<", ">120<"),
   );
   expect(await dispatch(db, id, cloud)).toBe("answered");
+  const record = (await chain())[0]!.data;
+  const response = await user.request(`/v1/sales-documents/${record.id}/verifactu-responses`);
+  const [download] = (await response.json()) as { xml: string }[];
+  expect(download!.xml).not.toContain("2026-0002");
+  expect(parseResponse(download!.xml, [record])).toMatchObject({ kind: "reply", results: [{ status: "Correcto" }] });
   expect((await receipts()).map((r) => [r.result?.status, r.csv])).toEqual([
     ["Correcto", "TESTCSV123456789"],
     ["AceptadoConErrores", "TESTCSV123456789"],
@@ -189,15 +233,15 @@ it("retries the frozen record after a lost response, rechecking revocation and c
   await issue(); // Must stay outside the interrupted batch.
   await ready();
   grant.revoked = true;
-  await expect(dispatch(db, id, cloud)).rejects.toThrow("authorization");
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
   grant.revoked = false;
   operator.validUntil = new Date(0);
-  await expect(dispatch(db, id, cloud)).rejects.toThrow("authorization");
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
   operator.validUntil = period.validUntil;
-  expect(await dispatch(db, id, cloud)).toBe("reconcile");
   expect(send).toHaveBeenCalledOnce();
-  cloud.confirmedAbsent = async (_tx, org, attempt, positions) =>
-    org === id && !!attempt && positions.length === 1 && positions[0] === 1;
+  send.mockResolvedValueOnce(consultation());
+  expect(await dispatch(db, id, cloud)).toBe("absent");
+  expect(send.mock.calls[1]![0]).toContain("ConsultaFactuSistemaFacturacion");
   const renewed = vi.fn<Credential["send"]>().mockResolvedValue(duplicate);
   operator.send = renewed;
   env.VERIFACTU_PRODUCER_NAME = "New company";
@@ -228,13 +272,13 @@ it("recovers a dead sender's lease and ignores a late reply from the old attempt
   await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
   expect(await dispatch(db, id, cloud)).toBe("idle");
   await ready();
-  expect(await dispatch(db, id, cloud)).toBe("reconcile");
-  cloud.confirmedAbsent = async () => true;
+  send.mockResolvedValueOnce(consultation());
+  expect(await dispatch(db, id, cloud)).toBe("absent");
   expect(await dispatch(db, id, cloud)).toBe("answered");
   resolveLate(answer("Incorrecto", "1001"));
   expect(await first).toBe("stale");
   expect((await receipts())[0]?.result?.status).toBe("Correcto");
-  expect(send.mock.calls[1]![0]).toContain("<sf:Incidencia>S");
+  expect(send.mock.calls[2]![0]).toContain("<sf:Incidencia>S");
 });
 
 it("stops a whole-message fault without consuming records", async () => {
@@ -254,12 +298,12 @@ it("isolates grants and local credentials even with identical issuer NIFs", asyn
   await a.issue();
   await expect(b.issue()).rejects.toThrow("authorization");
   a.grant.proxy = sellerId;
-  await expect(dispatch(db, a.id, a.cloud)).rejects.toThrow("authorization");
+  expect(await dispatch(db, a.id, a.cloud)).toBe("suspended");
   b.local.organizationId = a.id;
   await expect(b.issue(undefined, b.self)).rejects.toThrow("authorization");
   b.local.organizationId = b.id;
   await b.issue(undefined, b.self);
-  await expect(dispatch(db, b.id, b.cloud)).rejects.toThrow();
+  expect(await dispatch(db, b.id, b.cloud)).toBe("suspended");
   expect(await dispatch(db, b.id, b.self)).toBe("answered");
   expect((await a.receipts())[0]?.answeredAt).toBeNull();
   expect(a.send).not.toHaveBeenCalled();
@@ -277,12 +321,17 @@ it("rejects foreign, incomplete or malformed receipts and chains corrections as 
   ]) {
     expect(() => parseResponse(xml, [first])).toThrow();
   }
-  send.mockResolvedValueOnce(answer("Incorrecto", "1001"));
+  send.mockResolvedValueOnce(answer("Incorrecto", "1193"));
   await dispatch(db, id, cloud);
   await db.transaction(async (tx) => {
     await lockOrganization(tx, id);
-    await registerCorrection(tx, cloud, id, first.id, {
-      recipient: { ...first.recipient, name: "Corrected & checked" },
+    await registerCorrection(tx, cloud, id, {
+      type: "correctVerifactu",
+      id: first.id,
+      revision: 0,
+      changes: {
+        recipient: { taxId: first.recipient.taxId, name: "Corrected & checked" },
+      },
     });
   });
   const rows = await chain();
@@ -317,4 +366,248 @@ it("blocks premature or suspended issuance, missing producers, mismatched creden
   expect(() => submission(Array(1001).fill(first))).toThrow("batch");
   expect(() => submission([first, { ...first, issuer: { ...first.issuer, taxId: "89890002E" } }])).toThrow("batch");
   expect(send).not.toHaveBeenCalled();
+});
+
+it("suspends in flight, retains the receipt and reconciles before sending the next invoice", async () => {
+  const { id, user, grant, send, issue, ready, chain, receipts, cloud } = await setup();
+  await issue();
+  const first = (await chain())[0]!.data;
+  send.mockImplementationOnce(async () => {
+    grant.revoked = true;
+    return accepted;
+  });
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
+  expect((await workspace(user)).salesDocuments[0]?.verifactu).toMatchObject({
+    status: "pending",
+    pause: "authorization",
+    csv: "TESTCSV123456789",
+  });
+  await ready();
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
+  grant.revoked = false;
+  grant.verified = false;
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
+  grant.verified = true;
+  await issue();
+  send.mockResolvedValueOnce(consultation(first));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect(send.mock.calls[1]![0]).toContain("ConsultaFactuSistemaFacturacion");
+  expect((await receipts())[0]).toMatchObject({ csv: "TESTCSV123456789", result: { status: "Correcto" } });
+  expect((await receipts())[1]?.answeredAt).toBeNull();
+  const route = `/v1/sales-documents/${first.id}/verifactu-responses`;
+  expect(await (await user.request(route)).json()).toMatchObject([{ xml: accepted }, { xml: consultation(first) }]);
+  const other = await setup();
+  expect((await other.user.request(route)).status).toBe(404);
+  send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0002"));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect(send.mock.calls[2]![0]).not.toContain("<sf:Incidencia>");
+});
+
+it("keeps a duplicate pending until the exact fingerprint is confirmed and preserves CSV", async () => {
+  const { id, user, cloud, issue, send, ready, chain, receipts } = await setup();
+  await issue();
+  send.mockResolvedValueOnce(duplicate);
+  await dispatch(db, id, cloud);
+  expect((await receipts())[0]?.answeredAt).toBeNull();
+  expect((await workspace(user)).salesDocuments[0]?.verifactu?.status).toBe("pending");
+  await ready();
+  const record = (await chain())[0]!.data;
+  send.mockResolvedValueOnce(consultation({ ...record, hash: "B".repeat(64) }));
+  expect(await dispatch(db, id, cloud)).toBe("fault");
+  expect((await receipts())[0]).toMatchObject({ answeredAt: null, csv: "TESTCSV123456789" });
+  expect(await dispatch(db, id, cloud)).toBe("idle");
+});
+
+it("does not retry a denied request under the same verification, even after the clock advances", async () => {
+  const { id, cloud, issue, send, ready, activation, chain } = await setup();
+  await issue();
+  send.mockResolvedValueOnce(fault.replace("Invalid header", "[4112]"));
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
+  await ready();
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
+  expect(send).toHaveBeenCalledOnce();
+  await expect(issue()).rejects.toThrow("authorization");
+  activation.verificationId = newId();
+  send.mockResolvedValueOnce(consultation((await chain())[0]!.data));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+});
+
+it("keeps the organization's work without a session during deletion grace, including long outages", async () => {
+  const { id, cloud, issue, send, ready, chain, receipts, grant } = await setup();
+  await issue();
+  // #36 revokes sessions at the start of grace. Retained work needs independent authority.
+  await db.delete(session).where(eq(session.activeOrganizationId, id));
+  const run = deliveryHandler(db, cloud);
+  const [job] = await db.select().from(jobs).where(eq(jobs.organizationId, id));
+  for (let n = 0; n < 14; n++) {
+    send.mockRejectedValueOnce(new Error("network"));
+    await expect(run(job!)).rejects.toBeInstanceOf(RetryLater);
+    const [state] = await db.select().from(flow).where(eq(flow.organizationId, id));
+    expect(state?.failures).toBe(n + 1);
+    expect(state!.nextAt!.getTime() - Date.now()).toBeGreaterThan(Math.min(3600, 60 * 2 ** n) * 1000 - 5000);
+    await ready();
+  }
+  grant.revoked = true;
+  await expect(run(job!)).rejects.toBeInstanceOf(RetryLater);
+  expect(send).toHaveBeenCalledTimes(14);
+  expect((await receipts())[0]?.answeredAt).toBeNull();
+  grant.revoked = false;
+  send.mockResolvedValueOnce(consultation((await chain())[0]!.data));
+  await run(job!);
+  expect((await db.select().from(jobs).where(eq(jobs.organizationId, id)))[0]?.doneAt).toBeTruthy();
+  expect((await receipts())[0]?.result?.status).toBe("Correcto");
+});
+
+it("only accepts identity changes matching the latest warning and leaves the issued invoice unchanged", async () => {
+  const { id, cloud, scope, issue, send, chain, receipts, user } = await setup();
+  await issue();
+  const first = (await chain())[0]!.data;
+  send.mockResolvedValueOnce(answer("AceptadoConErrores", "2001"));
+  await dispatch(db, id, cloud);
+  const before = await workspace(user);
+  const command = {
+    type: "correctVerifactu",
+    id: first.id,
+    revision: 0,
+    changes: { recipient: { taxId: first.recipient.taxId, name: "Nombre fiscal" } },
+  } as const;
+  const actor = { ...scope, authority: cloud };
+  await expect(applyCommands(db, actor, [{ ...command, changes: { issuerName: "Otro" } }])).rejects.toMatchObject({
+    code: "verifactu_correction",
+  });
+  await expect(
+    applyCommands(db, actor, [{ ...command, changes: { recipient: { taxId: "123", name: "Otro" } } }]),
+  ).rejects.toMatchObject({ code: "verifactu_correction" });
+  await applyCommands(db, actor, [command]);
+  await expect(applyCommands(db, actor, [command])).rejects.toMatchObject({ code: "verifactu_stale" });
+  expect((await chain())[1]!.data).toMatchObject({
+    correction: "N",
+    previous: { hash: first.hash },
+    recipient: command.changes.recipient,
+  });
+  expect((await receipts())[0]?.result?.code).toBe("2001");
+  const after = (await workspace(user)).salesDocuments[0]!;
+  expect(after.issued).toEqual(before.salesDocuments[0]?.issued);
+  expect(after.verifactu).toMatchObject({ revision: 1, status: "pending" });
+});
+
+it("separates census permission and caches pairs per organization, refreshing misses after a day", async () => {
+  const a = await setup(),
+    b = await setup();
+  const pairs = [
+    { name: "Norte & Sur", taxId: "B12345674" },
+    { name: "Norte", taxId: "50123456Q" },
+  ];
+  const census = vi.fn(async (xml: string) =>
+    xml.replaceAll("VNifV2Ent", "VNifV2Sal").replaceAll("</Nombre>", "</Nombre><Resultado>No identificado</Resultado>"),
+  );
+  a.operator.census = census;
+  a.local.credential.census = census;
+  b.local.credential.census = census;
+  await expect(checkCensus(db, a.id, a.cloud, pairs)).rejects.toThrow("authorization");
+  expect(census).not.toHaveBeenCalled();
+  expect(await checkCensus(db, a.id, a.self, pairs)).toEqual(["unknown", "unknown"]);
+  expect(census.mock.calls[0]![0]).toContain("Norte &amp; Sur");
+  await checkCensus(db, a.id, a.self, pairs);
+  expect(census).toHaveBeenCalledOnce();
+  await checkCensus(db, b.id, b.self, pairs);
+  await checkCensus(db, a.id, a.self, [{ ...pairs[0]!, name: "Norte SL" }]);
+  expect(census).toHaveBeenCalledTimes(3);
+  await db
+    .update(censusCheck)
+    .set({ checkedAt: new Date(0) })
+    .where(eq(censusCheck.organizationId, a.id));
+  await checkCensus(db, a.id, a.self, pairs);
+  expect(census).toHaveBeenCalledTimes(4);
+  a.local.credential.validUntil = new Date(0);
+  await expect(checkCensus(db, a.id, a.self, pairs)).rejects.toThrow("authorization");
+});
+
+it("marks the outage backlog without flagging later invoices or replaying confirmed lines", async () => {
+  const { id, cloud, issue, send, ready, chain, receipts } = await setup();
+  await issue();
+  await issue();
+  send.mockRejectedValueOnce(new Error("network"));
+  await dispatch(db, id, cloud);
+  await issue();
+  await ready();
+  send.mockResolvedValueOnce(consultation((await chain())[0]!.data)).mockResolvedValueOnce(consultation());
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect(await dispatch(db, id, cloud)).toBe("absent");
+  send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0002"));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect(send.mock.calls[3]![0]).not.toContain("2026-0003");
+  await issue();
+  await ready();
+  send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0003"));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect(send.mock.calls[4]![0]).toContain("<sf:Incidencia>S");
+  expect(send.mock.calls[4]![0]).not.toContain("2026-0004");
+  await ready();
+  send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0004"));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect(send.mock.calls[5]![0]).not.toContain("<sf:Incidencia>");
+  expect((await receipts()).every((r) => r.answeredAt)).toBe(true);
+});
+
+it("blocks issuer changes outside an issuer rejection and never changes the chain's tax ID", async () => {
+  const { id, cloud, scope, issue, send, chain, user, buyer } = await setup();
+  await issue();
+  await expect(applyCommands(db, scope, [{ type: "issue", data: document(buyer.id) }])).rejects.toThrow(
+    "authorization",
+  );
+  send.mockResolvedValueOnce(
+    answer("Incorrecto", "1109", "<tikR:DescripcionErrorRegistro>NIF del emisor</tikR:DescripcionErrorRegistro>"),
+  );
+  await dispatch(db, id, cloud);
+  const original = (await chain())[0]!;
+  expect((await workspace(user)).salesDocuments[0]?.verifactu?.correction?.target).toBe("issuer");
+  await applyCommands(db, { ...scope, authority: cloud }, [
+    { type: "correctVerifactu", id: original.invoiceId, revision: 0, changes: { issuerName: "Nombre fiscal" } },
+  ]);
+  expect((await chain())[1]!.data).toMatchObject({
+    issuer: { taxId: sellerId, name: "Nombre fiscal" },
+    recipient: original.data.recipient,
+    correction: "X",
+  });
+});
+
+it("requires a current, separate census permission even for cached Cloud results", async () => {
+  const { cloud, id, operator, grant, buyer } = await setup();
+  const permission = { ...grant };
+  cloud.censusPermission = async () => permission;
+  const census = vi.fn(async (xml: string) =>
+    xml.replaceAll("VNifV2Ent", "VNifV2Sal").replace("</Nombre>", "</Nombre><Resultado>Identificado</Resultado>"),
+  );
+  operator.census = census;
+  expect(await checkCensus(db, id, cloud, [buyer])).toEqual(["identified"]);
+  permission.revoked = true;
+  await expect(checkCensus(db, id, cloud, [buyer])).rejects.toThrow("authorization");
+  permission.revoked = false;
+  permission.organizationId = newId();
+  await expect(checkCensus(db, id, cloud, [buyer])).rejects.toThrow("authorization");
+  expect(census).toHaveBeenCalledOnce();
+});
+
+it("keeps background alerts free of fiscal data and ignores monitoring outages", async () => {
+  const { id, cloud, issue, send, ready, chain } = await setup();
+  await issue();
+  const [job] = await db.select().from(jobs).where(eq(jobs.organizationId, id));
+  const webhook = vi
+    .spyOn(globalThis, "fetch")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(new Response());
+  const run = deliveryHandler(db, cloud, "https://monitor.example.test");
+  try {
+    send.mockRejectedValueOnce(new Error("offline"));
+    await expect(run(job!)).rejects.toBeInstanceOf(RetryLater);
+    await ready();
+    send.mockResolvedValueOnce(consultation((await chain())[0]!.data));
+    await run(job!);
+    expect(webhook.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).estado)).toEqual(["error", "ok"]);
+    expect(JSON.stringify(webhook.mock.calls)).not.toContain(id);
+    expect(JSON.stringify(webhook.mock.calls)).not.toContain(sellerId);
+  } finally {
+    webhook.mockRestore();
+  }
 });

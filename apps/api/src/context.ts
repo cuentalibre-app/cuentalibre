@@ -8,6 +8,7 @@ import type { Mailer } from "./email/mailer";
 import type { Db } from "./db/client";
 import type { Newsletter } from "./newsletter";
 import type { FileStorage } from "./storage";
+import type { Authority } from "./verifactu/authority";
 import type { Vies } from "./vies";
 
 type SessionData = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>;
@@ -39,6 +40,7 @@ export interface AppEnv {
     /** News and offers by email; null when the instance sends none. */
     newsletter: Newsletter | null;
     /** Checks EU VAT numbers against VIES. */
+    authority: Authority | null;
     vies: Vies;
     /** Whether new passwords are checked against data breaches. */
     checkBreachedPasswords: boolean;

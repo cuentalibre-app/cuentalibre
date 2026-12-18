@@ -31,6 +31,7 @@ import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "../db/client";
 import { contact, salesDocument, salesLine, salesPayment, verifactuRecord } from "../db/schema";
+import { invoiceStates } from "../verifactu/status";
 import { ApiError } from "../errors";
 import { checkQuarterOpen } from "./closing";
 import { checkAttachments } from "./files";
@@ -45,7 +46,7 @@ type PaymentRow = typeof salesPayment.$inferSelect;
 
 /** Fields stored as columns of `sales_document`, as the record names them. */
 const FIELDS = (Object.keys(storedSalesDocumentSchema.shape) as (keyof StoredSalesDocument)[]).filter(
-  (field) => field !== "lines" && field !== "payments" && field !== "issued",
+  (field) => field !== "lines" && field !== "payments" && field !== "issued" && field !== "verifactu",
 );
 /** Columns of a line, as the record names them. */
 export const LINE_FIELDS = [
@@ -669,7 +670,11 @@ export async function liveSalesDocuments(tx: Tx, organizationId: string) {
     .where(and(eq(salesDocument.organizationId, organizationId), isNull(salesDocument.deletedAt)))
     .orderBy(salesDocument.id);
   const { lines, payments } = await detailsOf(tx, organizationId);
-  return rows.map((row) => toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []));
+  const states = await invoiceStates(tx, organizationId);
+  return rows.map((row) => ({
+    ...toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []),
+    verifactu: states.get(row.id),
+  }));
 }
 
 /** Current rows, tombstones included, for the given IDs, with their lines. */
@@ -684,9 +689,13 @@ export async function salesDocumentsById(tx: Tx, organizationId: string, ids: st
     organizationId,
     rows.filter((row) => !row.deletedAt).map((row) => row.id),
   );
+  const states = await invoiceStates(tx, organizationId, ids);
   return rows.map((row) => ({
     id: row.id,
     deleted: row.deletedAt !== null,
-    record: toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []),
+    record: {
+      ...toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []),
+      verifactu: states.get(row.id),
+    },
   }));
 }

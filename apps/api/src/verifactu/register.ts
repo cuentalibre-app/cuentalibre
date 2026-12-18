@@ -1,9 +1,18 @@
 import { and, desc, eq } from "drizzle-orm";
-import type { VerifactuInvoice } from "@cuentalibre/core";
+import {
+  checkSpanishTaxId,
+  priorRejection,
+  verifactuCorrection,
+  validVerifactuName,
+  type VerifactuInvoice,
+} from "@cuentalibre/core";
+import type { CorrectVerifactu } from "@cuentalibre/contracts";
+import { ApiError } from "../errors";
+import { enqueue } from "../outbox/outbox";
 import type { Tx } from "../db/client";
 import { verifactuFlow, verifactuOutbox as outbox, verifactuRecord as records } from "../db/schema";
 import type { RegisterVerifactuInvoice } from "../sync/sales";
-import { authorize, type Authority } from "./authority";
+import { authorize, denied, type Authority } from "./authority";
 import { makeRecord } from "./record";
 
 /** applyCommands holds the organization's numbering lock through commit. */
@@ -19,7 +28,15 @@ async function append(
   revision: number,
   correction?: "X" | "N" | "S",
 ) {
-  const { installation } = await authorize(tx, authority, organizationId, invoice.issuer.taxId, invoice.issuedAt);
+  const { installation, verificationId } = await authorize(
+    tx,
+    authority,
+    organizationId,
+    invoice.issuer.taxId,
+    invoice.issuedAt,
+  );
+  const [state] = await tx.select().from(verifactuFlow).where(eq(verifactuFlow.organizationId, organizationId));
+  if (state?.deniedVerification === verificationId) denied();
   const [last] = await tx
     .select()
     .from(records)
@@ -43,40 +60,54 @@ async function append(
     correction,
   );
   await tx.insert(records).values({ organizationId, invoiceId: invoice.id, position, revision, data });
-  await tx.insert(outbox).values({ organizationId, position });
+  await tx.insert(outbox).values({ organizationId, position, incident: state?.incident });
   if (!last) await tx.insert(verifactuFlow).values({ organizationId });
+  await enqueue(tx, { organizationId, topic: "verifactu", key: "verifactu" });
 }
 
-/** For #266. A correction adds a link, never overwrites the previously issued invoice or receipt.
- * Called from an organization-locked command, with the corrected fields validated server-side. */
+/** A correction appends one link without changing the invoice or the previous response. */
 export async function registerCorrection(
   tx: Tx,
   authority: Authority,
   organizationId: string,
-  invoiceId: string,
-  changes: { issuerName?: string; recipient?: VerifactuInvoice["recipient"] },
+  command: CorrectVerifactu,
 ) {
+  const { id, changes, revision } = command;
   const [prior] = await tx
-    .select({ revision: records.revision, data: records.data, result: outbox.result })
+    .select({ revision: records.revision, data: records.data, result: outbox.result, answeredAt: outbox.answeredAt })
     .from(records)
     .innerJoin(outbox, and(eq(records.organizationId, outbox.organizationId), eq(records.position, outbox.position)))
-    .where(and(eq(records.organizationId, organizationId), eq(records.invoiceId, invoiceId)))
+    .where(and(eq(records.organizationId, organizationId), eq(records.invoiceId, id)))
     .orderBy(desc(records.revision))
     .limit(1);
+  if (!prior?.answeredAt || !prior.result || prior.revision !== revision)
+    throw new ApiError(409, "verifactu_stale", "The record is missing, pending or already corrected.");
+  const { data, result } = prior;
+  const target = verifactuCorrection(result, !!data.recipient.other);
+  const issuerName = "issuerName" in changes ? changes.issuerName : data.issuer.name;
+  const recipient = "recipient" in changes ? changes.recipient : data.recipient;
   if (
-    !prior?.result ||
-    prior.result.status === "Correcto" ||
-    prior.result.code === "3000" ||
-    (!changes.issuerName && !changes.recipient)
+    "issuerName" in changes
+      ? target !== "issuer" || !validVerifactuName(issuerName) || issuerName === data.issuer.name
+      : target !== "recipient" ||
+        !validVerifactuName(recipient.name) ||
+        !checkSpanishTaxId(recipient.taxId).valid ||
+        recipient.taxId === data.issuer.taxId ||
+        (recipient.name === data.recipient.name && recipient.taxId === data.recipient.taxId)
   )
-    throw new Error("Cannot correct this VERI*FACTU record");
+    throw new ApiError(400, "verifactu_correction", "Only the affected identity may be corrected.");
   const invoice: VerifactuInvoice = {
-    ...prior.data,
-    issuer: { ...prior.data.issuer, name: changes.issuerName ?? prior.data.issuer.name },
-    recipient: changes.recipient ?? prior.data.recipient,
+    ...data,
+    issuer: { ...data.issuer, name: issuerName },
+    recipient,
     issuedAt: new Date(),
   };
-  const missing = !prior.data.correction || prior.data.correction === "X";
-  const rejection = prior.result.status === "Incorrecto" ? (missing ? "X" : "S") : "N";
-  await append(tx, authority, organizationId, invoice, prior.revision + 1, rejection);
+  await append(
+    tx,
+    authority,
+    organizationId,
+    invoice,
+    revision + 1,
+    priorRejection(result.status === "Incorrecto", data.correction),
+  );
 }

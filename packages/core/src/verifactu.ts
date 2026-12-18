@@ -193,3 +193,38 @@ export function verifactuAmounts(totals: InvoiceTotals) {
 /** The fiscal data passed to the record writer once the invoice has been numbered. */
 export type VerifactuInvoice = NonNullable<ReturnType<typeof prepareVerifactuInvoice>["data"]> &
   NonNullable<ReturnType<typeof verifactuAmounts>> & { id: string; number: string; issuedAt: Date };
+
+/** AEAT error catalogue (tikeV1.0/cont/ws/errores.properties). Only allow identity
+ * fixes. Changing the issuer NIF would change the invoice key and its chain. */
+export function verifactuCorrection(result: { status: string; code?: string; description?: string }, foreign: boolean) {
+  if (result.status === "Correcto" || !result.code) return;
+  if (result.status === "Incorrecto" && result.code === "1282") return "issuer";
+  if (["1109", "1110", "1123"].includes(result.code)) {
+    if (/SistemaInformatico|Tercero|Generador|Representante/i.test(result.description ?? "")) return;
+    if (/ObligadoEmision|NombreRazonEmisor|\bemisor\b/i.test(result.description ?? ""))
+      return result.status === "Incorrecto" ? "issuer" : undefined;
+  }
+  if (!foreign && ["1109", "1110", "1123", "1149", "1193", "2001"].includes(result.code)) return "recipient";
+}
+
+export function validVerifactuName(name: string) {
+  return name === name.trim() && validText(name, 120);
+}
+
+export function priorRejection(rejected: boolean, previous?: "X" | "N" | "S") {
+  return !rejected ? "N" : !previous || previous === "X" ? "X" : "S";
+}
+
+export function verifactuPeriod(invoice: { issuedOn: string; operationOn?: string }) {
+  const date = invoice.operationOn ?? invoice.issuedOn;
+  return { year: date.slice(0, 4), month: date.slice(5, 7) };
+}
+
+export function verifactuNeedsAttention(record: { status: string; generatedAt: string; pause?: string }, now: number) {
+  return (
+    record.status !== "accepted" &&
+    (record.status !== "pending" ||
+      (!!record.pause && record.pause !== "reconciling") ||
+      now - Date.parse(record.generatedAt) >= 60 * 60 * 1000)
+  );
+}

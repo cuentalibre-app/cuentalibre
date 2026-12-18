@@ -10,6 +10,15 @@ import { refreshBilling } from "@/features/settings/billing-store";
 
 /** What the user reads when the server rejects a change, by the API's error code. */
 const MESSAGES: Record<string, string> = {
+  get verifactu_unauthorized() {
+    return t("verifactu.unauthorized");
+  },
+  get verifactu_correction() {
+    return t("verifactu.invalid");
+  },
+  get verifactu_stale() {
+    return t("verifactu.stale");
+  },
   get quarter_closed() {
     return t("common.commandErrorNotice.messages.quarterDateClosed");
   },

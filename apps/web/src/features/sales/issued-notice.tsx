@@ -20,7 +20,7 @@ export function IssuedNotice({ invoice }: { invoice: SalesDocument }) {
       <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Lock className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
         <span>
-          {t("sales.issuedNotice.invoiceIssued")}
+          {invoice.verifactu ? t("verifactu.locked") : t("sales.issuedNotice.invoiceIssued")}
           {rectifiable && t("sales.issuedNotice.invoiceCorrective")}
         </span>
         {rectifiable && (
