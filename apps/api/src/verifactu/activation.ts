@@ -38,24 +38,19 @@ function deployment(a: Authority) {
     ? { proxy: a.proxy, environment: a.env.VERIFACTU_ENV }
     : { proxy: null, environment: a.environment };
 }
+function sameDeployment(row: Row, config: ReturnType<typeof deployment>) {
+  return row.proxy === config.proxy && row.environment === config.environment;
+}
 export function mode(row: Row | undefined) {
   return issuanceMode(verifactuToday(new Date()), !!row?.activeFrom, !!row?.sii, row?.exit ?? null, !!row?.notified);
 }
 
-export async function verifiedGrant(tx: Tx, id: string) {
-  const r = await enrollment(tx, id);
-  if (
-    !r?.proxy ||
-    !r.validFrom ||
-    !r.validUntil ||
-    !r.evidence ||
-    !r.reviewedAt ||
-    !r.verificationId ||
-    !(await currentIdentity(tx, r))
-  )
+/** The operator's recorded IZ860 check, while the business keeps the identity it was made for. */
+function grant(r: Row, sameIdentity: boolean) {
+  if (!r.proxy || !r.validFrom || !r.validUntil || !r.evidence || !r.reviewedAt || !r.verificationId || !sameIdentity)
     return null;
   return {
-    organizationId: id,
+    organizationId: r.organizationId,
     issuer: r.issuer,
     proxy: r.proxy,
     power: "IZ860",
@@ -64,6 +59,11 @@ export async function verifiedGrant(tx: Tx, id: string) {
     validFrom: r.validFrom,
     validUntil: r.validUntil,
   };
+}
+
+export async function verifiedGrant(tx: Tx, id: string) {
+  const r = await enrollment(tx, id);
+  return r ? grant(r, await currentIdentity(tx, r)) : null;
 }
 
 /** The current declaration is supplied by the trusted installation, never the request. */
@@ -77,8 +77,7 @@ export function storedActivation(a: Authority): Authority["activation"] {
       !row.verificationId ||
       !d ||
       d.id !== row.declarationId ||
-      config.proxy !== row.proxy ||
-      config.environment !== row.environment ||
+      !sameDeployment(row, config) ||
       !(await currentIdentity(tx, row))
     )
       denied();
@@ -97,6 +96,11 @@ export function storedActivation(a: Authority): Authority["activation"] {
 }
 
 export async function status(tx: Tx, id: string, a: Authority): Promise<ActivationStatus> {
+  return (await evaluate(tx, id, a)).status;
+}
+
+/** Reads the business, its enrollment and the installation once, for the status and for changes. */
+async function evaluate(tx: Tx, id: string, a: Authority) {
   const current = await identity(tx, id);
   const { issuer, region } = current;
   const row = await enrollment(tx, id);
@@ -104,13 +108,18 @@ export async function status(tx: Tx, id: string, a: Authority): Promise<Activati
   const proxy = a.deployment === "cloud" ? { taxId: a.proxy, name: a.env.VERIFACTU_PRODUCER_NAME ?? "" } : null;
   const declaration = await a.declaration?.(tx, id);
   const declared = !!declaration && declaration.version === system.version;
-  const same = row && matches(row, current) && row.proxy === config.proxy && row.environment === config.environment;
+  const same = !!row && matches(row, current) && sameDeployment(row, config);
   const [flow] = await tx.select().from(verifactuFlow).where(eq(verifactuFlow.organizationId, id));
-  const grant = proxy && same ? await verifiedGrant(tx, id) : null;
+  const checked = proxy && same && row ? grant(row, true) : null;
   const now = new Date();
   const reviewed =
     !proxy ||
-    !!(grant && grant.validFrom <= now && now < grant.validUntil && flow?.deniedVerification !== row?.verificationId);
+    !!(
+      checked &&
+      checked.validFrom <= now &&
+      now < checked.validUntil &&
+      flow?.deniedVerification !== row?.verificationId
+    );
   let ready = false,
     active = false;
   try {
@@ -138,7 +147,7 @@ export async function status(tx: Tx, id: string, a: Authority): Promise<Activati
   else if (row?.activeFrom) {
     if (mode(row) !== "blocked") state = !active ? "suspended" : row.exit ? "scheduled" : "active";
   }
-  return {
+  const result: ActivationStatus = {
     organizationId: id,
     revision: row?.revision ?? null,
     issuer,
@@ -152,21 +161,20 @@ export async function status(tx: Tx, id: string, a: Authority): Promise<Activati
     notified: !!row?.notified,
     test: config.environment === "test",
   };
+  return { status: result, row, config, flow, declaration };
 }
 
 export async function changeActivation(tx: Tx, a: Authority, input: ActivationAction, userId: string) {
   const { organizationId: id, issuer, region, action } = input;
-  const current = await status(tx, id, a);
+  const { status: current, row, config, flow, declaration } = await evaluate(tx, id, a);
   if (
     input.revision !== current.revision ||
     issuer.taxId !== current.issuer.taxId ||
     issuer.name !== current.issuer.name ||
     region !== current.region ||
-    current.state === "outside"
+    row?.sii
   )
     denied();
-  const row = await enrollment(tx, id);
-  if (row?.sii) denied();
   const revision = newId();
   if (action === "exit") {
     const missed =
@@ -201,12 +209,7 @@ export async function changeActivation(tx: Tx, a: Authority, input: ActivationAc
     region !== "peninsula"
   )
     denied();
-  const config = deployment(a);
-  if (
-    row?.activeFrom &&
-    (row.issuer !== issuer.taxId || row.proxy !== config.proxy || row.environment !== config.environment)
-  )
-    denied();
+  if (row?.activeFrom && (row.issuer !== issuer.taxId || !sameDeployment(row, config))) denied();
   const base = { revision, issuer: issuer.taxId, name: issuer.name, region, ...config, requestedBy: userId };
   if (action === "request") {
     if (!current.proxy || current.reviewed || current.state === "pending") denied();
@@ -227,11 +230,9 @@ export async function changeActivation(tx: Tx, a: Authority, input: ActivationAc
   }
   if (!current.ready) denied();
   if (!current.proxy && row?.verificationId) {
-    const [flow] = await tx.select().from(verifactuFlow).where(eq(verifactuFlow.organizationId, id));
     const local = a.deployment === "selfHosted" ? await a.local(tx, id) : null;
     if (flow?.deniedVerification === [row.verificationId, local?.fingerprint].filter(Boolean).join("/")) denied();
   }
-  const declaration = await a.declaration?.(tx, id);
   if (!declaration) denied();
   const values = {
     ...base,
@@ -266,21 +267,15 @@ export async function invalidateIdentity(tx: Tx, id: string) {
   }
 }
 
-export async function canIssue(tx: Tx, id: string, a: Authority | null) {
-  return (await issuance(tx, id, a)).allowed;
-}
-
 /** Whether the business can issue a new invoice, and whether its record would go to the AEAT. */
 export async function issuance(tx: Tx, id: string, a: Authority | null) {
   const row = await enrollment(tx, id);
   const policy = mode(row);
-  const allowed = await (async () => {
-    if (policy === "blocked") return false;
-    if (policy === "outside") return !!row && currentIdentity(tx, row);
-    if (policy === "legacy") return true;
-    if (!a) return false;
-    const result = await status(tx, id, a);
-    return result.state === "active" || result.state === "scheduled";
-  })();
+  let allowed = policy === "legacy";
+  if (policy === "outside") allowed = !!row && (await currentIdentity(tx, row));
+  else if (policy === "adapted" && a) {
+    const { state } = await status(tx, id, a);
+    allowed = state === "active" || state === "scheduled";
+  }
   return { allowed, verifactu: allowed && policy === "adapted" };
 }

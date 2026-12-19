@@ -1,5 +1,5 @@
 import { system } from "./record";
-import { status, storedActivation, canIssue } from "./activation";
+import { status, storedActivation, issuance } from "./activation";
 import type { Authority } from "./authority";
 import { send, ISSUER_PROFILE } from "../test/sync";
 import { expect, it, vi } from "vitest";
@@ -79,7 +79,7 @@ it("isolates deployment archives and requires the installation administrator and
     Object.assign(system, { version: "next" });
     expect((await read()).current).toBeNull();
     expect((await status(db, organizationId, authority)).state).toBe("suspended");
-    expect(await canIssue(db, organizationId, authority)).toBe(false);
+    expect((await issuance(db, organizationId, authority)).allowed).toBe(false);
   } finally {
     Object.assign(system, { version });
   }
@@ -88,9 +88,9 @@ it("isolates deployment archives and requires the installation administrator and
   vi.useFakeTimers({ toFake: ["Date"] });
   try {
     vi.setSystemTime(new Date("2028-10-05T21:59:59Z"));
-    expect(await canIssue(db, second.id, null)).toBe(true);
+    expect((await issuance(db, second.id, null)).allowed).toBe(true);
     vi.setSystemTime(new Date("2028-10-05T22:00:00Z"));
-    expect(await canIssue(db, second.id, null)).toBe(false);
+    expect((await issuance(db, second.id, null)).allowed).toBe(false);
   } finally {
     vi.useRealTimers();
   }
