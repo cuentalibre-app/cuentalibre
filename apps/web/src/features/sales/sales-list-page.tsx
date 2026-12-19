@@ -1,3 +1,4 @@
+import { checkIssuance } from "./issuance";
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
@@ -992,6 +993,11 @@ async function issueNow(current: SalesDocument): Promise<IssueResult> {
     if (await clientFailsVies(client, draft.issuedOn)) return { problem: "vies", client };
     if (salesStore.get(current.id) !== current) return { problem: "changed" };
   }
+  if (!(await checkIssuance())) {
+    window.alert(i18n.t("activation.blocked"));
+    return { problem: "rejected" };
+  }
+  if (salesStore.get(current.id) !== current) return { problem: "changed" };
   await salesStore.issue({
     ...draft,
     clientType: draft.clientType ?? client?.clientType,
