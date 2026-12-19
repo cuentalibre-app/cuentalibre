@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { verifactuFlow, verifactuOutbox } from "../db/schema";
+import { verifactuFlow, verifactuRecord } from "../db/schema";
 import { complete } from "../outbox/outbox";
 import { RetryLater, type Handler } from "../outbox/worker";
 import { lockOrganization } from "../sync/write";
@@ -48,9 +48,9 @@ export function deliveryHandler(db: Db, authority: Authority | null, webhook?: s
     const next = await db.transaction(async (tx) => {
       await lockOrganization(tx, org);
       const [pending] = await tx
-        .select({ position: verifactuOutbox.position })
-        .from(verifactuOutbox)
-        .where(and(eq(verifactuOutbox.organizationId, org), isNull(verifactuOutbox.answeredAt)))
+        .select({ position: verifactuRecord.position })
+        .from(verifactuRecord)
+        .where(and(eq(verifactuRecord.organizationId, org), isNull(verifactuRecord.answeredAt)))
         .limit(1);
       if (!pending) {
         await complete(tx, job.id);
