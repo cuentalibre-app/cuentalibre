@@ -1,4 +1,5 @@
 import { checkIssuance } from "./issuance";
+import { IssueConfirmDialog, type IssueSummary } from "./issue-confirm-dialog";
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
@@ -971,7 +972,26 @@ function DocumentsList({ rows }: { rows: Row[] }) {
   );
 }
 
+function useIssueConfirmation() {
+  const [pending, setPending] = useState<{ summary: IssueSummary; resolve: (ok: boolean) => void } | null>(null);
+  const confirmIssue = (summary: IssueSummary) => new Promise<boolean>((resolve) => setPending({ summary, resolve }));
+  const confirmation = pending && (
+    <IssueConfirmDialog
+      summary={pending.summary}
+      onConfirm={() => pending.resolve(true)}
+      onOpenChange={(open) => {
+        if (!open) {
+          pending.resolve(false);
+          setPending(null);
+        }
+      }}
+    />
+  );
+  return { confirmIssue, confirmation };
+}
+
 type IssueResult =
+  | { problem: "cancelled" }
   | { problem: null }
   | { problem: "later"; later: SalesDocument }
   | { problem: "vies"; client: Contact }
@@ -982,7 +1002,7 @@ type IssueResult =
  * Issues a draft with the next number of its series, unless an invoice of that series is dated
  * later, or VIES rejects the intra-EU client (the server would refuse it). Check the issuer's data first.
  */
-async function issueNow(current: SalesDocument): Promise<IssueResult> {
+async function issueNow(current: SalesDocument, confirmIssue: (summary: IssueSummary) => Promise<boolean>): Promise<IssueResult> {
   // Drafts don't show their series: one deactivated since goes to the default series of its type
   const own = seriesOf(current);
   const draft = own.active === false ? { ...current, ...seriesRefOf(defaultSeries(own.type)) } : current;
@@ -993,17 +1013,30 @@ async function issueNow(current: SalesDocument): Promise<IssueResult> {
     if (await clientFailsVies(client, draft.issuedOn)) return { problem: "vies", client };
     if (salesStore.get(current.id) !== current) return { problem: "changed" };
   }
-  if (!(await checkIssuance())) {
+  const issuance = await checkIssuance();
+  if (!issuance.allowed) {
     window.alert(i18n.t("activation.blocked"));
     return { problem: "rejected" };
   }
   if (salesStore.get(current.id) !== current) return { problem: "changed" };
+  const number = () => nextNumber("invoice", draft, current.issuedOn, salesStore.all());
+  const proposed = number();
+  if (issuance.verifactu) {
+    const confirmed = await confirmIssue({
+      number: proposed,
+      issuedOn: draft.issuedOn,
+      total: documentTotals(draft).total,
+      client: client && { name: client.name, taxId: client.taxId },
+    });
+    if (!confirmed) return { problem: "cancelled" };
+    if (salesStore.get(current.id) !== current || proposed !== number()) return { problem: "changed" };
+  }
   await salesStore.issue({
     ...draft,
     clientType: draft.clientType ?? client?.clientType,
     kind: "invoice",
     status: "pending",
-    number: nextNumber("invoice", draft, current.issuedOn, salesStore.all()),
+    number: proposed,
   });
   // The server refused it: the store has taken the draft back and the error notice says why
   return salesStore.get(current.id)?.kind === "invoice" ? { problem: null } : { problem: "rejected" };
@@ -1014,6 +1047,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<"payment" | "attachments" | "tags" | "send" | "issuer" | null>(null);
+  const { confirmIssue, confirmation } = useIssueConfirmation();
   const config = KINDS[doc.kind];
   const label = doc.number ?? t("sales.salesList.label.withoutNumber");
   const attachments = doc.attachments ?? [];
@@ -1096,7 +1130,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       setDialog("issuer");
       return;
     }
-    const result = await issueNow(current);
+    const result = await issueNow(current, confirmIssue);
     if (result.problem === "later") {
       window.alert(
         t("sales.salesList.issueDraft.issueInvoice", {
@@ -1107,7 +1141,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     } else if (result.problem === "vies") {
       if (window.confirm(i18n.t("vies.issue.openDraft", { name: result.client.name })))
         navigate(`${config.path}/${current.id}`);
-    } else if (result.problem === "rejected") {
+    } else if (result.problem === "rejected" || result.problem === "cancelled") {
       return;
     } else if (result.problem === "changed") {
       // Changed while VIES was asked (in another tab, say): start over with the draft as it is now
@@ -1236,7 +1270,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       <SendDialog doc={doc} onOpenChange={close} />
     ) : dialog === "issuer" ? (
       <IssuerDialog open issues onOpenChange={close} onSaved={() => void issueDraft()} />
-    ) : null;
+    ) : confirmation;
 
   // Phones open on the everyday few; the rest stays behind "Más acciones"
   const essentials: Action[] = [
@@ -1314,6 +1348,7 @@ function SalesBulkActions({
   const lockedQuarterOf = useLockedQuarter();
   const [dialog, setDialog] = useState<"tags" | "collect" | "send" | "issuer" | null>(null);
   const [busy, setBusy] = useState(false);
+  const { confirmIssue, confirmation } = useIssueConfirmation();
   const docs = rows.map((r) => r.doc);
   const pending = rows.filter((r) => r.outstanding > 0);
   const close = (open: boolean) => !open && setDialog(null);
@@ -1346,9 +1381,10 @@ function SalesBulkActions({
         let result: Awaited<ReturnType<typeof issueNow>> = { problem: "changed" };
         // Changed while VIES was asked: try again with the draft as it is now
         for (let current = salesStore.get(doc.id); current?.kind === "draft" && result.problem === "changed";) {
-          result = await issueNow(current);
+          result = await issueNow(current, confirmIssue);
           current = salesStore.get(doc.id);
         }
+        if (result.problem === "cancelled") break;
         if (result.problem === "later" || result.problem === "vies" || result.problem === "rejected") {
           const reason =
             result.problem === "later"
@@ -1475,6 +1511,7 @@ function SalesBulkActions({
         />
       )}
       {dialog === "send" && <BulkSendDialog docs={docs} onDone={onDone} onOpenChange={close} />}
+      {confirmation}
       {dialog === "issuer" && <IssuerDialog open issues onOpenChange={close} onSaved={() => void issue()} />}
     </>
   );

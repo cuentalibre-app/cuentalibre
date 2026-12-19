@@ -101,7 +101,7 @@ Si el censo no identifica al emisor se devuelve `400 issuer_unidentified`. Si no
 
 Durante las pruebas hay que resolver los envíos pendientes antes de salir (`409 verifactu_pending`). Para la baja anual, `exit` indica la fecha prevista y `notified` si se ha comunicado en una remisión. Sin un nuevo envío no se presupone la baja.
 
-`GET /v1/verifactu/issuance` indica si el negocio puede emitir una nueva factura. Devuelve un booleano. La API vuelve a comprobarlo antes de asignar el número.
+`GET /v1/verifactu/issuance` indica si el negocio puede emitir una nueva factura (`allowed`) y si su registro se enviará a la AEAT con VERI*FACTU (`verifactu`). La API vuelve a comprobarlo antes de asignar el número.
 
 ## Declaraciones de VERI*FACTU
 

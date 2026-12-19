@@ -67,7 +67,7 @@ export interface Backend {
     pdfUrl(invoiceId: string): string;
   };
   verifactuResponses?(id: string): string;
-  canIssue?: () => Promise<boolean>;
+  canIssue?: () => Promise<{ allowed: boolean; verifactu: boolean }>;
   declarations?: (action?: DeclarationAction) => Promise<Declarations>;
   activation?: (action?: ActivationAction) => Promise<ActivationStatus>;
   certificate?: {

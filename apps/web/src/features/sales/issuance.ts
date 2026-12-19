@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 import { currentBackend } from "@/data/backend";
 
-export async function checkIssuance() {
+/** Whether a new invoice can be issued, and whether its record goes to the AEAT. */
+export type Issuance = { allowed: boolean; verifactu: boolean };
+
+export async function checkIssuance(): Promise<Issuance> {
   const check = currentBackend().canIssue;
-  return check ? check().catch(() => false) : true;
+  return check ? check().catch(() => ({ allowed: false, verifactu: false })) : { allowed: true, verifactu: false };
 }
 
 /** Prefetch while editing. The API repeats the check under the numbering lock. */
 export function useIssuance() {
-  const [allowed, set] = useState(!currentBackend().canIssue);
+  const [issuance, set] = useState<Issuance>({ allowed: !currentBackend().canIssue, verifactu: false });
   useEffect(() => {
     let alive = true;
     function refresh() {
@@ -23,5 +26,5 @@ export function useIssuance() {
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  return allowed;
+  return issuance;
 }
