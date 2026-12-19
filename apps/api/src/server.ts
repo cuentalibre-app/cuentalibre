@@ -1,3 +1,4 @@
+import { currentDeclaration, localProfile } from "./verifactu/declarations";
 import { serve } from "@hono/node-server";
 import { createAiProvider, createChatProvider } from "./ai";
 import { loadHelpPrompt } from "./ai/help-guide";
@@ -37,7 +38,8 @@ const authority: Authority | null = localConfig
       environment: localConfig.environment,
       local: localCredentials(localConfig),
       activation: async () => null,
-      profile: async () => null,
+      profile: localProfile,
+      declaration: (tx) => currentDeclaration(tx, "selfHosted", env),
     }
   : billing && env.VERIFACTU_PRODUCER_NIF && env.VERIFACTU_PRODUCER_NAME
     ? {
@@ -46,6 +48,7 @@ const authority: Authority | null = localConfig
         proxy: env.VERIFACTU_PRODUCER_NIF,
         // The operator credential comes from the restricted Cloud provider (#263).
         operator: async () => null,
+        declaration: (tx) => currentDeclaration(tx, "cloud", env),
         grant: verifiedGrant,
         activation: async () => null,
       }

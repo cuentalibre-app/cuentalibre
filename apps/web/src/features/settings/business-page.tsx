@@ -1,3 +1,4 @@
+import { DeclarationSection } from "./declaration-section";
 import { ActivationSection } from "./activation-section";
 import { useTranslation, Trans } from "react-i18next";
 import { useState } from "react";
@@ -72,6 +73,7 @@ function InvoicePreview({ profile }: { profile: BusinessProfile }) {
 
 export function BusinessPage() {
   const { t } = useTranslation();
+  const [revision, refresh] = useState(0);
   const saved = useSettings().profile;
   const { draft, set, dirty, justSaved, markSaved } = useDraft(saved);
   const [showErrors, setShowErrors] = useState(false);
@@ -229,7 +231,8 @@ export function BusinessPage() {
               </div>
             </Section>
             <CertificateSection dirty={dirty} />
-            <ActivationSection dirty={dirty} />
+            <ActivationSection key={revision} dirty={dirty} />
+            <DeclarationSection onSigned={() => refresh((r) => r + 1)} />
           </div>
 
           <InvoicePreview profile={draft} />

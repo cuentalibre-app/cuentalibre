@@ -97,12 +97,12 @@ async function setup() {
     ...period,
   };
   const operator: Credential = { holder: grant.proxy, environment: "test", send, ...period };
-  const env = loadEnv({
-    VERIFACTU_ENV: "test",
+  const env = {
+    ...loadEnv({ VERIFACTU_ENV: "test" }),
     VERIFACTU_PRODUCER_NAME: producer.name,
     VERIFACTU_PRODUCER_NIF: producer.taxId,
     VERIFACTU_PRODUCER_ADDRESS: producer.address,
-  });
+  };
   const cloud: Authority = {
     deployment: "cloud",
     proxy: grant.proxy,

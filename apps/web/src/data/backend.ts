@@ -1,3 +1,4 @@
+import type { Declarations, DeclarationAction } from "@cuentalibre/contracts";
 import type {
   ActivationStatus,
   ActivationAction,
@@ -67,6 +68,7 @@ export interface Backend {
   };
   verifactuResponses?(id: string): string;
   canIssue?: () => Promise<boolean>;
+  declarations?: (action?: DeclarationAction) => Promise<Declarations>;
   activation?: (action?: ActivationAction) => Promise<ActivationStatus>;
   certificate?: {
     status(): Promise<CertificateStatus>;
