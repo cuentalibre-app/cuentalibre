@@ -6,7 +6,6 @@ import type { Db, Tx } from "../db/client";
 import {
   changeLog,
   verifactuFlow as flow,
-  verifactuOutbox as outbox,
   verifactuRecord as records,
   verifactuResponse,
 } from "../db/schema";
@@ -46,11 +45,7 @@ async function publish(tx: Tx, org: string, ids?: string[]) {
       await tx
         .select({ id: records.invoiceId })
         .from(records)
-        .innerJoin(
-          outbox,
-          and(eq(records.organizationId, outbox.organizationId), eq(records.position, outbox.position)),
-        )
-        .where(and(eq(records.organizationId, org), isNull(outbox.answeredAt)))
+        .where(and(eq(records.organizationId, org), isNull(records.answeredAt)))
     ).map((r) => r.id);
   if (pending.length)
     await tx.execute(sql`
@@ -68,22 +63,21 @@ async function claim(db: Db, org: string, authority: Authority | null) {
     if (!state || state.fault || (state.lockedUntil && state.lockedUntil > new Date())) return;
     const candidates = await tx
       .select({
-        incident: outbox.incident,
-        position: outbox.position,
+        incident: records.incident,
+        position: records.position,
         data: records.data,
-        uncertain: outbox.uncertain,
-        result: outbox.result,
+        uncertain: records.uncertain,
+        result: records.result,
       })
-      .from(outbox)
-      .innerJoin(records, and(eq(records.organizationId, outbox.organizationId), eq(records.position, outbox.position)))
+      .from(records)
       .where(
         and(
-          eq(outbox.organizationId, org),
-          isNull(outbox.answeredAt),
-          state.batchEnd === null ? undefined : lte(outbox.position, state.batchEnd),
+          eq(records.organizationId, org),
+          isNull(records.answeredAt),
+          state.batchEnd === null ? undefined : lte(records.position, state.batchEnd),
         ),
       )
-      .orderBy(outbox.position)
+      .orderBy(records.position)
       .limit(limit);
     // Incidencia belongs to the message header, so do not mix the outage backlog with new invoices.
     const boundary = candidates.findIndex((row) => row.incident !== candidates[0]?.incident);
@@ -115,9 +109,9 @@ async function claim(db: Db, org: string, authority: Authority | null) {
     const positions = rows.map((r) => r.position);
     if (!uncertain)
       await tx
-        .update(outbox)
+        .update(records)
         .set({ uncertain: true })
-        .where(and(eq(outbox.organizationId, org), inArray(outbox.position, positions)));
+        .where(and(eq(records.organizationId, org), inArray(records.position, positions)));
     await tx
       .update(flow)
       .set({
@@ -172,12 +166,12 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
         .update(flow)
         .set({ ...release, ...values })
         .where(owned);
-    const selected = and(eq(outbox.organizationId, org), inArray(outbox.position, positions));
+    const selected = and(eq(records.organizationId, org), inArray(records.position, positions));
     const ids = data.map((r) => r.id);
     // Retain validated envelopes only. A malformed or foreign response is never downloadable.
     if (xml && response) {
       await tx.insert(verifactuResponse).values({ id: batch.lease, organizationId: org, positions, xml });
-      await tx.update(outbox).set({ hasResponse: true }).where(selected);
+      await tx.update(records).set({ hasResponse: true }).where(selected);
     }
     if (response?.kind === "fault" && /\b(4108|4110|4112|4132|4140|4141)\b/.test(response.fault)) deniedBySender = true;
     let revoked = false;
@@ -191,7 +185,7 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
     if (deniedBySender || revoked) {
       // The reply may have been lost during revocation. Keep evidence, then query under fresh authority.
       if (response?.kind === "reply" && response.csv)
-        await tx.update(outbox).set({ csv: response.csv }).where(selected);
+        await tx.update(records).set({ csv: response.csv }).where(selected);
       await update({
         suspended: true,
         deniedVerification: deniedBySender ? batch.verificationId : null,
@@ -207,9 +201,9 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
       const seconds = Math.max(state.waitSeconds, Math.min(3600, 60 * 2 ** Math.min(state.failures, 6)));
       if (!state.incident)
         await tx
-          .update(outbox)
+          .update(records)
           .set({ incident: true })
-          .where(and(eq(outbox.organizationId, org), isNull(outbox.answeredAt)));
+          .where(and(eq(records.organizationId, org), isNull(records.answeredAt)));
       await update({ incident: true, failures: state.failures + 1, nextAt: new Date(Date.now() + seconds * 1000) });
       if (!state.failures) await publish(tx, org, ids);
       return "interrupted";
@@ -228,16 +222,12 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
         const [prior] = await tx
           .select({ data: records.data })
           .from(records)
-          .innerJoin(
-            outbox,
-            and(eq(records.organizationId, outbox.organizationId), eq(records.position, outbox.position)),
-          )
           .where(
             and(
               eq(records.organizationId, org),
               eq(records.invoiceId, first.id),
               lt(records.position, positions[0]!),
-              sql`${outbox.result}->>'status' in ('Correcto','AceptadoConErrores')`,
+              sql`${records.result}->>'status' in ('Correcto','AceptadoConErrores')`,
             ),
           )
           .orderBy(desc(records.revision))
@@ -247,7 +237,7 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
       if (response.kind === "absent" && (first.correction === "N" || first.correction === "S"))
         return stop("Missing original");
       await tx
-        .update(outbox)
+        .update(records)
         .set({ uncertain: false, ...(found && { result: response.result, answeredAt: new Date() }) })
         .where(selected);
       const done = found && !batch.remaining;
@@ -271,7 +261,7 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
       duplicate: result.code === "3000",
     }));
     await tx.execute(sql`
-      update ${outbox} as pending set result=answer.result, csv=coalesce(${response.csv},pending.csv),
+      update ${records} as pending set result=answer.result, csv=coalesce(${response.csv},pending.csv),
         uncertain=answer.duplicate, answered_at=case when answer.duplicate then null else now() end
       from jsonb_to_recordset(${JSON.stringify(answers)}::jsonb) as answer(position integer, result jsonb, duplicate boolean)
       where pending.organization_id=${org} and pending.position=answer.position and pending.answered_at is null`);

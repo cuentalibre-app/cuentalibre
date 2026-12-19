@@ -7,7 +7,6 @@ import {
   session,
   outbox as jobs,
   verifactuFlow as flow,
-  verifactuOutbox as outbox,
   verifactuRecord as records,
 } from "../db/schema";
 import { loadEnv } from "../env";
@@ -124,7 +123,7 @@ async function setup() {
   const issue = (data = document(buyer.id), authority: Authority = cloud) =>
     applyCommands(db, { ...scope, registerVerifactu: recordWriter(authority) }, [{ type: "issue", data }]);
   const chain = () => db.select().from(records).where(eq(records.organizationId, id)).orderBy(records.position);
-  const receipts = () => db.select().from(outbox).where(eq(outbox.organizationId, id)).orderBy(outbox.position);
+  const receipts = chain;
   const ready = () =>
     db
       .update(flow)

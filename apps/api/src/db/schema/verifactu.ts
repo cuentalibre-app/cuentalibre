@@ -19,7 +19,9 @@ import type { LineResult } from "../../verifactu/response";
 import { organization } from "./auth";
 import { salesDocument } from "./sales";
 
-/** Append only. The invoice, system, generation time and predecessor never change on retries. */
+/** One row per record, appended in chain order. The invoice, system, generation time and
+ * predecessor in `data` never change on retries; the other columns track its delivery,
+ * and keep the receipt even for a rejected or duplicate line. */
 export const verifactuRecord = pgTable(
   "verifactu_record",
   {
@@ -28,25 +30,6 @@ export const verifactuRecord = pgTable(
     invoiceId: uuid().notNull(),
     revision: integer().notNull(),
     data: jsonb().$type<RecordData>().notNull(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.organizationId, t.position] }),
-    uniqueIndex().on(t.organizationId, t.invoiceId, t.revision),
-    check("verifactu_sequence", sql`${t.position} > 0 and ${t.revision} >= 0`),
-    foreignKey({
-      name: "verifactu_record_invoice_fk",
-      columns: [t.organizationId, t.invoiceId],
-      foreignColumns: [salesDocument.organizationId, salesDocument.id],
-    }).onDelete("cascade"),
-  ],
-);
-
-/** One delivery per record. Keep the receipt even for a rejected or duplicate line. */
-export const verifactuOutbox = pgTable(
-  "verifactu_outbox",
-  {
-    organizationId: uuid().notNull(),
-    position: integer().notNull(),
     incident: boolean().notNull().default(false),
     hasResponse: boolean().notNull().default(false),
     uncertain: boolean().notNull().default(false),
@@ -56,14 +39,16 @@ export const verifactuOutbox = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.organizationId, t.position] }),
-    foreignKey({
-      name: "verifactu_outbox_record_fk",
-      columns: [t.organizationId, t.position],
-      foreignColumns: [verifactuRecord.organizationId, verifactuRecord.position],
-    }).onDelete("cascade"),
+    uniqueIndex().on(t.organizationId, t.invoiceId, t.revision),
     index()
       .on(t.organizationId, t.position)
       .where(sql`${t.answeredAt} is null`),
+    check("verifactu_sequence", sql`${t.position} > 0 and ${t.revision} >= 0`),
+    foreignKey({
+      name: "verifactu_record_invoice_fk",
+      columns: [t.organizationId, t.invoiceId],
+      foreignColumns: [salesDocument.organizationId, salesDocument.id],
+    }).onDelete("cascade"),
   ],
 );
 
