@@ -25,6 +25,7 @@ export function certificateConfig(env: Env) {
   return { key: Buffer.from(key, "base64"), issuers, policies: policies.split(","), environment: env.VERIFACTU_ENV };
 }
 type Config = NonNullable<ReturnType<typeof certificateConfig>>;
+type Validation = Omit<Config, "key">;
 function invalid(reason: string): never {
   throw new ApiError(400, "certificate_" + reason, "Certificate validation failed.");
 }
@@ -69,7 +70,7 @@ function openssl(args: string[], input: Buffer, password = "") {
   });
 }
 
-async function verify(leaf: X509Certificate, config: Config) {
+async function verify(leaf: X509Certificate, config: Validation) {
   const now = new Date();
   if (leaf.validFromDate > now) invalid("future");
   if (leaf.validToDate <= now) invalid("expired");
@@ -92,7 +93,7 @@ async function verify(leaf: X509Certificate, config: Config) {
   );
 }
 
-export async function prepareCertificate(file: File, password: string, config: Config) {
+export async function prepareCertificate(file: File, password: string, config: Validation) {
   if (!/\.(p12|pfx)$/i.test(file.name) || !file.size || file.size > 512 * 1024) invalid("file");
   if (/[\r\n\0]/.test(password) || Buffer.byteLength(password) > 512) invalid("password");
   const input = Buffer.from(await file.arrayBuffer());
