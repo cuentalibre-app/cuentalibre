@@ -374,6 +374,7 @@ it("suspends in flight, retains the receipt and reconciles before sending the ne
     status: "pending",
     pause: "authorization",
     csv: "TESTCSV123456789",
+    qrUrl: first.qrUrl,
   });
   await ready();
   expect(await dispatch(db, id, cloud)).toBe("suspended");
