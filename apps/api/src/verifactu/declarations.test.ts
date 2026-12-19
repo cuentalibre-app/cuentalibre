@@ -1,0 +1,123 @@
+import { system } from "./record";
+import { status, storedActivation, canIssue } from "./activation";
+import type { Authority } from "./authority";
+import { send, ISSUER_PROFILE } from "../test/sync";
+import { expect, it, vi } from "vitest";
+import { createApp } from "../app";
+import { createAuth } from "../auth";
+import { env, db, accountMailer, storage, signUp, addOrganization, createOrganization } from "../test/harness";
+import { currentDeclaration, subscribe, localProfile, template, declarations } from "./declarations";
+import { loadEnv } from "../env";
+import type { Declarations } from "@cuentalibre/contracts";
+
+const producer = { name: "Empresa de prueba", taxId: "B12345674", address: "Calle Mayor 1, 28001 Madrid, España" };
+const place = { date: "2026-01-02", town: "Madrid", country: "España" };
+
+it("isolates deployment archives and requires the installation administrator and exact reviewed version", async () => {
+  const config = { ...env, VERIFACTU_ADMIN_USER_ID: "" };
+  const authority: Authority = {
+    deployment: "selfHosted",
+    environment: "test",
+    profile: localProfile,
+    declaration: (tx) => currentDeclaration(tx, "selfHosted", config),
+    activation: async () => null,
+    local: async (_, organizationId) => ({
+      organizationId,
+      credential: {
+        environment: "test",
+        holder: ISSUER_PROFILE.taxId,
+        validFrom: new Date(0),
+        validUntil: new Date("2040-01-01"),
+        send: async () => "",
+      },
+    }),
+  };
+  authority.activation = storedActivation(authority);
+  const app = createApp({
+    db,
+    authority,
+    env: config,
+    auth: createAuth(db, config, accountMailer),
+    storage,
+    mailer: null,
+  });
+  const user = await signUp("Admin", app);
+  const { id: organizationId } = await createOrganization(user, "First");
+  const path = "/v1/verifactu/declarations";
+  const read = async () => (await (await user.request(path)).json()) as Declarations;
+  const post = (body: unknown, origin = env.WEB_ORIGIN) =>
+    user.request(path, { method: "POST", headers: { origin }, body });
+  await send(user, [{ type: "saveSettings", section: "businessProfile", data: ISSUER_PROFILE }]);
+  const initial = await read();
+  expect((await status(db, organizationId, authority)).ready).toBe(false);
+  expect(initial.current).toBeNull();
+  expect(initial.editable).toBe(false);
+  const document = { ...initial.template, ...place, producer };
+  const input = { organizationId, revision: null, document, confirm: true as const };
+  expect((await post(input)).status).toBe(403);
+  config.VERIFACTU_ADMIN_USER_ID = ((await (await user.request("/v1/me")).json()) as { user: { id: string } }).user.id;
+  expect((await post(input, "https://wrong.example")).status).toBe(403);
+  expect((await post({ ...input, document: { ...document, version: "old" } })).status).toBe(403);
+  expect((await post(input)).status).toBe(200);
+  expect((await post(input)).status).toBe(403);
+  const first = await read();
+  expect(first.history[0]?.written).toContain("02/01/2026");
+  expect(first.current).toBeTruthy();
+  const { issuer, region } = await status(db, organizationId, authority);
+  expect(
+    (
+      await user.request("/v1/verifactu/activation", {
+        method: "POST",
+        headers: { origin: env.WEB_ORIGIN },
+        body: { action: "activate", organizationId, revision: null, issuer, region },
+      })
+    ).status,
+  ).toBe(200);
+  expect((await status(db, organizationId, authority)).state).toBe("active");
+  const version = system.version;
+  try {
+    Object.assign(system, { version: "next" });
+    expect((await read()).current).toBeNull();
+    expect((await status(db, organizationId, authority)).state).toBe("suspended");
+    expect(await canIssue(db, organizationId, authority)).toBe(false);
+  } finally {
+    Object.assign(system, { version });
+  }
+  const second = await addOrganization(user, "Second");
+  expect((await status(db, second.id, authority)).state).toBe("inactive");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2028-10-05T21:59:59Z"));
+    expect(await canIssue(db, second.id, null)).toBe(true);
+    vi.setSystemTime(new Date("2028-10-05T22:00:00Z"));
+    expect(await canIssue(db, second.id, null)).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+  expect((await declarations(db, "selfHosted", config, second.id, "other")).current).toBe(first.current);
+  expect(
+    (
+      await post({
+        ...input,
+        revision: first.current,
+        document: { ...document, producer: { ...producer, name: "Nuevo" } },
+      })
+    ).status,
+  ).toBe(200);
+  const next = await read();
+  expect(next.current).not.toEqual(first.current);
+  expect(next.history[1]).toEqual(first.history[0]);
+  const cloud = {
+    ...env,
+    VERIFACTU_PRODUCER_NAME: producer.name,
+    VERIFACTU_PRODUCER_NIF: producer.taxId,
+    VERIFACTU_PRODUCER_ADDRESS: producer.address,
+  };
+  expect(loadEnv({ VERIFACTU_PRODUCER_NAME: producer.name }).VERIFACTU_PRODUCER_NAME).toBeUndefined();
+  expect((await declarations(db, "cloud", cloud, organizationId, "other")).history).toHaveLength(0);
+  const cloudInput = { ...input, document: { ...document, ...template("cloud") } };
+  await expect(db.transaction((tx) => subscribe(tx, "cloud", cloud, cloudInput, "owner"))).rejects.toThrow();
+  await db.transaction((tx) => subscribe(tx, "cloud", cloud, cloudInput, null));
+  expect(await currentDeclaration(db, "cloud", cloud)).toBeTruthy();
+  expect(await currentDeclaration(db, "cloud", { ...cloud, VERIFACTU_PRODUCER_ADDRESS: "Otra" })).toBeNull();
+});

@@ -1,3 +1,4 @@
+import type { Producer } from "@cuentalibre/contracts";
 import {
   chainVerifactuInvoice,
   verifactuQrUrl,
@@ -8,11 +9,7 @@ import {
 
 export const system = { name: "cuentalibre", id: "CL", version: "1.5.0" } as const;
 
-export interface Producer {
-  name: string;
-  taxId: string;
-  address: string;
-}
+export type { Producer };
 
 export interface Installation {
   producer: Producer;
