@@ -1,4 +1,5 @@
 import { checkIssuance } from "./issuance";
+import { IssueConfirmDialog, type IssueSummary } from "./issue-confirm-dialog";
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
@@ -881,6 +882,8 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<"payment" | "attachments" | "tags" | "send" | "issuer" | null>(null);
+  /** The draft about to be issued and sent to the AEAT, and how issuing goes on once confirmed. */
+  const [confirming, setConfirming] = useState<{ summary: IssueSummary; go: () => void } | null>(null);
   const config = KINDS[doc.kind];
   const label = doc.number ?? t("sales.salesList.label.withoutNumber");
   const attachments = doc.attachments ?? [];
@@ -985,18 +988,29 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       const latest = salesStore.get(current.id);
       if (latest !== current) return latest?.kind === "draft" ? issueDraft(latest) : undefined;
     }
-    if (!(await checkIssuance())) {
+    const issuance = await checkIssuance();
+    if (!issuance.allowed) {
       window.alert(t("activation.blocked"));
       return;
     }
-    if (salesStore.get(current.id) !== current) return;
-    salesStore.issue({
-      ...draft,
-      kind: "invoice",
-      status: "pending",
-      number: nextNumber("invoice", draft, current.issuedOn, salesStore.all()),
-    });
-    navigate(`${KINDS.invoice.path}?periodo=${periodKeyOf(current.issuedOn)}`);
+    const number = () => nextNumber("invoice", draft, current.issuedOn, salesStore.all());
+    const issue = () => {
+      if (salesStore.get(current.id) !== current) return;
+      salesStore.issue({ ...draft, kind: "invoice", status: "pending", number: number() });
+      navigate(`${KINDS.invoice.path}?periodo=${periodKeyOf(current.issuedOn)}`);
+    };
+    // A record sent to the AEAT can only be rectified: show what it will say first
+    if (issuance.verifactu && salesStore.get(current.id) === current)
+      setConfirming({
+        summary: {
+          number: number(),
+          issuedOn: draft.issuedOn,
+          total: documentTotals(draft).total,
+          client: client && { name: client.name, taxId: client.taxId },
+        },
+        go: issue,
+      });
+    else issue();
   };
 
   const workflow = doc.kind === "quote" || doc.kind === "deliveryNote";
@@ -1117,6 +1131,12 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       <SendDialog doc={doc} onOpenChange={close} />
     ) : dialog === "issuer" ? (
       <IssuerDialog open issues onOpenChange={close} onSaved={() => void issueDraft()} />
+    ) : confirming ? (
+      <IssueConfirmDialog
+        summary={confirming.summary}
+        onConfirm={confirming.go}
+        onOpenChange={(open) => !open && setConfirming(null)}
+      />
     ) : null;
 
   // Phones open on the everyday few; the rest stays behind "Más acciones"

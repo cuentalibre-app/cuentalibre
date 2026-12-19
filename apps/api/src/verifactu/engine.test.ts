@@ -745,7 +745,7 @@ it("enforces the session, origin, tenant and saved identity on local activation 
     { type: "saveSettings", section: "businessProfile", data: { ...ISSUER_PROFILE, lastName: "Otro" } },
   ]);
   expect((await read()).state).toBe("suspended");
-  expect(await (await user.request("/v1/verifactu/issuance")).json()).toBe(false);
+  expect(await (await user.request("/v1/verifactu/issuance")).json()).toEqual({ allowed: false, verifactu: false });
 });
 
 it("checks issuer identity with production VNifV2 only and refuses unidentified issuers", async () => {
