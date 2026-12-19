@@ -10,7 +10,7 @@ import {
   verifactuToday,
 } from "@cuentalibre/core";
 import type { Tx } from "../db/client";
-import { activation as table, verifactuFlow, verifactuOutbox } from "../db/schema";
+import { activation as table, verifactuFlow, verifactuRecord } from "../db/schema";
 import { readSettings } from "../sync/settings";
 import { ApiError } from "../errors";
 import { authorize, AuthorityError, denied, type Authority, type Activation } from "./authority";
@@ -175,9 +175,9 @@ export async function changeActivation(tx: Tx, a: Authority, input: ActivationAc
     const exit = verifactuExit(verifactuToday(new Date()));
     if (!exit) {
       const pending = await tx
-        .select()
-        .from(verifactuOutbox)
-        .where(and(eq(verifactuOutbox.organizationId, id), isNull(verifactuOutbox.answeredAt)))
+        .select({ position: verifactuRecord.position })
+        .from(verifactuRecord)
+        .where(and(eq(verifactuRecord.organizationId, id), isNull(verifactuRecord.answeredAt)))
         .limit(1);
       if (pending.length) throw new ApiError(409, "verifactu_pending", "Reconcile pending records first.");
     }
