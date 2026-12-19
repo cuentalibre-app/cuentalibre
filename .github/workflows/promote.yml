@@ -65,6 +65,10 @@ jobs:
             revision=$GITHUB_SHA
           fi
           [ -n "$revision" ] || { echo "Staging runs no image to promote" >&2; exit 1; }
+          # A branch deployed to staging by hand must not reach production
+          if [ "$GITHUB_REF" = refs/heads/main ] && ! git merge-base --is-ancestor "$revision" "$GITHUB_SHA" 2>/dev/null; then
+            echo "Staging runs $revision, which is not on main: run CI on main to put it back" >&2; exit 1
+          fi
           echo "revision=$revision" | tee -a "$GITHUB_OUTPUT"
       # Images go after a week on staging; rolling back further builds the tag again.
       - name: Take the image from staging, or build it again

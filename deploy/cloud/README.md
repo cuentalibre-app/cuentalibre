@@ -14,3 +14,5 @@ cuentalibre-backup.*   The systemd timer that runs backup.sh
 ```
 
 CI deploys every push to `main` to staging; the _Promote to production_ workflow sends it to production and publishes it as a new version.
+
+To try a branch on staging, run CI from it by hand (`gh workflow run ci.yml --ref <branch>`): it deploys the API and web app, not the site, and the next push to `main` puts `main` back. Its migrations stay in staging's database, so a branch whose migrations change before merging leaves staging to fix by hand. While staging runs a commit that isn't on `main`, promoting refuses to run.
