@@ -90,7 +90,7 @@ Users belong to organizations through `membership` (`owner`, `admin` or `member`
 ## Database changes
 
 1. Edit the tables in `src/db/schema/`.
-2. `pnpm db:generate --name <what_changed>` writes a SQL migration to `drizzle/`. Review it by hand.
+2. `pnpm db:generate --name <what_changed>` writes a SQL migration to `drizzle/` and keeps only the latest snapshot in `drizzle/meta/`. Review the SQL by hand.
 3. `pnpm db:migrate` applies it.
 
 CI fails if the migrations are out of date with the schema.
