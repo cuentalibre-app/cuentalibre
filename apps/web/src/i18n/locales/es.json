@@ -131,6 +131,7 @@
     "correct": "Subsanar registro",
     "explain": "Se enviará un nuevo registro a la AEAT. La factura original se conserva. Si el error está en la propia factura, comprueba si corresponde emitir una rectificativa.",
     "submit": "Enviar subsanación",
+    "ownTaxId": "El NIF del cliente no puede ser el tuyo.",
     "download": "Descargar respuestas de la AEAT",
     "census": {
       "check": "Comprobar NIF en la AEAT",
