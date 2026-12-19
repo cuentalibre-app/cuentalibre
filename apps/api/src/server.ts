@@ -14,6 +14,7 @@ import { handleUncaughtErrors, startErrorReporting, stopErrorReporting } from ".
 import { storedActivation, verifiedGrant } from "./verifactu/activation";
 import type { Authority } from "./verifactu/authority";
 import { certificateConfig, localCredentials } from "./verifactu/certificate";
+import { operatorCredentials } from "./verifactu/operator";
 import { startReminders } from "./verifactu/reminders";
 import { deliveryHandler } from "./verifactu/worker";
 import { startWorker } from "./outbox/worker";
@@ -46,8 +47,7 @@ const authority: Authority | null = localConfig
         deployment: "cloud",
         env,
         proxy: env.VERIFACTU_PRODUCER_NIF,
-        // The operator credential comes from the restricted Cloud provider (#263).
-        operator: async () => null,
+        operator: operatorCredentials(env),
         declaration: (tx) => currentDeclaration(tx, "cloud", env),
         grant: verifiedGrant,
         activation: async () => null,
