@@ -128,6 +128,7 @@ import { SeriesDialog } from "./series-dialog";
 import { canSendEmail } from "@/data/email";
 import { SendDialog, sendWithMailClient } from "./document-dialogs";
 import { RecordDetail } from "./verifactu";
+import { IssueConfirmDialog, type IssueSummary } from "./issue-confirm-dialog";
 import { CensusCheck } from "@/features/contacts/census";
 import { IssuedNotice } from "./issued-notice";
 import { IssuerDialog } from "./issuer-dialog";
@@ -408,7 +409,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const readOnly = issued && !revisable;
   // New invoices and drafts are the documents this form issues
   const issuable = (kind === "invoice" && !existing) || kind === "draft";
-  const canIssue = useIssuance();
+  const issuance = useIssuance();
+  /** The invoice about to be issued and sent to the AEAT, and how `save` goes on once confirmed. */
+  const [confirming, setConfirming] = useState<{ summary: IssueSummary; go: () => void } | null>(null);
   const missingIssuer = missingIssuerData(useSettings().profile);
   /** Asking for the issuer's data: to fill it in, or before issuing as `save` was asked to. */
   const [askingIssuer, setAskingIssuer] = useState<{ issue?: { asKind: SalesKind; after: AfterSave } } | null>(null);
@@ -617,9 +620,15 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const latestClientId = useRef(form.clientId);
   latestClientId.current = form.clientId;
 
-  function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false, viesCheckedFor?: string) {
+  function save(
+    asKind: SalesKind,
+    after: AfterSave = "list",
+    issuerReady = false,
+    viesCheckedFor?: string,
+    confirmed = false,
+  ) {
     if (readOnly || (checkingVies && !viesCheckedFor)) return;
-    if (asKind === "invoice" && !issued && !canIssue) {
+    if (asKind === "invoice" && !issued && !issuance.allowed) {
       window.alert(t("activation.blocked"));
       return;
     }
@@ -650,6 +659,20 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         // Shown like any other field error; it goes once the operation type changes
         else if (fails) formErrors.passes({ operationType: t("vies.issue.fieldError", { name: client.name }) });
         else latestSave.current(asKind, after, issuerReady, client.id);
+      });
+      return;
+    }
+
+    // A record sent to the AEAT can only be rectified: show what it will say first
+    if (asKind === "invoice" && !issued && issuance.verifactu && !confirmed) {
+      setConfirming({
+        summary: {
+          number: invoiceNumber(asKind)!,
+          issuedOn: form.issuedOn,
+          total: totals.total,
+          client: client && { name: client.name, taxId: client.taxId },
+        },
+        go: () => save(asKind, after, issuerReady, client?.id, true),
       });
       return;
     }
@@ -863,6 +886,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+          )}
+          {confirming && (
+            <IssueConfirmDialog
+              summary={confirming.summary}
+              onConfirm={confirming.go}
+              onOpenChange={(open) => !open && setConfirming(null)}
+            />
           )}
           {sending && <SendDialog doc={sending.doc} onOpenChange={(open) => !open && navigate(sending.next)} />}
 
