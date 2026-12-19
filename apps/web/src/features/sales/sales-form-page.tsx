@@ -907,7 +907,14 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                     >
                       <SelectTrigger {...fieldProps} className="w-full aria-invalid:border-destructive">
                         <span className="min-w-0 flex-1 truncate text-left">
-                          <SelectValue placeholder={config.clientPlaceholder} />
+                          <SelectValue placeholder={config.clientPlaceholder}>
+                            {/* An issued invoice names the client as it froze them; Radix needs undefined to show the item */}
+                            {frozen ? (
+                              <>
+                                {frozen.name} · <span className="tabular-nums">{frozen.taxId}</span>
+                              </>
+                            ) : undefined}
+                          </SelectValue>
                         </span>
                         <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
                       </SelectTrigger>
