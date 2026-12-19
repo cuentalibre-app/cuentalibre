@@ -757,7 +757,7 @@ it("checks issuer identity with production VNifV2 only and refuses unidentified 
 });
 
 it("only applies the scheduled exit after a real submission carries the year-end date", async () => {
-  const { storedActivation, status, changeActivation, canIssue } = await import("./activation");
+  const { storedActivation, status, changeActivation, issuance } = await import("./activation");
   const a = await setup();
   const authority = a.self;
   authority.activation = storedActivation(authority);
@@ -786,7 +786,7 @@ it("only applies the scheduled exit after a real submission carries the year-end
     expect(a.send.mock.calls[0]?.[0]).toContain("<sf:FechaFinVeriFactu>31-12-2028</sf:FechaFinVeriFactu>");
     expect((await state()).notified).toBe(true);
     vi.setSystemTime(new Date("2028-12-31T23:00Z"));
-    expect(await canIssue(db, a.id, authority)).toBe(false);
+    expect((await issuance(db, a.id, authority)).allowed).toBe(false);
   } finally {
     vi.useRealTimers();
   }
