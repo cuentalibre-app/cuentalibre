@@ -179,6 +179,10 @@
       "total": "Total",
       "back": "Revisar",
       "issue": "Emitir y enviar"
+    },
+    "qr": {
+      "label": "Código QR para comprobar la factura en la AEAT",
+      "check": "Comprobar en la AEAT"
     }
   },
   "userMenu": {

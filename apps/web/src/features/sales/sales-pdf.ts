@@ -26,6 +26,7 @@ import {
 import { clientOf, documentFileName, documentTotals, KINDS, printedDocument } from "./sales-model";
 import { sampleClient, sampleDocument } from "./sample-document";
 import { salesStore } from "./sales-store";
+import { qrModules, qrRuns } from "./verifactu-qr";
 
 /*
  * PDF export. Loaded on demand (dynamic import) so jsPDF stays out of the main bundle.
@@ -113,7 +114,7 @@ function render(stored: SalesDocument, sample?: { client: Contact; options: Prin
   };
 
   paintPaper(s);
-  s.y = drawLogo(s);
+  s.y = Math.max(drawLogo(s), drawVerifactuQr(s, stored.verifactu?.qrUrl));
   HEADERS[s.style.family](s);
   drawLines(s);
   if (s.style.traditional) {
@@ -213,6 +214,33 @@ function drawLogo(s: Sheet): number {
   const { width, height } = fitWithin(image, LOGO_BOX);
   s.pdf.addImage(logo, "PNG", LEFT, 13, width, height);
   return 13 + height + 9;
+}
+
+/** Side of the QR code: Order HAC/1177/2024 asks for 30 to 40 mm. */
+const QR_SIZE = 30;
+/** White around the code, so it scans on any paper color. */
+const QR_MARGIN = 2.5;
+
+/**
+ * The QR code of the invoice's VERI*FACTU record, top center beside the logo,
+ * under «QR tributario:» and over the «VERI*FACTU» legend at the size of the
+ * invoice's text. Returns where the content starts, as drawLogo does.
+ */
+function drawVerifactuQr(s: Sheet, url: string | undefined): number {
+  if (!url) return 0;
+  const modules = qrModules(url);
+  const module = QR_SIZE / modules.length;
+  const left = (PAGE_WIDTH - QR_SIZE) / 2;
+  const top = 19;
+  write(s, "QR tributario:", PAGE_WIDTH / 2, top - QR_MARGIN - 1, { align: "center" });
+  fill(s, left - QR_MARGIN, top - QR_MARGIN, QR_SIZE + 2 * QR_MARGIN, QR_SIZE + 2 * QR_MARGIN, [255, 255, 255]);
+  s.pdf.setFillColor(0, 0, 0);
+  for (const run of qrRuns(modules))
+    // A hair wider than the module, so no seam shows between runs of adjacent rows
+    s.pdf.rect(left + run.x * module, top + run.y * module, run.length * module, module + 0.01, "F");
+  const legend = top + QR_SIZE + QR_MARGIN + 4;
+  write(s, "VERI*FACTU", PAGE_WIDTH / 2, legend, { bold: true, align: "center" });
+  return legend + 8;
 }
 
 /**
