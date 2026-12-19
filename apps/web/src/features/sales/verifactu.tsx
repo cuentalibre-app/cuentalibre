@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, CircleX, Clock3, Download, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleX, Clock3, Download, ExternalLink, TriangleAlert } from "lucide-react";
 import { checkSpanishTaxId, normalizeTaxId, validVerifactuName } from "@cuentalibre/core";
 import type { SalesDocument, VerifactuState } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
@@ -10,6 +10,9 @@ import { currentBackend } from "@/data/backend";
 import { useSettings } from "@/features/settings/settings-store";
 import { salesStore } from "./sales-store";
 import { Field } from "./form-fields";
+
+// The QR library loads with the invoice detail, not with the app
+const VerifactuQrCode = lazy(() => import("./verifactu-qr-code"));
 
 const styles = {
   pending: [Clock3, "text-muted-foreground"],
@@ -49,28 +52,42 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
           ? t("verifactu.review")
           : null;
   return (
-    <section className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="m-0 text-md font-semibold">{t("verifactu.title")}</h3>
-        <RecordStatus record={record} />
-      </div>
-      {message && <p className="m-0">{message}</p>}
-      {(description || code) && (
-        <p className="m-0 break-words text-muted-foreground">
-          {t("verifactu.aeat")} {code} {description}
-        </p>
-      )}
-      {csv && <span className="break-all text-muted-foreground">{t("verifactu.csv", { csv })}</span>}
-      {correction && <Correction key={revision} doc={doc} target={correction} />}
-      {download && record.hasResponse && (
+    <section className="flex min-w-0 gap-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h3 className="m-0 text-md font-semibold">{t("verifactu.title")}</h3>
+          <RecordStatus record={record} />
+        </div>
+        {message && <p className="m-0">{message}</p>}
+        {(description || code) && (
+          <p className="m-0 break-words text-muted-foreground">
+            {t("verifactu.aeat")} {code} {description}
+          </p>
+        )}
+        {csv && <span className="break-all text-muted-foreground">{t("verifactu.csv", { csv })}</span>}
+        {correction && <Correction key={revision} doc={doc} target={correction} />}
+        {download && record.hasResponse && (
+          <a
+            className={cn(buttonVariants({ variant: "link", size: "sm" }), "inline-flex self-start px-0")}
+            href={download}
+          >
+            <Download aria-hidden />
+            {t("verifactu.download")}
+          </a>
+        )}
         <a
           className={cn(buttonVariants({ variant: "link", size: "sm" }), "inline-flex self-start px-0")}
-          href={download}
+          href={record.qrUrl}
+          target="_blank"
+          rel="noreferrer"
         >
-          <Download aria-hidden />
-          {t("verifactu.download")}
+          <ExternalLink aria-hidden />
+          {t("verifactu.qr.check")}
         </a>
-      )}
+      </div>
+      <Suspense fallback={<div className="size-24 shrink-0" />}>
+        <VerifactuQrCode url={record.qrUrl} label={t("verifactu.qr.label")} />
+      </Suspense>
     </section>
   );
 }
