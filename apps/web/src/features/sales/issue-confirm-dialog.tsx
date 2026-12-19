@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@cuentalibre/ui/components/dialog";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { Notice } from "@/components/page";
 import { formatDate } from "@/lib/format";
 
 export type IssueSummary = {
@@ -41,7 +42,9 @@ export function IssueConfirmDialog({
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogTitle>{t("verifactu.confirm.title", { number: summary.number })}</DialogTitle>
-        <DialogDescription>{t("verifactu.confirm.description")}</DialogDescription>
+        <DialogDescription asChild className="mt-0 text-foreground">
+          <Notice tone="danger">{t("verifactu.confirm.description")}</Notice>
+        </DialogDescription>
         <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg bg-muted p-4 text-sm">
           {rows.map(([label, value], i) => (
             <div key={label} className="contents">
