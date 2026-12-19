@@ -234,6 +234,8 @@ export function createApiBackend(
 
     verifactuResponses: (id) => `${baseUrl}/v1/sales-documents/${encodeURIComponent(id)}/verifactu-responses`,
     canIssue: () => request("/v1/verifactu/issuance", {}, true),
+    declarations: (action) =>
+      request("/v1/verifactu/declarations", action ? { method: "POST", body: JSON.stringify(action) } : {}, true),
     activation: (action) =>
       request("/v1/verifactu/activation", action ? { method: "POST", body: JSON.stringify(action) } : {}, true),
     certificate: {

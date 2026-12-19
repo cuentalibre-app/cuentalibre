@@ -1,4 +1,4 @@
-import type { CensusResult } from "@cuentalibre/contracts";
+import type { Declaration, Producer, CensusResult } from "@cuentalibre/contracts";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -148,4 +148,18 @@ export const activation = pgTable("verifactu_activation", {
   exit: text(),
   notified: boolean().notNull().default(false),
   sii: boolean().notNull().default(false),
+});
+
+// Installation-wide, independent of tenant lifecycle. Never cascade from an organization or user.
+export const producerProfile = pgTable("verifactu_producer", {
+  deployment: text().primaryKey(),
+  producer: jsonb().$type<Producer>().notNull(),
+  revision: uuid().notNull(),
+});
+export const signedDeclaration = pgTable("verifactu_declaration", {
+  id: uuid().primaryKey(),
+  deployment: text().notNull(),
+  document: jsonb().$type<Declaration & { written: string }>().notNull(),
+  signedBy: text().notNull(),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 });
