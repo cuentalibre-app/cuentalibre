@@ -153,3 +153,12 @@ Antes, la lectura de documentos y el asistente de ayuda tenían cada uno su mode
 | `AI_SCAN_OUTPUT_PRICE`                   | `AI_OUTPUT_PRICE` |
 
 Si usabas dos modelos distintos, quédate con el que lee documentos: tiene que admitir imágenes y PDF para leer fotos y escaneos. Los límites no cambian: `AI_SCAN_MONTHLY_DOCUMENTS` y `AI_CHAT_DAILY_QUESTIONS` siguen igual. Mientras sigan los nombres antiguos, cuentalibre funciona con normalidad, pero sin la lectura con IA ni el asistente, y el registro del servidor avisa de qué variables cambiar.
+
+## Declaración responsable de VERI*FACTU
+
+Si tu negocio compila el código fuente para uso interno y controla la instalación, el mantenimiento y las actualizaciones, actúa como productor, incluso si conserva el código original. Le corresponde verificar el cumplimiento técnico, suscribir y conservar una declaración por versión. Si un tercero proporciona la instalación o gestiona las actualizaciones, revisa quién asume esas obligaciones antes de continuar.
+
+1. Identifica al administrador de la instalación. Consulta el campo `user.id` de `GET /v1/me` en su sesión y comprueba la cuenta. Pon ese identificador en `VERIFACTU_ADMIN_USER_ID` en el archivo `.env` de la instalación y recrea el contenedor. Administrar un negocio por sí solo no da este permiso.
+2. En **Configuración › Datos de la empresa › Declaración responsable**, pulsa **Preparar declaración**. Indica el nombre legal, NIF y dirección postal completa del productor. Puedes confirmar una copia puntual de los datos guardados del negocio. Los datos del productor serán visibles para los usuarios de todos los negocios de esta instalación.
+3. Comprueba la fecha, localidad y país, revisa la declaración y el anexo técnico. Suscribe la declaración solo si has comprobado el cumplimiento de la versión instalada. Puedes descargar el PDF y firmarlo electrónicamente si quieres. Guarda también copias de seguridad de PostgreSQL, que contiene el historial.
+4. Cada negocio debe configurar su certificado y completar su propia activación. La declaración por sí sola no inicia envíos. Al cambiar de versión o productor, vuelve a declarar y comprueba el alta de cada negocio antes de emitir. Sin declaración vigente se bloquea la emisión adaptada. Siguen disponibles la contabilidad, los borradores, el histórico y las exportaciones.

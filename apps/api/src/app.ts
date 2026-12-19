@@ -1,3 +1,4 @@
+import { declarationRoutes } from "./routes/declarations";
 import { activationRoutes } from "./routes/activation";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
@@ -173,6 +174,10 @@ export function createApp({
     .route("/v1", helpChatRoutes)
     .route("/v1", apiKeyRoutes(auth));
 
+  routes.route(
+    "/v1",
+    declarationRoutes(env, !!billing || !!env.STRIPE_SECRET_KEY || authority?.deployment === "cloud"),
+  );
   if (authority) routes.route("/v1", activationRoutes(env.WEB_ORIGIN));
   if (localConfig) routes.route("/v1", certificateRoutes(localConfig, env.WEB_ORIGIN));
   if (billing) routes.route("/v1", billingRoutes(billing, env.WEB_ORIGIN, accountMailer));
