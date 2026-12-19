@@ -73,3 +73,61 @@ export const activationStatusSchema = z.object({
   test: z.boolean(),
 });
 export type ActivationStatus = z.infer<typeof activationStatusSchema>;
+
+const written = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .regex(/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$/u);
+export const producerSchema = z.strictObject({
+  name: written(120),
+  taxId: written(9).length(9),
+  address: written(400),
+});
+export type Producer = z.infer<typeof producerSchema>;
+export const declarationPlaceSchema = z.strictObject({
+  date: z.iso.date(),
+  town: written(100),
+  country: written(100),
+});
+export const declarationSchema = z.strictObject({
+  systemName: z.string(),
+  systemId: z.string(),
+  version: z.string(),
+  text: z.string(),
+  annex: z.string(),
+  producer: producerSchema,
+  ...declarationPlaceSchema.shape,
+});
+export type Declaration = z.infer<typeof declarationSchema>;
+export const declarationActionSchema = z.strictObject({
+  organizationId: z.string(),
+  revision: z.uuid().nullable(),
+  document: declarationSchema,
+  confirm: z.literal(true),
+});
+export type DeclarationAction = z.infer<typeof declarationActionSchema>;
+export const declarationsSchema = z.object({
+  organizationId: z.string(),
+  editable: z.boolean(),
+  template: declarationSchema.omit({ producer: true, date: true, town: true, country: true }),
+  producer: producerSchema.nullable(),
+  current: z.uuid().nullable(),
+  history: z.array(declarationSchema.extend({ id: z.uuid(), written: z.string() })),
+});
+export type Declarations = z.infer<typeof declarationsSchema>;
+
+/** Preserve the exact written form, including labels, across releases. */
+export function declarationText(d: Declaration) {
+  return [
+    d.text,
+    "h) Nombre o razón social del productor: " + d.producer.name,
+    "i) NIF español del productor: " + d.producer.taxId,
+    "j) Dirección postal completa de contacto: " + d.producer.address,
+    "k) El productor declara que el sistema en la versión indicada cumple el artículo 29.2.j) de la Ley 58/2003, General Tributaria, el Reglamento aprobado por el Real Decreto 1007/2023, la Orden HAC/1177/2024 y las especificaciones complementarias de la sede electrónica de la AEAT.",
+    "l) Fecha y lugar de suscripción: " + d.date.split("-").reverse().join("/") + " · " + d.town + ", " + d.country,
+    d.annex,
+  ].join("\n\n");
+}

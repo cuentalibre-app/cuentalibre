@@ -96,3 +96,9 @@ Si el censo no identifica al emisor se devuelve `400 issuer_unidentified`. Si no
 Durante las pruebas hay que resolver los envíos pendientes antes de salir (`409 verifactu_pending`). Para la baja anual, `exit` indica la fecha prevista y `notified` si se ha comunicado en una remisión. Sin un nuevo envío no se presupone la baja.
 
 `GET /v1/verifactu/issuance` indica si el negocio puede emitir una nueva factura. Devuelve un booleano. La API vuelve a comprobarlo antes de asignar el número.
+
+## Declaraciones de VERI*FACTU
+
+Con sesión de usuario y negocio activo, `GET /v1/verifactu/declarations` devuelve `organizationId`, permiso `editable`, plantilla `template`, perfil local `producer`, identificador vigente `current` e historial `history` con el texto suscrito en `written`. Las claves de API no tienen acceso.
+
+En instalaciones propias, solo el administrador de la instalación puede hacer `POST` desde el origen de la aplicación. Envía `organizationId`, `revision` (primer identificador del historial o `null`), `document` (plantilla exacta con `producer` de campos `name`, `taxId` y `address`, más `date` en formato AAAA-MM-DD, `town` y `country`) y `confirm: true`. Devuelve el estado actualizado. Ante un 403, comprueba los permisos y revisa de nuevo la versión y los datos antes de suscribir.
