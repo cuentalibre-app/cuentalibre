@@ -205,7 +205,7 @@ export function verifactuCorrection(result: { status: string; code?: string; des
     if (/ObligadoEmision|NombreRazonEmisor|\bemisor\b/i.test(result.description ?? ""))
       return result.status === "Incorrecto" ? "issuer" : undefined;
   }
-  if (!foreign && ["1109", "1110", "1123", "1149", "1193", "2001"].includes(result.code)) return "recipient";
+  if (!foreign && ["1109", "1110", "1123", "1149", "1193", "1239", "2001"].includes(result.code)) return "recipient";
 }
 
 export function validVerifactuName(name: string) {
