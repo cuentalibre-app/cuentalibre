@@ -239,3 +239,29 @@ export function certificateWarning(expires: Date, now: Date) {
   if (day <= addDays(today, 30)) return "month";
   return null;
 }
+
+/** Madrid calendar days. See AEAT trial FAQ and article 17 of HAC/1177/2024. */
+export const verifactuDeadline = "2028-10-06";
+
+export function verifactuExit(today: string) {
+  return today < verifactuDeadline ? null : today.slice(0, 4) + "-12-31";
+}
+
+export function issuanceMode(today: string, active: boolean, sii: boolean, exit: string | null, notified: boolean) {
+  if (sii) return "outside";
+  if (active && !(exit && notified && today > exit)) return "adapted";
+  return today < verifactuDeadline ? "legacy" : "blocked";
+}
+
+export function exitHeader(today: string, exit: string | null) {
+  if (!exit || today > exit || exit !== verifactuExit(today)) return undefined;
+  return exit.split("-").reverse().join("-");
+}
+
+export function verifactuIdentity(profile: FilerProfile) {
+  const filer = aeatFiler(profile);
+  return {
+    taxId: filerTaxId(profile.taxId),
+    name: filer ? [filer.surnames, filer.name].filter(Boolean).join(" ") : "",
+  };
+}

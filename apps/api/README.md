@@ -59,6 +59,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 - `GET /v1/workspace`, `GET /v1/sync`, `POST /v1/commands`: what the web app uses to load, follow and change the data.
 - `/v1/contacts`, `/v1/sales-documents`, `/v1/invoices`, `/v1/purchase-invoices`, `/v1/expenses`: the public API.
 - `/v1/census-checks`, `/v1/sales-documents/{id}/verifactu-responses`.
+- `/v1/verifactu/issuance` and `/v1/verifactu/activation` (activation requires an administrator session).
 - `/v1/verifactu/certificate` (configured self-hosted installations only).
 - `/v1/files`, `/v1/emails`, `/v1/vies-checks`, `/v1/purchases/extract`, `/v1/help-chat`, `/v1/api-keys`, `/v1/billing`.
 
@@ -114,4 +115,14 @@ Only on a self-hosted installation, configure HTTPS and OpenSSL 3 or later (incl
 
 The session-only `/v1/verifactu/certificate` route accepts one PKCS#12 certificate and matching private key per business. Only the leaf and key are sealed with AES-256-GCM and the organization ID as associated data. A replacement must pass the same checks. Keep request body logging off at the reverse proxy. Configure SMTP for owner reminders. The optional `HA_AVISOS_WEBHOOK` receives the reminder job's success or failure without customer data.
 
-Enrollment alone cannot enable submissions or census access. Both still require a verified activation and producer declaration. Test mode never sends census requests.
+Submission requires verified activation and a current producer declaration. Census access uses the deployment credential independently of IZ860. Test mode never sends census requests.
+
+## Issuer activation
+
+The Cloud operator is the individual producer in phase one. Configure the producer name and NIF together. The server must supply the actual operator credential (#263) and a trusted current declaration (#269) before activation. PRE never calls the production census. Ask AEAT support for an authorized grant replica before delegated tests. Coordinate revocation separately.
+
+For a pending request, review the received IZ860 grant in the AEAT registry. Independently confirm control of the requesting account with the grantor via a verified channel. Match the organization ID, requesting administrator, request revision, environment, issuer and proxy. A matching NIF, a registry receipt, a census result or a successful SOAP call alone is insufficient. Keep the two evidence references private. Never collect customer keys.
+
+Run `pnpm exec tsx --env-file-if-exists=.env src/verifactu/review-cli.ts` from apps/api on a trusted operator workstation. Supply one JSON object on stdin. Read the current request from `verifactu_activation` using the exact organization ID. Use `organizationId`, `revision`, `issuer`, `environment` and `decision`. For `verify`, also supply `proxy`, `power` (IZ860), distinct opaque `grantRef` and `accountRef`, and UTC instants `validFrom` (inclusive) and `validUntil` (exclusive). Never put documents or secrets in references. Use `revoke` on loss of authority or `sii` only after independently confirming effective SII enrollment for own invoices. Both stop dispatch. Recheck the request after any change. An operator review alone never starts issuing.
+
+Trial exit requires reconciliation first. After the trial, an exit needs a real submission before year end. If none occurs, do not manufacture a record or assume the exit succeeded. Review the case and request a new exit in the next year. See [article 17 of HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138).

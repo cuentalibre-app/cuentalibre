@@ -1,4 +1,6 @@
 import type {
+  ActivationStatus,
+  ActivationAction,
   CertificateStatus,
   CensusPair,
   CensusResult,
@@ -64,6 +66,8 @@ export interface Backend {
     pdfUrl(invoiceId: string): string;
   };
   verifactuResponses?(id: string): string;
+  canIssue?: () => Promise<boolean>;
+  activation?: (action?: ActivationAction) => Promise<ActivationStatus>;
   certificate?: {
     status(): Promise<CertificateStatus>;
     save(data: FormData): Promise<CertificateStatus>;

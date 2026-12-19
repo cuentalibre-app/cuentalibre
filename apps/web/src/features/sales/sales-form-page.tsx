@@ -1,3 +1,4 @@
+import { useIssuance } from "./issuance";
 import { t } from "@/i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -390,6 +391,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const readOnly = issued && !revisable;
   // New invoices and drafts are the documents this form issues
   const issuable = (kind === "invoice" && !existing) || kind === "draft";
+  const canIssue = useIssuance();
   const missingIssuer = missingIssuerData(useSettings().profile);
   /** Asking for the issuer's data: to fill it in, or before issuing as `save` was asked to. */
   const [askingIssuer, setAskingIssuer] = useState<{ issue?: { asKind: SalesKind; after: AfterSave } } | null>(null);
@@ -600,6 +602,10 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
   function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false, viesCheckedFor?: string) {
     if (readOnly || (checkingVies && !viesCheckedFor)) return;
+    if (asKind === "invoice" && !issued && !canIssue) {
+      window.alert(t("activation.blocked"));
+      return;
+    }
     setSavedAs(asKind);
     if (!formErrors.passes(validate(asKind))) return;
     // Shown in a dialog: the form looks fine, so an error under the lines goes unnoticed

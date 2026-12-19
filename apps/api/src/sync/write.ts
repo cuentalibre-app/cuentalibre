@@ -1,3 +1,4 @@
+import { enrollment, mode, invalidateIdentity, currentIdentity } from "../verifactu/activation";
 import {
   ENTITY_ROLES,
   type Change,
@@ -35,6 +36,7 @@ export interface Scope {
   /** Server-side record writer for an enabled organization. Never part of a command. */
   authority?: Authority | null;
   /** Private operation under the same lock as issuance, never serialized into the change feed. */
+  activationChange?: (tx: Tx) => Promise<void>;
   certificateChange?: (tx: Tx) => Promise<void>;
   registerVerifactu?: RegisterVerifactuInvoice;
 }
@@ -61,6 +63,7 @@ export function applyCommands(
   return db.transaction(async (tx) => {
     await lockOrganization(tx, scope.organizationId);
 
+    if (scope.activationChange) await scope.activationChange(tx);
     if (scope.certificateChange) await scope.certificateChange(tx);
     const touched: RecordRef[] = [];
     for (const command of commands) {
@@ -90,11 +93,18 @@ async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: Vie
       return [{ entity: "sales_document", id: command.id }];
     case "issue": {
       const authority = scope.authority;
-      const active = authority && (await authority.activation(tx, organizationId));
+      const row = !command.number ? await enrollment(tx, organizationId) : undefined;
+      const policy = mode(row);
+      if (!command.number && (policy === "blocked" || (row?.sii && !(await currentIdentity(tx, row))))) denied();
+      const active =
+        !command.number && policy !== "outside" && authority && (await authority.activation(tx, organizationId));
       const writer = active && authority ? recordWriter(authority) : scope.registerVerifactu;
+      if (row?.activeFrom && policy === "adapted" && !writer) denied();
       // Losing the provider must not silently take an existing chain out of VERI*FACTU.
       if (
         !writer &&
+        policy !== "outside" &&
+        !(row && !row.activeFrom && policy === "legacy") &&
         !command.number &&
         (
           await tx
@@ -120,6 +130,8 @@ async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: Vie
       return [{ entity: "closed_quarter", id: command.period }];
     case "saveSettings":
       await saveSettings(tx, organizationId, command.section, command.data);
+      if (command.section === "businessProfile" || command.section === "taxSetup")
+        await invalidateIdentity(tx, organizationId);
       return [{ entity: "organization_setting", id: command.section }];
   }
 
