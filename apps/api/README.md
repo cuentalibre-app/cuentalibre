@@ -119,7 +119,7 @@ Submission requires verified activation and a current producer declaration. Cens
 
 ## Issuer activation
 
-The Cloud operator is the individual producer in phase one. Configure the producer name and NIF together. The server must supply the actual operator credential (#263) and a trusted current declaration (#269) before activation. PRE never calls the production census. Ask AEAT support for an authorized grant replica before delegated tests. Coordinate revocation separately.
+The Cloud operator is the individual producer in phase one. Configure the producer name and NIF together. Before activation, [provision the operator certificate](../../deploy/cloud/README.md#verifactu-operator-certificate) and subscribe the current declaration. The API and delivery worker share this credential and check the organization’s IZ860 grant separately for each filing or query. PRE never calls the production census. Ask AEAT support for an authorized grant replica before delegated tests. Coordinate revocation separately.
 
 For a pending request, review the received IZ860 grant in the AEAT registry. Independently confirm control of the requesting account with the grantor via a verified channel. Match the organization ID, requesting administrator, request revision, environment, issuer and proxy. A matching NIF, a registry receipt, a census result or a successful SOAP call alone is insufficient. Keep the two evidence references private. Never collect customer keys.
 
