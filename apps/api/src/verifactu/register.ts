@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import {
   checkSpanishTaxId,
   priorRejection,
@@ -10,7 +10,7 @@ import type { CorrectVerifactu } from "@cuentalibre/contracts";
 import { ApiError } from "../errors";
 import { enqueue } from "../outbox/outbox";
 import type { Tx } from "../db/client";
-import { verifactuFlow, verifactuOutbox as outbox, verifactuRecord as records } from "../db/schema";
+import { salesDocument, verifactuFlow, verifactuOutbox as outbox, verifactuRecord as records } from "../db/schema";
 import type { RegisterVerifactuInvoice } from "../sync/sales";
 import { authorize, denied, type Authority } from "./authority";
 import { makeRecord } from "./record";
@@ -65,7 +65,12 @@ async function append(
   await enqueue(tx, { organizationId, topic: "verifactu", key: "verifactu" });
 }
 
-/** A correction appends one link without changing the invoice or the previous response. */
+/**
+ * A correction appends one link and keeps the previous response. A recipient
+ * correction also rewrites the invoice's frozen client, so the invoice and the
+ * record the AEAT holds name the same recipient. Only records the AEAT has not
+ * accepted cleanly can be corrected, so an accepted invoice never changes.
+ */
 export async function registerCorrection(
   tx: Tx,
   authority: Authority,
@@ -110,4 +115,11 @@ export async function registerCorrection(
     revision + 1,
     priorRejection(result.status === "Incorrecto", data.correction),
   );
+  if ("recipient" in changes)
+    await tx
+      .update(salesDocument)
+      .set({
+        clientSnapshot: sql`${salesDocument.clientSnapshot} || ${JSON.stringify({ name: recipient.name, taxId: recipient.taxId })}::jsonb`,
+      })
+      .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, id)));
 }
