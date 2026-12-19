@@ -2,13 +2,7 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { newId, substitutionLines } from "@cuentalibre/core";
-import {
-  censusCheck,
-  session,
-  outbox as jobs,
-  verifactuFlow as flow,
-  verifactuRecord as records,
-} from "../db/schema";
+import { censusCheck, session, outbox as jobs, verifactuFlow as flow, verifactuRecord as records } from "../db/schema";
 import { loadEnv } from "../env";
 import { RetryLater } from "../outbox/worker";
 import { applyCommands, lockOrganization } from "../sync/write";
