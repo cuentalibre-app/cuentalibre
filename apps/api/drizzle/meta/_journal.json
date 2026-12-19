@@ -281,6 +281,13 @@
       "when": 1797881400034,
       "tag": "0039_verifactu_certificate",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797881400035,
+      "tag": "0040_verifactu_activation",
+      "breakpoints": true
     }
   ]
 }
