@@ -146,6 +146,16 @@
       "inactive": "De baja",
       "unprocessed": "Sin comprobar",
       "unavailable": "Consulta no disponible"
+    },
+    "confirm": {
+      "title": "¿Emitir la factura {{number}}?",
+      "description": "Se enviará a la AEAT con VERI*FACTU. Después no se podrá borrar ni modificar, solo rectificar.",
+      "client": "Cliente",
+      "taxId": "NIF",
+      "date": "Fecha",
+      "total": "Total",
+      "back": "Revisar",
+      "issue": "Emitir y enviar"
     }
   },
   "userMenu": {
