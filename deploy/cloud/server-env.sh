@@ -41,6 +41,8 @@ if [ "$environment" = staging ]; then
   # Nothing real leaves staging: no live charges, and no email to anyone but the owner
   case $(get STRIPE_SECRET_KEY) in sk_live_* | rk_live_*) fail "STRIPE_SECRET_KEY is a live key" ;; esac
   [ -z "$(get SMTP_URL)" ] || [ -n "$(get EMAIL_REDIRECT_TO)" ] || fail "SMTP_URL needs EMAIL_REDIRECT_TO in staging"
+  # The API talks to the AEAT's real endpoint unless told otherwise
+  [ "$(get VERIFACTU_ENV)" = test ] || fail "VERIFACTU_ENV must be test in staging"
 else
   # Real customers would sign up and never be charged
   case $(get STRIPE_SECRET_KEY) in sk_test_* | rk_test_*) fail "STRIPE_SECRET_KEY is a test key" ;; esac
