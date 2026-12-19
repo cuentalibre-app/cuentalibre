@@ -20,6 +20,8 @@ export const demoBackend = {
   fileUrl: sampleFileUrl,
   checkVies: demoViesCheck,
   activation: demoActivation,
+  // Issuing asks for confirmation once VERI*FACTU is activated in the demo's settings
+  canIssue: () => Promise.resolve({ allowed: true, verifactu: demoState === "active" }),
 } satisfies Backend;
 
 /**

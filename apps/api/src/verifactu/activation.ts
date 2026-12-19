@@ -267,12 +267,20 @@ export async function invalidateIdentity(tx: Tx, id: string) {
 }
 
 export async function canIssue(tx: Tx, id: string, a: Authority | null) {
+  return (await issuance(tx, id, a)).allowed;
+}
+
+/** Whether the business can issue a new invoice, and whether its record would go to the AEAT. */
+export async function issuance(tx: Tx, id: string, a: Authority | null) {
   const row = await enrollment(tx, id);
   const policy = mode(row);
-  if (policy === "blocked") return false;
-  if (policy === "outside") return !!row && currentIdentity(tx, row);
-  if (policy === "legacy") return true;
-  if (!a) return false;
-  const result = await status(tx, id, a);
-  return result.state === "active" || result.state === "scheduled";
+  const allowed = await (async () => {
+    if (policy === "blocked") return false;
+    if (policy === "outside") return !!row && currentIdentity(tx, row);
+    if (policy === "legacy") return true;
+    if (!a) return false;
+    const result = await status(tx, id, a);
+    return result.state === "active" || result.state === "scheduled";
+  })();
+  return { allowed, verifactu: allowed && policy === "adapted" };
 }
