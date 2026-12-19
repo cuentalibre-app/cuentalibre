@@ -95,7 +95,7 @@ function Correction({ doc, target }: { doc: SalesDocument; target: NonNullable<V
     );
   return (
     <div className="flex flex-col gap-3 border-t border-divider pt-3">
-      <p className="m-0">{t("verifactu.explain")}</p>
+      <p className="m-0">{t(`verifactu.explain.${target.target}`)}</p>
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <Field label={t(`verifactu.name.${target.target}`)}>
           {(p) => <Input {...p} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
