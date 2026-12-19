@@ -487,7 +487,11 @@ it("only accepts identity changes matching the latest warning and leaves the iss
   });
   expect((await receipts())[0]?.result?.code).toBe("2001");
   const after = (await workspace(user)).salesDocuments[0]!;
-  expect(after.issued).toEqual(before.salesDocuments[0]?.issued);
+  // The invoice names the recipient the AEAT now holds
+  expect(after.issued).toEqual({
+    ...before.salesDocuments[0]?.issued,
+    client: { ...before.salesDocuments[0]?.issued?.client, ...command.changes.recipient },
+  });
   expect(after.verifactu).toMatchObject({ revision: 1, status: "pending" });
 });
 

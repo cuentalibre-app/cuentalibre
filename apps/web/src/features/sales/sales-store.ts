@@ -65,6 +65,10 @@ export const salesStore = {
     void documents.write(
       {
         ...doc,
+        // The invoice names the corrected recipient, like the record sent to the AEAT
+        ...("recipient" in changes && doc.issued
+          ? { issued: { ...doc.issued, client: { ...doc.issued.client, ...changes.recipient } } }
+          : {}),
         verifactu: {
           revision: revision + 1,
           hasResponse: doc.verifactu.hasResponse,
