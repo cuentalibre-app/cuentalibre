@@ -26,6 +26,7 @@ const envSchema = z
       .string()
       .regex(/^\d+(?:\.\d+)+(?:,\d+(?:\.\d+)+)*$/)
       .optional(),
+    VERIFACTU_OPERATOR_DIR: z.string().min(1).optional(),
     VERIFACTU_ADMIN_USER_ID: z.string().optional(),
     VERIFACTU_ENV: z.enum(["test", "production"]).default("production"),
     VERIFACTU_PRODUCER_NAME: z.string().trim().optional(),
@@ -216,7 +217,10 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   return envSchema.parse({
     ...Object.fromEntries(
       Object.keys(source)
-        .filter((key) => source.STRIPE_SECRET_KEY || !key.startsWith("VERIFACTU_PRODUCER_"))
+        .filter(
+          (key) =>
+            source.STRIPE_SECRET_KEY || (!key.startsWith("VERIFACTU_PRODUCER_") && key !== "VERIFACTU_OPERATOR_DIR"),
+        )
         .map((key) => [key, source[key]]),
     ),
     BETTER_AUTH_URL: source.BETTER_AUTH_URL || publicUrl,

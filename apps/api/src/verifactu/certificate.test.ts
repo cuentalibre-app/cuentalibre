@@ -1,16 +1,27 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  unlinkSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sendReminders } from "./reminders";
-import { afterAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createAuth } from "../auth";
 import { createApp } from "../app";
 import { accountEmails, db, env, storage, signUp, createOrganization, accountMailer } from "../test/harness";
 import { send, ISSUER_PROFILE } from "../test/sync";
 import { localCertificate } from "../db/schema";
+import { loadEnv } from "../env";
+import { operatorCredentials } from "./operator";
 import { certificateConfig, localCredentials } from "./certificate";
 
 const cwd = mkdtempSync(join(tmpdir(), "cl-certificate-"));
@@ -69,11 +80,7 @@ function issue(id: string, oid = policy) {
   );
   return openssl("pkcs12", "-export", "-inkey", "key", "-in", "leaf", "-passout", "pass:synthetic");
 }
-it("rejects Cloud uploads before handling a file", async () => {
-  const cloud = createApp({ db, mailer: null, auth, storage, env: { ...settings, STRIPE_SECRET_KEY: "test" } });
-  expect((await cloud.request(path, { method: "PUT", body: "ignored" })).status).toBe(404);
-});
-it("validates the key, policy and issuer, isolates tenants and replaces or removes only the enrolled key", async () => {
+beforeAll(() => {
   openssl(
     "req",
     "-new",
@@ -92,6 +99,13 @@ it("validates the key, policy and issuer, isolates tenants and replaces or remov
     "-out",
     "ca.pem",
   );
+});
+
+it("rejects Cloud uploads before handling a file", async () => {
+  const cloud = createApp({ db, mailer: null, auth, storage, env: { ...settings, STRIPE_SECRET_KEY: "test" } });
+  expect((await cloud.request(path, { method: "PUT", body: "ignored" })).status).toBe(404);
+});
+it("validates the key, policy and issuer, isolates tenants and replaces or removes only the enrolled key", async () => {
   const owner = await signUp("Ana", app);
   const a = await createOrganization(owner, "Ana");
   await send(owner, [{ type: "saveSettings", section: "businessProfile", data: ISSUER_PROFILE }]);
@@ -145,4 +159,62 @@ it("validates the key, policy and issuer, isolates tenants and replaces or remov
   expect((await local(db, a.id))!.fingerprint).not.toBe(first!.fingerprint);
   expect((await owner.request(path + "?organizationId=" + a.id, { method: "DELETE", headers })).status).toBe(200);
   expect(await local(db, a.id)).toBeNull();
+});
+
+it("loads only the Cloud proxy for the selected environment and drops stale keys on rotation", async () => {
+  const proxy = "12345678Z";
+  const cloud = {
+    ...env,
+    STRIPE_SECRET_KEY: "test",
+    VERIFACTU_ENV: "test" as const,
+    VERIFACTU_PRODUCER_NIF: proxy,
+    VERIFACTU_OPERATOR_DIR: cwd,
+    VERIFACTU_QUALIFIED_POLICIES: policy,
+  };
+  const operator = operatorCredentials(cloud);
+  expect(await operator()).toBeNull();
+  const dir = join(cwd, "test");
+  mkdirSync(dir);
+  const password = join(dir, "password");
+  const file = join(dir, "operator.p12");
+  const replace = (bytes: Buffer) => {
+    writeFileSync(file + ".next", bytes, { mode: 0o600 });
+    renameSync(file + ".next", file);
+  };
+  copyFileSync(settings.VERIFACTU_TRUSTED_ISSUERS, join(dir, "issuers.pem"));
+  chmodSync(join(dir, "issuers.pem"), 0o644);
+  writeFileSync(password, "synthetic\n", { mode: 0o600 });
+  replace(issue(proxy));
+  const first = await operator();
+  expect(first).toMatchObject({ holder: proxy, environment: "test" });
+  expect(first?.census).toBeUndefined();
+  expect(await operatorCredentials({ ...cloud, VERIFACTU_ENV: "production" })()).toBeNull();
+  expect(await operatorCredentials({ ...cloud, STRIPE_SECRET_KEY: undefined })()).toBeNull();
+  expect(loadEnv({ VERIFACTU_OPERATOR_DIR: cwd }).VERIFACTU_OPERATOR_DIR).toBeUndefined();
+
+  chmodSync(password, 0o644);
+  expect(await operator()).toBeNull();
+  chmodSync(password, 0o600);
+  replace(issue(ISSUER_PROFILE.taxId));
+  expect(await operator()).toBeNull();
+  replace(issue(proxy, "1.2.3.5"));
+  expect(await operator()).toBeNull();
+  replace(issue(proxy));
+  writeFileSync(password, "wrong");
+  expect(await operator()).toBeNull();
+  writeFileSync(password, "synthetic");
+  const renewed = await operator();
+  expect(renewed?.holder).toBe(proxy);
+  expect(renewed?.send).not.toBe(first?.send);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(renewed!.validUntil);
+    expect(await operator()).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+  replace(issue(proxy));
+  expect((await operator())?.holder).toBe(proxy);
+  unlinkSync(file);
+  expect(await operator()).toBeNull();
 });
