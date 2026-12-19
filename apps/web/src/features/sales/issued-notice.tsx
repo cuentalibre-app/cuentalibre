@@ -8,13 +8,17 @@ import { KINDS, isFullyRectified, originalToRectify } from "./sales-model";
 
 /**
  * Shown on an issued invoice: it can be read but not changed, only corrected
- * with a rectifying invoice, or deleted from the list.
+ * with a rectifying invoice (or a VERI*FACTU correction), or deleted from the list.
  */
 export function IssuedNotice({ invoice }: { invoice: SalesDocument }) {
   const { t } = useTranslation();
   // A rectifying invoice is undone by rectifying its original again
   const original = originalToRectify(invoice, salesStore.all());
-  const rectifiable = original && !(invoice.series === "normal" && isFullyRectified(original, salesStore.all()));
+  // A rejected record whose identity data can be corrected is fixed there, not by rectifying
+  const rectifiable =
+    !invoice.verifactu?.correction &&
+    original &&
+    !(invoice.series === "normal" && isFullyRectified(original, salesStore.all()));
   return (
     <div role="status" className="flex flex-col gap-2 rounded-xl bg-muted px-3.5 py-3 text-sm">
       <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">

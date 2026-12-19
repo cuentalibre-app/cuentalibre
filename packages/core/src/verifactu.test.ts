@@ -251,6 +251,9 @@ describe("VERI*FACTU delivery", () => {
     const status = "Incorrecto";
     expect(verifactuCorrection({ status, code: "1193" }, false)).toBe("recipient");
     expect(verifactuCorrection({ status, code: "1193" }, true)).toBeUndefined();
+    expect(verifactuCorrection({ status, code: "1239", description: "Error en el bloque Destinatario." }, false)).toBe(
+      "recipient",
+    );
     expect(verifactuCorrection({ status, code: "1109", description: "NIF del emisor" }, false)).toBe("issuer");
     expect(verifactuCorrection({ status: "AceptadoConErrores", code: "2001" }, false)).toBe("recipient");
     for (const code of ["2000", "3000", "1176", "1108"])
