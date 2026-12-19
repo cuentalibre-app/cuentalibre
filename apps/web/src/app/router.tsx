@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet, useLocation, useSearchParams } from "react-router";
+import {
+  createBrowserRouter,
+  Navigate,
+  Outlet,
+  redirectDocument,
+  useLocation,
+  useSearchParams,
+  type RouteObject,
+} from "react-router";
 import type { ContactRole, SalesKind } from "@cuentalibre/contracts";
 import { AppLayout } from "@/components/layout/app-layout";
 import { allNavLeaves, createActions } from "@/components/layout/nav";
@@ -15,6 +23,8 @@ import { OnboardingPage } from "@/features/auth/onboarding-page";
 import { ResetPasswordPage } from "@/features/auth/reset-password-page";
 import { GuestOnly, RequireSession } from "@/features/auth/session-gate";
 import {
+  API_URL,
+  DEMO_PATH,
   FORGOT_PASSWORD_PATH,
   ONBOARDING_PATH,
   RESET_PASSWORD_PATH,
@@ -308,6 +318,22 @@ function Root() {
   );
 }
 
+const basename = routerBasename();
+
+/** Account forms use the real instance, including when a link to one was opened under /demo. */
+function accountRoute(path: string, element: ReactNode): RouteObject {
+  if (!basename) return { path: path.slice(1), element };
+  return {
+    path: path.slice(1),
+    loader: ({ request }) => {
+      const url = new URL(request.url);
+      const destination = API_URL ? path + url.search : DEMO_PATH;
+      // Use this origin explicitly so the redirect leaves the router's demo basename.
+      return redirectDocument(new URL(destination, url).href);
+    },
+  };
+}
+
 export const router = createBrowserRouter(
   [
     {
@@ -355,37 +381,31 @@ export const router = createBrowserRouter(
             },
           ],
         },
-        {
-          path: SIGN_IN_PATH.slice(1),
-          element: (
-            <GuestOnly>
-              <SignInPage />
-            </GuestOnly>
-          ),
-        },
-        {
-          path: SIGN_UP_PATH.slice(1),
-          element: (
-            <GuestOnly>
-              <SignUpPage />
-            </GuestOnly>
-          ),
-        },
-        {
-          path: FORGOT_PASSWORD_PATH.slice(1),
-          element: (
-            <GuestOnly>
-              <ForgotPasswordPage />
-            </GuestOnly>
-          ),
-        },
-        // Not guest-only: the emailed link works in a tab that is still signed in
-        { path: RESET_PASSWORD_PATH.slice(1), element: <ResetPasswordPage /> },
-        { path: ONBOARDING_PATH.slice(1), element: <OnboardingPage /> },
+        accountRoute(
+          SIGN_IN_PATH,
+          <GuestOnly>
+            <SignInPage />
+          </GuestOnly>,
+        ),
+        accountRoute(
+          SIGN_UP_PATH,
+          <GuestOnly>
+            <SignUpPage />
+          </GuestOnly>,
+        ),
+        accountRoute(
+          FORGOT_PASSWORD_PATH,
+          <GuestOnly>
+            <ForgotPasswordPage />
+          </GuestOnly>,
+        ),
+        // The emailed link works in a tab that is still signed in.
+        accountRoute(RESET_PASSWORD_PATH, <ResetPasswordPage />),
+        accountRoute(ONBOARDING_PATH, <OnboardingPage />),
         // Design system reference, outside the app shell
         { path: "sistema-visual", element: <DesignSystemPage /> },
       ],
     },
   ],
-  { basename: routerBasename() },
+  { basename },
 );

@@ -35,7 +35,7 @@ interface Screen {
 }
 
 /** Runs in the page: what the screen shows, read from its accessible names. */
-function readScreen(): Omit<Screen, "path" | "rowActions"> {
+function readScreen(demoPath: string): Omit<Screen, "path" | "rowActions"> {
   const main = document.querySelector("main")!;
   const visible = (el: Element) => {
     const box = (el as HTMLElement).getBoundingClientRect();
@@ -120,9 +120,12 @@ function readScreen(): Omit<Screen, "path" | "rowActions"> {
     } else if (el.getAttribute("role") === "radio" || el.getAttribute("role") === "tab") add(current.items, value);
     else add(current.items, `«${value}»`);
   }
-  // Every page it links to, rows and lists included, to walk next
-  for (const a of main.querySelectorAll("a[href^='/']"))
-    links.push(a.getAttribute("href")!.replace(/^\/demo(?=\/|$)/, "") || "/");
+  // Walk links within the demo, including rows and lists.
+  for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+    if (a.origin !== location.origin) continue;
+    if (a.pathname !== demoPath && !a.pathname.startsWith(`${demoPath}/`)) continue;
+    links.push((a.pathname.slice(demoPath.length) || "/") + a.search + a.hash);
+  }
   // A subheading whose content is all data, such as a chart, says nothing on its own
   const heading = (item: string | undefined) => item?.endsWith(":") ?? true;
   for (const section of sections)
@@ -273,9 +276,6 @@ try {
   // The demo's data follows today's date: a fixed one keeps the page the same from run to run.
   // Addresses don't carry it: screenPath names a period by its kind, not by its year
   await page.clock.setFixedTime(new Date("2026-11-15T10:00:00+01:00"));
-  // The demo asks the API which sign-in methods are on; from here that request always fails, so
-  // fail it at once: left to the network it can hang and the page never settles
-  await page.route(`${process.env.VITE_API_URL}/**`, (route) => route.abort());
   // The first-run tour would cover the screens
   await page.addInitScript(() => sessionStorage.setItem("cuentalibre:demo-tour", "skipped"));
   const queue = [
@@ -296,7 +296,7 @@ try {
     const url = new URL(page.url());
     const landed = (url.pathname.replace(/^\/demo/, "") || "/") + url.search;
     if (landed !== path) continue; // A redirect: the page it lands on is walked on its own
-    const read = await page.evaluate(readScreen);
+    const read = await page.evaluate(readScreen, DEMO);
     // A record's page is titled with its number or name: it is named after its list instead
     if (key.endsWith("/:id")) {
       const list = screens.find((s) => s.path === key.slice(0, -"/:id".length));

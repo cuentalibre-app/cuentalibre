@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Deploys every app from main, e.g. the first time a new repo or environment takes over
+  # From main, deploys every app, e.g. the first time a new repo or environment takes over.
+  # From any other branch, deploys the API and web app to staging to try it there; the next
+  # push to main puts main back. Its migrations stay in staging's database.
   workflow_dispatch:
 
 permissions:
@@ -71,12 +73,15 @@ jobs:
           test -z "$(git status --porcelain -- apps/api/drizzle)"
       - name: Find the apps to deploy
         id: affected
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/main' && github.event_name == 'push')
         env:
           TURBO_SCM_BASE: ${{ github.event.before }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            printf '%s=true\n' api web site | tee -a "$GITHUB_OUTPUT"
+            printf '%s=true\n' api web | tee -a "$GITHUB_OUTPUT"
+            # The site has no staging, so only main publishes it
+            site=false; [ "$GITHUB_REF" = refs/heads/main ] && site=true
+            echo "site=$site" | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
           affected=$(pnpm exec turbo ls --affected --output=json | jq -r '.packages.items[].name')

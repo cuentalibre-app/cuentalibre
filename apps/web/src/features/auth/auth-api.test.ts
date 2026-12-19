@@ -1,5 +1,43 @@
-import { describe, expect, it } from "vitest";
-import { AuthError, authErrorMessage, oauthErrorMessage, slugFor } from "./auth-api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AuthError, authErrorMessage, oauthErrorMessage, signInMethods, slugFor } from "./auth-api";
+import { sessionState } from "./session";
+
+vi.mock("./session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./session")>()),
+  API_URL: "https://api.example.test",
+  sessionState: vi.fn(() => "connected"),
+}));
+
+describe("signInMethods", () => {
+  afterEach(() => {
+    vi.mocked(sessionState).mockReturnValue("connected");
+    vi.restoreAllMocks();
+  });
+
+  it("uses the sample instance flags in demo without requesting the API", async () => {
+    vi.mocked(sessionState).mockReturnValue("demo");
+    const fetch = vi.spyOn(globalThis, "fetch");
+
+    await expect(signInMethods()).resolves.toEqual({
+      google: false,
+      email: true,
+      billing: true,
+      ai: true,
+      chat: true,
+      newsletter: true,
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("uses the API's flags on the sign-in page and shares the request", async () => {
+    vi.mocked(sessionState).mockReturnValue("signed-out");
+    const flags = { google: true, email: false, billing: false, ai: false, chat: false, newsletter: false };
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(flags));
+
+    await expect(Promise.all([signInMethods(), signInMethods()])).resolves.toEqual([flags, flags]);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://api.example.test/v1/sign-in-methods");
+  });
+});
 
 describe("slugFor", () => {
   it("makes a URL-safe slug with a unique suffix", () => {
