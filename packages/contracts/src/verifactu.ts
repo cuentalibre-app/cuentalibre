@@ -49,3 +49,27 @@ export const certificateStatusSchema = z.strictObject({
     .nullable(),
 });
 export type CertificateStatus = z.infer<typeof certificateStatusSchema>;
+
+export const activationActionSchema = z.strictObject({
+  organizationId: z.uuid(),
+  action: z.enum(["request", "activate", "exit"]),
+  revision: z.uuid().nullable(),
+  issuer: censusPairSchema,
+  region: z.string(),
+});
+export type ActivationAction = z.infer<typeof activationActionSchema>;
+export const activationStatusSchema = z.object({
+  organizationId: z.uuid(),
+  revision: z.uuid().nullable(),
+  issuer: z.object({ taxId: z.string(), name: z.string() }),
+  region: z.string(),
+  proxy: censusPairSchema.nullable(),
+  state: z.enum(["inactive", "pending", "active", "suspended", "scheduled", "outside"]),
+  ready: z.boolean(),
+  reviewed: z.boolean(),
+  declared: z.boolean(),
+  exit: z.string().nullable(),
+  notified: z.boolean(),
+  test: z.boolean(),
+});
+export type ActivationStatus = z.infer<typeof activationStatusSchema>;

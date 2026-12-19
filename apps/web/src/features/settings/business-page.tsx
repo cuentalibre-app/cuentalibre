@@ -1,3 +1,4 @@
+import { ActivationSection } from "./activation-section";
 import { useTranslation, Trans } from "react-i18next";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -228,6 +229,7 @@ export function BusinessPage() {
               </div>
             </Section>
             <CertificateSection dirty={dirty} />
+            <ActivationSection dirty={dirty} />
           </div>
 
           <InvoicePreview profile={draft} />

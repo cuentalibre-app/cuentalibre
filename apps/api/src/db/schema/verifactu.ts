@@ -125,3 +125,27 @@ export const localCertificate = pgTable("verifactu_certificate", {
   sealed: text().notNull(),
   notified: integer(),
 });
+
+/** Internal evidence is never returned through sync or organization settings. */
+export const activation = pgTable("verifactu_activation", {
+  organizationId: uuid()
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  revision: uuid().notNull(),
+  issuer: text().notNull(),
+  name: text().notNull(),
+  region: text().notNull(),
+  environment: text().notNull(),
+  proxy: text(),
+  requestedBy: text().notNull(),
+  evidence: text(),
+  reviewedAt: timestamp({ withTimezone: true }),
+  validFrom: timestamp({ withTimezone: true }),
+  validUntil: timestamp({ withTimezone: true }),
+  verificationId: uuid(),
+  activeFrom: timestamp({ withTimezone: true }),
+  declarationId: text(),
+  exit: text(),
+  notified: boolean().notNull().default(false),
+  sii: boolean().notNull().default(false),
+});
