@@ -1,4 +1,26 @@
 {
+  "declaration": {
+    "title": "Declaración responsable",
+    "missing": "VERI*FACTU {{version}} · Pendiente de declarar",
+    "history": "Declaraciones anteriores",
+    "renew": "Al suscribir una nueva declaración, cada negocio activo tendrá que confirmar de nuevo el alta para poder emitir.",
+    "start": "Preparar declaración",
+    "pdf": "Descargar PDF",
+    "scope": "Como productor, respondes del cumplimiento técnico de esta versión para todos los negocios de la instalación. Comprueba la dirección completa y revisa el anexo antes de suscribir la declaración por escrito.",
+    "copy": "Copiar datos del negocio",
+    "confirmCopy": "¿Sustituir los datos del productor por los datos guardados de este negocio? Los cambios posteriores no se copiarán.",
+    "name": "Nombre o razón social",
+    "taxId": "NIF del productor",
+    "address": "Dirección postal completa",
+    "date": "Fecha de suscripción",
+    "town": "Localidad",
+    "country": "País",
+    "review": "Revisar declaración",
+    "sign": "Suscribir declaración",
+    "cancel": "Cancelar",
+    "back": "Volver",
+    "error": "No se ha podido completar la operación. Recarga la página y comprueba la declaración."
+  },
   "activation": {
     "blocked": "No se puede emitir ahora. Revisa VERI*FACTU en Datos de la empresa o guarda un borrador.",
     "title": "VERI*FACTU",
