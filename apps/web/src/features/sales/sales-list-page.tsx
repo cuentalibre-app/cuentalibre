@@ -1,3 +1,4 @@
+import { checkIssuance } from "./issuance";
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
@@ -984,6 +985,11 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       const latest = salesStore.get(current.id);
       if (latest !== current) return latest?.kind === "draft" ? issueDraft(latest) : undefined;
     }
+    if (!(await checkIssuance())) {
+      window.alert(t("activation.blocked"));
+      return;
+    }
+    if (salesStore.get(current.id) !== current) return;
     salesStore.issue({
       ...draft,
       kind: "invoice",

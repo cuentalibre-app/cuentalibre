@@ -10,6 +10,7 @@ import { createAccountMailer, createMailer } from "./email/mailer";
 import { emailHandler } from "./email/messages";
 import { loadEnv } from "./env";
 import { handleUncaughtErrors, startErrorReporting, stopErrorReporting } from "./error-reporting";
+import { storedActivation, verifiedGrant } from "./verifactu/activation";
 import type { Authority } from "./verifactu/authority";
 import { certificateConfig, localCredentials } from "./verifactu/certificate";
 import { startReminders } from "./verifactu/reminders";
@@ -29,7 +30,7 @@ const billing = createBilling(env);
 const chatProvider = createChatProvider(env);
 const newsletter = createNewsletter(env);
 const localConfig = !billing && !env.STRIPE_SECRET_KEY && certificateConfig(env);
-// Fail closed until the activation (#265) and declaration (#269) stores are available.
+// #269 must supply a current declaration before either deployment can issue.
 const authority: Authority | null = localConfig
   ? {
       deployment: "selfHosted",
@@ -38,7 +39,18 @@ const authority: Authority | null = localConfig
       activation: async () => null,
       profile: async () => null,
     }
-  : null;
+  : billing && env.VERIFACTU_PRODUCER_NIF && env.VERIFACTU_PRODUCER_NAME
+    ? {
+        deployment: "cloud",
+        env,
+        proxy: env.VERIFACTU_PRODUCER_NIF,
+        // The operator credential comes from the restricted Cloud provider (#263).
+        operator: async () => null,
+        grant: verifiedGrant,
+        activation: async () => null,
+      }
+    : null;
+if (authority) authority.activation = storedActivation(authority);
 const app = createApp({
   authority,
   db,

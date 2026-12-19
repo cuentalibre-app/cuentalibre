@@ -1,3 +1,5 @@
+import { exitHeader, verifactuToday } from "@cuentalibre/core";
+import { activation } from "../db/schema";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client";
@@ -153,8 +155,9 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
   let xml: string | undefined;
   let response: ReturnType<typeof parseResponse> | undefined;
   let deniedBySender = false;
+  const end = exitHeader(verifactuToday(new Date()), batch.exit ?? null);
   try {
-    const request = uncertain ? queryRecord(first) : submission(data, batch.incident);
+    const request = uncertain ? queryRecord(first) : submission(data, batch.incident, end);
     xml = await batch.credential.send(request);
     response = parseResponse(xml, data, !!uncertain);
   } catch (error) {
@@ -257,6 +260,11 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
       await publish(tx, org, ids);
       return found ? "answered" : "absent";
     }
+    if (end && batch.exit && response.csv)
+      await tx
+        .update(activation)
+        .set({ notified: true })
+        .where(and(eq(activation.organizationId, org), eq(activation.exit, batch.exit)));
     const answers = response.results.map((result, i) => ({
       position: positions[i],
       result,

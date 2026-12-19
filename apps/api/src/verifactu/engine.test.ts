@@ -491,7 +491,7 @@ it("only accepts identity changes matching the latest warning and leaves the iss
   expect(after.verifactu).toMatchObject({ revision: 1, status: "pending" });
 });
 
-it("separates census permission and caches pairs per organization, refreshing misses after a day", async () => {
+it("checks sender credentials and caches pairs per organization, refreshing misses after a day", async () => {
   const a = await setup(),
     b = await setup();
   const pairs = [
@@ -502,6 +502,7 @@ it("separates census permission and caches pairs per organization, refreshing mi
     xml.replaceAll("VNifV2Ent", "VNifV2Sal").replaceAll("</Nombre>", "</Nombre><Resultado>No identificado</Resultado>"),
   );
   a.operator.census = census;
+  a.operator.validUntil = new Date(0);
   a.local.credential.census = census;
   b.local.credential.census = census;
   await expect(checkCensus(db, a.id, a.cloud, pairs)).rejects.toThrow("authorization");
@@ -572,19 +573,15 @@ it("blocks issuer changes outside an issuer rejection and never changes the chai
   });
 });
 
-it("requires a current, separate census permission even for cached Cloud results", async () => {
+it("allows Cloud census without IZ860 and rechecks the credential on cache hits", async () => {
   const { cloud, id, operator, grant, buyer } = await setup();
-  const permission = { ...grant };
-  cloud.censusPermission = async () => permission;
+  grant.revoked = true;
   const census = vi.fn(async (xml: string) =>
     xml.replaceAll("VNifV2Ent", "VNifV2Sal").replace("</Nombre>", "</Nombre><Resultado>Identificado</Resultado>"),
   );
   operator.census = census;
   expect(await checkCensus(db, id, cloud, [buyer])).toEqual(["identified"]);
-  permission.revoked = true;
-  await expect(checkCensus(db, id, cloud, [buyer])).rejects.toThrow("authorization");
-  permission.revoked = false;
-  permission.organizationId = newId();
+  operator.holder = sellerId;
   await expect(checkCensus(db, id, cloud, [buyer])).rejects.toThrow("authorization");
   expect(census).toHaveBeenCalledOnce();
 });
@@ -626,4 +623,174 @@ it("pauses issuance and pending deliveries until a local credential is renewed",
   expect(await dispatch(db, a.id, a.self)).toBe("answered");
   expect(a.send).toHaveBeenCalledTimes(1);
   expect((await a.receipts())[0]?.result?.status).toBe("Correcto");
+});
+
+it("binds manual reviews to the exact pending request and requires fresh evidence after denial", async () => {
+  const { storedActivation, status, changeActivation, verifiedGrant } = await import("./activation");
+  const { review } = await import("./review");
+  const { membership } = await import("../db/schema");
+  const a = await setup(),
+    b = await setup();
+  const [owner] = await db.select().from(membership).where(eq(membership.organizationId, a.id));
+  const authority = a.cloud;
+  authority.activation = storedActivation(authority);
+  authority.grant = verifiedGrant;
+  const state = () => status(db, a.id, authority);
+  const change = async (action: "request" | "activate" | "exit") => {
+    const { issuer, region, organizationId, revision } = await state();
+    await applyCommands(
+      db,
+      {
+        ...a.scope,
+        activationChange: (tx) =>
+          changeActivation(tx, authority, { issuer, region, organizationId, revision, action }, owner!.userId),
+      },
+      [],
+    );
+  };
+  await change("request");
+  const pending = await state();
+  expect(pending.state).toBe("pending");
+  const input = {
+    decision: "verify",
+    power: "IZ860",
+    environment: "test",
+    issuer: sellerId,
+    proxy: a.grant.proxy,
+    organizationId: a.id,
+    revision: pending.revision!,
+    grantRef: "registry",
+    accountRef: "independent",
+    validFrom: period.validFrom.toISOString(),
+    validUntil: period.validUntil.toISOString(),
+  } as const;
+  await expect(review(db, { ...input, organizationId: b.id })).rejects.toThrow("authorization");
+  await expect(review(db, { ...input, validUntil: new Date(1).toISOString() })).rejects.toThrow("authorization");
+  await review(db, input);
+  await expect(review(db, input)).rejects.toThrow("authorization");
+  expect(await verifiedGrant(db, b.id)).toBeNull();
+  expect(await state()).toMatchObject({ reviewed: true, ready: false });
+  await expect(change("activate")).rejects.toThrow("authorization");
+  authority.declaration = async () => a.activation.declaration;
+  await change("activate");
+  expect((await state()).state).toBe("active");
+  await applyCommands(db, { ...a.scope, authority }, [{ type: "issue", data: document(a.buyer.id) }]);
+  await expect(change("exit")).rejects.toMatchObject({ code: "verifactu_pending" });
+  a.send.mockResolvedValueOnce(fault.replace("Invalid header", "[4112]"));
+  expect(await dispatch(db, a.id, authority)).toBe("suspended");
+  expect(await state()).toMatchObject({ state: "suspended", reviewed: false });
+  await expect(change("activate")).rejects.toThrow("authorization");
+  await change("request");
+  expect((await state()).state).toBe("pending");
+  await expect(change("request")).rejects.toThrow("authorization");
+  await expect(review(db, input)).rejects.toThrow("authorization");
+  await review(db, { ...input, revision: (await state()).revision! });
+  await change("activate");
+  expect((await state()).state).toBe("active");
+  await review(db, { ...input, decision: "revoke", revision: (await state()).revision! });
+  expect((await state()).state).toBe("suspended");
+  await expect(review(db, { ...input, revision: (await state()).revision! })).rejects.toThrow("authorization");
+  await review(db, { ...input, decision: "sii", revision: (await state()).revision! });
+  expect((await state()).state).toBe("outside");
+  expect(await authority.activation(db, a.id)).toBeNull();
+  await expect(change("activate")).rejects.toThrow("authorization");
+});
+
+it("keeps the exit date and incident in a single voluntary submission header", async () => {
+  const a = await setup();
+  await a.issue();
+  const xml = submission([(await a.chain())[0]!.data], true, "31-12-2028");
+  expect(xml).toContain(
+    "<sf:RemisionVoluntaria><sf:FechaFinVeriFactu>31-12-2028</sf:FechaFinVeriFactu><sf:Incidencia>S</sf:Incidencia></sf:RemisionVoluntaria>",
+  );
+});
+
+it("enforces the session, origin, tenant and saved identity on local activation and trial exit", async () => {
+  const { storedActivation } = await import("./activation");
+  const { createApp } = await import("../app");
+  const { createAuth } = await import("../auth");
+  const { signUp, createOrganization, storage, env, accountMailer } = await import("../test/harness");
+  const { send, ISSUER_PROFILE } = await import("../test/sync");
+  const a = await setup();
+  const authority = a.self;
+  authority.activation = storedActivation(authority);
+  authority.declaration = async () => a.activation.declaration;
+  const app = createApp({ db, env, authority, auth: createAuth(db, env, accountMailer), storage, mailer: null });
+  const user = await signUp("Test", app);
+  const org = await createOrganization(user, "Local");
+  a.local.organizationId = org.id;
+  await send(user, [{ type: "saveSettings", section: "businessProfile", data: ISSUER_PROFILE }]);
+  const url = "/v1/verifactu/activation";
+  const post = (body: unknown, origin = env.WEB_ORIGIN) =>
+    user.request(url, { method: "POST", headers: { origin }, body });
+  const read = async () =>
+    (await (await user.request(url)).json()) as import("@cuentalibre/contracts").ActivationStatus;
+  const { issuer, region, organizationId, revision } = await read();
+  const body = { issuer, region, organizationId, revision, action: "activate" };
+  expect((await post(body, "https://wrong.example")).status).toBe(403);
+  expect((await post({ ...body, organizationId: a.id })).status).toBe(403);
+  expect((await post({ ...body, verified: true })).status).toBe(400);
+  expect((await post(body)).status).toBe(200);
+  expect((await read()).state).toBe("active");
+  expect((await post(body)).status).toBe(403);
+  const exit = { ...body, action: "exit", revision: (await read()).revision };
+  expect((await post(exit)).status).toBe(200);
+  expect((await read()).state).toBe("inactive");
+  expect((await post({ ...body, revision: (await read()).revision })).status).toBe(200);
+  await send(user, [
+    { type: "saveSettings", section: "businessProfile", data: { ...ISSUER_PROFILE, lastName: "Otro" } },
+  ]);
+  expect((await read()).state).toBe("suspended");
+  expect(await (await user.request("/v1/verifactu/issuance")).json()).toBe(false);
+});
+
+it("checks issuer identity with production VNifV2 only and refuses unidentified issuers", async () => {
+  const { verifyIssuer } = await import("./census");
+  const { cloud, id, operator, buyer, env } = await setup();
+  const census = vi.fn(async (xml: string) =>
+    xml.replaceAll("VNifV2Ent", "VNifV2Sal").replace("</Nombre>", "</Nombre><Resultado>No identificado</Resultado>"),
+  );
+  operator.census = census;
+  await verifyIssuer(db, id, cloud, buyer);
+  expect(census).not.toHaveBeenCalled();
+  env.VERIFACTU_ENV = "production";
+  operator.environment = "production";
+  await expect(verifyIssuer(db, id, cloud, buyer)).rejects.toMatchObject({ code: "issuer_unidentified" });
+  expect(census).toHaveBeenCalledOnce();
+});
+
+it("only applies the scheduled exit after a real submission carries the year-end date", async () => {
+  const { storedActivation, status, changeActivation, canIssue } = await import("./activation");
+  const a = await setup();
+  const authority = a.self;
+  authority.activation = storedActivation(authority);
+  authority.declaration = async () => a.activation.declaration;
+  const state = () => status(db, a.id, authority);
+  const change = async (action: "activate" | "exit") => {
+    const { issuer, region, organizationId, revision } = await state();
+    await applyCommands(
+      db,
+      {
+        ...a.scope,
+        activationChange: (tx) =>
+          changeActivation(tx, authority, { issuer, region, organizationId, revision, action }, a.id),
+      },
+      [],
+    );
+  };
+  await change("activate");
+  await applyCommands(db, { ...a.scope, authority }, [{ type: "issue", data: document(a.buyer.id) }]);
+  try {
+    vi.setSystemTime(new Date("2028-12-30T12:00Z"));
+    await change("exit");
+    expect(await state()).toMatchObject({ state: "scheduled", notified: false, exit: "2028-12-31" });
+    expect(a.send).not.toHaveBeenCalled();
+    expect(await dispatch(db, a.id, authority)).toBe("answered");
+    expect(a.send.mock.calls[0]?.[0]).toContain("<sf:FechaFinVeriFactu>31-12-2028</sf:FechaFinVeriFactu>");
+    expect((await state()).notified).toBe(true);
+    vi.setSystemTime(new Date("2028-12-31T23:00Z"));
+    expect(await canIssue(db, a.id, authority)).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });

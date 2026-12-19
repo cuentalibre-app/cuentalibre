@@ -1,11 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CensusPair, CensusResult } from "@cuentalibre/contracts";
 import { checkSpanishTaxId, filerTaxId, validVerifactuName } from "@cuentalibre/core";
-import type { Db } from "../db/client";
-import { censusCheck as cache, verifactuFlow } from "../db/schema";
+import type { Db, Tx } from "../db/client";
+import { censusCheck as cache } from "../db/schema";
 import { ApiError } from "../errors";
 import { readSettings } from "../sync/settings";
-import { authorize, AuthorityError, denied, type Authority } from "./authority";
+import { AuthorityError, denied, type Authority } from "./authority";
 import { required, soapBody, value } from "./response";
 import { escapeXml, soap } from "./xml";
 
@@ -20,28 +20,37 @@ const results = new Map<string, CensusResult>([
   ["no procesado", "unprocessed"],
 ]);
 
+export async function senderCredential(db: Tx, org: string, authority: Authority, issuer: string) {
+  const local = authority.deployment === "selfHosted" ? await authority.local(db, org).catch(denied) : null;
+  if (local && local.organizationId !== org) denied();
+  const cloud = authority.deployment === "cloud";
+  const credential = cloud ? await authority.operator().catch(denied) : local?.credential;
+  const now = new Date();
+  if (
+    !credential ||
+    credential.environment !== (cloud ? authority.env.VERIFACTU_ENV : authority.environment) ||
+    credential.holder !== (cloud ? authority.proxy : issuer) ||
+    !(credential.validFrom <= now && now < credential.validUntil)
+  )
+    denied();
+  return credential;
+}
+
 async function censusSender(db: Db, org: string, authority: Authority | null) {
   if (!authority) denied();
   const issuer = filerTaxId((await readSettings(db, org)).businessProfile.taxId);
-  const { credential, verificationId } = await authorize(db, authority, org, issuer, new Date());
-  const [state] = await db
-    .select({ denied: verifactuFlow.deniedVerification })
-    .from(verifactuFlow)
-    .where(eq(verifactuFlow.organizationId, org));
-  if (!credential.census || state?.denied === verificationId) denied();
-  if (authority.deployment === "cloud") {
-    const permission = await authority.censusPermission?.(db, org);
-    if (
-      !permission?.verified ||
-      permission.organizationId !== org ||
-      permission.proxy !== authority.proxy ||
-      permission.issuer !== issuer ||
-      permission.revoked ||
-      !(permission.validFrom <= new Date() && permission.validUntil > new Date())
-    )
-      denied();
-  }
+  if (!checkSpanishTaxId(issuer).valid) denied();
+  const credential = await senderCredential(db, org, authority, issuer);
+  if (!credential.census) denied();
   return credential.census;
+}
+
+export async function verifyIssuer(db: Db, org: string, authority: Authority, pair: CensusPair) {
+  const credential = await senderCredential(db, org, authority, pair.taxId);
+  // The transport exposes no census endpoint in PRE. Never route fixtures to production.
+  if (credential.environment === "test") return;
+  if (!credential.census || (await lookup(credential.census, [pair]))[0]?.result !== "identified")
+    throw new ApiError(400, "issuer_unidentified", "Issuer not identified.");
 }
 
 export async function censusAvailable(db: Db, org: string, authority: Authority | null) {
