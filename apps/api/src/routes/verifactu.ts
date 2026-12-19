@@ -1,3 +1,4 @@
+import { canIssue } from "../verifactu/activation";
 import { censusPairSchema, censusResultSchema } from "@cuentalibre/contracts";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, asc, eq, sql } from "drizzle-orm";
@@ -63,6 +64,23 @@ const history = createRoute({
 });
 
 export const verifactuRoutes = new OpenAPIHono<AppEnv>()
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/verifactu/issuance",
+      tags: ["Sales"],
+      summary: "Can the business issue a new invoice?",
+      middleware: [requireOrganization],
+      responses: {
+        200: { description: "Issuer eligibility", content: { "application/json": { schema: z.boolean() } } },
+        ...access,
+      },
+    }),
+    async (c) => {
+      c.header("Cache-Control", "private, no-store");
+      return c.json(await canIssue(c.get("db"), c.get("organizationId"), c.get("authority")), 200);
+    },
+  )
   .openapi(available, async (c) =>
     c.json(await censusAvailable(c.get("db"), c.get("organizationId"), c.get("authority")), 200),
   )

@@ -14,7 +14,8 @@ export interface Credential {
   send: (xml: string) => Promise<string>;
 }
 
-interface Activation {
+export interface Activation {
+  exit?: string | null;
   /** Changes only after fresh proof of sender authority, including credential replacement. */
   verificationId: string;
   organizationId: string;
@@ -48,6 +49,7 @@ type Lookup<T> = (tx: Tx, organizationId: string) => Promise<T | null>;
 /** Supplied only by trusted server configuration and the verified activation store (#264, #265, #269). */
 export type Authority = {
   activation: Lookup<Activation>;
+  declaration?: Lookup<Activation["declaration"]>;
 } & (
   | {
       deployment: "cloud";
@@ -58,15 +60,6 @@ export type Authority = {
       proxy: string;
       operator: () => Promise<Credential | null>;
       grant: Lookup<Grant>;
-      censusPermission?: Lookup<{
-        organizationId: string;
-        issuer: string;
-        proxy: string;
-        validFrom: Date;
-        validUntil: Date;
-        verified: boolean;
-        revoked: boolean;
-      }>;
     }
   | {
       deployment: "selfHosted";
@@ -169,5 +162,5 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     producer,
     environment,
   };
-  return { installation, credential, verificationId };
+  return { installation, credential, verificationId, exit: active.exit };
 }

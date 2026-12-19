@@ -83,3 +83,16 @@ Solo aparece en instalaciones propias configuradas con `localCertificates: true`
 - `DELETE /v1/verifactu/certificate?organizationId=…` retira el certificado y conserva los registros pendientes.
 
 Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el mismo estado que la consulta. Si la validación falla, el error 400 distingue `certificate_file`, `certificate_password`, `certificate_key`, `certificate_future`, `certificate_expired`, `certificate_qualification` y `certificate_holder`. El error 503 `certificate_service` indica que no se pudo ejecutar la comprobación. La respuesta nunca incluye la contraseña ni la clave privada.
+
+## Activación de VERI*FACTU
+
+En instalaciones configuradas, solo el propietario o un administrador con sesión puede gestionar el alta desde **Datos de la empresa**. Las claves de API no dan acceso a estas operaciones.
+
+- `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región, el apoderado cuando corresponde y el estado (`inactive`, `pending`, `active`, `suspended`, `scheduled` u `outside`). `ready` indica si se puede solicitar la activación. La revisión manual del poder y la declaración de la versión son requisitos independientes.
+- `POST /v1/verifactu/activation` requiere el origen de la aplicación y los valores actuales de `organizationId`, `revision`, `issuer` y `region`. La acción `request` solicita revisión del poder IZ860 y de la cuenta. `activate` confirma la emisión a partir de la próxima factura. `exit` solicita la baja. La respuesta tiene la misma forma que la consulta.
+
+Si el censo no identifica al emisor se devuelve `400 issuer_unidentified`. Si no responde, `503 census_unavailable`. El rechazo de autorización `403 verifactu_unauthorized` puede impedir la emisión antes de asignar número. Ante un rechazo 4112 de la AEAT se requiere una nueva verificación.
+
+Durante las pruebas hay que resolver los envíos pendientes antes de salir (`409 verifactu_pending`). Para la baja anual, `exit` indica la fecha prevista y `notified` si se ha comunicado en una remisión. Sin un nuevo envío no se presupone la baja.
+
+`GET /v1/verifactu/issuance` indica si el negocio puede emitir una nueva factura. Devuelve un booleano. La API vuelve a comprobarlo antes de asignar el número.

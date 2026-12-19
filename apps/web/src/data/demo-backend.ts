@@ -1,3 +1,5 @@
+import { verifactuIdentity } from "@cuentalibre/core";
+import type { ActivationStatus, ActivationAction } from "@cuentalibre/contracts";
 import { normalizeTaxId, viesNumber, viesVatNumber } from "@cuentalibre/core";
 import type { ViesCheck, ViesCheckRequest } from "@cuentalibre/contracts";
 import { initialClients, initialSuppliers } from "@/mocks/contacts";
@@ -17,6 +19,7 @@ export const demoBackend = {
   send: () => Promise.resolve(),
   fileUrl: sampleFileUrl,
   checkVies: demoViesCheck,
+  activation: demoActivation,
 } satisfies Backend;
 
 /**
@@ -75,4 +78,25 @@ function samplePdf(recordId: string): Uint8Array | undefined {
   const method = initialPaymentMethods.find((m) => m.id === expense.payment?.paymentMethodId);
   const payee = supplierOf(expense.supplierId) ?? expense.otherPayee;
   return sampleTicketPdf(expense, { payee, paidWith: method?.name }, method?.id === "bank1" ? BANK : undefined);
+}
+
+let demoState: ActivationStatus["state"] = "inactive";
+async function demoActivation(input?: ActivationAction): Promise<ActivationStatus> {
+  const { settingsStore } = await import("@/features/settings/settings-store");
+  const { profile, tax } = settingsStore.get();
+  if (input) demoState = input.action === "activate" ? "active" : input.action === "request" ? "pending" : "inactive";
+  return {
+    organizationId: "demo",
+    issuer: verifactuIdentity(profile),
+    region: tax.region,
+    proxy: { name: "cuentalibre", taxId: "B12345674" },
+    revision: null,
+    state: demoState,
+    ready: demoState === "pending",
+    reviewed: demoState !== "inactive",
+    declared: true,
+    exit: null,
+    notified: false,
+    test: true,
+  };
 }

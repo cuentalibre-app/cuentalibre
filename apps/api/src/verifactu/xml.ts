@@ -62,7 +62,7 @@ function registration(r: RecordData) {
  </sf:RegistroAlta></lr:RegistroFactura>`;
 }
 
-export function submission(records: RecordData[], incident = false) {
+export function submission(records: RecordData[], incident = false, end?: string) {
   const first = records[0];
   if (
     !first ||
@@ -79,7 +79,7 @@ export function submission(records: RecordData[], incident = false) {
  <soap:Envelope xmlns:soap="${soap}"><soap:Body>
  <lr:RegFactuSistemaFacturacion xmlns:lr="${namespace}SuministroLR.xsd" xmlns:sf="${namespace}SuministroInformacion.xsd">
  <lr:Cabecera><sf:ObligadoEmision>${person(first.issuer)}</sf:ObligadoEmision>
- ${incident ? "<sf:RemisionVoluntaria><sf:Incidencia>S</sf:Incidencia></sf:RemisionVoluntaria>" : ""}</lr:Cabecera>
+ ${incident || end ? `<sf:RemisionVoluntaria>${end ? field("FechaFinVeriFactu", end) : ""}${incident ? field("Incidencia", "S") : ""}</sf:RemisionVoluntaria>` : ""}</lr:Cabecera>
  ${records.map(registration).join("")}
  </lr:RegFactuSistemaFacturacion>
  </soap:Body></soap:Envelope>`;
