@@ -260,6 +260,13 @@
       "when": 1797683927093,
       "tag": "0036_verifactu_declarations",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797718884195,
+      "tag": "0037_verifactu_merge_outbox",
+      "breakpoints": true
     }
   ]
 }

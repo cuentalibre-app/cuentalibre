@@ -10,7 +10,7 @@ import type { CorrectVerifactu } from "@cuentalibre/contracts";
 import { ApiError } from "../errors";
 import { enqueue } from "../outbox/outbox";
 import type { Tx } from "../db/client";
-import { salesDocument, verifactuFlow, verifactuOutbox as outbox, verifactuRecord as records } from "../db/schema";
+import { salesDocument, verifactuFlow, verifactuRecord as records } from "../db/schema";
 import type { RegisterVerifactuInvoice } from "../sync/sales";
 import { authorize, denied, type Authority } from "./authority";
 import { makeRecord } from "./record";
@@ -59,8 +59,9 @@ async function append(
     prev ? { taxId: prev.issuer.taxId, number: prev.number, issuedOn: prev.issuedOn, hash: prev.hash } : null,
     correction,
   );
-  await tx.insert(records).values({ organizationId, invoiceId: invoice.id, position, revision, data });
-  await tx.insert(outbox).values({ organizationId, position, incident: state?.incident });
+  await tx
+    .insert(records)
+    .values({ organizationId, invoiceId: invoice.id, position, revision, data, incident: state?.incident });
   if (!last) await tx.insert(verifactuFlow).values({ organizationId });
   await enqueue(tx, { organizationId, topic: "verifactu", key: "verifactu" });
 }
@@ -79,9 +80,8 @@ export async function registerCorrection(
 ) {
   const { id, changes, revision } = command;
   const [prior] = await tx
-    .select({ revision: records.revision, data: records.data, result: outbox.result, answeredAt: outbox.answeredAt })
+    .select({ revision: records.revision, data: records.data, result: records.result, answeredAt: records.answeredAt })
     .from(records)
-    .innerJoin(outbox, and(eq(records.organizationId, outbox.organizationId), eq(records.position, outbox.position)))
     .where(and(eq(records.organizationId, organizationId), eq(records.invoiceId, id)))
     .orderBy(desc(records.revision))
     .limit(1);
