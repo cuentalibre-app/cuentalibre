@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleCheck, CircleX, Clock3, Download, TriangleAlert } from "lucide-react";
-import { checkSpanishTaxId, validVerifactuName } from "@cuentalibre/core";
+import { checkSpanishTaxId, normalizeTaxId, validVerifactuName } from "@cuentalibre/core";
 import type { SalesDocument, VerifactuState } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { currentBackend } from "@/data/backend";
+import { useSettings } from "@/features/settings/settings-store";
 import { salesStore } from "./sales-store";
 import { Field } from "./form-fields";
 
@@ -79,8 +80,12 @@ function Correction({ doc, target }: { doc: SalesDocument; target: NonNullable<V
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(target.name);
   const [taxId, setTaxId] = useState(target.target === "recipient" ? target.taxId : "");
+  const { profile } = useSettings();
+  // The API refuses an invoice addressed to the issuer itself
+  const ownTaxId = target.target === "recipient" && !!taxId && normalizeTaxId(taxId) === normalizeTaxId(profile.taxId);
   const invalid =
-    !validVerifactuName(name.trim()) || (target.target === "recipient" && !checkSpanishTaxId(taxId).valid);
+    !validVerifactuName(name.trim()) ||
+    (target.target === "recipient" && (!checkSpanishTaxId(taxId).valid || ownTaxId));
   const unchanged = name.trim() === target.name && (target.target === "issuer" || taxId === target.taxId);
   if (!open)
     return (
@@ -96,7 +101,7 @@ function Correction({ doc, target }: { doc: SalesDocument; target: NonNullable<V
           {(p) => <Input {...p} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         {target.target === "recipient" && (
-          <Field label={t("common.taxId")}>
+          <Field label={t("common.taxId")} error={ownTaxId ? t("verifactu.ownTaxId") : undefined}>
             {(p) => (
               <Input {...p} value={taxId} maxLength={9} onChange={(e) => setTaxId(e.target.value.toUpperCase())} />
             )}
