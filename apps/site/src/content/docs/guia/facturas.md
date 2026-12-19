@@ -96,7 +96,7 @@ El idioma y el formato de los números de cada factura siguen los de la ficha de
 
 La activación está en preparación. En las facturas con registro, junto al número se indica si la AEAT lo tiene pendiente, lo ha aceptado, lo ha aceptado con errores o lo ha rechazado. El cobro se muestra por separado. Pulsa **Revisar** para ver los registros del periodo con incidencias o pendientes desde hace una hora.
 
-Abre la factura para leer el motivo y **Descargar respuestas de la AEAT**. Si aparece **Subsanar registro**, comprueba los datos fiscales y pulsa **Enviar subsanación**. Se conserva la factura original. Si el error afecta a la factura, revisa si corresponde emitir una factura rectificativa.
+Abre la factura para leer el motivo y **Descargar respuestas de la AEAT**. Si aparece **Subsanar registro**, comprueba los datos fiscales y pulsa **Enviar subsanación**. Si corriges el NIF o el nombre del cliente, la factura y su PDF muestran también los datos corregidos.
 
 Si el envío se interrumpe, cuentalibre comprueba qué recibió la AEAT antes de repetirlo. Si falta autorización, revisa el certificado o el apoderamiento. Los registros pendientes se conservan.
 
