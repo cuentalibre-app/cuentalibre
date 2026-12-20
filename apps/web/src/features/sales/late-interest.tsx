@@ -11,6 +11,7 @@ import {
   type Cents,
 } from "@cuentalibre/core";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { HelpTip } from "@/components/page";
 import { formatDate } from "@/lib/format";
 import { useSalesDocuments } from "./sales-store";
 import { clientOf, documentTotals, displayStatus, rectifyingInvoicesOf } from "./sales-model";
@@ -32,18 +33,24 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
     doc.operationType !== "national" ||
     countryOf(clientOf(doc)) !== SPAIN;
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="border-y border-border py-3 text-sm">
-      <summary className="cursor-pointer text-md font-semibold">{t("sales.lateInterest.title")}</summary>
+    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="border-y border-border py-4 text-sm">
+      <summary className="cursor-pointer text-md font-semibold">
+        {t("sales.lateInterest.title")}{" "}
+        {/* Keep the tip from toggling the section */}
+        <span className="align-middle" onClick={(event) => event.preventDefault()}>
+          <HelpTip>{t("sales.lateInterest.scope")}</HelpTip>
+        </span>
+      </summary>
       {open && (
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-5">
           {unsupported ? (
-            t("sales.lateInterest.unsupported")
+            <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
           ) : !doc.dueOn ? (
-            t("sales.lateInterest.deadline")
+            <p className="m-0">{t("sales.lateInterest.deadline")}</p>
           ) : (
             <Estimate doc={doc} />
           )}
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {(["law", "history", "secondHalf2026"] as const).map((key) => (
               <a key={key} href={lateInterestSources[key]} target="_blank" rel="noreferrer" className="underline">
                 {t(`sales.lateInterest.${key}`)}
@@ -82,8 +89,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
   );
   return (
     <>
-      <p className="m-0 text-muted-foreground">{t("sales.lateInterest.scope")}</p>
-      <label className="flex items-start gap-2">
+      <label className="flex items-start gap-2.5 leading-relaxed">
         <input
           type="checkbox"
           className="mt-1 shrink-0 accent-primary"
@@ -94,26 +100,22 @@ function Estimate({ doc }: { doc: SalesDocument }) {
       </label>
       {confirmed && (
         <>
-          <label className="flex flex-wrap items-center justify-between gap-2">
-            {t("sales.lateInterest.rate")}
-            <input
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.preventDefault();
-              }}
-              inputMode="decimal"
-              value={rate}
-              onChange={(event) => setRate(event.target.value)}
-              placeholder={legal === undefined ? t("sales.lateInterest.legal") : decimal(legal)}
-              className="w-24 rounded-md border border-border bg-background px-2 py-1 text-right text-base"
-            />
-          </label>
-          {result.error ? (
-            <p role="status" className="m-0">
-              {t(`sales.lateInterest.${result.error}`, { date: result.date && formatDate(result.date) })}
-            </p>
-          ) : (
-            <>
-              <label className="flex items-start gap-2">
+          <div className="flex flex-col gap-3">
+            <label className="flex flex-wrap items-center justify-between gap-2">
+              {t("sales.lateInterest.rate")}
+              <input
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.preventDefault();
+                }}
+                inputMode="decimal"
+                value={rate}
+                onChange={(event) => setRate(event.target.value)}
+                placeholder={legal === undefined ? t("sales.lateInterest.legal") : decimal(legal)}
+                className="w-24 rounded-md border border-border bg-background px-2 py-1 text-right text-base"
+              />
+            </label>
+            {!result.error && (
+              <label className="flex items-start gap-2.5">
                 <input
                   type="checkbox"
                   checked={recovery}
@@ -122,15 +124,23 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                 />
                 {t("sales.lateInterest.include")}
               </label>
-              <dl className="m-0 flex flex-col gap-1">
-                <div className="mb-1 flex flex-wrap justify-between gap-1 font-medium">
+            )}
+          </div>
+          {result.error ? (
+            <p role="status" className="m-0">
+              {t(`sales.lateInterest.${result.error}`, { date: result.date && formatDate(result.date) })}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-4 rounded-lg bg-muted p-4">
+              <dl className="m-0 flex flex-col gap-2">
+                <div className="mb-1 flex flex-wrap justify-between gap-1 text-muted-foreground">
                   <dt>{t("sales.lateInterest.asOf", { date: formatDate(result.asOf) })}</dt>
                   <dd className="m-0">{t("sales.lateInterest.days", { count: result.days })}</dd>
                 </div>
                 {row(t("sales.lateInterest.principal"), result.balance)}
                 {row(t("sales.lateInterest.interest"), result.interest)}
                 {row(t("sales.lateInterest.recovery"), result.recovery)}
-                <div className="mt-1 border-t border-border pt-2 font-semibold">
+                <div className="mt-1 border-t border-border pt-3 text-md font-semibold">
                   {row(t("sales.lateInterest.total"), result.estimated)}
                 </div>
                 <div className="text-muted-foreground">
@@ -142,22 +152,24 @@ function Estimate({ doc }: { doc: SalesDocument }) {
               </dl>
               <details>
                 <summary className="cursor-pointer font-medium text-primary">{t("sales.lateInterest.detail")}</summary>
-                {result.segments.map((s) => (
-                  <div key={s.start} className="mt-2 border-b border-border pb-2">
-                    <div>
-                      {formatDate(s.start)} – {formatDate(s.end)}
+                <div className="mt-3 flex flex-col gap-3">
+                  {result.segments.map((s) => (
+                    <div key={s.start} className="flex flex-col gap-0.5">
+                      <div className="text-muted-foreground">
+                        {formatDate(s.start)} – {formatDate(s.end)}
+                      </div>
+                      <div className="flex flex-wrap justify-between gap-x-2 amount">
+                        <span>
+                          {formatEUR(s.principal)} × {percent(s.bps)} × {s.days}/{s.yearDays}
+                        </span>
+                        <strong>{formatEUR(s.interest)}</strong>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap justify-between gap-x-2 amount">
-                      <span>
-                        {formatEUR(s.principal)} × {percent(s.bps)} × {s.days}/{s.yearDays}
-                      </span>
-                      <strong>{formatEUR(s.interest)}</strong>
-                    </div>
-                  </div>
-                ))}
-                <p className="mb-0 text-muted-foreground">{t("sales.lateInterest.method")}</p>
+                  ))}
+                  <p className="m-0 text-xs leading-relaxed text-muted-foreground">{t("sales.lateInterest.method")}</p>
+                </div>
               </details>
-            </>
+            </div>
           )}
         </>
       )}
