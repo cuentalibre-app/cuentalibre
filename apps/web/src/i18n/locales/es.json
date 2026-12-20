@@ -4264,7 +4264,11 @@
         "add": "Añadir"
       },
       "payment": {
-        "method": "Método de pago"
+        "method": "Método de pago",
+        "document": "Documento",
+        "pending": "Pendiente",
+        "collectedOn": "Fecha de cobro",
+        "paidOn": "Fecha de pago"
       },
       "send": {
         "title_one": "Enviar {{count}} factura",

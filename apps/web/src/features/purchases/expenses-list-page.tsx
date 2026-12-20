@@ -974,8 +974,17 @@ function ExpensesBulkActions({ rows, exportName, onDone }: { rows: Row[]; export
         <BulkPaymentDialog
           title={t("purchases.selection.payExpenses")}
           description={t("purchases.selection.payExpensesDescription", { count: pending.length })}
-          onConfirm={(date, paymentMethodId) => {
-            for (const { doc } of pending) expensesStore.update(doc.id, { payment: { date, paymentMethodId } });
+          dateLabel={t("sales.selection.payment.paidOn")}
+          items={pending.map((r) => ({
+            id: r.doc.id,
+            label: r.doc.concept,
+            party: r.payee?.name,
+            date: r.doc.date,
+            amount: r.amount,
+          }))}
+          onConfirm={(dates, paymentMethodId) => {
+            for (const { doc } of pending)
+              expensesStore.update(doc.id, { payment: { date: dates[doc.id]!, paymentMethodId } });
             onDone();
           }}
           onOpenChange={close}

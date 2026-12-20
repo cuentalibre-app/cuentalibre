@@ -1233,7 +1233,7 @@ function SalesBulkActions({
   const [dialog, setDialog] = useState<"tags" | "collect" | "send" | "issuer" | null>(null);
   const [busy, setBusy] = useState(false);
   const docs = rows.map((r) => r.doc);
-  const pending = rows.filter((r) => r.outstanding > 0).map((r) => r.doc);
+  const pending = rows.filter((r) => r.outstanding > 0);
   const close = (open: boolean) => !open && setDialog(null);
 
   const downloadPdfs = async () => {
@@ -1365,11 +1365,19 @@ function SalesBulkActions({
         <BulkPaymentDialog
           title={t("sales.selection.actions.collect")}
           description={t("sales.selection.actions.collectDescription", { count: pending.length })}
-          onConfirm={(date, methodId) => {
-            for (const doc of pending)
+          dateLabel={t("sales.selection.payment.collectedOn")}
+          items={pending.map((r) => ({
+            id: r.doc.id,
+            label: r.doc.number ?? t("sales.salesList.label.withoutNumber"),
+            party: r.client.name,
+            date: r.doc.issuedOn,
+            amount: r.outstanding,
+          }))}
+          onConfirm={(dates, methodId) => {
+            for (const { doc } of pending)
               salesStore.update(
                 doc.id,
-                withPayments(doc, [...(doc.payments ?? []), settlingPayment(doc, date, methodId)]),
+                withPayments(doc, [...(doc.payments ?? []), settlingPayment(doc, dates[doc.id]!, methodId)]),
               );
             onDone();
           }}

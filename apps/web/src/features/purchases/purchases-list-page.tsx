@@ -1251,10 +1251,18 @@ function PurchasesBulkActions({
         <BulkPaymentDialog
           title={t("purchases.selection.pay")}
           description={t("purchases.selection.payDescription", { count: pending.length })}
-          onConfirm={(date, paymentMethodId) => {
+          dateLabel={t("sales.selection.payment.paidOn")}
+          items={pending.map((r) => ({
+            id: r.doc.id,
+            label: r.doc.number,
+            party: r.supplier.name,
+            date: r.doc.issuedOn,
+            amount: r.outstanding,
+          }))}
+          onConfirm={(dates, paymentMethodId) => {
             for (const { doc, outstanding: amount } of pending)
               purchasesStore.update(doc.id, {
-                payments: [...doc.payments, { id: newId(), date, amount, paymentMethodId }],
+                payments: [...doc.payments, { id: newId(), date: dates[doc.id]!, amount, paymentMethodId }],
               });
             onDone();
           }}

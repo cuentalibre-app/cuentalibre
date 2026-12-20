@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2, Plus, X } from "lucide-react";
-import { toIsoDate } from "@cuentalibre/core";
+import { toIsoDate, type Cents } from "@cuentalibre/core";
 import type { SalesDocument } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import {
@@ -14,9 +14,11 @@ import {
 } from "@cuentalibre/ui/components/dialog";
 import { Checkbox, Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
+import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { table } from "@cuentalibre/ui/lib/table";
 import { Notice } from "@/components/page";
 import { sendEmail } from "@/data/email";
+import { formatDate } from "@/lib/format";
 import { VerifyEmailDialog } from "@/features/auth/email-code";
 import { MethodDialog } from "@/features/settings/method-dialog";
 import { defaultPaymentMethodId, paymentMethodOptions } from "@/features/settings/settings-model";
@@ -176,42 +178,79 @@ export const withTags = (current: string[] | undefined, added: string[]) => [
   ...new Set([...(current ?? []), ...added]),
 ];
 
-/** Settles every marked document on one date and by one method; each gets what it still owes. */
+/** A marked document to settle, as the payment dialog lists it. */
+export interface PaymentItem {
+  id: string;
+  /** Its number, or its concept when it has none. */
+  label: string;
+  /** The client, supplier or payee, if any. */
+  party?: string;
+  /** Its own date (issue date, or the expense's date). */
+  date: string;
+  /** What it still owes. */
+  amount: Cents;
+}
+
+/**
+ * Settles every marked document by one method; each gets what it still owes. One date goes to
+ * all of them, and each row can take its own: the rows not changed by hand follow the common one.
+ */
 export function BulkPaymentDialog({
   title,
   description,
+  dateLabel,
+  items,
   onConfirm,
   onOpenChange,
 }: {
   title: string;
   description: string;
-  onConfirm: (date: string, paymentMethodId: string) => void;
+  /** «Fecha de cobro» or «Fecha de pago»: the common date and each row's. */
+  dateLabel: string;
+  items: PaymentItem[];
+  onConfirm: (dates: Record<string, string>, paymentMethodId: string) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [date, setDate] = useState(toIsoDate(new Date()));
+  const [own, setOwn] = useState<Record<string, string>>({});
   const [methodId, setMethodId] = useState(defaultPaymentMethodId());
   const [creatingMethod, setCreatingMethod] = useState(false);
+  const dateOf = (id: string) => own[id] ?? date;
+  const complete = !!methodId && items.every((item) => dateOf(item.id));
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-2xl">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
         <form
           id="bulk-payment"
-          className="grid grid-cols-2 gap-4"
+          className="grid gap-4"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (!date || !methodId) return;
-            onConfirm(date, methodId);
+            if (!complete) return;
+            onConfirm(Object.fromEntries(items.map((item) => [item.id, dateOf(item.id)])), methodId);
             onOpenChange(false);
           }}
         >
-          <Field label={t("common.date")} required>
-            {(p) => <Input {...p} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />}
-          </Field>
-          <div className="col-span-2">
+          <div className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-4">
+            <Field label={dateLabel} required>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    // Rows set to the old common date by hand follow the new one too
+                    setOwn((rows) => Object.fromEntries(Object.entries(rows).filter(([, d]) => d !== date)));
+                    setDate(next);
+                  }}
+                />
+              )}
+            </Field>
             <Field label={t("sales.selection.payment.method")} required>
               {(p) => (
                 <div className="flex items-center gap-2.5">
@@ -231,12 +270,59 @@ export function BulkPaymentDialog({
               )}
             </Field>
           </div>
+          <div className="max-h-72 overflow-y-auto rounded-md border border-border">
+            <table className="w-full border-collapse text-sm">
+              <thead className="sticky top-0 z-10">
+                <tr className={table.headRow}>
+                  <th scope="col" className={table.th}>
+                    {t("sales.selection.payment.document")}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {t("common.date")}
+                  </th>
+                  <th scope="col" className={cn(table.th, "text-right")}>
+                    {t("sales.selection.payment.pending")}
+                  </th>
+                  <th scope="col" className={table.th}>
+                    {dateLabel}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id} className="border-b border-divider last:border-b-0">
+                    <td className={cn(table.td, "w-full max-w-0 py-1.5")}>
+                      <span className="block truncate font-medium">{item.label}</span>
+                      {item.party && <span className="block truncate text-xs text-muted-foreground">{item.party}</span>}
+                    </td>
+                    <td className={cn(table.td, "py-1.5 whitespace-nowrap text-muted-foreground tabular-nums")}>
+                      {formatDate(item.date)}
+                    </td>
+                    <td className={cn(table.td, "py-1.5 text-right amount whitespace-nowrap")}>
+                      {formatEUR(item.amount)}
+                    </td>
+                    <td className={cn(table.td, "py-1.5")}>
+                      <Input
+                        type="date"
+                        required
+                        value={dateOf(item.id)}
+                        aria-label={`${dateLabel} · ${item.label}`}
+                        aria-invalid={!dateOf(item.id) || undefined}
+                        onChange={(e) => setOwn((rows) => ({ ...rows, [item.id]: e.target.value }))}
+                        className="w-40"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </form>
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="secondary">{t("common.cancel")}</Button>
           </DialogClose>
-          <Button type="submit" form="bulk-payment" disabled={!date || !methodId}>
+          <Button type="submit" form="bulk-payment" disabled={!complete}>
             {title}
           </Button>
         </DialogFooter>
