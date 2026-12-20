@@ -112,6 +112,9 @@ export function PageHeader({
         <div
           className={cn(
             "flex flex-wrap items-center gap-2.5 lg:ml-auto",
+            // Actions shown only on desktop leave an empty row on phones, whose gap would push the title's
+            // line (and the assistant's toggle) off the page's right edge
+            "max-lg:[&:not(:has(>:not(.hidden)))]:hidden",
             // On desktop a header's buttons and fields are a notch smaller (32px) than the page's, so the title
             // leads; phones keep 40px for the finger
             "lg:[&_.h-10]:h-8 lg:[&_.px-4]:px-3 lg:[&_.size-10]:size-8",
