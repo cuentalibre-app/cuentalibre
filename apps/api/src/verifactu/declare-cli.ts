@@ -1,34 +1,27 @@
-import { readFileSync } from "node:fs";
 import { declarationActionSchema } from "@cuentalibre/contracts";
-import { createDb } from "../db/client";
-import { loadEnv } from "../env";
-import { applyCommands } from "../sync/write";
-import { subscribe } from "./declarations";
+import { eq } from "drizzle-orm";
+import { producerProfile, signedDeclaration } from "../db/schema";
+import { runAdmin } from "./admin-cli";
+import { cloudProducer, subscribe, template } from "./declarations";
 
-const env = loadEnv();
-if (!env.STRIPE_SECRET_KEY) throw new Error("Cloud only");
-let raw: unknown;
-try {
-  raw = JSON.parse(readFileSync(0, "utf8"));
-} catch {
-  throw new Error("Invalid declaration JSON");
-}
-const parsed = declarationActionSchema.safeParse(raw);
-if (!parsed.success) throw new Error("Invalid declaration");
-const input = parsed.data;
-const db = createDb(env.DATABASE_URL);
-try {
-  await applyCommands(
-    db,
-    {
-      organizationId: input.organizationId,
-      userId: null,
-      activationChange: (tx) => subscribe(tx, "cloud", env, input, null),
-    },
-    [],
-  );
-} catch {
-  throw new Error("Declaration could not be stored. Verify the reviewed document, revision and configuration.");
-} finally {
-  await db.$client.end();
-}
+await runAdmin({
+  async check(db) {
+    await db.select().from(producerProfile).limit(0);
+    await db.select().from(signedDeclaration).limit(0);
+  },
+  async prepare(db, env, organizationId) {
+    const [profile] = await db
+      .select({ revision: producerProfile.revision })
+      .from(producerProfile)
+      .where(eq(producerProfile.deployment, "cloud"));
+    return {
+      organizationId,
+      revision: profile?.revision ?? null,
+      document: { ...template("cloud"), producer: cloudProducer(env), date: "", town: "", country: "" },
+      confirm: false,
+    };
+  },
+  async change(tx, env, input) {
+    await subscribe(tx, "cloud", env, declarationActionSchema.parse(input), null);
+  },
+});
