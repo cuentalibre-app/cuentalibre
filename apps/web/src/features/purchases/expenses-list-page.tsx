@@ -983,7 +983,10 @@ function ExpensesBulkActions({ rows, exportName, onDone }: { rows: Row[]; export
             amount: r.amount,
           }))}
           onConfirm={(settlements) => {
-            for (const { doc } of pending) expensesStore.update(doc.id, { payment: settlements[doc.id]! });
+            for (const { doc } of pending) {
+              const payment = settlements[doc.id];
+              if (payment) expensesStore.update(doc.id, { payment });
+            }
             onDone();
           }}
           onOpenChange={close}

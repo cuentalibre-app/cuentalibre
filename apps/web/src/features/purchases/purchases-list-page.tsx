@@ -1260,10 +1260,11 @@ function PurchasesBulkActions({
             amount: r.outstanding,
           }))}
           onConfirm={(settlements) => {
-            for (const { doc, outstanding: amount } of pending)
-              purchasesStore.update(doc.id, {
-                payments: [...doc.payments, { id: newId(), amount, ...settlements[doc.id]! }],
-              });
+            for (const { doc, outstanding: amount } of pending) {
+              const settlement = settlements[doc.id];
+              if (!settlement) continue;
+              purchasesStore.update(doc.id, { payments: [...doc.payments, { id: newId(), amount, ...settlement }] });
+            }
             onDone();
           }}
           onOpenChange={close}

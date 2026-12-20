@@ -910,7 +910,8 @@ type IssueResult =
   | { problem: null }
   | { problem: "later"; later: SalesDocument }
   | { problem: "vies"; client: Contact }
-  | { problem: "changed" };
+  | { problem: "changed" }
+  | { problem: "rejected" };
 
 /**
  * Issues a draft with the next number of its series, unless an invoice of that series is dated
@@ -927,14 +928,15 @@ async function issueNow(current: SalesDocument): Promise<IssueResult> {
     if (await clientFailsVies(client, draft.issuedOn)) return { problem: "vies", client };
     if (salesStore.get(current.id) !== current) return { problem: "changed" };
   }
-  salesStore.issue({
+  await salesStore.issue({
     ...draft,
     clientType: draft.clientType ?? client?.clientType,
     kind: "invoice",
     status: "pending",
     number: nextNumber("invoice", draft, current.issuedOn, salesStore.all()),
   });
-  return { problem: null };
+  // The server refused it: the store has taken the draft back and the error notice says why
+  return salesStore.get(current.id)?.kind === "invoice" ? { problem: null } : { problem: "rejected" };
 }
 
 /** Every operation available on a document, grouped so the menu can split them with separators. */
@@ -1033,6 +1035,8 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     } else if (result.problem === "vies") {
       if (window.confirm(i18n.t("vies.issue.openDraft", { name: result.client.name })))
         navigate(`${config.path}/${current.id}`);
+    } else if (result.problem === "rejected") {
+      return;
     } else if (result.problem === "changed") {
       // Changed while VIES was asked (in another tab, say): start over with the draft as it is now
       const latest = salesStore.get(current.id);
@@ -1267,14 +1271,16 @@ function SalesBulkActions({
           result = await issueNow(current);
           current = salesStore.get(doc.id);
         }
-        if (result.problem === "later" || result.problem === "vies") {
+        if (result.problem === "later" || result.problem === "vies" || result.problem === "rejected") {
           const reason =
             result.problem === "later"
               ? t("sales.salesList.issueDraft.issueInvoice", {
                   number: result.later.number,
                   date: formatDate(result.later.issuedOn),
                 })
-              : t("sales.selection.actions.issueVies", { name: result.client.name });
+              : result.problem === "vies"
+                ? t("sales.selection.actions.issueVies", { name: result.client.name })
+                : t("sales.selection.actions.issueRejected");
           window.alert(
             t("sales.selection.actions.issueStopped", { done, count: docs.length, draft: doc.number ?? "", reason }),
           );
@@ -1374,14 +1380,17 @@ function SalesBulkActions({
             amount: r.outstanding,
           }))}
           onConfirm={(settlements) => {
-            for (const { doc } of pending)
+            for (const { doc } of pending) {
+              const settlement = settlements[doc.id];
+              if (!settlement) continue;
               salesStore.update(
                 doc.id,
                 withPayments(doc, [
                   ...(doc.payments ?? []),
-                  settlingPayment(doc, settlements[doc.id]!.date, settlements[doc.id]!.paymentMethodId),
+                  settlingPayment(doc, settlement.date, settlement.paymentMethodId),
                 ]),
               );
+            }
             onDone();
           }}
           onOpenChange={close}

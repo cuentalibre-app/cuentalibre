@@ -4299,6 +4299,7 @@
         "issueConfirm_other": "¿Emitir {{count}} borradores? Se numeran por orden de fecha dentro de su serie.",
         "issueLocked": "Algún borrador es de un trimestre cerrado y no se puede emitir. Quítalo de la selección.",
         "issueStopped": "Se han emitido {{done}} de {{count}}. Borrador {{draft}}: {{reason}}",
+        "issueRejected": "el servidor no la ha aceptado.",
         "issueVies": "El VIES no reconoce el NIF-IVA de {{name}}, así que su borrador no puede ser una factura intracomunitaria.",
         "delete": "Eliminar",
         "deleteConfirm_one": "¿Eliminar {{count}} {{noun}}? No se puede deshacer.",

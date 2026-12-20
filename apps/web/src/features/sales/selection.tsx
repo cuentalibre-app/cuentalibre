@@ -201,7 +201,7 @@ export function BulkPaymentDialog({
   title,
   description,
   dateLabel,
-  items,
+  items: openedWith,
   onConfirm,
   onOpenChange,
 }: {
@@ -214,6 +214,8 @@ export function BulkPaymentDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
+  // The documents it opened with: one that falls due again meanwhile (from another tab) isn't added
+  const [items] = useState(openedWith);
   const [settlements, setSettlements] = useState<Record<string, Settlement>>(() => {
     const first = { date: toIsoDate(new Date()), paymentMethodId: defaultPaymentMethodId() };
     return Object.fromEntries(items.map((item) => [item.id, first]));
@@ -339,10 +341,14 @@ export function BulkSendDialog({
   const [verifying, setVerifying] = useState(false);
   const [bccMe, setBccMe] = useState(true);
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(0);
+  // The batch is fixed when the dialog opens, and what went out is kept by ID, so a retry
+  // after a failure sends exactly what's left even if the list changed meanwhile
+  const [batch] = useState(docs);
+  const [sentIds, setSentIds] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const withEmail = docs.filter((d) => clientOf(d).email);
-  const withoutEmail = docs.filter((d) => !clientOf(d).email);
+  const withEmail = batch.filter((d) => clientOf(d).email);
+  const withoutEmail = batch.filter((d) => !clientOf(d).email);
+  const sent = withEmail.filter((d) => sentIds.has(d.id)).length;
   const name = (d: SalesDocument) => `${d.number ?? ""} · ${clientOf(d).name}`;
 
   const send = async () => {
@@ -351,7 +357,7 @@ export function BulkSendDialog({
     const { documentPdfFile } = await import("./sales-pdf");
     const { profile } = settingsStore.get();
     // One after another, from where a failed run stopped, so nothing goes twice
-    for (const doc of withEmail.slice(sent)) {
+    for (const doc of withEmail.filter((d) => !sentIds.has(d.id))) {
       const current = salesStore.get(doc.id) ?? doc;
       const { subject, body } = writeEmail(templates, defaultTemplateId(templates, current.kind), current, profile);
       try {
@@ -359,7 +365,7 @@ export function BulkSendDialog({
           { documentId: current.id, to: [clientOf(current).email!], cc: [], bccMe, subject: subject.trim(), body },
           [documentPdfFile(current)],
         );
-        setSent((n) => n + 1);
+        setSentIds((ids) => new Set(ids).add(doc.id));
       } catch (e) {
         setError(t("sales.selection.send.failed", { name: name(current), reason: sendErrorMessage(e) }));
         setSending(false);
