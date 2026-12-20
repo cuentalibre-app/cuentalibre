@@ -709,7 +709,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         status: existing.status,
         issued: undefined,
       });
-    else if (asInvoice) salesStore.issue(doc, { origin: originKind(asKind) });
+    else if (asInvoice) void salesStore.issue(doc, { origin: originKind(asKind) });
     else if (existing) salesStore.update(existing.id, doc);
     else salesStore.add(doc, originKind(asKind));
     // Invoicing a quote or delivery note closes it

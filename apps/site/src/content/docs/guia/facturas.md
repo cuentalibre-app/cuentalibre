@@ -60,6 +60,12 @@ Cada fila del listado tiene sus acciones a mano, y el resto en el menú **Más a
 
 Para descargar varias a la vez, el listado tiene un botón que baja todos los PDF del periodo filtrado en un .zip.
 
+### Varias facturas a la vez
+
+En el ordenador, marca las casillas de la izquierda (o la de la cabecera, para todas las que se ven). En lugar de la búsqueda aparecen las acciones para lo seleccionado: **CSV**, **PDF (.zip)**, **Etiquetar**, **Enviar** (cada factura a su cliente, con la plantilla predeterminada) y **Marcar como cobradas** (registra lo pendiente de cada una con su fecha de cobro y su método de pago; de entrada, hoy y tu método predeterminado). En **Borradores** puedes además **Emitir** o **Eliminar** los marcados: se emiten por orden de fecha y, si uno no se puede emitir, se paran ahí.
+
+Al cambiar de periodo, de búsqueda o de filtros se quita la selección.
+
 ## Registrar los cobros
 
 Con **Gestionar el cobro** apuntas lo que te ha pagado el cliente: todo o una parte, con su fecha y su método de cobro. El estado de la factura sigue a sus cobros: **Pendiente**, **Cobro parcial**, **Cobrada** o **Vencida** si ha pasado el vencimiento sin cobrarse del todo. Una rectificativa en negativo nunca sale como vencida: es dinero que devuelves tú, así que sigue **Pendiente** hasta que apuntes la devolución. Los cobros aparecen también en **Bancos**.

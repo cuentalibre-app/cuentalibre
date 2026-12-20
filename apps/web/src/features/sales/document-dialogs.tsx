@@ -120,6 +120,22 @@ const splitEmails = (text: string) =>
     .filter(Boolean);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Why sending a document failed, in words. */
+export function sendErrorMessage(e: unknown): string {
+  const code = e instanceof ApiError ? e.code : null;
+  return code === "email_unavailable"
+    ? t("sales.documentDialogs.submit.delivery")
+    : code === "subscription_required"
+      ? t("sales.documentDialogs.submit.businessReading")
+      : code === "email_unverified"
+        ? t("sales.documentDialogs.submit.sendDocuments")
+        : code === "email_quota_exceeded"
+          ? t("sales.documentDialogs.submit.limit")
+          : code === "storage_quota_exceeded"
+            ? t("sales.documentDialogs.submit.attach")
+            : t("sales.documentDialogs.submit.send");
+}
+
 /** Without a server that sends email: download the PDF and open the mail client to attach it. */
 export function sendWithMailClient(doc: SalesDocument) {
   void import("./sales-pdf").then((m) => m.downloadDocumentPdf(doc));
@@ -212,20 +228,7 @@ export function SendDialog({ doc, onOpenChange }: DialogProps) {
       );
       onOpenChange(false);
     } catch (e) {
-      const code = e instanceof ApiError ? e.code : null;
-      setError(
-        code === "email_unavailable"
-          ? t("sales.documentDialogs.submit.delivery")
-          : code === "subscription_required"
-            ? t("sales.documentDialogs.submit.businessReading")
-            : code === "email_unverified"
-              ? t("sales.documentDialogs.submit.sendDocuments")
-              : code === "email_quota_exceeded"
-                ? t("sales.documentDialogs.submit.limit")
-                : code === "storage_quota_exceeded"
-                  ? t("sales.documentDialogs.submit.attach")
-                  : t("sales.documentDialogs.submit.send"),
-      );
+      setError(sendErrorMessage(e));
     } finally {
       setSending(false);
     }

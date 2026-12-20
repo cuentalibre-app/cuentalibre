@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   Filter,
+  Tag,
   Paperclip,
   Pencil,
   Plus,
@@ -54,6 +55,16 @@ import { AttachmentsDialog } from "./form-parts";
 import { ImportWithAiButton } from "./reading";
 import { ExpenseLink } from "./expense-detail";
 import { ExpensePaymentDialog } from "./payment-dialogs";
+import {
+  BulkPaymentDialog,
+  BulkTagsDialog,
+  SelectAllHeader,
+  SelectCell,
+  SelectionBar,
+  useSelection,
+  withTags,
+  type Selection,
+} from "@/features/sales/selection";
 import {
   EXPENSE_STATUS,
   EXPENSE_STATUS_ORDER,
@@ -181,6 +192,12 @@ export function ExpensesListPage() {
     .map(([, option]) => option)
     .sort((a, b) => a.label.localeCompare(b.label, "es"));
   const exportName = `gastos-${periodCode(period)}`.toLowerCase();
+  // A new period or filter starts with nothing marked
+  const selection = useSelection(
+    rows.map((r) => r.doc.id),
+    JSON.stringify([periodKey(period), filters]),
+  );
+  const selectedRows = rows.filter((r) => selection.has(r.doc.id));
 
   const filterByPayee = (key: string) => {
     set("payee", key);
@@ -231,45 +248,54 @@ export function ExpensesListPage() {
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
-          <Toolbar>
-            <SearchField
-              value={filters.query}
-              onChange={(e) => set("query", e.target.value)}
-              placeholder={
-                desktop
-                  ? t("purchases.expensesList.expensesListPage.conceptSupplierTaxIdPlaceholder")
-                  : t("common.search")
-              }
-              aria-label={t("common.search")}
-            />
-            <div className="max-lg:hidden">{statusFilter}</div>
-            <PeriodSelect
-              compact
-              value={period}
-              onChange={(p) => {
-                setPeriod(p);
-                // The month belongs to the old period
-                set("month", ALL);
-              }}
-              years={availableYears}
-              today={today}
-            />
-            <FiltersButton
-              open={showFilters}
-              controls="expense-filters"
-              count={extraFilters}
-              phoneCount={extraFilters + (filters.status !== ALL ? 1 : 0)}
-              onToggle={() => setShowFilters((s) => !s)}
-            />
-            <ToolbarButton
-              icon={Download}
-              text={t("purchases.expensesList.expensesListPage.text")}
-              label={t("purchases.expensesList.expensesListPage.download")}
-              className="max-lg:hidden lg:ml-auto"
-              disabled={rows.length === 0}
-              onClick={() => exportCsv(rows, exportName)}
-            />
-          </Toolbar>
+          {desktop && selectedRows.length > 0 ? (
+            <SelectionBar
+              label={t("sales.selection.countMasculine", { count: selectedRows.length })}
+              onClear={selection.clear}
+            >
+              <ExpensesBulkActions rows={selectedRows} exportName={exportName} onDone={selection.clear} />
+            </SelectionBar>
+          ) : (
+            <Toolbar>
+              <SearchField
+                value={filters.query}
+                onChange={(e) => set("query", e.target.value)}
+                placeholder={
+                  desktop
+                    ? t("purchases.expensesList.expensesListPage.conceptSupplierTaxIdPlaceholder")
+                    : t("common.search")
+                }
+                aria-label={t("common.search")}
+              />
+              <div className="max-lg:hidden">{statusFilter}</div>
+              <PeriodSelect
+                compact
+                value={period}
+                onChange={(p) => {
+                  setPeriod(p);
+                  // The month belongs to the old period
+                  set("month", ALL);
+                }}
+                years={availableYears}
+                today={today}
+              />
+              <FiltersButton
+                open={showFilters}
+                controls="expense-filters"
+                count={extraFilters}
+                phoneCount={extraFilters + (filters.status !== ALL ? 1 : 0)}
+                onToggle={() => setShowFilters((s) => !s)}
+              />
+              <ToolbarButton
+                icon={Download}
+                text={t("purchases.expensesList.expensesListPage.text")}
+                label={t("purchases.expensesList.expensesListPage.download")}
+                className="max-lg:hidden lg:ml-auto"
+                disabled={rows.length === 0}
+                onClick={() => exportCsv(rows, exportName)}
+              />
+            </Toolbar>
+          )}
 
           <FiltersSheet open={showFilters} onOpenChange={setShowFilters} results={rows.length}>
             <FiltersPanel
@@ -319,6 +345,7 @@ export function ExpensesListPage() {
                 sort={sort}
                 onSort={setSort}
                 onFilterPayee={filterByPayee}
+                selection={selection}
               />
               <ExpensesList key={`list-${periodKey(period)}`} rows={rows} />
             </>
@@ -576,11 +603,13 @@ function ExpensesTable({
   sort,
   onSort,
   onFilterPayee,
+  selection,
 }: {
   rows: Row[];
   sort: Sort;
   onSort: (sort: Sort) => void;
   onFilterPayee: (key: string) => void;
+  selection: Selection;
 }) {
   const { t } = useTranslation();
   const th = cn(table.th, "px-2.5");
@@ -590,6 +619,7 @@ function ExpensesTable({
       <table className="w-full border-collapse @5xl:min-w-[980px]">
         <thead>
           <tr className={table.headRow}>
+            <SelectAllHeader selection={selection} />
             {COLUMNS.map((c) => (
               <SortHeader
                 key={c.key}
@@ -607,7 +637,12 @@ function ExpensesTable({
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.doc.id} className={cn(table.row, "animate-row-in")} style={{ "--i": i } as CSSProperties}>
+            <tr
+              key={r.doc.id}
+              className={cn(table.row, "animate-row-in", selection.has(r.doc.id) && "bg-primary-soft")}
+              style={{ "--i": i } as CSSProperties}
+            >
+              <SelectCell selection={selection} id={r.doc.id} label={r.doc.concept} />
               <td className={cn(td, "whitespace-nowrap text-muted-foreground")}>{formatDate(r.doc.date)}</td>
               <td className={td}>
                 <div className="flex min-w-0 flex-col">
@@ -680,7 +715,7 @@ function ExpensesTable({
         </tbody>
         <tfoot>
           <tr className="border-t border-border bg-muted font-semibold">
-            <td colSpan={3} className={cn(td, "text-sm text-muted-foreground")}>
+            <td colSpan={4} className={cn(td, "text-sm text-muted-foreground")}>
               {rows.length}{" "}
               {rows.length === 1
                 ? t("purchases.expensesList.expensesTable.expense")
@@ -895,6 +930,68 @@ function RowActions({ row }: { row: Row }) {
         essentials={essentials}
         trigger={<MoreActionsTrigger label={t("purchases.expensesList.rowActions.label", { label })} />}
       />
+    </>
+  );
+}
+
+/** What can be done with the marked expenses at once (desktop). */
+function ExpensesBulkActions({ rows, exportName, onDone }: { rows: Row[]; exportName: string; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [dialog, setDialog] = useState<"tags" | "pay" | null>(null);
+  const pending = rows.filter((r) => !r.doc.payment);
+  const close = (open: boolean) => !open && setDialog(null);
+  return (
+    <>
+      <ToolbarButton
+        icon={Download}
+        text={t("sales.selection.actions.csv")}
+        label={t("sales.selection.actions.csvLabel")}
+        onClick={() => exportCsv(rows, exportName)}
+      />
+      <ToolbarButton
+        icon={Tag}
+        text={t("sales.selection.actions.tags")}
+        label={t("sales.selection.actions.tagsLabel")}
+        onClick={() => setDialog("tags")}
+      />
+      <ToolbarButton
+        icon={CircleDollarSign}
+        text={t("purchases.selection.payExpenses")}
+        label={pending.length > 0 ? t("purchases.selection.payExpenses") : t("sales.selection.actions.nothingPending")}
+        disabled={pending.length === 0}
+        onClick={() => setDialog("pay")}
+      />
+      {dialog === "tags" && (
+        <BulkTagsDialog
+          onSave={(tags) => {
+            for (const { doc } of rows) expensesStore.update(doc.id, { tags: withTags(doc.tags, tags) });
+            onDone();
+          }}
+          onOpenChange={close}
+        />
+      )}
+      {dialog === "pay" && (
+        <BulkPaymentDialog
+          title={t("purchases.selection.payExpenses")}
+          description={t("purchases.selection.payExpensesDescription", { count: pending.length })}
+          dateLabel={t("sales.selection.payment.paidOn")}
+          items={pending.map((r) => ({
+            id: r.doc.id,
+            label: r.doc.concept,
+            party: r.payee?.name,
+            date: r.doc.date,
+            amount: r.amount,
+          }))}
+          onConfirm={(settlements) => {
+            for (const { doc } of pending) {
+              const payment = settlements[doc.id];
+              if (payment) expensesStore.update(doc.id, { payment });
+            }
+            onDone();
+          }}
+          onOpenChange={close}
+        />
+      )}
     </>
   );
 }
