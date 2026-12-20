@@ -5,6 +5,7 @@ How cuentalibre Cloud (`app.cuentalibre.es`) runs. You don't need any of it to s
 ```
 compose.yml            Cloudflare Tunnel, the API and Postgres on one server
 cloud-init.yml         Prepares a new server
+verifactu-staging.sh   Runs the Cloud operator commands over SSH
 server-env.sh          Writes the server's settings from its GitHub environment
 .env.example           The settings the API gets
 backup.sh              Nightly encrypted backups (an example for your own)
@@ -12,6 +13,8 @@ backup-files.py        Archives the files bucket
 files-lifecycle.json   Expiry rules for the files bucket
 cuentalibre-backup.*   The systemd timer that runs backup.sh
 ```
+
+See the [VERI*FACTU staging runbook](verifactu-staging.md) for declarations and IZ860 reviews.
 
 CI deploys every push to `main` to staging; the _Promote to production_ workflow sends it to production and publishes it as a new version.
 
