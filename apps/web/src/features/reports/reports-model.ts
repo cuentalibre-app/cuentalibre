@@ -9,7 +9,7 @@ import { deductible, expenseTypeShortLabel, supplierOf } from "@/features/purcha
 import { usePurchaseInvoices } from "@/features/purchases/purchases-store";
 import { clientOf, documentTotals, INCOME_TYPE_GROUPS } from "@/features/sales/sales-model";
 import { useSalesDocuments } from "@/features/sales/sales-store";
-import { amortizationExpenses, toTaxBooks } from "@/features/taxes/tax-books";
+import { claimIncome, amortizationExpenses, toTaxBooks } from "@/features/taxes/tax-books";
 
 export const REPORTS_PATH = "/informes";
 export const PNL_PATH = "/informes/perdidas-y-ganancias";
@@ -18,6 +18,7 @@ const INCOME_LABELS = new Map(INCOME_TYPE_GROUPS.flatMap((g) => g.options.map((o
 
 /** "Prestación de servicios", "Suministros"…: an account's name without its number. */
 export function accountLabel(account: string): string {
+  if (account === "75") return t("sales.lateInterest.recovery");
   const income = INCOME_LABELS.get(account)?.label;
   if (income) return income.replace(/^\d+\.\s*/, "");
   return expenseTypeShortLabel(account as ExpenseType);
@@ -62,7 +63,12 @@ export function useReportSources() {
       );
       return {
         clients: rankCounterparties(
-          invoices.map((d) => ({ name: clientOf(d).name, amount: documentTotals(d).base })),
+          [
+            ...invoices.map((d) => ({ name: clientOf(d).name, amount: documentTotals(d).base })),
+            ...claimIncome(documents)
+              .filter((e) => e.recovery && inRange(e.date, range))
+              .map((e) => ({ name: clientOf(e.doc).name, amount: e.recovery })),
+          ],
           limit,
         ),
         suppliers: rankCounterparties(

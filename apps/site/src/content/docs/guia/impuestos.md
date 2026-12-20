@@ -33,7 +33,7 @@ Para ver el anual, elige el año entero en el selector de periodo.
 La página de cada modelo tiene:
 
 - **El resultado:** a ingresar, a compensar, a devolver o cero, con el plazo para presentarlo.
-- **Las casillas** del modelo, como en el formulario de la AEAT. Haz clic en un importe para copiarlo. Algunas casillas se pueden cambiar a mano; **Volver al valor calculado** deshace el cambio.
+- Las casillas del modelo, como en el formulario de la AEAT. Haz clic en un importe para copiarlo. Algunas casillas se pueden cambiar a mano; **Volver al valor calculado** deshace el cambio.
 - **Qué tiene en cuenta este cálculo:** los supuestos y los casos que cuentalibre no cubre. Léelo la primera vez.
 - **Los documentos** que entran en el cálculo, enlazados a cada factura o gasto.
 
@@ -69,6 +69,16 @@ En **Configuración › Impuestos** están:
 - **Facturas a clientes sin identificar:** crea un cliente «Clientes varios» para las ventas a particulares sin NIF, que así no se declaran en el 347.
 
 Si no sabes tu régimen o tus epígrafes, están en el modelo 036 o 037 que presentaste al darte de alta en Hacienda.
+
+## Demora en el cobro de facturas
+
+En la factura, abre **Intereses de demora** y elige **Revisar IRPF**. Introduce los importes y la fecha en que deban imputarse según tu caso. Puedes hacer varias anotaciones si corresponden a fechas diferentes. Revisa antes de cerrar el trimestre. El cobro y la reclamación por sí solos no generan asientos fiscales.
+
+- Los intereses indemnizatorios se muestran aparte en el resumen del modelo 100 para trasladarlos a Renta WEB como otras ganancias patrimoniales de la base general. No entran en el libro de actividad ni en el 130. Comprueba cuándo se reconoce y cuantifica el derecho, especialmente si hay litigio. El interés de financiación por aplazamiento acordado tiene otro tratamiento.
+- Los 40 € compensan costes de cobro. No hay un criterio específico verificado para imputarlos automáticamente en IRPF. Si has confirmado que son otros ingresos de la actividad, indica la cuantía imputable. Aparecerá en el libro de ventas e ingresos sin factura (SF, I07), en la casilla 01 del 130 y en la 0178 del 100 según el diseño de Renta 2025. Deja el importe en cero si necesitas revisarlo.
+- En operaciones puramente indemnizatorias, ninguno de los dos conceptos modifica la factura, los libros de IVA, los modelos 303 y 390 ni el 347. Si condonas una cantidad ya declarada, revisa su tratamiento antes de modificar períodos anteriores.
+
+Consulta la [Ley 3/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2004-21830), el [criterio de la DGT sobre IVA](https://petete.tributos.hacienda.gob.es/consultas/?num_consulta=V0157-12), la [guía de ganancias patrimoniales de la AEAT](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c11-ganancias-perdidas-patrimoniales/declaracion-tributacion-ganancias-perdidas-patrimoniales/ganancias-perdidas-patrimoniales-que-integran-general.html) y las [exclusiones del modelo 347](https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/declaraciones-informativas/modelo-347-decla_____racion-anual-operaciones-personas_/operaciones-excluidas-modelo-347.html).
 
 ## Qué fecha cuenta
 

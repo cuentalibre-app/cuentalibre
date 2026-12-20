@@ -74,9 +74,18 @@ Para corregir un cobro, quítalo y regístralo de nuevo.
 
 ### Intereses de demora
 
-Abre una factura vencida y despliega **Intereses de demora**. En el resumen que se abre al pulsar el número, encontrarás la sección debajo de los cobros. Confirma que el cliente compró para su negocio o actividad profesional y no como particular, que cumpliste lo acordado, que el retraso es culpa del cliente y que hay un único vencimiento. La confirmación solo sirve para esta consulta, incluso en facturas antiguas sin clasificar. Si la factura no tiene vencimiento, añádelo primero: sin plazo pactado, la ley da 30 días desde la entrega.
+Abre una factura vencida y despliega **Intereses de demora**. En el resumen que se abre al pulsar el número, encontrarás la sección debajo de los cobros. Confirma que el cliente compró para su negocio o actividad profesional y no como particular, que cumpliste lo acordado, que el retraso es culpa del cliente y que hay un único vencimiento. Si la factura no tiene vencimiento, añádelo primero: sin plazo pactado, la ley da 30 días desde la entrega.
 
 Deja vacío **Tipo anual pactado (%)** para usar los tipos legales por semestre. Si pactaste un tipo fijo válido, escríbelo. Desmarca los 40 € si ya los reclamaste por esa operación. En **Ver cálculo** puedes comprobar los días y el saldo de cada tramo. La estimación no modifica la factura, los cobros, la contabilidad ni los impuestos.
+
+Pulsa **Registrar reclamación** para conservar el cálculo. **Descargar reclamación** genera un PDF con la liquidación a esa fecha. Si se acumulan más intereses, **Actualizar reclamación** conserva los tramos anteriores en **Historial de reclamaciones** y cuenta los 40 € una sola vez. Utiliza este flujo solo para importes indemnizatorios.
+
+En la reclamación, usa **Registrar cobro** para repartir lo recibido entre factura, intereses y costes. Si solo te pagan la factura, utiliza el cobro habitual. Cada parte se puede corregir por separado. La demora sigue visible al cobrar la factura. Usa **Condonar** para perdonar todo o parte del saldo de demora. Revisa la [imputación al IRPF](/docs/guia/impuestos#demora-en-el-cobro-de-facturas) antes de presentar tus modelos.
+
+<picture>
+  <source media="(max-width: 600px)" srcset="/guia/demora-movil.webp" />
+  <img loading="lazy" src="/guia/demora.webp" alt="Reclamación con el saldo pendiente de la factura, los intereses y los costes de cobro" />
+</picture>
 
 ## Corregir o borrar una factura emitida
 

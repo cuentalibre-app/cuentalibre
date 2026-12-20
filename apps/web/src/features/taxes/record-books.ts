@@ -13,7 +13,7 @@ import { payeeOf } from "@/features/purchases/expenses-model";
 import { assetOf, purchaseTotals, supplierOf } from "@/features/purchases/purchases-model";
 import { clientOf } from "@/features/sales/sales-model";
 import { xlsxBlob } from "@/lib/xlsx";
-import { amortizationExpenses, taxableExpense, taxablePurchase, taxableSale } from "./tax-books";
+import { claimIncome, amortizationExpenses, taxableExpense, taxablePurchase, taxableSale } from "./tax-books";
 
 /* The income tax record books Renta WEB imports, built in core; this file only maps the app's data. */
 
@@ -73,6 +73,9 @@ export function recordBookEntries(
   expenses: Expense[],
 ): RecordBookEntries {
   return {
+    recoveries: claimIncome(documents)
+      .filter((e) => e.recovery)
+      .map((e) => ({ date: e.date, amount: e.recovery, client: clientOf(e.doc), number: e.doc.number ?? "" })),
     sales: documents.filter((d) => d.kind === "invoice").map(incomeEntry),
     purchases: purchases.map(purchaseEntry),
     expenses: [...expenses.map(expenseEntry), ...purchases.flatMap(amortizationEntries)],

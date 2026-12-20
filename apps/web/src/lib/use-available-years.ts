@@ -18,7 +18,7 @@ export function useAvailableYears(): number[] {
     () =>
       yearsWithData(
         [
-          ...documents.map((d) => d.issuedOn),
+          ...documents.flatMap((d) => [d.issuedOn, ...(d.lateClaim?.entries ?? []).map((e) => e.date)]),
           ...purchases.map((p) => p.bookedOn),
           ...expenses.map((e) => e.date),
         ],

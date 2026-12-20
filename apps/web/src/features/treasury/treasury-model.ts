@@ -75,9 +75,21 @@ export function collectPayments({ sales, purchases, expenses, manual }: Books): 
   const payments: TreasuryPayment[] = [];
 
   for (const doc of sales) {
-    if (doc.kind !== "invoice" || !doc.payments) continue;
+    if (doc.kind !== "invoice") continue;
     const counterparty = clientOf(doc).name;
-    for (const p of doc.payments)
+    for (const e of doc.lateClaim?.entries ?? [])
+      if (e.kind === "collection")
+        payments.push({
+          key: `claim:${e.id}`,
+          source: "sale",
+          reference: doc.number ?? "",
+          counterparty,
+          date: e.date,
+          amount: cents(e.interest + e.recovery),
+          paymentMethodId: e.paymentMethodId,
+          href: saleHref(doc.id),
+        });
+    for (const p of doc.payments ?? [])
       payments.push({
         key: `sale:${p.id}`,
         source: "sale",

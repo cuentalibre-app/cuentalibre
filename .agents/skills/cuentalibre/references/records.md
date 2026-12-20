@@ -121,6 +121,12 @@ To import an invoice issued by other software with its own number, use the `issu
 
 ### Changing or deleting an issued invoice
 
+For statutory compensation on a domestic, unrectified business invoice with one overdue deadline, confirm eligibility first. Update the issued invoice with the full optional `lateClaim` object. Use ISO dates and integer cents.
+
+- `agreedRate` is an annual percentage string, empty for statutory rates. Append to `revisions` one cumulative assessment at a time with `asOf`, `balance`, `interest`, `recovery` (0 or 4000) and `segments` of `start`, `end`, `principal`, `bps`, `days`, `yearDays`, `interest`. The API recalculates and verifies it. Later dates must increase interest and keep the rate choice and recovery unchanged.
+- Start with empty `entries`. Add or remove one entry per update with `id`, `date`, nonnegative `interest` and `recovery`. Use `kind: "collection"` with `paymentMethodId`, `"waiver"` or `"tax"`. Only principal goes in `payments`. Tax recognition is separate and requires an open quarter and a self-employed issuer. Confirm amounts and dates with the user, especially whether costs are other business income. Interest is reported separately for manual general gains review. Neither amount affects VAT.
+- Clear with `lateClaim: null` only after removing entries. Remove the claim before revising its basis.
+
 Always allowed: `payments` (and `status`, which follows them), `tags`, `attachments`, `privateNotes`.
 
 Anything else, or deleting it, only while its quarter is open. Then totals and client data are recomputed. `kind`, `number`, `series`, `seriesId` and `rectifiesId` never change (`400`); `issuedOn` can't leave its year (`400`) or break the order of the series (`409 date_out_of_order`). Only the last invoice of its series can be deleted, which frees its number for the next one; deleting any other answers `409 not_last_in_series` (rectify it instead), and one that a rectifying invoice corrects answers `409 in_use`. Otherwise: `409 quarter_closed`.

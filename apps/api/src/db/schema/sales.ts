@@ -1,5 +1,6 @@
 import type {
   Attachment,
+  LateClaim,
   ClientType,
   IncomeType,
   InvoiceSeries,
@@ -96,6 +97,7 @@ export const salesDocument = pgTable(
     status: text().$type<SalesStatus>().notNull(),
     noteBlocks: jsonb().$type<NoteBlock[]>(),
     publicNotes: text().notNull(),
+    lateClaim: jsonb().$type<LateClaim>(),
     privateNotes: text().notNull(),
     attachments: jsonb().$type<Attachment[]>(),
 

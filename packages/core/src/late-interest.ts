@@ -121,3 +121,44 @@ export function lateInterest({
   const daily = last ? rounded(dailyUnits(balance, last.bps, last.yearDays)) : cents(0);
   return { asOf, days, balance, interest, recovery, daily, estimated: cents(balance + interest + recovery), segments };
 }
+
+/** One running claim per operation. Revisions replace the assessed total,
+ * never the amounts already collected, waived or recognised for income tax. */
+export function claimBalance(claim: {
+  revisions: readonly { interest: Cents; recovery: Cents }[];
+  entries: readonly { kind: "collection" | "waiver" | "tax"; interest: Cents; recovery: Cents }[];
+}) {
+  const latest = claim.revisions.at(-1)!;
+  let interest = latest.interest,
+    recovery = latest.recovery;
+  let collected = 0,
+    waived = 0,
+    recognizedInterest = 0,
+    recognizedRecovery = 0;
+  for (const e of claim.entries) {
+    if (e.kind === "tax") {
+      recognizedInterest += e.interest;
+      recognizedRecovery += e.recovery;
+      continue;
+    }
+    interest = cents(interest - e.interest);
+    recovery = cents(recovery - e.recovery);
+    if (e.kind === "collection") collected += e.interest + e.recovery;
+    else waived += e.interest + e.recovery;
+  }
+  const total = cents(interest + recovery);
+  return {
+    interest,
+    recovery,
+    total,
+    unrecognizedInterest: cents(latest.interest - recognizedInterest),
+    unrecognizedRecovery: cents(latest.recovery - recognizedRecovery),
+    status: total ? (collected || waived ? "partial" : "claimed") : waived ? "waived" : "paid",
+  } as const;
+}
+
+export function claimRevision(result: ReturnType<typeof lateInterest>) {
+  if (result.error || !result.days || !(result.interest || result.recovery)) return null;
+  const { asOf, interest, recovery, segments, balance } = result;
+  return { asOf, interest, recovery, segments, balance };
+}

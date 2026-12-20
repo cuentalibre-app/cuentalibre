@@ -49,6 +49,7 @@ export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
   const status = STATUS[displayStatus(current, new Date())];
   return (
     <PaymentsDialog
+      key={current.payments?.length ?? 0}
       side="collection"
       description={t("sales.documentDialogs.paymentDialog.collectionsInvoiceTotal", {
         number: current.number,

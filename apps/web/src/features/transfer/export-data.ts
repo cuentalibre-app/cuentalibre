@@ -40,6 +40,8 @@ import {
   seriesOf,
 } from "@/features/sales/sales-model";
 import { paymentMethodName } from "@/features/settings/settings-model";
+import { sourceT } from "@/i18n";
+import { claimIncome } from "@/features/taxes/tax-books";
 import type { Cell, Sheet } from "@/lib/xlsx";
 
 /*
@@ -391,6 +393,24 @@ function expenseRows(purchases: PurchaseInvoice[], expenses: Expense[], range: D
   return rows.sort((a, b) => a.date.localeCompare(b.date)).map((r) => r.row);
 }
 
+function costRows(documents: SalesDocument[], range: DateRange, unified: boolean) {
+  return claimIncome(documents)
+    .filter((e) => e.recovery && inRange(e.date, range))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((e, i) => {
+      const client = clientOf(e.doc, true);
+      const start = [Number(e.date.slice(0, 4)), quarterCode(e.date), date(e.date)];
+      const party = [String(i + 1), client.taxId, client.name];
+      const amounts = [sourceT("sales.lateInterest.recovery") + " · " + e.doc.number, eur(e.recovery), null];
+      return {
+        date: e.date,
+        row: unified
+          ? [...start, null, "SF", ...party, ...Array<Cell>(7).fill(null), ...amounts]
+          : [...start, ...party, ...amounts, null],
+      };
+    });
+}
+
 /** Income tax books: income, expenses (invoices and expenses without one) and investment goods. */
 export function incomeTaxBooks(
   documents: SalesDocument[],
@@ -400,7 +420,16 @@ export function incomeTaxBooks(
 ): Sheet[] {
   const range = yearRange(year);
   return [
-    { name: "Ingresos", header: INCOME_HEADER, rows: issuedInvoices(documents, range).map(incomeRow) },
+    {
+      name: "Ingresos",
+      header: INCOME_HEADER,
+      rows: [
+        ...issuedInvoices(documents, range).map((d) => ({ date: d.issuedOn, row: incomeRow(d) })),
+        ...costRows(documents, range, false),
+      ]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((r) => r.row),
+    },
     { name: "Gastos", header: EXPENSE_HEADER, rows: expenseRows(purchases, expenses, range) },
     { name: "Bienes de inversión", header: AMORTIZATION_HEADER, rows: amortizationRows(purchases, range) },
   ];
@@ -420,12 +449,15 @@ export function unifiedBooks(
   const range = yearRange(year);
   const income = issuedInvoices(documents, range).flatMap((doc) => {
     const totals = documentTotals(doc);
-    return issuedRows(doc).map((row, i) => [
-      ...row,
-      incomeTypeLabel(doc.incomeType),
-      i === 0 ? eur(totals.base) : null,
-      i === 0 ? eurOrNull(totals.withholding) : null,
-    ]);
+    return issuedRows(doc).map((row, i) => ({
+      date: doc.issuedOn,
+      row: [
+        ...row,
+        incomeTypeLabel(doc.incomeType),
+        i === 0 ? eur(totals.base) : null,
+        i === 0 ? eurOrNull(totals.withholding) : null,
+      ],
+    }));
   });
 
   const invoiceRows = receivedInvoices(purchases, range, false).flatMap((doc, n) => {
@@ -503,7 +535,9 @@ export function unifiedBooks(
     {
       name: "Ingresos",
       header: [...ISSUED_HEADER, "Concepto de ingreso", "Ingreso computable", "Retención IRPF"],
-      rows: income,
+      rows: [...income, ...costRows(documents, range, true)]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((r) => r.row),
     },
     {
       name: "Gastos",
@@ -730,8 +764,11 @@ export function advancedSheets(data: AdvancedData, options: AdvancedOptions, ran
           ],
           rows: issued.flatMap((d) => {
             const client = clientOf(d, true);
-            return (d.payments ?? []).map((p) => [
-              d.number ?? "",
+            const extra = (d.lateClaim?.entries ?? [])
+              .filter((e) => e.kind === "collection")
+              .map((e) => ({ ...e, amount: cents(e.interest + e.recovery) }));
+            return [...(d.payments ?? []), ...extra].map((p) => [
+              (d.number ?? "") + ("kind" in p ? " · " + sourceT("claim.short") : ""),
               client.taxId,
               client.name,
               date(p.date),

@@ -1,5 +1,5 @@
 import { DEFAULT_ORGANIZATION_SETTINGS, type SalesDocument } from "@cuentalibre/contracts";
-import { newId, type Cents } from "@cuentalibre/core";
+import { claimRevision, lateInterest, newId, type Cents } from "@cuentalibre/core";
 import { describe, expect, it } from "vitest";
 import type { Client } from "./test/harness";
 import {
@@ -606,4 +606,49 @@ describe("closed quarters", () => {
     });
     expect((await send(ana, [{ type: "reopenQuarter", period: "2026-T4" }])).status).toBe(404);
   });
+});
+
+it("validates and persists a claim independently of the principal", async () => {
+  const user = await seller();
+  const invoice = await issued(
+    user,
+    document(user.norte.id, { issuedOn: "2026-01-02", dueOn: "2026-01-15", clientType: "business" }),
+  );
+  const total = invoice.issued!.totals.total;
+  const r = claimRevision(
+    lateInterest({
+      ...invoice,
+      total,
+      today: new Date(2026, 0, 20),
+      agreedRate: "",
+      includeRecovery: true,
+      singleDeadline: true,
+    }),
+  )!;
+  const claim = { agreedRate: "", revisions: [r], entries: [] };
+  const update = (changes: Record<string, unknown>) =>
+    send(user, [{ type: "update", entity: "salesDocuments", id: invoice.id, changes }]);
+  expect((await update({ lateClaim: { ...claim, revisions: [{ ...r, recovery: 8000 }] } })).status).toBe(400);
+  expect((await update({ lateClaim: claim })).status).toBe(200);
+  const date = r.asOf;
+  const paymentMethodId = "transfer";
+  const entry = { id: newId(), date, kind: "collection", paymentMethodId, interest: r.interest, recovery: 0 };
+  expect(
+    (
+      await update({
+        lateClaim: { ...claim, entries: [entry] },
+        payments: [{ id: newId(), date, amount: total, paymentMethodId }],
+      })
+    ).status,
+  ).toBe(200);
+  expect(await salesDocuments(user)).toMatchObject([{ status: "paid", lateClaim: { ...claim, entries: [entry] } }]);
+  expect((await update({ lateClaim: null })).status).toBe(400);
+  expect((await update({ lateClaim: { ...claim, entries: [entry, { ...entry, id: newId() }] } })).status).toBe(400);
+
+  const tax = { id: newId(), date, kind: "tax", interest: r.interest, recovery: 4000 };
+  expect((await update({ lateClaim: { ...claim, entries: [entry, tax] } })).status).toBe(200);
+  await send(user, [{ type: "closeQuarter", period: "2026-T1", closedOn: "2026-04-15" }]);
+  expect(await errorCode(await update({ lateClaim: { ...claim, entries: [entry] } }))).toBe("quarter_closed");
+  const waiver = { id: newId(), date, kind: "waiver", interest: 0, recovery: 4000 };
+  expect((await update({ lateClaim: { ...claim, entries: [entry, tax, waiver] } })).status).toBe(200);
 });

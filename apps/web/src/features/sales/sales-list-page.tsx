@@ -26,7 +26,16 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { cents, periodKey, periodMonths, sumBy, toIsoDate, type Cents, type Period } from "@cuentalibre/core";
+import {
+  claimBalance,
+  cents,
+  periodKey,
+  periodMonths,
+  sumBy,
+  toIsoDate,
+  type Cents,
+  type Period,
+} from "@cuentalibre/core";
 import type { Contact, SalesDocument, SalesKind } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
@@ -858,6 +867,9 @@ function StatusBadge({ doc, status }: { doc: SalesDocument; status: StatusKey })
         className="cursor-pointer rounded-md border-0 bg-transparent p-0 transition-opacity hover:opacity-75"
       >
         {badge}
+        {doc.lateClaim && claimBalance(doc.lateClaim).total > 0 && (
+          <span className="block text-xs font-medium text-primary">{t("claim.short")}</span>
+        )}
       </button>
       {open && <PaymentDialog doc={doc} onOpenChange={setOpen} />}
     </>

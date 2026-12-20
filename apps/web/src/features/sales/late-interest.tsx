@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SalesDocument } from "@cuentalibre/contracts";
 import {
+  claimRevision,
   countryOf,
   lateInterest,
   lateInterestRateTable,
@@ -15,17 +16,20 @@ import {
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { HelpTip } from "@/components/page";
 import { formatDate } from "@/lib/format";
-import { useSalesDocuments } from "./sales-store";
+import { Button } from "@cuentalibre/ui/components/button";
+import { ClaimPanel } from "./late-claim";
+import { salesStore, useSalesDocuments } from "./sales-store";
 import { clientOf, documentTotals, displayStatus, rectifyingInvoicesOf } from "./sales-model";
 
 export function LateInterest({ doc }: { doc: SalesDocument }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!doc.lateClaim);
   const documents = useSalesDocuments();
   if (
-    doc.clientType === "consumer" ||
-    doc.status !== "pending" ||
-    (doc.dueOn && displayStatus(doc, new Date()) !== "overdue")
+    !doc.lateClaim &&
+    (doc.clientType === "consumer" ||
+      doc.status !== "pending" ||
+      (doc.dueOn && displayStatus(doc, new Date()) !== "overdue"))
   )
     return null;
   const unsupported =
@@ -35,17 +39,22 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
     doc.operationType !== "national" ||
     countryOf(clientOf(doc)) !== SPAIN;
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="border-y border-border py-4 text-sm">
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="border-y border-border py-4 text-sm"
+    >
       <summary className="cursor-pointer text-md font-semibold">
-        {t("sales.lateInterest.title")}{" "}
-        {/* Keep the tip from toggling the section */}
+        {t("sales.lateInterest.title")} {/* Keep the tip from toggling the section */}
         <span className="align-middle" onClick={(event) => event.preventDefault()}>
           <HelpTip>{t("sales.lateInterest.scope")}</HelpTip>
         </span>
       </summary>
       {open && (
         <div className="mt-4 flex flex-col gap-5">
-          {unsupported ? (
+          {doc.lateClaim ? (
+            <ClaimPanel doc={doc} claim={doc.lateClaim} unsupported={unsupported} />
+          ) : unsupported ? (
             <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
           ) : !doc.dueOn ? (
             <p className="m-0">
@@ -83,6 +92,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
     agreedRate: rate,
     includeRecovery: recovery,
   });
+  const revision = claimRevision(result);
   const row = (label: ReactNode, value: Cents) => (
     <div className="flex justify-between gap-2">
       <dt>{label}</dt>
@@ -109,6 +119,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                 onKeyDown={(event) => {
                   if (event.key === "Enter") event.preventDefault();
                 }}
+                maxLength={12}
                 inputMode="decimal"
                 value={rate}
                 onChange={(event) => setRate(event.target.value)}
@@ -192,6 +203,18 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                   ))}
                 </div>
               </details>
+              {revision && (
+                <Button
+                  type="button"
+                  onClick={() =>
+                    salesStore.update(doc.id, {
+                      lateClaim: { agreedRate: rate.trim(), revisions: [revision], entries: [] },
+                    })
+                  }
+                >
+                  {t("claim.register")}
+                </Button>
+              )}
             </div>
           )}
         </>

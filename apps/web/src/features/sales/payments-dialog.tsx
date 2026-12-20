@@ -205,11 +205,12 @@ export function PaymentsDialog({
                     <Button
                       type="button"
                       variant="secondary"
+                      title={t("sales.paymentsDialog.newMethod")}
                       className="shrink-0 px-2.5"
                       onClick={() => setCreatingMethod(true)}
                     >
                       <Plus aria-hidden="true" />
-                      {t("sales.paymentsDialog.newMethod")}
+                      <span className="sr-only">{t("sales.paymentsDialog.newMethod")}</span>
                     </Button>
                   </div>
                 )}

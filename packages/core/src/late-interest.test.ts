@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "./money";
-import { lateInterest, legalLateInterestRate, legalLateInterestNotice } from "./late-interest";
+import {
+  claimBalance,
+  claimRevision,
+  lateInterest,
+  legalLateInterestRate,
+  legalLateInterestNotice,
+} from "./late-interest";
 
 const invoice = {
   issuedOn: "2026-07-01",
@@ -100,4 +106,24 @@ describe("lateInterest", () => {
     expect(legalLateInterestNotice("2026-07-01")).toContain("BOE-A-2026-14327");
     expect(legalLateInterestNotice("2026-06-30")).toBeUndefined();
   });
+});
+
+it("keeps revisions, settlements and tax recognition independent", () => {
+  const revisions = [
+    claimRevision(lateInterest(invoice))!,
+    claimRevision(lateInterest({ ...invoice, today: new Date(2026, 7, 30) }))!,
+  ];
+  const entries = [
+    { kind: "collection", interest: cents(3205), recovery: cents(0) },
+    { kind: "waiver", interest: cents(0), recovery: cents(4000) },
+    { kind: "tax", interest: cents(3205), recovery: cents(0) },
+  ] as const;
+  expect(claimBalance({ revisions, entries })).toMatchObject({
+    total: 72,
+    interest: 72,
+    recovery: 0,
+    status: "partial",
+    unrecognizedInterest: 72,
+  });
+  expect(claimBalance({ revisions: revisions.slice(0, 1), entries })).toMatchObject({ total: 0, status: "waived" });
 });
