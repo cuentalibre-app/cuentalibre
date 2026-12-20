@@ -607,6 +607,25 @@ it("keeps background alerts free of fiscal data and ignores monitoring outages",
   }
 });
 
+it("resumes a frozen Cloud record after operator replacement without bypassing IZ860", async () => {
+  const { cloud, issue, chain, id, operator, grant, send } = await setup();
+  await issue();
+  const original = (await chain())[0]!.data;
+  cloud.operator = async () => null;
+  await expect(issue()).rejects.toThrow("authorization");
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
+  const renewed = vi.fn<Credential["send"]>().mockResolvedValue(accepted);
+  cloud.operator = async () => ({ ...operator, send: renewed });
+  grant.revoked = true;
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
+  expect(renewed).not.toHaveBeenCalled();
+  grant.revoked = false;
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect(send).not.toHaveBeenCalled();
+  expect(renewed).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(original.hash));
+  expect(await chain()).toMatchObject([{ data: original, result: { status: "Correcto" } }]);
+});
+
 it("pauses issuance and pending deliveries until a local credential is renewed", async () => {
   const a = await setup();
   await a.issue(undefined, a.self);
