@@ -201,7 +201,7 @@ export function BulkPaymentDialog({
   title,
   description,
   dateLabel,
-  items: openedWith,
+  items: current,
   onConfirm,
   onOpenChange,
 }: {
@@ -214,15 +214,16 @@ export function BulkPaymentDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
-  // The documents it opened with: one that falls due again meanwhile (from another tab) isn't added
-  const [items] = useState(openedWith);
+  // The documents it opened with, as they are now: one that falls due again meanwhile (from another
+  // tab) isn't added, one settled meanwhile drops out, and amounts show what will be recorded
   const [settlements, setSettlements] = useState<Record<string, Settlement>>(() => {
     const first = { date: toIsoDate(new Date()), paymentMethodId: defaultPaymentMethodId() };
-    return Object.fromEntries(items.map((item) => [item.id, first]));
+    return Object.fromEntries(current.map((item) => [item.id, first]));
   });
+  const items = current.filter((item) => item.id in settlements);
   const change = (id: string, patch: Partial<Settlement>) =>
     setSettlements((all) => ({ ...all, [id]: { ...all[id]!, ...patch } }));
-  const complete = items.every((item) => settlements[item.id]!.date && settlements[item.id]!.paymentMethodId);
+  const complete = items.length > 0 && items.every((item) => settlements[item.id]!.date && settlements[item.id]!.paymentMethodId);
   const methodLabel = t("sales.selection.payment.method");
   return (
     <Dialog open onOpenChange={onOpenChange}>
@@ -354,7 +355,14 @@ export function BulkSendDialog({
   const send = async () => {
     setSending(true);
     setError(null);
-    const { documentPdfFile } = await import("./sales-pdf");
+    let documentPdfFile: typeof import("./sales-pdf").documentPdfFile;
+    try {
+      ({ documentPdfFile } = await import("./sales-pdf"));
+    } catch (e) {
+      setError(sendErrorMessage(e));
+      setSending(false);
+      return;
+    }
     const { profile } = settingsStore.get();
     // One after another, from where a failed run stopped, so nothing goes twice
     for (const doc of withEmail.filter((d) => !sentIds.has(d.id))) {
