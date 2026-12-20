@@ -913,22 +913,23 @@ function PurchasesTable({
   );
 }
 
+/** The status of a row; clicking it opens the payments, as the dollar does. */
 function StatusBadge({ row }: { row: Row }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const status = PURCHASE_STATUS[row.status];
-  const detail =
-    row.status === "paid"
-      ? status.hint
-      : t("purchases.purchasesList.detail.pay", { hint: status.hint, eUR: formatEUR(row.outstanding) });
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0} className="cursor-default">
-          <Badge tone={status.tone}>{status.label}</Badge>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64">{detail}</TooltipContent>
-    </Tooltip>
+    <>
+      <button
+        type="button"
+        aria-label={`${status.label}: ${t("purchases.purchasesList.primary.payments")}`}
+        onClick={() => setOpen(true)}
+        className="cursor-pointer rounded-md border-0 bg-transparent p-0 transition-opacity hover:opacity-75"
+      >
+        <Badge tone={status.tone}>{status.label}</Badge>
+      </button>
+      {open && <PurchasePaymentsDialog doc={row.doc} onOpenChange={setOpen} />}
+    </>
   );
 }
 

@@ -2738,9 +2738,6 @@
         "expense": "gasto",
         "expenses": "gastos"
       },
-      "detail": {
-        "paid": "Pagado el {{date}} · {{value}}."
-      },
       "expense": "gasto",
       "expenses": "gastos",
       "total": "Total ",
@@ -2782,9 +2779,7 @@
     },
     "expenses": {
       "expenseStatus": {
-        "pendingHint": "Todavía no lo has pagado.",
-        "paidLabel": "Pagado",
-        "paidHint": "Pagado de una vez."
+        "paidLabel": "Pagado"
       },
       "payeeOf": {
         "supplier": "Proveedor eliminado"
@@ -3058,9 +3053,6 @@
         "invoice": "factura",
         "invoices": "facturas"
       },
-      "detail": {
-        "pay": "{{hint}} Quedan {{eUR}} por pagar."
-      },
       "imputation": {
         "vat": " · IVA {{vatImputation}} %"
       },
@@ -3121,13 +3113,9 @@
     },
     "purchases": {
       "purchaseStatus": {
-        "pendingHint": "Sin pagos registrados.",
         "partialLabel": "Pago parcial",
-        "partialHint": "Se ha pagado una parte del total.",
         "paidLabel": "Pagada",
-        "paidHint": "Los pagos cubren el total de la factura.",
-        "overdueLabel": "Vencida",
-        "overdueHint": "Ha pasado el vencimiento y no está pagada del todo."
+        "overdueLabel": "Vencida"
       },
       "assetCategoryLabels": {
         "buildings": "Edificios y otras construcciones",
