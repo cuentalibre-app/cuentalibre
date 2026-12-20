@@ -5,6 +5,7 @@ import {
   countryOf,
   lateInterest,
   lateInterestRateTable,
+  latePaymentDeadlineLaw,
   legalLateInterestNotice,
   legalLateInterestRate,
   SPAIN,
@@ -47,7 +48,12 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
           {unsupported ? (
             <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
           ) : !doc.dueOn ? (
-            <p className="m-0">{t("sales.lateInterest.deadline")}</p>
+            <p className="m-0">
+              {t("sales.lateInterest.noDueDate")}{" "}
+              <a href={latePaymentDeadlineLaw} target="_blank" rel="noreferrer" className="underline">
+                {t("sales.lateInterest.deadlineLaw")}
+              </a>
+            </p>
           ) : (
             <Estimate doc={doc} />
           )}

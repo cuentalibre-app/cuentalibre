@@ -3398,10 +3398,12 @@
       "method": "Se cuentan desde el día siguiente al vencimiento, sobre lo que queda por cobrar, al tipo legal de cada semestre o al que pactaste. Los 40 € se suman una sola vez.",
       "legalSource": "Es el tipo legal de demora de este semestre: el del Banco Central Europeo más 8 puntos (Ley 3/2004, art. 7). Se publica en el BOE cada enero y julio.",
       "notice": "Ver en el BOE",
+      "deadlineLaw": "Ver la ley (art. 4)",
       "rateTable": "Ver tabla de tipos de demora",
       "unsupported": "Revisa el caso por separado. La estimación solo cubre facturas nacionales ordinarias entre profesionales, sin rectificaciones ni administraciones públicas.",
       "eligibility": "Confirma que la operación cumple los requisitos.",
       "deadline": "Falta un vencimiento válido. Comprueba el plazo aplicable antes de calcular intereses.",
+      "noDueDate": "Esta factura no tiene fecha de vencimiento. Añádela para estimar los intereses. Si no pactaste un plazo, la ley da 30 días desde la entrega.",
       "payments": "Revisa el importe y los cobros. No se admiten saldos negativos, devoluciones ni fechas futuras.",
       "invalidRate": "Introduce un porcentaje positivo con hasta dos decimales o deja el campo vacío para usar el tipo legal.",
       "missingRate": "Falta el tipo legal aplicable el {{date}}. No se puede estimar el total."
