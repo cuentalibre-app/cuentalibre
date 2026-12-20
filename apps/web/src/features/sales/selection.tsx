@@ -347,6 +347,15 @@ export function BulkSendDialog({
   const [batch] = useState(docs);
   const [sentIds, setSentIds] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  // The list can take the dialog away mid-run (a resize to phone, a sync that filters the rows
+  // out): stop there rather than keep sending where no one sees progress or errors
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
   const withEmail = batch.filter((d) => clientOf(d).email);
   const withoutEmail = batch.filter((d) => !clientOf(d).email);
   const sent = withEmail.filter((d) => sentIds.has(d.id)).length;
@@ -366,6 +375,7 @@ export function BulkSendDialog({
     const { profile } = settingsStore.get();
     // One after another, from where a failed run stopped, so nothing goes twice
     for (const doc of withEmail.filter((d) => !sentIds.has(d.id))) {
+      if (gone.current) return;
       const current = salesStore.get(doc.id) ?? doc;
       const { subject, body } = writeEmail(templates, defaultTemplateId(templates, current.kind), current, profile);
       try {

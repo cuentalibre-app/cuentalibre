@@ -30,16 +30,20 @@ export const salesStore = {
   /**
    * Issues an invoice, new or from the draft with the same ID. The number it
    * carries is a forecast: the server gives it the next one of its series and
-   * freezes it. An imported invoice keeps its own number. Settles once the server has answered
-   * (if it refused, the store is already back as it was).
+   * freezes it. An imported invoice keeps its own number. Settles once the server has answered;
+   * only then does the invoice take its stock, so a refused one (the store already rolled back)
+   * leaves no stock movement behind.
    */
-  issue: (invoice: SalesDocument, { origin, imported = false }: { origin?: SalesKind; imported?: boolean } = {}) => {
+  issue: async (
+    invoice: SalesDocument,
+    { origin, imported = false }: { origin?: SalesKind; imported?: boolean } = {},
+  ) => {
     const before = documents.get(invoice.id);
-    const answered = documents.write(invoice, [
+    await documents.write(invoice, [
       { type: "issue", data: invoice, ...(imported && invoice.number ? { number: invoice.number } : {}) },
     ]);
+    if (documents.get(invoice.id)?.kind !== "invoice") return;
     syncDocumentStock(invoice, before && before.kind !== invoice.kind ? before.kind : origin);
-    return answered;
   },
 
   remove: (id: string) => {
