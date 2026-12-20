@@ -1091,7 +1091,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
 
   return {
     attach,
-    pdf,
+    view: extras.view,
     primary,
     groups,
     essentials,
@@ -1104,15 +1104,17 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
 /** Desktop: the usual operations one click away, the rest behind the ellipsis. */
 function QuickActions({ doc, status }: { doc: SalesDocument; status: StatusKey }) {
   const { t } = useTranslation();
-  const { attach, pdf, primary, groups, dialogs, attachments, label } = useDocumentActions(doc, status);
+  const { attach, view, primary, groups, dialogs, attachments, label } = useDocumentActions(doc, status);
+  // Viewing is one click away beside the menu, so the menu leaves it out
+  const menu = groups.map((g) => g.filter((a) => a !== view)).filter((g) => g.length > 0);
   return (
     <div className="flex items-center justify-center gap-0.5">
       {dialogs}
       <IconAction action={attach} badge={attachments} />
-      <IconAction action={pdf} />
+      <IconAction action={view} />
       {primary ? <IconAction action={primary} /> : <span className="size-8" aria-hidden="true" />}
       <ActionsMenu
-        groups={groups}
+        groups={menu}
         trigger={<MoreActionsTrigger label={t("sales.salesList.quickActions.label", { label })} tooltip />}
       />
     </div>
