@@ -80,7 +80,7 @@ El listado muestra la amortización de cada bien en el periodo, que cuenta como 
 
 En las acciones de cada factura o gasto puedes **Gestionar los pagos**, **Adjuntar documentos** (la factura, el justificante de pago…), **Gestionar etiquetas**, **Crear por copia** o eliminarlo.
 
-En el ordenador también puedes marcar varias con las casillas de la izquierda y, para todas a la vez, descargar el **CSV**, **Etiquetar** o **Marcar como pagadas** (o **pagados**, en gastos) con un método de pago. La fecha que pongas arriba vale para todos, y en la lista puedes cambiar la de cada uno.
+En el ordenador también puedes marcar varias con las casillas de la izquierda y, para todas a la vez, descargar el **CSV**, **Etiquetar** o **Marcar como pagadas** (o **pagados**, en gastos), cada uno con su fecha y su método de pago (de entrada, hoy y tu método predeterminado).
 
 Guarda siempre el justificante: Hacienda puede pedirlo durante cuatro años, y el cierre de trimestre te avisa de las compras que no lo tienen.
 

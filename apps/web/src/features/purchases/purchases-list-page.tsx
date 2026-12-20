@@ -1259,10 +1259,10 @@ function PurchasesBulkActions({
             date: r.doc.issuedOn,
             amount: r.outstanding,
           }))}
-          onConfirm={(dates, paymentMethodId) => {
+          onConfirm={(settlements) => {
             for (const { doc, outstanding: amount } of pending)
               purchasesStore.update(doc.id, {
-                payments: [...doc.payments, { id: newId(), date: dates[doc.id]!, amount, paymentMethodId }],
+                payments: [...doc.payments, { id: newId(), amount, ...settlements[doc.id]! }],
               });
             onDone();
           }}

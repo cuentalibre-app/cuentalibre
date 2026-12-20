@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { toIsoDate, type Cents } from "@cuentalibre/core";
 import type { SalesDocument } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -20,7 +20,6 @@ import { Notice } from "@/components/page";
 import { sendEmail } from "@/data/email";
 import { formatDate } from "@/lib/format";
 import { VerifyEmailDialog } from "@/features/auth/email-code";
-import { MethodDialog } from "@/features/settings/method-dialog";
 import { defaultPaymentMethodId, paymentMethodOptions } from "@/features/settings/settings-model";
 import { settingsStore } from "@/features/settings/settings-store";
 import { userStore, useEmailVerified, useUserSettings } from "@/features/settings/user-store";
@@ -28,7 +27,7 @@ import { sendErrorMessage } from "./document-dialogs";
 import { TagsField } from "./document-editor";
 import { defaultTemplateId, writeEmail } from "./email-templates";
 import { useEmailTemplates } from "./email-templates-store";
-import { Field, GroupedSelect } from "./form-fields";
+import { GroupedSelect } from "./form-fields";
 import { clientOf } from "./sales-model";
 import { salesStore } from "./sales-store";
 
@@ -191,10 +190,13 @@ export interface PaymentItem {
   amount: Cents;
 }
 
-/**
- * Settles every marked document by one method; each gets what it still owes. One date goes to
- * all of them, and each row can take its own: the rows not changed by hand follow the common one.
- */
+/** The date and method a marked document is settled on. */
+export interface Settlement {
+  date: string;
+  paymentMethodId: string;
+}
+
+/** Settles every marked document, each on its own date and by its own method, for what it still owes. */
 export function BulkPaymentDialog({
   title,
   description,
@@ -205,95 +207,71 @@ export function BulkPaymentDialog({
 }: {
   title: string;
   description: string;
-  /** «Fecha de cobro» or «Fecha de pago»: the common date and each row's. */
+  /** «Fecha de cobro» or «Fecha de pago». */
   dateLabel: string;
   items: PaymentItem[];
-  onConfirm: (dates: Record<string, string>, paymentMethodId: string) => void;
+  onConfirm: (settlements: Record<string, Settlement>) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const [date, setDate] = useState(toIsoDate(new Date()));
-  const [own, setOwn] = useState<Record<string, string>>({});
-  const [methodId, setMethodId] = useState(defaultPaymentMethodId());
-  const [creatingMethod, setCreatingMethod] = useState(false);
-  const dateOf = (id: string) => own[id] ?? date;
-  const complete = !!methodId && items.every((item) => dateOf(item.id));
+  const [settlements, setSettlements] = useState<Record<string, Settlement>>(() => {
+    const first = { date: toIsoDate(new Date()), paymentMethodId: defaultPaymentMethodId() };
+    return Object.fromEntries(items.map((item) => [item.id, first]));
+  });
+  const change = (id: string, patch: Partial<Settlement>) =>
+    setSettlements((all) => ({ ...all, [id]: { ...all[id]!, ...patch } }));
+  const complete = items.every((item) => settlements[item.id]!.date && settlements[item.id]!.paymentMethodId);
+  const methodLabel = t("sales.selection.payment.method");
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-[54rem]">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
         <form
           id="bulk-payment"
-          className="grid gap-4"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
             if (!complete) return;
-            onConfirm(Object.fromEntries(items.map((item) => [item.id, dateOf(item.id)])), methodId);
+            onConfirm(settlements);
             onOpenChange(false);
           }}
+          className="max-h-96 overflow-y-auto rounded-md border border-border"
         >
-          <div className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-4">
-            <Field label={dateLabel} required>
-              {(p) => (
-                <Input
-                  {...p}
-                  type="date"
-                  required
-                  value={date}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    // Rows set to the old common date by hand follow the new one too
-                    setOwn((rows) => Object.fromEntries(Object.entries(rows).filter(([, d]) => d !== date)));
-                    setDate(next);
-                  }}
-                />
-              )}
-            </Field>
-            <Field label={t("sales.selection.payment.method")} required>
-              {(p) => (
-                <div className="flex items-center gap-2.5">
-                  <div className="min-w-0 flex-1 [&>*]:w-full">
-                    <GroupedSelect
-                      {...p}
-                      value={methodId}
-                      onChange={setMethodId}
-                      groups={[{ options: paymentMethodOptions(methodId) }]}
-                    />
-                  </div>
-                  <Button type="button" variant="secondary" onClick={() => setCreatingMethod(true)}>
-                    <Plus aria-hidden="true" />
-                    {t("common.newPaymentMethod")}
-                  </Button>
-                </div>
-              )}
-            </Field>
-          </div>
-          <div className="max-h-72 overflow-y-auto rounded-md border border-border">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-10">
-                <tr className={table.headRow}>
-                  <th scope="col" className={table.th}>
-                    {t("sales.selection.payment.document")}
-                  </th>
-                  <th scope="col" className={table.th}>
-                    {t("common.date")}
-                  </th>
-                  <th scope="col" className={cn(table.th, "text-right")}>
-                    {t("sales.selection.payment.pending")}
-                  </th>
-                  <th scope="col" className={table.th}>
-                    {dateLabel}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
+          <table className="w-full border-collapse text-sm">
+            <thead className="sticky top-0 z-10">
+              <tr className={table.headRow}>
+                <th scope="col" className={table.th}>
+                  {t("sales.selection.payment.document")}
+                </th>
+                <th scope="col" className={table.th}>
+                  {t("common.date")}
+                </th>
+                <th scope="col" className={cn(table.th, "text-right")}>
+                  {t("sales.selection.payment.pending")}
+                </th>
+                <th scope="col" className={table.th}>
+                  {dateLabel}
+                </th>
+                <th scope="col" className={table.th}>
+                  {methodLabel}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => {
+                const { date, paymentMethodId } = settlements[item.id]!;
+                return (
                   <tr key={item.id} className="border-b border-divider last:border-b-0">
                     <td className={cn(table.td, "w-full max-w-0 py-1.5")}>
-                      <span className="block truncate font-medium">{item.label}</span>
-                      {item.party && <span className="block truncate text-xs text-muted-foreground">{item.party}</span>}
+                      <span className="block truncate font-medium" title={item.label}>
+                        {item.label}
+                      </span>
+                      {item.party && (
+                        <span className="block truncate text-xs text-muted-foreground" title={item.party}>
+                          {item.party}
+                        </span>
+                      )}
                     </td>
                     <td className={cn(table.td, "py-1.5 whitespace-nowrap text-muted-foreground tabular-nums")}>
                       {formatDate(item.date)}
@@ -305,18 +283,28 @@ export function BulkPaymentDialog({
                       <Input
                         type="date"
                         required
-                        value={dateOf(item.id)}
+                        value={date}
                         aria-label={`${dateLabel} · ${item.label}`}
-                        aria-invalid={!dateOf(item.id) || undefined}
-                        onChange={(e) => setOwn((rows) => ({ ...rows, [item.id]: e.target.value }))}
+                        aria-invalid={!date || undefined}
+                        onChange={(e) => change(item.id, { date: e.target.value })}
                         className="w-40"
                       />
                     </td>
+                    <td className={cn(table.td, "py-1.5")}>
+                      <GroupedSelect
+                        id={`bulk-method-${item.id}`}
+                        aria-label={`${methodLabel} · ${item.label}`}
+                        value={paymentMethodId}
+                        onChange={(id) => change(item.id, { paymentMethodId: id })}
+                        groups={[{ options: paymentMethodOptions(paymentMethodId) }]}
+                        className="w-52"
+                      />
+                    </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                );
+              })}
+            </tbody>
+          </table>
         </form>
         <DialogFooter>
           <DialogClose asChild>
@@ -326,7 +314,6 @@ export function BulkPaymentDialog({
             {title}
           </Button>
         </DialogFooter>
-        {creatingMethod && <MethodDialog open onOpenChange={setCreatingMethod} method={null} onCreated={setMethodId} />}
       </DialogContent>
     </Dialog>
   );

@@ -1373,11 +1373,14 @@ function SalesBulkActions({
             date: r.doc.issuedOn,
             amount: r.outstanding,
           }))}
-          onConfirm={(dates, methodId) => {
+          onConfirm={(settlements) => {
             for (const { doc } of pending)
               salesStore.update(
                 doc.id,
-                withPayments(doc, [...(doc.payments ?? []), settlingPayment(doc, dates[doc.id]!, methodId)]),
+                withPayments(doc, [
+                  ...(doc.payments ?? []),
+                  settlingPayment(doc, settlements[doc.id]!.date, settlements[doc.id]!.paymentMethodId),
+                ]),
               );
             onDone();
           }}

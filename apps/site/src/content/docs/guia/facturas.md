@@ -62,7 +62,7 @@ Para descargar varias a la vez, el listado tiene un botón que baja todos los PD
 
 ### Varias facturas a la vez
 
-En el ordenador, marca las casillas de la izquierda (o la de la cabecera, para todas las que se ven). En lugar de la búsqueda aparecen las acciones para lo seleccionado: **CSV**, **PDF (.zip)**, **Etiquetar**, **Enviar** (cada factura a su cliente, con la plantilla predeterminada) y **Marcar como cobradas** (registra lo pendiente de cada una con el método que elijas; la fecha de cobro común vale para todas y en la lista puedes cambiar la de cada factura). En **Borradores** puedes además **Emitir** o **Eliminar** los marcados: se emiten por orden de fecha y, si uno no se puede emitir, se paran ahí.
+En el ordenador, marca las casillas de la izquierda (o la de la cabecera, para todas las que se ven). En lugar de la búsqueda aparecen las acciones para lo seleccionado: **CSV**, **PDF (.zip)**, **Etiquetar**, **Enviar** (cada factura a su cliente, con la plantilla predeterminada) y **Marcar como cobradas** (registra lo pendiente de cada una con su fecha de cobro y su método de pago; de entrada, hoy y tu método predeterminado). En **Borradores** puedes además **Emitir** o **Eliminar** los marcados: se emiten por orden de fecha y, si uno no se puede emitir, se paran ahí.
 
 Al cambiar de periodo, de búsqueda o de filtros se quita la selección.
 
