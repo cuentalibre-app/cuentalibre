@@ -158,7 +158,7 @@ Una factura puede tener varias rectificativas por diferencias (una devolución p
 La activación sigue en preparación. Cuando una factura tiene registro, el campo de solo lectura `verifactu` aparece también en el espacio de trabajo y en la sincronización. La emisión termina al guardar la factura y su registro. El envío a la AEAT se procesa aparte.
 
 - `status` puede ser `pending`, `accepted`, `warnings` (aceptada con errores) o `rejected`. Es independiente del cobro.
-- `revision` empieza en 0. `generatedAt` indica cuándo se generó el registro. Si existen, `code`, `description` y `csv` contienen la respuesta y el código seguro de verificación.
+- `revision` empieza en 0. `generatedAt` indica cuándo se generó el registro. `qrUrl` es el enlace al servicio de cotejo de la AEAT que codifica el QR de la factura. Se fija al emitir y no cambia con las subsanaciones. Si existen, `code`, `description` y `csv` contienen la respuesta y el código seguro de verificación.
 - `pause` distingue una comprobación en curso (`reconciling`), la falta de autorización (`authorization`) y un problema del envío completo (`fault`). Un duplicado pendiente de comprobar sigue como `pending`. No vuelvas a emitir la factura.
 - Si `hasResponse` es verdadero, `GET /v1/sales-documents/{id}/verifactu-responses` descarga las respuestas en JSON, con `revision`, `receivedAt` y `xml`. Cada respuesta conserva la cabecera del lote y omite las líneas de otras facturas. Sin respuestas devuelve `404`.
 

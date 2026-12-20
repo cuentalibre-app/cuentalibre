@@ -11,6 +11,8 @@ export type CensusResult = z.infer<typeof censusResultSchema>;
 export const verifactuStateSchema = z.object({
   revision: z.int().nonnegative(),
   generatedAt: z.string(),
+  /** The AEAT checker link the invoice's QR code encodes, fixed when the record was generated. */
+  qrUrl: z.string(),
   hasResponse: z.boolean(),
   status: z.enum(["pending", "accepted", "warnings", "rejected"]),
   pause: z.enum(["authorization", "fault", "reconciling"]).optional(),
