@@ -29,13 +29,14 @@ ARG UPDATE_CHECK=""
 # The API serves the app, so the app finds it on its own origin. CI typechecks; this only bundles.
 RUN VITE_VERSION="${VERSION#v}" VITE_UPDATE_CHECK="$UPDATE_CHECK" VITE_API_URL=/ pnpm --filter @cuentalibre/web exec vite build
 
-FROM node:26-alpine AS api
+FROM node:26-alpine AS runtime
 RUN apk add --no-cache openssl
 # The commit, for error reports: CI passes --build-arg SENTRY_RELEASE=<sha>.
 ARG SENTRY_RELEASE=""
 ENV NODE_ENV=production STORAGE_DIR=/app/data/files SENTRY_RELEASE=$SENTRY_RELEASE
 WORKDIR /app
-COPY --from=build /repo/apps/api/dist dist
+COPY --from=build /repo/apps/api/dist/server.js* dist/
+COPY --from=build /repo/apps/api/dist/db dist/db
 COPY --from=build /repo/apps/api/drizzle drizzle
 # What the help chat answers from
 COPY apps/site/src/content/docs docs
@@ -45,6 +46,9 @@ USER node
 EXPOSE 3000
 CMD ["sh", "-c", "node --enable-source-maps dist/db/migrate-cli.js && exec node --enable-source-maps dist/server.js"]
 
-FROM api AS selfhost
+FROM runtime AS api
+COPY --from=build /repo/apps/api/dist/verifactu dist/verifactu
+
+FROM runtime AS selfhost
 ENV WEB_DIR=/app/web
 COPY --from=web /repo/apps/web/dist web
