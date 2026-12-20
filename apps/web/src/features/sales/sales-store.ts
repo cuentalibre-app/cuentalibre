@@ -12,6 +12,9 @@ export function useSalesDocuments(): SalesDocument[] {
   return documents.use();
 }
 
+/** Invoices sent to be issued whose answer hasn't come: they take no stock until it does. */
+const issuing = new Set<string>();
+
 /** Every change goes through the catalog too, which moves the stock of the products sold. */
 export const salesStore = {
   get: documents.get,
@@ -25,7 +28,7 @@ export const salesStore = {
     const before = documents.get(id);
     if (!before) return;
     void documents.update(id, changes);
-    syncDocumentStock(documents.get(id)!);
+    if (!issuing.has(id)) syncDocumentStock(documents.get(id)!);
   },
   /**
    * Issues an invoice, new or from the draft with the same ID. The number it
@@ -39,11 +42,18 @@ export const salesStore = {
     { origin, imported = false }: { origin?: SalesKind; imported?: boolean } = {},
   ) => {
     const before = documents.get(invoice.id);
-    await documents.write(invoice, [
-      { type: "issue", data: invoice, ...(imported && invoice.number ? { number: invoice.number } : {}) },
-    ]);
-    if (documents.get(invoice.id)?.kind !== "invoice") return;
-    syncDocumentStock(invoice, before && before.kind !== invoice.kind ? before.kind : origin);
+    issuing.add(invoice.id);
+    try {
+      await documents.write(invoice, [
+        { type: "issue", data: invoice, ...(imported && invoice.number ? { number: invoice.number } : {}) },
+      ]);
+    } finally {
+      issuing.delete(invoice.id);
+    }
+    // As it is now, with whatever changed while the answer came
+    const issued = documents.get(invoice.id);
+    if (issued?.kind !== "invoice") return;
+    syncDocumentStock(issued, before && before.kind !== invoice.kind ? before.kind : origin);
   },
 
   remove: (id: string) => {

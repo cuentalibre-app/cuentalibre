@@ -385,11 +385,14 @@ export function BulkSendDialog({
         );
         setSentIds((ids) => new Set(ids).add(doc.id));
       } catch (e) {
+        if (gone.current) return;
         setError(t("sales.selection.send.failed", { name: name(current), reason: sendErrorMessage(e) }));
         setSending(false);
         return;
       }
     }
+    // Gone meanwhile: the list may hold a new selection by now, which onDone would clear
+    if (gone.current) return;
     setSending(false);
     onDone();
     onOpenChange(false);
