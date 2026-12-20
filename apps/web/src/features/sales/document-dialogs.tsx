@@ -31,6 +31,7 @@ import { useEmailTemplates } from "./email-templates-store";
 import { Field, GroupedSelect } from "./form-fields";
 import { STATUS, clientOf, displayStatus, documentFileName, documentTotals, KINDS, withPayments } from "./sales-model";
 import { salesStore, useSalesDocuments } from "./sales-store";
+import { LateInterest } from "./late-interest";
 import { PaymentsDialog } from "./payments-dialog";
 
 /* Dialogs opened from a document's actions menu in the lists. */
@@ -58,7 +59,9 @@ export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
       status={<Badge tone={status.tone}>{status.label}</Badge>}
       onChange={(next) => salesStore.update(current.id, withPayments(current, next))}
       onOpenChange={onOpenChange}
-    />
+    >
+      <LateInterest doc={current} />
+    </PaymentsDialog>
   );
 }
 

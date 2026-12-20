@@ -90,6 +90,7 @@ export function PaymentsDialog({
   status,
   onChange,
   onOpenChange,
+  children,
 }: {
   side: PaymentSide;
   description: ReactNode;
@@ -99,6 +100,8 @@ export function PaymentsDialog({
   status: ReactNode;
   onChange: (payments: Payment[]) => void;
   onOpenChange: (open: boolean) => void;
+  /** More about the invoice, after the payments. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const words = WORDS[side];
@@ -274,6 +277,8 @@ export function PaymentsDialog({
             </table>
           )}
         </section>
+
+        {children}
 
         <DialogFooter>
           <DialogClose asChild>
