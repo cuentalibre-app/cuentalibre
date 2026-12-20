@@ -129,6 +129,7 @@ export interface PrintOptions {
   showPrices: boolean;
   showTaxes: boolean;
   hideZeroTaxes: boolean;
+  hideNoteTitles: boolean;
   footer: string;
   /** Shared by every kind; set in the invoice settings. */
   logo?: string;
@@ -147,6 +148,7 @@ export function printOptions(kind: SalesKind, draft?: InvoiceSettings | Document
       showPrices: true,
       showTaxes: true,
       hideZeroTaxes: s.hideZeroTaxes,
+      hideNoteTitles: s.hideNoteTitles,
       footer: s.footer,
       logo: s.logo,
     };
@@ -161,6 +163,7 @@ export function printOptions(kind: SalesKind, draft?: InvoiceSettings | Document
     showPrices: s.showPrices,
     showTaxes: kind === "deliveryNote" || s.showTaxes,
     hideZeroTaxes: kind !== "deliveryNote" && s.hideZeroTaxes,
+    hideNoteTitles: s.hideNoteTitles,
     footer: s.footer,
     logo: settings.get().logo,
   };

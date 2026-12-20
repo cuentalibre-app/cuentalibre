@@ -173,6 +173,11 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
                 checked={draft.showPrices}
                 onChange={(v) => set("showPrices", v)}
               />
+              <CheckField
+                label={t("sales.documentSettings.documentSettingsPage.noteTitles")}
+                checked={draft.hideNoteTitles}
+                onChange={(v) => set("hideNoteTitles", v)}
+              />
             </div>
             {kind !== "deliveryNote" && (
               <div className="flex flex-col gap-4">

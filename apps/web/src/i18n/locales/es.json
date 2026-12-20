@@ -3582,6 +3582,7 @@
         "taxes": "Mostrar los impuestos",
         "withoutTaxesHelp": "Sin impuestos, el PDF muestra solo la base imponible como total.",
         "taxesAmount": "Pero esconder los impuestos cuando su importe sea 0",
+        "noteTitles": "No mostrar los títulos de las notas",
         "title": "Logotipo de {{plural}}",
         "label": "Texto en {{all}}",
         "hint": "Se imprime en un lateral {{value}}: inscripción en el Registro Mercantil, protección de datos… Si tu impresora no imprime pegado al margen, deja uno o dos saltos de línea antes del texto.",
@@ -3625,6 +3626,7 @@
         "unitsProduct": "Mostrar las unidades de producto",
         "unitHelp": "Imprime la unidad de medida de cada producto del catálogo junto a la cantidad.",
         "taxesAmount": "No mostrar los impuestos cuando su importe sea cero",
+        "noteTitles": "No mostrar los títulos de las notas",
         "linesVatSurchargeHelp": "Oculta las líneas de IVA, recargo o retención que valen 0 €.",
         "datesService": "Mostrar fechas de prestación del servicio",
         "dateOperation": "Mostrar fecha de operación",
@@ -3947,6 +3949,7 @@
       },
       "extras": {
         "viewLabel": "Ver {{lowerCase}} {{value}}",
+        "viewShort": "Ver {{lowerCase}}",
         "paymentsLabel": "Gestionar el cobro",
         "tagsLabel": "Gestionar etiquetas ({{length}})",
         "tagsLabel2": "Gestionar etiquetas",

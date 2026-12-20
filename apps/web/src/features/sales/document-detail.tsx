@@ -1,4 +1,4 @@
-import { printedNotes } from "./document-notes";
+import { documentNotes } from "./document-notes";
 import { LateInterest } from "./late-interest";
 import { clientTypeLabel } from "@/features/contacts/client-type";
 import { useTranslation } from "react-i18next";
@@ -84,6 +84,7 @@ export function SalesDocumentDialog({
   // A substitution shows the invoice that replaces the original, as printed
   const printed = printedDocument(current, rectified);
   const language = LANGUAGES.find((l) => l.value === current.language);
+  const notes = documentNotes(current);
   const numberFormat = NUMBER_FORMATS[current.language ?? ""]?.find((f) => f.value === current.numberFormat);
 
   return (
@@ -140,11 +141,23 @@ export function SalesDocumentDialog({
               ...(numberFormat
                 ? [[t("sales.formFields.localeFields.format"), numberFormat.label] as [string, ReactNode]]
                 : []),
-              [t("sales.documentDetail.publicNotes"), printedNotes(current)],
               [t("sales.salesForm.notes3"), current.privateNotes.trim()],
             ]}
           />
         </DetailSection>
+
+        {notes.length > 0 && (
+          <DetailSection title={t("sales.documentDetail.publicNotes")}>
+            <div className="flex flex-col gap-3 text-sm">
+              {notes.map((note, i) => (
+                <div key={i} className="flex flex-col gap-0.5">
+                  {note.title && <span className="font-medium">{note.title}</span>}
+                  <p className="m-0 whitespace-pre-line text-muted-foreground">{note.text}</p>
+                </div>
+              ))}
+            </div>
+          </DetailSection>
+        )}
 
         <DetailSection title={t("navigation.labels.client")}>
           <ContactDetails contact={client} />

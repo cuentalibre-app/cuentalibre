@@ -58,6 +58,8 @@ export const invoiceSettingsSchema = documentLookSchema
   .extend({
     showProductUnits: z.boolean(),
     hideZeroTaxes: z.boolean(),
+    /** Print each chosen note's text without its title. Optional on write, for callers that predate it. */
+    hideNoteTitles: z.boolean().default(false),
     showServicePeriod: z.boolean(),
     showOperationDate: z.boolean(),
     /** "A pagar por transferencia bancaria en la cuenta…", under the totals. */
@@ -113,6 +115,8 @@ export const documentSettingsSchema = documentLookSchema.extend({
   /** Quotes and drafts only; delivery notes always print them, like before the setting existed. */
   showTaxes: z.boolean(),
   hideZeroTaxes: z.boolean(),
+  /** Print each chosen note's text without its title. Optional on write, for callers that predate it. */
+  hideNoteTitles: z.boolean().default(false),
   footer: z.string(),
   /**
    * Drafts and delivery notes: when invoiced, copy every line as it is (true) or one line per tax
@@ -174,6 +178,7 @@ const documentDefaults = (kind: DocumentKind): DocumentSettings => ({
   showPrices: true,
   showTaxes: true,
   hideZeroTaxes: false,
+  hideNoteTitles: false,
   footer: "",
   keepLinesOnInvoice: kind === "deliveryNote",
 });
@@ -225,6 +230,7 @@ export const DEFAULT_ORGANIZATION_SETTINGS: OrganizationSettings = {
     ...look,
     showProductUnits: true,
     hideZeroTaxes: false,
+    hideNoteTitles: false,
     showServicePeriod: true,
     showOperationDate: false,
     showPaymentMethod: true,

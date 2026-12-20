@@ -17,6 +17,16 @@ describe("withDefaults", () => {
     expect(withDefaults("invoiceSettings", saved)).toEqual(saved);
   });
 
+  it("fills each kind of document settings on its own", () => {
+    const { draft, quote } = DEFAULT_ORGANIZATION_SETTINGS.documentSettings;
+    const { hideNoteTitles: _, ...oldQuote } = { ...quote, footer: "Validez" };
+    expect(withDefaults("documentSettings", { draft: { ...draft, showPrices: false }, quote: oldQuote })).toEqual({
+      ...DEFAULT_ORGANIZATION_SETTINGS.documentSettings,
+      draft: { ...draft, showPrices: false },
+      quote: { ...quote, footer: "Validez" },
+    });
+  });
+
   it("leaves sections that aren't objects alone", () => {
     expect(withDefaults("defaultPaymentMethod", "pm-1")).toBe("pm-1");
   });

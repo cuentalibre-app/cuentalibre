@@ -1087,7 +1087,11 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     ) : null;
 
   // Phones open on the everyday few; the rest stays behind "Más acciones"
-  const essentials: Action[] = [...(primary ? [primary] : []), pdf, extras.send];
+  const essentials: Action[] = [
+    ...(primary ? [primary] : []),
+    { ...extras.view, label: t("sales.salesList.extras.viewShort", { lowerCase: config.singular.toLowerCase() }) },
+    extras.send,
+  ];
 
   return {
     attach,
@@ -1124,12 +1128,14 @@ function QuickActions({ doc, status }: { doc: SalesDocument; status: StatusKey }
 /** Mobile: the everyday actions first, everything else one tap further. */
 function RowActions({ doc, status }: { doc: SalesDocument; status: StatusKey }) {
   const { t } = useTranslation();
-  const { groups, essentials, dialogs, label } = useDocumentActions(doc, status);
+  const { groups, essentials, view, dialogs, label } = useDocumentActions(doc, status);
+  // Viewing is among the everyday actions, so "Más acciones" leaves it out
+  const more = groups.map((g) => g.filter((a) => a !== view)).filter((g) => g.length > 0);
   return (
     <>
       {dialogs}
       <ActionsMenu
-        groups={groups}
+        groups={more}
         essentials={essentials}
         inlineChoices
         trigger={<MoreActionsTrigger label={t("sales.salesList.rowActions.label", { label })} />}

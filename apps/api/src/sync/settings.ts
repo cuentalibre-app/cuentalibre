@@ -131,9 +131,16 @@ export async function readSettings(tx: Tx, organizationId: string): Promise<Orga
  */
 export function withDefaults(section: SettingsSection, data: unknown): unknown {
   const defaults = DEFAULT_ORGANIZATION_SETTINGS[section];
-  const isObject = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
-  return isObject(defaults) && isObject(data) ? { ...(defaults as object), ...(data as object) } : data;
+  if (!isObject(defaults) || !isObject(data)) return data;
+  // Drafts, quotes and delivery notes each keep their own copy, one level down
+  if (section === "documentSettings")
+    return Object.fromEntries(
+      Object.entries(defaults).map(([kind, own]) => [kind, isObject(data[kind]) ? { ...own, ...data[kind] } : own]),
+    );
+  return { ...defaults, ...data };
 }
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** The saved sections among the given ones. */
 export function settingsBySection(tx: Tx, organizationId: string, sections: string[]) {
