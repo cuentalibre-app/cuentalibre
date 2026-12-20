@@ -60,7 +60,7 @@ Para corregir un cobro, quítalo y regístralo de nuevo.
 
 ### Intereses de demora
 
-Abre una factura vencida y despliega **Intereses de demora**. En el resumen que se abre al pulsar el número, encontrarás la sección debajo de los cobros. Confirma que el cliente compró para su negocio o actividad profesional y no como particular, que cumpliste lo acordado, que el retraso es culpa del cliente y que hay un único vencimiento. La confirmación solo sirve para esta consulta, incluso en facturas antiguas sin clasificar.
+Abre una factura vencida y despliega **Intereses de demora**. En el resumen que se abre al pulsar el número, encontrarás la sección debajo de los cobros. Confirma que el cliente compró para su negocio o actividad profesional y no como particular, que cumpliste lo acordado, que el retraso es culpa del cliente y que hay un único vencimiento. La confirmación solo sirve para esta consulta, incluso en facturas antiguas sin clasificar. Si la factura no tiene vencimiento, añádelo primero: sin plazo pactado, la ley da 30 días desde la entrega.
 
 Deja vacío **Tipo anual pactado (%)** para usar los tipos legales por semestre. Si pactaste un tipo fijo válido, escríbelo. Desmarca los 40 € si ya los reclamaste por esa operación. En **Ver cálculo** puedes comprobar los días y el saldo de cada tramo. La estimación no modifica la factura, los cobros, la contabilidad ni los impuestos.
 

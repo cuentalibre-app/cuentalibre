@@ -4,6 +4,8 @@ import { amountOutstanding } from "./purchases";
 
 export const lateInterestRateTable =
   "https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/tiposinteres/guia_textual/tiposinteresreferenciaotrostiposfrecuentes/tabla_tipos_interes_demora_operaciones_comerciales.html";
+// Ley 3/2004, art. 4: 30 days from delivery when no payment term was agreed.
+export const latePaymentDeadlineLaw = "https://www.boe.es/buscar/act.php?id=BOE-A-2004-21830#a4";
 // BOE resolutions by semester; older ones are in the Banco de España table above.
 const rateNotices: Partial<Record<string, string>> = {
   "2026-2": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-14327",
