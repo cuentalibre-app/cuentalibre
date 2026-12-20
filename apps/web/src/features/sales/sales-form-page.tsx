@@ -1,3 +1,4 @@
+import { LateInterest } from "./late-interest";
 import { ClientTypeField, clientTypeLabel } from "@/features/contacts/client-type";
 import { t } from "@/i18n";
 import { useRef, useState, type FormEvent } from "react";
@@ -811,6 +812,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
           ) : (
             readOnly && <IssuedNotice invoice={existing} />
           )}
+          {issued && <LateInterest key={existing.id} doc={existing} />}
           {issuable && missingIssuer && <IssuerNotice missing={missingIssuer} onComplete={() => setAskingIssuer({})} />}
           <IssuerDialog
             open={askingIssuer !== null}

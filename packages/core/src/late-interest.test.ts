@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { cents } from "./money";
+import { lateInterest } from "./late-interest";
+
+const invoice = {
+  issuedOn: "2026-07-01",
+  dueOn: "2026-07-15",
+  total: cents(250000),
+  today: new Date(2026, 7, 29),
+  clientType: "business",
+  singleDeadline: true,
+  agreedRate: "",
+  includeRecovery: true,
+};
+const payment = (date: string, amount: number) => ({ date, amount: cents(amount) });
+
+describe("lateInterest", () => {
+  it("starts after the deadline and matches the 45-day example", () => {
+    expect(lateInterest({ ...invoice, today: new Date(2026, 6, 15) })).toMatchObject({ error: "deadline" });
+    expect(lateInterest({ ...invoice, today: new Date(2026, 6, 16) })).toMatchObject({ days: 1, interest: 71 });
+    expect(lateInterest(invoice)).toMatchObject({
+      days: 45,
+      interest: 3205,
+      recovery: 4000,
+      estimated: 257205,
+      daily: 71,
+    });
+  });
+  it("splits by semester and dated receipts, stopping at settlement", () => {
+    const result = lateInterest({
+      ...invoice,
+      issuedOn: "2026-06-01",
+      dueOn: "2026-06-28",
+      payments: [
+        payment("2026-07-03", 100000),
+        payment("2026-06-29", 45000),
+        payment("2026-06-28", 5000),
+        payment("2026-06-29", 100000),
+      ],
+    });
+    expect(result).toMatchObject({
+      days: 5,
+      balance: 0,
+      daily: 0,
+      recovery: 4000,
+      interest: 181,
+      segments: [
+        { start: "2026-06-29", days: 1, bps: 1015, principal: 245000 },
+        { start: "2026-06-30", days: 1, bps: 1015, principal: 100000 },
+        { start: "2026-07-01", end: "2026-07-03", days: 3, bps: 1040, principal: 100000 },
+      ],
+    });
+  });
+  it("uses calendar years and rounds only the sum", () => {
+    expect(
+      lateInterest({
+        ...invoice,
+        issuedOn: "2023-12-01",
+        dueOn: "2023-12-30",
+        today: new Date(2024, 1, 29),
+        agreedRate: "3,66",
+        total: cents(10000),
+        includeRecovery: false,
+      }),
+    ).toMatchObject({ interest: 61, recovery: 0, segments: [{ yearDays: 365 }, { yearDays: 366, days: 60 }] });
+    expect(
+      lateInterest({
+        ...invoice,
+        total: cents(1000),
+        today: new Date(2026, 6, 17),
+        payments: [payment("2026-07-16", 1)],
+      }),
+    ).toMatchObject({ interest: 1 });
+  });
+  it("never extrapolates or silently replaces a malformed agreed rate", () => {
+    const later = { ...invoice, today: new Date(2027, 0, 1) };
+    expect(lateInterest(later)).toMatchObject({ error: "missingRate", date: "2027-01-01" });
+    expect(lateInterest({ ...later, agreedRate: "5.25" })).toMatchObject({ segments: [{ bps: 525 }, { bps: 525 }] });
+    expect(lateInterest({ ...invoice, agreedRate: "0,123" })).toMatchObject({ error: "invalidRate" });
+  });
+  it("rejects uncertain dates and instalments", () => {
+    for (const dueOn of [null, "2026-02-30", "2026-06-30"])
+      expect(lateInterest({ ...invoice, dueOn })).toMatchObject({ error: "deadline" });
+    expect(lateInterest({ ...invoice, singleDeadline: false })).toMatchObject({ error: "eligibility" });
+    expect(lateInterest({ ...invoice, payments: [payment("2026-09-01", 1)] })).toMatchObject({ error: "payments" });
+  });
+  it("uses the frozen transaction, allowing confirmation only for unknowns", () => {
+    for (const clientType of ["consumer", "publicAdministration"])
+      expect(lateInterest({ ...invoice, clientType, confirmedBusiness: true })).toMatchObject({ error: "eligibility" });
+    const legacy = { ...invoice, clientType: undefined };
+    expect(lateInterest(legacy)).toMatchObject({ error: "eligibility" });
+    expect(lateInterest({ ...legacy, confirmedBusiness: true })).toMatchObject({ interest: 3205 });
+    expect(lateInterest(legacy)).toMatchObject({ error: "eligibility" });
+  });
+});

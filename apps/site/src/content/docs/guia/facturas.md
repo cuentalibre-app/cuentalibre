@@ -58,6 +58,12 @@ Con **Gestionar el cobro** apuntas lo que te ha pagado el cliente: todo o una pa
 
 Para corregir un cobro, quítalo y regístralo de nuevo.
 
+### Intereses de demora
+
+Abre una factura vencida y despliega **Intereses de demora**. En el resumen que se abre al pulsar el número, encontrarás la sección debajo de los cobros. Confirma que la compra fue profesional, que cumpliste tus obligaciones, que el retraso es imputable al cliente y que hay un único vencimiento válido. La confirmación solo sirve para esta consulta, incluso en facturas antiguas sin clasificar.
+
+Deja vacío **Tipo anual pactado (%)** para usar los tipos legales por semestre. Si pactaste un tipo fijo válido, escríbelo. Desmarca los 40 € si ya los reclamaste por esa operación. En **Ver cálculo** puedes comprobar los días y el saldo de cada tramo. La estimación no modifica la factura, los cobros, la contabilidad ni los impuestos.
+
 ## Corregir o borrar una factura emitida
 
 Mientras su trimestre esté abierto, puedes abrir la factura (**Ver los datos de la factura**), cambiarla y pulsar **Guardar cambios**. Lo que no cambia es su número ni su serie, y la fecha no puede salir de su año ni quedar fuera de orden en la serie.
