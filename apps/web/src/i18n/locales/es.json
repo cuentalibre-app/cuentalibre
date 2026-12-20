@@ -3940,6 +3940,7 @@
       },
       "extras": {
         "viewLabel": "Ver {{lowerCase}} {{value}}",
+        "viewShort": "Ver {{lowerCase}}",
         "paymentsLabel": "Gestionar el cobro",
         "tagsLabel": "Gestionar etiquetas ({{length}})",
         "tagsLabel2": "Gestionar etiquetas",
