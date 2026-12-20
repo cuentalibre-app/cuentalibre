@@ -10,6 +10,7 @@ export async function invoiceStates(tx: Tx, org: string, ids?: string[]) {
       id: records.invoiceId,
       revision: records.revision,
       generatedAt: sql<string>`${records.data}->>'generatedAt'`,
+      qrUrl: sql<string>`${records.data}->>'qrUrl'`,
       recipient: sql<typeof records.$inferSelect.data.recipient>`${records.data}->'recipient'`,
       issuerName: sql<string>`${records.data}->'issuer'->>'name'`,
       hasResponse: records.hasResponse,
@@ -26,7 +27,7 @@ export async function invoiceStates(tx: Tx, org: string, ids?: string[]) {
     .orderBy(records.invoiceId, desc(records.revision));
   return new Map(
     rows.map((r): [string, VerifactuState] => {
-      const { result, revision, generatedAt, recipient } = r;
+      const { result, revision, generatedAt, qrUrl, recipient } = r;
       const target = result && r.answeredAt && verifactuCorrection(result, !!recipient.other);
       const status = !r.answeredAt
         ? "pending"
@@ -40,6 +41,7 @@ export async function invoiceStates(tx: Tx, org: string, ids?: string[]) {
         {
           revision,
           generatedAt,
+          qrUrl,
           status,
           hasResponse: r.hasResponse || revision > 0,
           csv: r.csv ?? undefined,

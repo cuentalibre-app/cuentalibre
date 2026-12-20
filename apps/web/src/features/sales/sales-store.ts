@@ -58,6 +58,7 @@ export const salesStore = {
           hasResponse: doc.verifactu.hasResponse,
           status: "pending",
           generatedAt: new Date().toISOString(),
+          qrUrl: doc.verifactu.qrUrl,
         },
       },
       [{ type: "correctVerifactu", id, revision, changes }],
