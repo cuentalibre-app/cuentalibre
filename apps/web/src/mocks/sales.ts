@@ -65,6 +65,20 @@ const invoices: SalesDocument[] = [
     "2026-12-01",
     [retainer("diciembre 2026"), ln("Horas de consultoría", 65, 14)],
     "pending",
+    {
+      noteBlocks: [
+        {
+          id: "builtin-late-payment",
+          title: "Intereses de demora",
+          text: "En las operaciones comerciales sujetas a la Ley 3/2004, el retraso en el pago dará lugar, cuando se cumplan los requisitos legales, al interés de demora pactado o, en su defecto, al previsto en dicha ley.",
+        },
+        {
+          id: "builtin-copyright",
+          title: "Propiedad intelectual",
+          text: "Conforme al acuerdo escrito entre las partes, la cesión de los derechos de explotación pactados surtirá efecto una vez abonado el importe íntegro.",
+        },
+      ],
+    },
   ),
   doc("invoice", "2026-0050", "c4", "2026-11-23", [ln("Mantenimiento anual de servidores", 1_650)], "pending"),
   doc("invoice", "2026-0049", "c2", "2026-11-12", [ln("Campaña navideña: piezas gráficas", 1_400)], "pending"),
