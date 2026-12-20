@@ -62,7 +62,7 @@ Para descargar varias a la vez, el listado tiene un botón que baja todos los PD
 
 ## Registrar los cobros
 
-Con **Gestionar el cobro** apuntas lo que te ha pagado el cliente: todo o una parte, con su fecha y su método de cobro. El estado de la factura sigue a sus cobros: **Pendiente**, **Cobro parcial**, **Cobrada** o **Vencida** si ha pasado el vencimiento sin cobrarse del todo. Los cobros aparecen también en **Bancos**.
+Con **Gestionar el cobro** apuntas lo que te ha pagado el cliente: todo o una parte, con su fecha y su método de cobro. El estado de la factura sigue a sus cobros: **Pendiente**, **Cobro parcial**, **Cobrada** o **Vencida** si ha pasado el vencimiento sin cobrarse del todo. Una rectificativa en negativo nunca sale como vencida: es dinero que devuelves tú, así que sigue **Pendiente** hasta que apuntes la devolución. Los cobros aparecen también en **Bancos**.
 
 Para corregir un cobro, quítalo y regístralo de nuevo.
 

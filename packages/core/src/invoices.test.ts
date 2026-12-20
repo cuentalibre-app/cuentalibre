@@ -98,10 +98,14 @@ describe("addDays", () => {
 describe("isOverdue", () => {
   const today = new Date(2026, 9, 15);
   it("is overdue only after the due date and while unpaid", () => {
-    expect(isOverdue("2026-10-14", false, today)).toBe(true);
-    expect(isOverdue("2026-10-15", false, today)).toBe(false);
-    expect(isOverdue("2026-10-14", true, today)).toBe(false);
-    expect(isOverdue(null, false, today)).toBe(false);
+    expect(isOverdue("2026-10-14", false, cents(100), today)).toBe(true);
+    expect(isOverdue("2026-10-15", false, cents(100), today)).toBe(false);
+    expect(isOverdue("2026-10-14", true, cents(100), today)).toBe(false);
+    expect(isOverdue(null, false, cents(100), today)).toBe(false);
+  });
+  it("never marks a negative or zero total overdue", () => {
+    expect(isOverdue("2026-10-14", false, cents(-100), today)).toBe(false);
+    expect(isOverdue("2026-10-14", false, cents(0), today)).toBe(false);
   });
 });
 

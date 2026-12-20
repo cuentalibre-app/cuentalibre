@@ -87,7 +87,7 @@ export function purchaseStatus(doc: PurchaseInvoice, today: Date): PurchaseStatu
     total,
     doc.payments.map((p) => p.amount),
   );
-  if (status !== "paid" && isOverdue(doc.dueOn, false, today)) return "overdue";
+  if (status !== "paid" && isOverdue(doc.dueOn, false, total, today)) return "overdue";
   return status;
 }
 

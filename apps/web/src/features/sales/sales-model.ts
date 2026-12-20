@@ -323,7 +323,7 @@ export const STATUS: Record<StatusKey, { label: string; sourceLabel: string; ton
 
 export function displayStatus(doc: SalesDocument, today: Date): StatusKey {
   if (doc.kind === "draft") return "draft";
-  if (doc.kind === "invoice" && isOverdue(doc.dueOn, doc.status === "paid", today)) return "overdue";
+  if (doc.kind === "invoice" && isOverdue(doc.dueOn, doc.status === "paid", documentTotals(doc).total, today)) return "overdue";
   if (doc.kind === "invoice" && doc.status === "pending" && doc.payments?.length) return "partial";
   return doc.status;
 }

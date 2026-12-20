@@ -77,7 +77,7 @@ export function lateInterest({
     !isSupportedDate(dueOn) ||
     !isSupportedDate(issuedOn) ||
     dueOn < issuedOn ||
-    !isOverdue(dueOn, false, today)
+    !isOverdue(dueOn, false, total, today)
   )
     return { error: "deadline" } as const;
   const asOf = toIsoDate(today);
