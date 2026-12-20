@@ -3354,6 +3354,15 @@
     }
   },
   "sales": {
+    "sampleDocument": {
+      "client": "Cliente de Ejemplo S.L.",
+      "address": "Calle Mayor 1",
+      "design": "Diseño de la web corporativa",
+      "consulting": "Horas de consultoría",
+      "hosting": "Alojamiento web (meses)",
+      "noteTitle": "Nota de ejemplo",
+      "note": "Aquí salen las notas que escribas en cada documento: condiciones, datos de pago o un agradecimiento."
+    },
     "detailParts": {
       "linesTable": {
         "price": "Precio",
@@ -3543,6 +3552,7 @@
         "label2": "Color texto",
         "lines": "Color líneas",
         "label3": "Color fondo",
+        "preview": "Vista previa",
         "action": "Restablecer"
       }
     },

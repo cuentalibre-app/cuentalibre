@@ -152,7 +152,7 @@ export function DocumentSettingsPage({ kind }: { kind: DocumentKind }) {
         </Section>
 
         <Section title={copy.template} index={index++}>
-          <LookFields look={draft} onChange={(changes) => setDraft((d) => ({ ...d, ...changes }))} />
+          <LookFields kind={kind} look={draft} onChange={(changes) => setDraft((d) => ({ ...d, ...changes }))} />
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-4">

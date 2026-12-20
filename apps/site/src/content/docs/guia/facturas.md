@@ -108,6 +108,6 @@ La **máscara** decide el aspecto del número: `AAAA` es el año con cuatro cifr
 
 ## El aspecto de tus facturas
 
-En **Configuración › Facturas** eliges la plantilla del PDF, la fuente y los colores, subes tu logotipo y escribes el pie fijo que llevan todas las facturas (por ejemplo, los datos del Registro Mercantil). También decides si se muestran las unidades, la forma de pago o las fechas de prestación del servicio.
+En **Configuración › Facturas** eliges la plantilla del PDF, la fuente y los colores, subes tu logotipo y escribes el pie fijo que llevan todas las facturas (por ejemplo, los datos del Registro Mercantil). También decides si se muestran las unidades, la forma de pago o las fechas de prestación del servicio. Cada plantilla se ve en miniatura tal como queda el PDF, y **Vista previa** abre una factura de ejemplo con los ajustes que estás cambiando, antes de guardarlos.
 
 El idioma y el formato de los números de cada factura siguen los de la ficha del cliente.

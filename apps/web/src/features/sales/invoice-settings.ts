@@ -135,9 +135,10 @@ export interface PrintOptions {
   logo?: string;
 }
 
-export function printOptions(kind: SalesKind): PrintOptions {
+/** From the saved settings, or from `draft`: the settings of that kind being edited. */
+export function printOptions(kind: SalesKind, draft?: InvoiceSettings | DocumentSettings): PrintOptions {
   if (kind === "invoice") {
-    const s = settings.get();
+    const s = (draft as InvoiceSettings | undefined) ?? settings.get();
     return {
       look: lookOf(s),
       showProductUnits: s.showProductUnits,
@@ -152,7 +153,7 @@ export function printOptions(kind: SalesKind): PrintOptions {
       logo: s.logo,
     };
   }
-  const s = documentSettings.get()[kind];
+  const s = (draft as DocumentSettings | undefined) ?? documentSettings.get()[kind];
   return {
     look: lookOf(s),
     showProductUnits: s.showProductUnits,
