@@ -151,7 +151,12 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                 </div>
               </dl>
               <details>
-                <summary className="cursor-pointer font-medium text-primary">{t("sales.lateInterest.detail")}</summary>
+                <summary className="cursor-pointer font-medium text-primary">
+                  {t("sales.lateInterest.detail")}{" "}
+                  <span className="align-middle" onClick={(event) => event.preventDefault()}>
+                    <HelpTip>{t("sales.lateInterest.method")}</HelpTip>
+                  </span>
+                </summary>
                 <div className="mt-3 flex flex-col gap-3">
                   {result.segments.map((s) => (
                     <div key={s.start} className="flex flex-col gap-0.5">
@@ -166,7 +171,6 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                       </div>
                     </div>
                   ))}
-                  <p className="m-0 text-xs leading-relaxed text-muted-foreground">{t("sales.lateInterest.method")}</p>
                 </div>
               </details>
             </div>

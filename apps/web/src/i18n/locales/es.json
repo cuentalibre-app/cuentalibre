@@ -3395,7 +3395,7 @@
       "total": "Total estimado",
       "daily": "Por día al {{rate}}",
       "detail": "Ver cálculo",
-      "method": "Interés simple desde el día siguiente al vencimiento. Cada cobro reduce el saldo al día siguiente. Se usa el tipo legal de cada semestre salvo pacto válido. Se divide por 365 días o 366 en año bisiesto y se redondea el acumulado al céntimo. Cada tramo muestra la diferencia entre acumulados. Los 40 € se cuentan una sola vez.",
+      "method": "Se cuentan desde el día siguiente al vencimiento, sobre lo que queda por cobrar, al tipo legal de cada semestre o al que pactaste. Los 40 € se suman una sola vez.",
       "law": "Ley 3/2004, arts. 3 a 8",
       "history": "Banco de España",
       "secondHalf2026": "BOE, julio de 2026",
