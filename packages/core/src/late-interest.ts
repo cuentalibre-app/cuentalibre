@@ -21,7 +21,8 @@ const rates: Partial<Record<number, readonly [number, number?]>> = {
   2026: [1015, 1040],
 };
 
-function annualRate(date: string) {
+/** Legal late payment rate in annual basis points for an ISO date, if known. */
+export function legalLateInterestRate(date: string) {
   return rates[Number(date.slice(0, 4))]?.[date.slice(5, 7) < "07" ? 0 : 1];
 }
 
@@ -95,7 +96,7 @@ export function lateInterest({
       const year = start.slice(0, 4);
       const boundary = year + (fixed === undefined && start.slice(5, 7) < "07" ? "-06-30" : "-12-31");
       const end = boundary < payment.date ? boundary : payment.date;
-      const bps = fixed ?? annualRate(start);
+      const bps = fixed ?? legalLateInterestRate(start);
       if (bps === undefined) return { error: "missingRate", date: start } as const;
       const yearDays = new Date(Date.UTC(Number(year), 1, 29)).getUTCMonth() === 1 ? 366 : 365;
       const count = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;

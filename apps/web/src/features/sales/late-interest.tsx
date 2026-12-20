@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SalesDocument } from "@cuentalibre/contracts";
-import { countryOf, lateInterest, lateInterestSources, SPAIN, type Cents } from "@cuentalibre/core";
+import {
+  countryOf,
+  lateInterest,
+  lateInterestSources,
+  legalLateInterestRate,
+  SPAIN,
+  toIsoDate,
+  type Cents,
+} from "@cuentalibre/core";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { formatDate } from "@/lib/format";
 import { useSalesDocuments } from "./sales-store";
@@ -48,13 +56,15 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
   );
 }
 
-const percent = (bps: number) => (bps / 100).toFixed(2).replace(".", ",") + " %";
+const decimal = (bps: number) => (bps / 100).toFixed(2).replace(".", ",");
+const percent = (bps: number) => decimal(bps) + " %";
 
 function Estimate({ doc }: { doc: SalesDocument }) {
   const { t } = useTranslation();
   const [confirmed, setConfirmed] = useState(false);
   const [rate, setRate] = useState("");
   const [recovery, setRecovery] = useState(true);
+  const legal = legalLateInterestRate(toIsoDate(new Date()));
   const result = lateInterest({
     ...doc,
     total: documentTotals(doc).total,
@@ -93,7 +103,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
               inputMode="decimal"
               value={rate}
               onChange={(event) => setRate(event.target.value)}
-              placeholder={t("sales.lateInterest.legal")}
+              placeholder={legal === undefined ? t("sales.lateInterest.legal") : decimal(legal)}
               className="w-24 rounded-md border border-border bg-background px-2 py-1 text-right text-base"
             />
           </label>

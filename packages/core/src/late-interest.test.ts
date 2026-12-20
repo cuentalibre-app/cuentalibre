@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "./money";
-import { lateInterest } from "./late-interest";
+import { lateInterest, legalLateInterestRate } from "./late-interest";
 
 const invoice = {
   issuedOn: "2026-07-01",
@@ -91,5 +91,11 @@ describe("lateInterest", () => {
     expect(lateInterest(legacy)).toMatchObject({ error: "eligibility" });
     expect(lateInterest({ ...legacy, confirmedBusiness: true })).toMatchObject({ interest: 3205 });
     expect(lateInterest(legacy)).toMatchObject({ error: "eligibility" });
+  });
+
+  it("gives the legal rate of each semester", () => {
+    expect(legalLateInterestRate("2026-06-30")).toBe(1015);
+    expect(legalLateInterestRate("2026-07-01")).toBe(1040);
+    expect(legalLateInterestRate("2027-01-01")).toBeUndefined();
   });
 });

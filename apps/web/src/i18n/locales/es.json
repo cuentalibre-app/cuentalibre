@@ -3382,7 +3382,7 @@
     "lateInterest": {
       "title": "Intereses de demora",
       "scope": "Estimación para ventas entre profesionales en España. No cambia la factura ni el saldo. Si hay plazos, concurso o dudas sobre el vencimiento, revisa el caso por separado.",
-      "confirm": "La compra fue profesional, cumplí mis obligaciones y el cliente es responsable del retraso. El único vencimiento válido fue el {{date}}.",
+      "confirm": "El cliente compró para su negocio o actividad profesional, no como particular. Cumplí lo acordado, el retraso es culpa del cliente y el único vencimiento fue el {{date}}.",
       "rate": "Tipo anual pactado (%)",
       "legal": "Legal",
       "include": "Incluir los 40 € si aún no se han reclamado por esta operación",
