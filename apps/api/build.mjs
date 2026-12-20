@@ -1,11 +1,17 @@
-// Bundles the server, the migration script and the staging seed, with every dependency, so the
+// Bundles the server, migrations, staging seed and Cloud operator tools, with every dependency, so the
 // production image needs neither node_modules nor a TypeScript loader.
 // `dist/db/migrate-cli.js` finds the migrations at `../../drizzle`, as the source does.
 import { build } from "esbuild";
 
 await build({
-  entryPoints: ["src/server.ts", "src/db/migrate-cli.ts", "src/db/seed-cli.ts"],
-  outdir: "dist",
+  entryPoints: [
+    "src/server.ts",
+    "src/db/migrate-cli.ts",
+    "src/db/seed-cli.ts",
+    "src/verifactu/declare-cli.ts",
+    "src/verifactu/review-cli.ts",
+  ],
+  outdir: process.argv[2] ?? "dist",
   outbase: "src",
   bundle: true,
   platform: "node",
