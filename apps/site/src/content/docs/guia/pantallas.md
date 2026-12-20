@@ -26,7 +26,7 @@ Dirección: /
 Dirección: /ventas/facturas
 
 - Botones de arriba: «Configurar facturas emitidas»; «Nueva factura».
-- Menú de tres puntos de cada fila: «Ver factura», «Ver los datos de la factura», «Crear por copia», «Gestionar el cobro», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Exportar Facturae», «Enviar factura», «Generar factura rectificativa», «Eliminar factura».
+- Menú de tres puntos de cada fila: «Ver los datos de la factura», «Crear por copia», «Gestionar el cobro», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Exportar Facturae», «Enviar factura», «Generar factura rectificativa», «Eliminar factura».
 - «Filtrar por estado», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
 
 ## Borradores
@@ -34,7 +34,7 @@ Dirección: /ventas/facturas
 Dirección: /ventas/borradores
 
 - Botones de arriba: «Configurar borradores»; «Nueva factura borrador».
-- Menú de tres puntos de cada fila: «Ver factura borrador», «Editar factura borrador», «Crear por copia», «Emitir factura», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar factura borrador», «Eliminar factura borrador».
+- Menú de tres puntos de cada fila: «Editar factura borrador», «Crear por copia», «Emitir factura», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar factura borrador», «Eliminar factura borrador».
 - «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
 
 ## Albaranes
@@ -42,7 +42,7 @@ Dirección: /ventas/borradores
 Dirección: /ventas/albaranes
 
 - Botones de arriba: «Configurar albaranes»; «Nuevo albarán».
-- Menú de tres puntos de cada fila: «Ver albarán», «Editar albarán», «Crear por copia», «Convertir en factura», «Cambiar estado», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar albarán», «Eliminar albarán».
+- Menú de tres puntos de cada fila: «Editar albarán», «Crear por copia», «Convertir en factura», «Cambiar estado», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar albarán», «Eliminar albarán».
 - «Filtrar por estado», «Filtros por defecto», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
 
 ## Presupuestos
@@ -50,7 +50,7 @@ Dirección: /ventas/albaranes
 Dirección: /ventas/presupuestos
 
 - Botones de arriba: «Configurar presupuestos»; «Nuevo presupuesto».
-- Menú de tres puntos de cada fila: «Ver presupuesto», «Editar presupuesto», «Crear por copia», «Convertir en factura», «Cambiar estado», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar presupuesto», «Eliminar presupuesto».
+- Menú de tres puntos de cada fila: «Editar presupuesto», «Crear por copia», «Convertir en factura», «Cambiar estado», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Enviar presupuesto», «Eliminar presupuesto».
 - «Filtrar por estado», «Filtros por defecto», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
 
 ## Facturas recibidas
