@@ -1,21 +1,35 @@
 import { useTranslation } from "react-i18next";
-import { Check } from "lucide-react";
-import type { DocumentLook, InvoiceTemplate } from "@cuentalibre/contracts";
+import { Check, Eye } from "lucide-react";
+import type {
+  DocumentLook,
+  DocumentSettings,
+  InvoiceSettings,
+  InvoiceTemplate,
+  SalesKind,
+} from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { Field, GroupedSelect, LocaleFields } from "./form-fields";
 import { defaultNumberFormat } from "./invoice-locale";
-import { DEFAULT_SETTINGS, FONTS, TEMPLATES } from "./invoice-settings";
-import { TemplateThumbnail } from "./template-thumbnail";
+import { DEFAULT_SETTINGS, FONTS, printOptions, TEMPLATES } from "./invoice-settings";
+
+/** The real PDF of a sample invoice in each template (scripts/template-thumbnails.ts). */
+const THUMBNAILS = import.meta.glob<string>("./template-thumbnails/*.webp", {
+  eager: true,
+  import: "default",
+  query: "?url",
+});
 
 /* PDF look controls shared by the invoice settings and those of drafts, quotes and delivery notes. */
 
-/** Template picker, font, colors and PDF locale. */
+/** Template picker, font, colors and PDF locale; the preview prints a sample with the settings being edited. */
 export function LookFields({
+  kind,
   look,
   onChange,
 }: {
-  look: DocumentLook;
+  kind: SalesKind;
+  look: InvoiceSettings | DocumentSettings;
   onChange: (changes: Partial<DocumentLook>) => void;
 }) {
   const { t } = useTranslation();
@@ -32,7 +46,6 @@ export function LookFields({
             template={t.value}
             label={t.label}
             selected={look.template === t.value}
-            look={look}
             onSelect={() => onChange({ template: t.value })}
           />
         ))}
@@ -65,21 +78,33 @@ export function LookFields({
           onChange={(v) => onChange({ backgroundColor: v })}
         />
       </div>
-      <Button
-        variant="secondary"
-        className="self-start"
-        onClick={() =>
-          onChange({
-            template: DEFAULT_SETTINGS.template,
-            font: DEFAULT_SETTINGS.font,
-            textColor: DEFAULT_SETTINGS.textColor,
-            lineColor: DEFAULT_SETTINGS.lineColor,
-            backgroundColor: DEFAULT_SETTINGS.backgroundColor,
-          })
-        }
-      >
-        {t("sales.documentLook.lookFields.action")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          onClick={() => {
+            // Opened now, while the click still counts, and filled once the PDF code loads
+            const tab = window.open("", "_blank");
+            if (tab) void import("./sales-pdf").then((m) => m.showSamplePdf(kind, printOptions(kind, look), tab));
+          }}
+        >
+          <Eye />
+          {t("sales.documentLook.lookFields.preview")}
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            onChange({
+              template: DEFAULT_SETTINGS.template,
+              font: DEFAULT_SETTINGS.font,
+              textColor: DEFAULT_SETTINGS.textColor,
+              lineColor: DEFAULT_SETTINGS.lineColor,
+              backgroundColor: DEFAULT_SETTINGS.backgroundColor,
+            })
+          }
+        >
+          {t("sales.documentLook.lookFields.action")}
+        </Button>
+      </div>
 
       <LocaleFields
         language={look.language}
@@ -120,18 +145,16 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
-/** Thumbnail of a template, drawn with the chosen colors. */
+/** A template, shown by the first page of its real PDF. */
 function TemplateCard({
   template,
   label,
   selected,
-  look,
   onSelect,
 }: {
   template: InvoiceTemplate;
   label: string;
   selected: boolean;
-  look: DocumentLook;
   onSelect: () => void;
 }) {
   return (
@@ -141,11 +164,18 @@ function TemplateCard({
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "flex w-28 shrink-0 cursor-pointer snap-start flex-col items-center gap-2 rounded-lg border-2 bg-transparent p-2 transition-colors duration-150",
+        "flex w-34 shrink-0 cursor-pointer snap-start flex-col items-center gap-2 rounded-lg border-2 bg-transparent p-2 transition-colors duration-150",
         selected ? "border-primary" : "border-transparent hover:border-border",
       )}
     >
-      <TemplateThumbnail template={template} look={look} />
+      <img
+        src={THUMBNAILS[`./template-thumbnails/${template}.webp`]}
+        alt=""
+        width={136}
+        height={192}
+        loading="lazy"
+        className="block aspect-[210/297] w-full rounded-sm border border-border bg-white shadow-sm"
+      />
       <span className="text-sm font-medium text-foreground">{label}</span>
     </button>
   );

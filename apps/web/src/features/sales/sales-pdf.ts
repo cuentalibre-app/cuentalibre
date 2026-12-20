@@ -2,7 +2,7 @@ import { printedNotes } from "./document-notes";
 import { jsPDF } from "jspdf";
 import { zipSync } from "fflate";
 import { applyRate, cents, eurosToCents, lineBase, WITHHOLDING_RATES, type InvoiceTotals } from "@cuentalibre/core";
-import type { SalesDocument, SalesLine } from "@cuentalibre/contracts";
+import type { Contact, SalesDocument, SalesKind, SalesLine } from "@cuentalibre/contracts";
 import { businessName } from "@/features/settings/settings-model";
 import { settingsStore } from "@/features/settings/settings-store";
 import { printOptions, type PrintOptions } from "./invoice-settings";
@@ -24,6 +24,7 @@ import {
   type TemplateStyle,
 } from "./pdf-look";
 import { clientOf, documentFileName, documentTotals, KINDS, printedDocument } from "./sales-model";
+import { sampleClient, sampleDocument } from "./sample-document";
 import { salesStore } from "./sales-store";
 
 /*
@@ -82,12 +83,13 @@ interface Sheet {
   y: number;
 }
 
-function render(stored: SalesDocument): jsPDF {
+/** A stored document, or a sample one printed with the client and options given (unsaved settings). */
+function render(stored: SalesDocument, sample?: { client: Contact; options: PrintOptions }): jsPDF {
   const original = stored.rectifiesId ? salesStore.all().find((d) => d.id === stored.rectifiesId) : undefined;
   const doc = printedDocument(stored, original);
-  const options = printOptions(doc.kind);
+  const options = sample?.options ?? printOptions(doc.kind);
   const { look } = options;
-  const contact = clientOf(doc);
+  const contact = sample?.client ?? clientOf(doc);
   const ink = hexToRgb(look.textColor);
   const paper = hexToRgb(look.backgroundColor);
   const rule = hexToRgb(look.lineColor);
@@ -844,6 +846,16 @@ export function downloadDocumentPdf(doc: SalesDocument) {
 /** Shows the PDF in a tab opened beforehand (synchronously, so pop-up blockers allow it), to read or print. */
 export function showDocumentPdf(doc: SalesDocument, tab: Window) {
   tab.location.href = URL.createObjectURL(render(doc).output("blob"));
+}
+
+/** A sample document of the kind, printed with the given (maybe unsaved) settings. */
+export function samplePdf(kind: SalesKind, options: PrintOptions): jsPDF {
+  return render(sampleDocument(kind, new Date().toISOString().slice(0, 10)), { client: sampleClient(), options });
+}
+
+/** Shows the sample in a tab opened beforehand, like showDocumentPdf. */
+export function showSamplePdf(kind: SalesKind, options: PrintOptions, tab: Window) {
+  tab.location.href = URL.createObjectURL(samplePdf(kind, options).output("blob"));
 }
 
 /** Every document as its own PDF, packed in one .zip. */

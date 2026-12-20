@@ -319,7 +319,7 @@ Dirección: /configuracion/facturas
 - Botones de arriba: «Volver a configuración»; «Guardar cambios».
 - Menú de tres puntos de cada fila: «Establecer por defecto», «Editar serie», «Desactivar serie», «Eliminar serie».
 - Sistema de auto-numeración: «Nueva serie».
-- Plantilla de factura: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto (ayuda: Imprime la unidad de medida de cada producto del catálogo junto a la cantidad.), No mostrar los impuestos cuando su importe sea cero (ayuda: Oculta las líneas de IVA, recargo o retención que valen 0 €.), Mostrar fechas de prestación del servicio, Mostrar fecha de operación, Mostrar forma de pago.
+- Plantilla de factura: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Vista previa», «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto (ayuda: Imprime la unidad de medida de cada producto del catálogo junto a la cantidad.), No mostrar los impuestos cuando su importe sea cero (ayuda: Oculta las líneas de IVA, recargo o retención que valen 0 €.), Mostrar fechas de prestación del servicio, Mostrar fecha de operación, Mostrar forma de pago.
 - Logotipo de facturas, borradores, presupuestos y albaranes: «Arrastra aquí el logo o haz clic para buscarlo».
 - Pie de factura fijo: Texto en todas las facturas.
 - Facturas intracomunitarias: Comprobar el NIF-IVA del cliente en el VIES al emitir (ayuda: Si el cliente no se ha comprobado en el trimestre de la factura, se consulta antes de emitirla, y no se emite como intracomunitaria si el VIES dice que su NIF-IVA no es válido. Si el VIES no responde, cuenta la última comprobación.).
@@ -329,7 +329,7 @@ Dirección: /configuracion/facturas
 Dirección: /configuracion/facturas-borrador
 
 - Botones de arriba: «Volver a configuración»; «Guardar cambios».
-- Plantilla de factura borrador: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto, Mostrar fechas de prestación del servicio, Mostrar los precios de los productos/servicios (ayuda: Sin precios, el PDF lista solo los conceptos y cantidades.), Mostrar los impuestos (ayuda: Sin impuestos, el PDF muestra solo la base imponible como total.), Pero esconder los impuestos cuando su importe sea 0.
+- Plantilla de factura borrador: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Vista previa», «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto, Mostrar fechas de prestación del servicio, Mostrar los precios de los productos/servicios (ayuda: Sin precios, el PDF lista solo los conceptos y cantidades.), Mostrar los impuestos (ayuda: Sin impuestos, el PDF muestra solo la base imponible como total.), Pero esconder los impuestos cuando su importe sea 0.
 - Logotipo de facturas borrador: «Configuración de facturas».
 - Pie de factura borrador fijo: Texto en todas las facturas borrador.
 
@@ -358,7 +358,7 @@ Dirección: /ventas/borradores/:id
 Dirección: /configuracion/albaranes
 
 - Botones de arriba: «Volver a configuración»; «Guardar cambios».
-- Plantilla de albarán: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto, Mostrar fechas de prestación del servicio, Mostrar los precios de los productos/servicios.
+- Plantilla de albarán: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Vista previa», «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto, Mostrar fechas de prestación del servicio, Mostrar los precios de los productos/servicios.
 - Logotipo de albaranes: «Configuración de facturas».
 - Pie de albarán fijo: Texto en todos los albaranes.
 - Facturar albaranes: Convertir albaranes en facturas conservando todas sus líneas.
@@ -386,7 +386,7 @@ Dirección: /ventas/albaranes/:id
 Dirección: /configuracion/presupuestos
 
 - Botones de arriba: «Volver a configuración»; «Guardar cambios».
-- Plantilla de presupuesto: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto, Mostrar fechas de prestación del servicio, Mostrar los precios de los productos/servicios, Mostrar los impuestos, Pero esconder los impuestos cuando su importe sea 0.
+- Plantilla de presupuesto: Clásica, Clásica Tradicional, Moderna, Moderna Tradicional, Elegante, Elegante Tradicional, Vanguardista, Fuente, Color texto, Color líneas, Color fondo, «Vista previa», «Restablecer», Idioma, Formato numérico, Mostrar las unidades de producto, Mostrar fechas de prestación del servicio, Mostrar los precios de los productos/servicios, Mostrar los impuestos, Pero esconder los impuestos cuando su importe sea 0.
 - Logotipo de presupuestos: «Configuración de facturas».
 - Pie de presupuesto fijo: Texto en todos los presupuestos.
 

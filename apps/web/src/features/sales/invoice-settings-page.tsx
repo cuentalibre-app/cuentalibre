@@ -58,7 +58,7 @@ export function InvoiceSettingsPage() {
         </div>
 
         <Section title={t("sales.invoiceSettings.invoiceSettingsPage.templateInvoice")} index={2}>
-          <LookFields look={draft} onChange={(changes) => setDraft((d) => ({ ...d, ...changes }))} />
+          <LookFields kind={"invoice"} look={draft} onChange={(changes) => setDraft((d) => ({ ...d, ...changes }))} />
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-4">
