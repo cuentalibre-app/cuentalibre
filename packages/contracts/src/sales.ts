@@ -135,6 +135,19 @@ export const issuedSnapshotSchema = z.object({
 });
 export type IssuedSnapshot = z.infer<typeof issuedSnapshotSchema>;
 
+export const noteTemplateSchema = z.object({
+  id,
+  title: z.string(),
+  text: z.string(),
+});
+export type NoteTemplate = z.infer<typeof noteTemplateSchema>;
+
+export const noteBlockSchema = noteTemplateSchema.extend({
+  /** Untouched client defaults are replaced when changing clients. */
+  fromClient: z.literal(true).optional(),
+});
+export type NoteBlock = z.infer<typeof noteBlockSchema>;
+
 export const salesDocumentSchema = z.object({
   id,
   kind: salesKindSchema,
@@ -177,6 +190,10 @@ export const salesDocumentSchema = z.object({
   status: salesStatusSchema,
   /** Printed on the document. */
   publicNotes: z.string(),
+  noteBlocks: z
+    .array(noteBlockSchema)
+    .refine((blocks) => new Set(blocks.map((b) => b.id)).size === blocks.length)
+    .optional(),
   /** Only visible in cuentalibre. */
   privateNotes: z.string(),
   /** Supporting files (contracts, delivery proofs…). */
@@ -185,10 +202,3 @@ export const salesDocumentSchema = z.object({
   issued: issuedSnapshotSchema.optional(),
 });
 export type SalesDocument = z.infer<typeof salesDocumentSchema>;
-
-export const noteTemplateSchema = z.object({
-  id,
-  title: z.string(),
-  text: z.string(),
-});
-export type NoteTemplate = z.infer<typeof noteTemplateSchema>;

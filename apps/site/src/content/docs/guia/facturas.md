@@ -32,7 +32,11 @@ En **Opciones avanzadas** están los casos menos habituales:
 - **Factura emitida en criterio de caja:** solo si estás acogido a ese régimen especial de IVA.
 - **Operación de arrendamiento de inmuebles:** si alquilas un local o una vivienda, con su situación y referencia catastral.
 
-En **Notas** puedes añadir un texto que se imprime en la factura (y guardarlo como nota predefinida para reutilizarlo) y unas notas privadas que solo ves tú.
+En **Notas guardadas** puedes marcar varias notas o pulsar **Crear nota**. Cada una tiene su propio cuadro de texto. Puedes editarla solo para este documento o quitarla con la cruz. Para cambiar la plantilla para usos futuros, pulsa el lápiz junto a su nombre en el desplegable.
+
+La factura imprime los párrafos sin sus títulos y, al final, lo que escribas en **Texto libre**. Las **Notas privadas** solo las ves tú. Al duplicar un documento o facturar un presupuesto o albarán, se conservan las copias del original.
+
+Si el cliente tiene **Notas predeterminadas**, se añaden al elegirlo en un documento nuevo. Al cambiar de cliente se sustituyen las predeterminadas sin editar. Se mantienen las que has editado o añadido a mano.
 
 ## Borradores
 

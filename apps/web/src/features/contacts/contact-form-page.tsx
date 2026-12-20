@@ -1,3 +1,4 @@
+import { useInvoiceSettings } from "@/features/sales/invoice-settings";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -104,6 +105,7 @@ function ContactForm({
     discount: t("formErrors.fields.discount"),
   });
   const errors = formErrors.current(() => validateDraft(draft));
+  const { noteTemplates } = useInvoiceSettings();
   const isClient = role === "client";
   const customLabels = useCustomFieldLabels();
 
@@ -326,6 +328,27 @@ function ContactForm({
               </div>
               {isClient && (
                 <div className="flex flex-col gap-3 border-t border-divider pt-4">
+                  {noteTemplates.length > 0 && (
+                    <fieldset className="flex flex-col gap-2">
+                      <legend className="mb-2 text-sm font-semibold">{t("contacts.contactForm.defaultNotes")}</legend>
+                      {noteTemplates.map(({ id, title }) => (
+                        <label key={id} className="flex items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={draft.defaultNoteIds.includes(id)}
+                            onChange={(e) =>
+                              set(
+                                "defaultNoteIds",
+                                e.target.checked
+                                  ? [...draft.defaultNoteIds, id]
+                                  : draft.defaultNoteIds.filter((v) => v !== id),
+                              )
+                            }
+                          />
+                          <span className="wrap-anywhere">{title}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
                   <h3 className="m-0 text-sm font-semibold">{t("contacts.contactForm.languageFormatDocuments")}</h3>
                   <LocaleFields
                     language={draft.language}

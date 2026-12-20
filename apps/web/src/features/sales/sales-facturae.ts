@@ -1,3 +1,4 @@
+import { printedNotes } from "./document-notes";
 import { SPAIN, WITHHOLDING_RATES, facturaeXml, type FacturaeAddress } from "@cuentalibre/core";
 import type { PaymentMethodType, SalesDocument } from "@cuentalibre/contracts";
 import { businessName } from "@/features/settings/settings-model";
@@ -172,7 +173,7 @@ export function downloadFacturae(stored: SalesDocument) {
           method: doc.rectification?.method,
         }
       : undefined,
-    notes: doc.publicNotes,
+    notes: printedNotes(doc),
   });
 
   const url = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));

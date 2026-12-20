@@ -1,3 +1,4 @@
+import { printedNotes } from "./document-notes";
 import { jsPDF } from "jspdf";
 import { zipSync } from "fflate";
 import { applyRate, cents, eurosToCents, lineBase, WITHHOLDING_RATES, type InvoiceTotals } from "@cuentalibre/core";
@@ -794,12 +795,15 @@ function paymentLine(s: Sheet): string | null {
 
 /** The document's public notes. */
 function drawNotes(s: Sheet) {
-  const notes = s.doc.publicNotes.trim();
+  const notes = printedNotes(s.doc);
   if (!notes) return;
   const text = wrap(s, notes, RIGHT - LEFT, 8);
-  if (s.y + text.length * 3.8 > FOOT) newPage(s);
-  write(s, text, LEFT, s.y, { size: 8, color: s.muted });
-  s.y += text.length * 3.8 + 4;
+  for (const line of text) {
+    if (s.y + 3.8 > FOOT) newPage(s);
+    write(s, line, LEFT, s.y, { size: 8, color: s.muted });
+    s.y += 3.8;
+  }
+  s.y += 4;
 }
 
 /** The fixed footer, up the left margin of every page. */

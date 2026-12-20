@@ -39,6 +39,21 @@ async function salesDocuments(user: Client) {
 }
 
 describe("sales documents", () => {
+  it("stores note snapshots independently from the client's future defaults", async () => {
+    const user = await seller();
+    const noteBlocks = [
+      { id: "a", title: "Terms", text: "First", fromClient: true as const },
+      { id: "b", title: "Payment", text: "Second" },
+    ];
+    const invoice = document(user.norte.id, { noteBlocks, publicNotes: "Free text" });
+    await issued(user, invoice);
+    expect(
+      (await send(user, [{ type: "update", entity: "clients", id: user.norte.id, changes: { defaultNoteIds: ["b"] } }]))
+        .status,
+    ).toBe(200);
+    expect(await salesDocuments(user)).toMatchObject([{ noteBlocks, publicNotes: "Free text" }]);
+  });
+
   it("freezes the client default or the transaction override and never infers it for imports", async () => {
     const user = await seller();
     const id = user.norte.id;
