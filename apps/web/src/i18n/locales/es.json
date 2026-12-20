@@ -3352,7 +3352,8 @@
       "design": "Diseño de la web corporativa",
       "consulting": "Horas de consultoría",
       "hosting": "Alojamiento web (meses)",
-      "note": "Gracias por tu confianza."
+      "noteTitle": "Nota de ejemplo",
+      "note": "Aquí salen las notas que escribas en cada documento: condiciones, datos de pago o un agradecimiento."
     },
     "detailParts": {
       "linesTable": {

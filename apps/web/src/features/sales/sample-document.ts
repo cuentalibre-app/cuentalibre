@@ -50,7 +50,9 @@ export function sampleDocument(kind: SalesKind, issuedOn: string): SalesDocument
       line(3, t("sales.sampleDocument.hosting"), 15, 12),
     ],
     status: SALES_STATUSES_BY_KIND[kind][0]!,
-    publicNotes: t("sales.sampleDocument.note"),
+    // Titled, so it reads as a placeholder for the user's own notes, and shows the note title settings
+    noteBlocks: [{ id: "sample-note", title: t("sales.sampleDocument.noteTitle"), text: t("sales.sampleDocument.note") }],
+    publicNotes: "",
     privateNotes: "",
   };
 }
