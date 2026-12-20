@@ -18,6 +18,10 @@ Read every section from `GET /workspace` → `settings` (sections never saved co
 
 Look values: `template` `classic`, `classicTraditional`, `modern`, `modernTraditional`, `elegant`, `elegantTraditional`, `avantGarde`; `font` `Arial`, `Comic Sans`, `Courier New`, `Georgia`, `Impact`, `Lucida Console`, `Tahoma`, `Times New Roman`, `Trebuchet MS`, `Verdana`; colors `#rrggbb`; defaults `language: "es"`, `numberFormat: "ES"`.
 
+### Saved notes
+
+`invoiceSettings.noteTemplates` holds custom notes and overrides for the app's built-in IDs (`builtin-privacy`, `builtin-late-payment`, `builtin-copyright`, `builtin-ownership`, `builtin-transfer`, `builtin-eu-goods`, `builtin-reverse-charge`). Use the original ID to override a title and text. Removing that override restores the original and keeps client assignments. Removing a custom template clears its ID from client `defaultNoteIds` in the same transaction. Existing document snapshots stay intact.
+
 ### Invoice series
 
 Every organization has two built-in series: `normal` (`AAAA-####`) and `rectifying` (`R-AAAA-####`). `invoiceSettings.series` holds the custom ones and any built-in one that was changed: `[{ id, type, name, mask, active? }]`. In a mask, `AAAA` (or `AA`) is the year and a run of `#` the counter, as wide as it is: `AAAA-B-####` → `2026-B-0001`. Built-in series keep their id and type; no two series may share a format; an inactive series takes no new invoices. A series that already numbers invoices or drafts can be renamed or deactivated, but not removed or re-masked (`409 series_in_use`). Documents name a custom series with `seriesId`.

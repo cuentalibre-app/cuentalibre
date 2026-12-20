@@ -21,6 +21,7 @@ export interface ContactDraft {
   taxId: string;
   /** The "Clientes varios" client, which may have no tax ID. */
   variousClients: boolean;
+  defaultNoteIds: string[];
   clientType: Contact["clientType"];
   name: string;
   country: string;
@@ -58,6 +59,7 @@ export type DraftErrors = Partial<Record<DraftErrorKey, string>>;
 export function toDraft(contact: Contact | undefined): ContactDraft {
   return {
     taxId: contact?.taxId ?? "",
+    defaultNoteIds: contact?.defaultNoteIds ?? [],
     clientType: contact?.clientType,
     variousClients: contact?.variousClients ?? false,
     name: contact?.name ?? "",
@@ -106,6 +108,7 @@ export function fromDraft(role: ContactRole, draft: ContactDraft, id: string): C
   return {
     id,
     taxId: storedTaxId(draft.taxId, draft.country),
+    defaultNoteIds: role === "client" && draft.defaultNoteIds.length ? draft.defaultNoteIds : undefined,
     clientType: role === "client" ? draft.clientType : undefined,
     variousClients: role === "client" && draft.variousClients ? true : undefined,
     name: draft.name.trim(),

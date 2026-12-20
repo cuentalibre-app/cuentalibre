@@ -30,6 +30,12 @@ Plantillas (`template`): `classic`, `classicTraditional`, `modern`, `modernTradi
 
 Tus ajustes personales no están aquí: van con tu usuario, en [`PUT /v1/me/settings/{section}`](/docs/api/cuenta#put-v1mesettingssection).
 
+### Notas guardadas
+
+`invoiceSettings.noteTemplates` contiene las plantillas personalizadas y las modificaciones de las predefinidas. La aplicación incluye siete identificadores reservados (`builtin-privacy`, `builtin-late-payment`, `builtin-copyright`, `builtin-ownership`, `builtin-transfer`, `builtin-eu-goods`, `builtin-reverse-charge`). Para modificar una predefinida, guarda su identificador con el título y el texto nuevos. Si quitas esa entrada, se recupera el original y se mantienen las asignaciones a clientes.
+
+Al eliminar una plantilla personalizada, su identificador también se retira de `defaultNoteIds` de los clientes de la empresa. Los documentos conservan sus copias en `noteBlocks`.
+
 ### Series de facturas
 
 Toda empresa tiene dos series fijas: `normal` (`AAAA-####`) y `rectifying` (`R-AAAA-####`). `invoiceSettings.series` guarda las que crees y las fijas que hayas cambiado: `[{ id, type, name, mask, active }]`. En la máscara, `AAAA` (o `AA`) es el año y una tira de `#` el contador, con tantas cifras como `#`: `AAAA-B-####` da `2026-B-0001`.

@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ChevronDown, FilePen, Mail, Pencil, Plus, Settings } from "lucide-react";
+import { ChevronDown, FilePen, Mail, Plus, Settings } from "lucide-react";
 import {
   DEFAULT_RECTIFICATION,
   newId,
@@ -33,6 +33,7 @@ import type {
   IncomeType,
   InvoiceSeries,
   InvoiceSeriesDefinition,
+  NoteBlock,
   RentalLocation,
   SalesDocument,
   SalesKind,
@@ -94,6 +95,8 @@ import {
   SectionsAtAGlance,
 } from "./form-fields";
 import { defaultNumberFormat } from "./invoice-locale";
+import { InvoiceNotes } from "./invoice-notes";
+import { availableNotes, changeNoteClient } from "./document-notes";
 import { documentSettingsStore, invoiceSettingsStore, useInvoiceSettings } from "./invoice-settings";
 import {
   INCOME_TYPE_GROUPS,
@@ -159,6 +162,7 @@ interface FormState {
   paymentMethodId: string;
   lines: LineDraft[];
   supplies: string;
+  noteBlocks: NoteBlock[];
   publicNotes: string;
   privateNotes: string;
   tags: string[];
@@ -249,6 +253,7 @@ function initialState(kind: SalesKind, base: SalesDocument | undefined, isCopy: 
         : shown?.lines
     )?.map((l) => toLineDraft(l)) ?? [emptyLine(settingsStore.get().tax.defaultVatRate)],
     supplies: shown?.supplies ? formatEurosInput(shown.supplies) : "0",
+    noteBlocks: rectify ? [] : (base?.noteBlocks ?? []),
     publicNotes:
       rectify && original?.number
         ? t("sales.salesForm.initialState.invoice", { number: original.number })
@@ -331,14 +336,21 @@ interface SalesFormProps {
   presetClient?: Contact;
 }
 
-/** What a client's sheet proposes for their documents: withholding, collection method, intra-EU and discount. */
-function withClientDefaults(form: FormState, client: Contact): FormState {
+/** Switching clients replaces untouched defaults, even on a saved draft. Existing documents keep their other terms. */
+function withClientDefaults(form: FormState, client: Contact | undefined, keepTerms = false): FormState {
+  const noteBlocks = changeNoteClient(
+    form.noteBlocks,
+    client,
+    availableNotes(invoiceSettingsStore.get().noteTemplates),
+  );
+  if (!client || keepTerms) return { ...form, clientId: client?.id ?? "", clientType: undefined, noteBlocks };
   const intraEu = isIntraEu(client);
   const operationType = intraEu ? "intraEu" : form.operationType === "intraEu" ? "national" : form.operationType;
   const vat = operationChargesVat(operationType);
   const discount = client.discount ? formatDecimalInput(client.discount) : null;
   return {
     ...form,
+    noteBlocks,
     clientId: client.id,
     clientType: undefined,
     withholding: intraEu ? "none" : (client.withholding ?? form.withholding),
@@ -432,12 +444,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   // New lines take the client's default discount
   const lineDiscount = client?.discount ? formatDecimalInput(client.discount) : "0";
 
-  const changeClient = (clientId: string) => {
-    const picked = clients.find((c) => c.id === clientId);
-    // An existing document, or a substitution, keeps its terms; a new one takes the client's
-    setForm((f) =>
-      picked && !existing && !substitution ? withClientDefaults(f, picked) : { ...f, clientId, clientType: undefined },
-    );
+  const changeClient = (picked: Contact | undefined) => {
+    setForm((f) => withClientDefaults(f, picked, Boolean(existing || substitution)));
   };
   /** Whether another invoice already rectifies this one: then only by differences, as the server checks. */
   const alreadyRectified = (id: string) =>
@@ -684,6 +692,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             },
           ]
         : undefined,
+      noteBlocks: form.noteBlocks.length ? form.noteBlocks : undefined,
       publicNotes: form.publicNotes.trim(),
       privateNotes: form.privateNotes.trim(),
       tags: form.tags.length ? form.tags : undefined,
@@ -881,7 +890,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                     <Select
                       value={form.clientId}
                       // Radix fires "" when the options change (a client was just created); ignore it
-                      onValueChange={(v) => v && changeClient(v === NO_CLIENT ? "" : v)}
+                      onValueChange={(v) =>
+                        v && changeClient(v === NO_CLIENT ? undefined : clients.find((c) => c.id === v))
+                      }
                     >
                       <SelectTrigger {...fieldProps} className="w-full aria-invalid:border-destructive">
                         <span className="min-w-0 flex-1 truncate text-left">
@@ -1178,26 +1189,17 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             />
 
             <Section title={t("sales.salesForm.notes")} index={3}>
-              {/* Two columns that end level: the public notes box grows to match private notes plus tags */}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid items-start gap-4 sm:grid-cols-2">
                 <InvoiceNotes
                   label={t("sales.salesForm.notes2", { noun: config.noun })}
+                  blocks={form.noteBlocks}
+                  onBlocks={(v) => set("noteBlocks", v)}
                   value={form.publicNotes}
                   onChange={(v) => set("publicNotes", v)}
                 />
                 <div className="flex flex-col gap-4">
-                  <Field label={t("sales.salesForm.notes3")} help={t("sales.salesForm.help")} className="flex-1">
-                    {(p) => (
-                      <Textarea
-                        {...p}
-                        rows={2}
-                        className="flex-1"
-                        value={form.privateNotes}
-                        onChange={(e) => set("privateNotes", e.target.value)}
-                      />
-                    )}
-                  </Field>
                   <TagsField tags={form.tags} onChange={(tags) => set("tags", tags)} />
+                  <PrivateNotes value={form.privateNotes} onChange={(v) => set("privateNotes", v)} />
                 </div>
               </div>
             </Section>
@@ -1365,9 +1367,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             role="client"
             open={creatingClient}
             onOpenChange={setCreatingClient}
-            onCreated={(c) => {
-              setForm((f) => (existing ? { ...f, clientId: c.id, clientType: undefined } : withClientDefaults(f, c)));
-            }}
+            onCreated={changeClient}
           />
           {creatingSeries && (
             <SeriesDialog open onOpenChange={setCreatingSeries} type={form.series} onCreated={pickSeries} />
@@ -1395,6 +1395,27 @@ const EMPTY_ADDRESS = {
   province: undefined,
   country: undefined,
 };
+
+// Rarely used, so it stays a link until the document has a private note or the user opens it
+function PrivateNotes({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(value !== "");
+  if (value && !open) setOpen(true);
+  if (!open)
+    return (
+      <Button variant="link" className="inline-flex items-center gap-1 self-start" onClick={() => setOpen(true)}>
+        <Plus aria-hidden="true" />
+        {t("sales.salesForm.addPrivate")}
+      </Button>
+    );
+  return (
+    <Field label={t("sales.salesForm.notes3")} help={t("sales.salesForm.help")}>
+      {(p) => (
+        <Textarea {...p} rows={2} autoFocus={value === ""} value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </Field>
+  );
+}
 
 function ClientSummary({ client }: { client: Contact }) {
   const { t } = useTranslation();
@@ -1426,101 +1447,5 @@ function ClientSummary({ client }: { client: Contact }) {
         </dl>
       </div>
     </div>
-  );
-}
-
-/** Public notes, with saved templates that can be picked, created or edited. */
-function InvoiceNotes({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  const { t } = useTranslation();
-  const { noteTemplates } = useInvoiceSettings();
-  const [templateId, setTemplateId] = useState("");
-  const [editing, setEditing] = useState<{ title: string; text: string } | null>(null);
-  const selected = noteTemplates.find((t) => t.id === templateId);
-
-  const saveTemplate = () => {
-    if (!editing?.title.trim()) return;
-    const template = { id: selected?.id ?? newId(), title: editing.title.trim(), text: editing.text };
-    invoiceSettingsStore.update({
-      noteTemplates: selected
-        ? noteTemplates.map((t) => (t.id === selected.id ? template : t))
-        : [...noteTemplates, template],
-    });
-    setTemplateId(template.id);
-    onChange(template.text);
-    setEditing(null);
-  };
-
-  return (
-    <Field label={label} help={t("sales.salesForm.invoiceNotes.documentHelp")}>
-      {(p) => (
-        <div className="flex flex-1 flex-col gap-2">
-          <div className="flex gap-2">
-            <Select
-              value={templateId}
-              onValueChange={(id) => {
-                setTemplateId(id);
-                onChange(noteTemplates.find((t) => t.id === id)?.text ?? "");
-              }}
-            >
-              <SelectTrigger className="min-w-0 flex-1" aria-label={t("sales.salesForm.invoiceNotes.note")}>
-                <span className="min-w-0 flex-1 truncate text-left">
-                  <SelectValue placeholder={t("sales.salesForm.invoiceNotes.notePlaceholder")} />
-                </span>
-                <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
-              </SelectTrigger>
-              <SelectContent>
-                {noteTemplates.length === 0 && (
-                  <p className="m-0 px-3 py-2 text-sm text-muted-foreground">
-                    {t("sales.salesForm.invoiceNotes.notes")}
-                  </p>
-                )}
-                {noteTemplates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label={t("sales.salesForm.invoiceNotes.informationNote")}
-              title={t("sales.salesForm.invoiceNotes.informationNote")}
-              onClick={() =>
-                setEditing(editing ? null : { title: selected?.title ?? "", text: selected?.text ?? value })
-              }
-            >
-              <Pencil strokeWidth={1.8} aria-hidden="true" />
-            </Button>
-          </div>
-          {editing && (
-            <div className="flex flex-col gap-2 rounded-xl bg-muted p-4">
-              <Input
-                placeholder={t("sales.salesForm.invoiceNotes.titlePlaceholder")}
-                aria-label={t("sales.salesForm.invoiceNotes.titleNote")}
-                value={editing.title}
-                onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-              />
-              <Textarea
-                rows={2}
-                placeholder={t("common.description")}
-                aria-label={t("sales.salesForm.invoiceNotes.descriptionNote")}
-                value={editing.text}
-                onChange={(e) => setEditing({ ...editing, text: e.target.value })}
-              />
-              <div className="flex justify-end gap-2">
-                <Button variant="secondary" size="sm" onClick={() => setEditing(null)}>
-                  {t("sales.salesForm.invoiceNotes.action")}
-                </Button>
-                <Button size="sm" onClick={saveTemplate} disabled={!editing.title.trim()}>
-                  {selected ? t("sales.salesForm.invoiceNotes.update") : t("sales.salesForm.invoiceNotes.action2")}
-                </Button>
-              </div>
-            </div>
-          )}
-          <Textarea {...p} rows={2} className="flex-1" value={value} onChange={(e) => onChange(e.target.value)} />
-        </div>
-      )}
-    </Field>
   );
 }

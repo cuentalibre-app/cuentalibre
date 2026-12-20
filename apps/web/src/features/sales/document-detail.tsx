@@ -1,3 +1,4 @@
+import { printedNotes } from "./document-notes";
 import { LateInterest } from "./late-interest";
 import { clientTypeLabel } from "@/features/contacts/client-type";
 import { useTranslation } from "react-i18next";
@@ -139,7 +140,7 @@ export function SalesDocumentDialog({
               ...(numberFormat
                 ? [[t("sales.formFields.localeFields.format"), numberFormat.label] as [string, ReactNode]]
                 : []),
-              [t("sales.documentDetail.publicNotes"), current.publicNotes.trim()],
+              [t("sales.documentDetail.publicNotes"), printedNotes(current)],
               [t("sales.salesForm.notes3"), current.privateNotes.trim()],
             ]}
           />
