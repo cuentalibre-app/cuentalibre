@@ -41,7 +41,7 @@ Se pueden crear varios contactos con el mismo NIF: una empresa con varias direcc
 | `role`                                       | `client` \| `supplier`                             | Obligatorio.                                                                                     |
 | `name`                                       | texto                                              | Obligatorio. Nombre o razón social.                                                              |
 | `taxId`                                      | texto                                              | Obligatorio. NIF, o NIF-IVA para contactos de la UE. Ver [NIF](#nif).                            |
-| `clientType` | texto opcional | Solo clientes. Tipo por defecto de las nuevas facturas. Admite `unspecified`, `consumer`, `professional`, `company` y `publicAdministration`. |
+| `clientType` | texto opcional | Solo clientes. Tipo por defecto de las nuevas facturas. Admite `unspecified`, `consumer`, `business` (autónomo o empresa) y `publicAdministration`. |
 | `variousClients`                             | booleano                                           | Solo clientes: es «Clientes varios» y puede ir sin NIF.                                          |
 | `address`, `postalCode`, `city`, `province`  | texto                                              | Dirección. `city` es la población.                                                               |
 | `country`                                    | texto                                              | Nombre del país en español (`"Francia"`). Sin él, España.                                        |

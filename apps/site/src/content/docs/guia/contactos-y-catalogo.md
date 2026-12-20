@@ -9,7 +9,7 @@ order: 7
 
 Están en **Contactos › Clientes** y **Contactos › Proveedores**. Crea uno con **Nuevo cliente** o **Nuevo proveedor**, o directamente desde una factura al elegir el contacto.
 
-En **Tipo de cliente** elige **Particular**, **Autónomo o profesional**, **Empresa o entidad** o **Administración pública**. Si tienes dudas, déjalo **Sin especificar**. Para cambiar varias fichas a la vez, filtra la lista de clientes, pulsa **Clasificar**, marca los clientes y aplica el tipo elegido.
+En **Tipo de cliente** elige **Particular**, **Autónomo o empresa** o **Administración pública**. Si tienes dudas, déjalo **Sin especificar**. Para cambiar varias fichas a la vez, filtra la lista de clientes, pulsa **Clasificar**, marca los clientes y aplica el tipo elegido.
 
 Cada factura propone el tipo de la ficha. Puedes cambiarlo antes de emitirla si, por ejemplo, un autónomo compra como particular. Editar la ficha después no cambia las facturas emitidas.
 

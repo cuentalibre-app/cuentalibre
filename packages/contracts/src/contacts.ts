@@ -41,7 +41,7 @@ export const viesCheckSchema = z.object({
 });
 export type ViesCheck = z.infer<typeof viesCheckSchema>;
 
-export const clientTypeSchema = z.enum(["unspecified", "consumer", "professional", "company", "publicAdministration"]);
+export const clientTypeSchema = z.enum(["unspecified", "consumer", "business", "publicAdministration"]);
 export type ClientType = z.infer<typeof clientTypeSchema>;
 
 export const contactSchema = z.object({

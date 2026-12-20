@@ -6,7 +6,7 @@ export function clientTypeLabel(type: ClientType = "unspecified") {
   return t(`contacts.clientType.${type}`);
 }
 
-const types: ClientType[] = ["unspecified", "consumer", "professional", "company", "publicAdministration"];
+const types: ClientType[] = ["unspecified", "consumer", "business", "publicAdministration"];
 
 export function ClientTypeField({
   value,

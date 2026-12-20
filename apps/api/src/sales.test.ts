@@ -47,23 +47,23 @@ describe("sales documents", () => {
     const unknown = document(id, { clientType: "unspecified" });
     const imported = document(id);
     const response = await send(user, [
-      { type: "update", entity: "clients", id, changes: { clientType: "professional" } },
+      { type: "update", entity: "clients", id, changes: { clientType: "business" } },
       { type: "issue", data: first },
       { type: "issue", data: personal },
       { type: "issue", data: unknown },
       { type: "issue", data: imported, number: "2026-0999" },
-      { type: "update", entity: "clients", id, changes: { clientType: "company" } },
+      { type: "update", entity: "clients", id, changes: { clientType: "publicAdministration" } },
     ]);
     expect(response.status).toBe(200);
     const docs = await salesDocuments(user);
     expect(docs).toHaveLength(4);
     const types = new Map(docs.map((doc) => [doc.id, doc.clientType]));
-    expect(types.get(first.id)).toBe("professional");
+    expect(types.get(first.id)).toBe("business");
     expect(types.get(personal.id)).toBe("consumer");
     expect(types.get(unknown.id)).toBe("unspecified");
     expect(types.get(imported.id)).toBeUndefined();
     const update = await send(user, [
-      { type: "update", entity: "salesDocuments", id: first.id, changes: { clientType: "company" } },
+      { type: "update", entity: "salesDocuments", id: first.id, changes: { clientType: "publicAdministration" } },
     ]);
     expect(update.status).toBe(400);
   });
