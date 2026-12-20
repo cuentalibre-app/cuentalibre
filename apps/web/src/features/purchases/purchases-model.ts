@@ -35,59 +35,45 @@ export const purchasePath = (doc: Pick<PurchaseInvoice, "id" | "asset">) =>
 /** What the list shows: the payment status, with "overdue" derived from the due date. */
 export type PurchaseStatus = "pending" | "partial" | "paid" | "overdue";
 
-export const PURCHASE_STATUS: Record<
-  PurchaseStatus,
-  { label: string; sourceLabel: string; tone: BadgeProps["tone"]; hint: string }
-> = {
-  pending: {
-    get label() {
-      return t("common.pending");
+export const PURCHASE_STATUS: Record<PurchaseStatus, { label: string; sourceLabel: string; tone: BadgeProps["tone"] }> =
+  {
+    pending: {
+      get label() {
+        return t("common.pending");
+      },
+      get sourceLabel() {
+        return sourceT("common.pending");
+      },
+      tone: "primary",
     },
-    get sourceLabel() {
-      return sourceT("common.pending");
+    partial: {
+      get label() {
+        return t("purchases.purchases.purchaseStatus.partialLabel");
+      },
+      get sourceLabel() {
+        return sourceT("purchases.purchases.purchaseStatus.partialLabel");
+      },
+      tone: "warning",
     },
-    tone: "primary",
-    get hint() {
-      return t("purchases.purchases.purchaseStatus.pendingHint");
+    paid: {
+      get label() {
+        return t("purchases.purchases.purchaseStatus.paidLabel");
+      },
+      get sourceLabel() {
+        return sourceT("purchases.purchases.purchaseStatus.paidLabel");
+      },
+      tone: "success",
     },
-  },
-  partial: {
-    get label() {
-      return t("purchases.purchases.purchaseStatus.partialLabel");
+    overdue: {
+      get label() {
+        return t("purchases.purchases.purchaseStatus.overdueLabel");
+      },
+      get sourceLabel() {
+        return sourceT("purchases.purchases.purchaseStatus.overdueLabel");
+      },
+      tone: "danger",
     },
-    get sourceLabel() {
-      return sourceT("purchases.purchases.purchaseStatus.partialLabel");
-    },
-    tone: "warning",
-    get hint() {
-      return t("purchases.purchases.purchaseStatus.partialHint");
-    },
-  },
-  paid: {
-    get label() {
-      return t("purchases.purchases.purchaseStatus.paidLabel");
-    },
-    get sourceLabel() {
-      return sourceT("purchases.purchases.purchaseStatus.paidLabel");
-    },
-    tone: "success",
-    get hint() {
-      return t("purchases.purchases.purchaseStatus.paidHint");
-    },
-  },
-  overdue: {
-    get label() {
-      return t("purchases.purchases.purchaseStatus.overdueLabel");
-    },
-    get sourceLabel() {
-      return sourceT("purchases.purchases.purchaseStatus.overdueLabel");
-    },
-    tone: "danger",
-    get hint() {
-      return t("purchases.purchases.purchaseStatus.overdueHint");
-    },
-  },
-};
+  };
 
 export const PURCHASE_STATUS_ORDER: PurchaseStatus[] = ["pending", "partial", "overdue", "paid"];
 

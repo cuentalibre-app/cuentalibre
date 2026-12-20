@@ -10,10 +10,7 @@ export const expensePath = (expense: Pick<Expense, "id">) => `${EXPENSES_PATH}/$
 
 export type ExpenseStatus = "pending" | "paid";
 
-export const EXPENSE_STATUS: Record<
-  ExpenseStatus,
-  { label: string; sourceLabel: string; tone: BadgeProps["tone"]; hint: string }
-> = {
+export const EXPENSE_STATUS: Record<ExpenseStatus, { label: string; sourceLabel: string; tone: BadgeProps["tone"] }> = {
   pending: {
     get label() {
       return t("common.pending");
@@ -22,9 +19,6 @@ export const EXPENSE_STATUS: Record<
       return sourceT("common.pending");
     },
     tone: "primary",
-    get hint() {
-      return t("purchases.expenses.expenseStatus.pendingHint");
-    },
   },
   paid: {
     get label() {
@@ -34,9 +28,6 @@ export const EXPENSE_STATUS: Record<
       return sourceT("purchases.expenses.expenseStatus.paidLabel");
     },
     tone: "success",
-    get hint() {
-      return t("purchases.expenses.expenseStatus.paidHint");
-    },
   },
 };
 

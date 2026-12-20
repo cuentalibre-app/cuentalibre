@@ -702,25 +702,23 @@ function ExpensesTable({
   );
 }
 
+/** The status of a row; clicking it opens the payment, as the dollar does. */
 function StatusBadge({ row }: { row: Row }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const status = EXPENSE_STATUS[row.status];
-  const { payment } = row.doc;
-  const detail = payment
-    ? t("purchases.expensesList.detail.paid", {
-        date: formatDate(payment.date),
-        value: paymentMethodName(payment.paymentMethodId) ?? t("purchases.deletedMethod"),
-      })
-    : status.hint;
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0} className="cursor-default">
-          <Badge tone={status.tone}>{status.label}</Badge>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64">{detail}</TooltipContent>
-    </Tooltip>
+    <>
+      <button
+        type="button"
+        aria-label={`${status.label}: ${t("purchases.expensesList.primary.payment")}`}
+        onClick={() => setOpen(true)}
+        className="cursor-pointer rounded-md border-0 bg-transparent p-0 transition-opacity hover:opacity-75"
+      >
+        <Badge tone={status.tone}>{status.label}</Badge>
+      </button>
+      {open && <ExpensePaymentDialog doc={row.doc} onOpenChange={setOpen} />}
+    </>
   );
 }
 
