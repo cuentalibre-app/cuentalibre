@@ -74,6 +74,11 @@ export function InvoiceSettingsPage() {
                 checked={draft.hideZeroTaxes}
                 onChange={(v) => set("hideZeroTaxes", v)}
               />
+              <CheckField
+                label={t("sales.invoiceSettings.invoiceSettingsPage.noteTitles")}
+                checked={draft.hideNoteTitles}
+                onChange={(v) => set("hideNoteTitles", v)}
+              />
             </div>
             <div className="flex flex-col gap-4">
               <CheckField

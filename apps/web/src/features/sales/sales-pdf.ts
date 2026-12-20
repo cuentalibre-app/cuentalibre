@@ -1,4 +1,4 @@
-import { printedNotes } from "./document-notes";
+import { documentNotes } from "./document-notes";
 import { jsPDF } from "jspdf";
 import { zipSync } from "fflate";
 import { applyRate, cents, eurosToCents, lineBase, WITHHOLDING_RATES, type InvoiceTotals } from "@cuentalibre/core";
@@ -793,17 +793,28 @@ function paymentLine(s: Sheet): string | null {
 
 /* ───────────────────────── Notes and footer ───────────────────────── */
 
-/** The document's public notes. */
+/** The document's public notes, each under its title unless the settings hide them. */
 function drawNotes(s: Sheet) {
-  const notes = printedNotes(s.doc);
-  if (!notes) return;
-  const text = wrap(s, notes, RIGHT - LEFT, 8);
-  for (const line of text) {
-    if (s.y + 3.8 > FOOT) newPage(s);
-    write(s, line, LEFT, s.y, { size: 8, color: s.muted });
-    s.y += 3.8;
+  const notes = documentNotes(s.doc);
+  if (!notes.length) return;
+  const width = RIGHT - LEFT;
+  for (const note of notes) {
+    const title = s.options.hideNoteTitles || !note.title ? [] : wrap(s, note.title, width, 8, true);
+    const text = wrap(s, note.text, width, 8);
+    // Keep a title with the first line of its text
+    if (s.y + (title.length + 1) * 3.8 > FOOT) newPage(s);
+    for (const line of title) {
+      write(s, line, LEFT, s.y, { size: 8, bold: true });
+      s.y += 3.8;
+    }
+    for (const line of text) {
+      if (s.y + 3.8 > FOOT) newPage(s);
+      write(s, line, LEFT, s.y, { size: 8, color: s.muted });
+      s.y += 3.8;
+    }
+    s.y += 2.5;
   }
-  s.y += 4;
+  s.y += 1.5;
 }
 
 /** The fixed footer, up the left margin of every page. */

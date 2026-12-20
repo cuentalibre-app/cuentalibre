@@ -43,9 +43,18 @@ export function changeNoteClient(
   return [...manual, ...defaults.map((t) => ({ ...t, fromClient: true as const }))];
 }
 
+/** The notes a document prints, in order: each chosen note with its title, then the free text untitled. */
+export function documentNotes(
+  doc: Pick<SalesDocument, "publicNotes" | "noteBlocks">,
+): { title: string; text: string }[] {
+  return [...(doc.noteBlocks ?? []), { title: "", text: doc.publicNotes }]
+    .map((n) => ({ title: n.title.trim(), text: n.text.trim() }))
+    .filter((n) => n.text);
+}
+
+/** The printed notes as plain text, for formats without titles (Facturae). */
 export function printedNotes(doc: Pick<SalesDocument, "publicNotes" | "noteBlocks">) {
-  return [...(doc.noteBlocks ?? []).map((b) => b.text), doc.publicNotes]
-    .map((text) => text.trim())
-    .filter(Boolean)
+  return documentNotes(doc)
+    .map((n) => n.text)
     .join("\n\n");
 }

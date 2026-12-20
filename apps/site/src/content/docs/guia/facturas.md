@@ -32,7 +32,7 @@ En **Opciones avanzadas** están los casos menos habituales:
 - **Factura emitida en criterio de caja:** solo si estás acogido a ese régimen especial de IVA.
 - **Operación de arrendamiento de inmuebles:** si alquilas un local o una vivienda, con su situación y referencia catastral.
 
-En **Notas guardadas** puedes marcar varias notas o pulsar **Crear nota**. Cada una tiene su propio cuadro de texto. Puedes editarla solo para este documento o quitarla con la cruz. Para cambiar la plantilla para usos futuros, pulsa el lápiz junto a su nombre en el desplegable.
+En **Notas guardadas** puedes marcar varias notas o pulsar **Crear nota**. Cada una tiene su propio cuadro de texto. Puedes editarla solo para este documento o quitarla con la cruz. Para cambiar la plantilla para usos futuros, pulsa el lápiz junto a su nombre en el desplegable. En el PDF, cada nota sale con su título encima; si prefieres solo el texto, marca **No mostrar los títulos de las notas** en **Configuración › Facturas**.
 
 En **Predefinidas** tienes siete modelos editables. Para deshacer una personalización, abre el lápiz, pulsa **Restaurar original** y después **Actualizar**. Revisa cada texto antes de usarlo y adáptalo a tu actividad, a los acuerdos con el cliente y a la operación. La nota de entrega intracomunitaria se refiere a bienes.
 

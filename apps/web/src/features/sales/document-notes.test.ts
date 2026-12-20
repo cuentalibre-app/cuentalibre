@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableNotes, changeNoteClient, printedNotes, saveNote } from "./document-notes";
+import { availableNotes, changeNoteClient, documentNotes, printedNotes, saveNote } from "./document-notes";
 import { salesDocumentSchema } from "@cuentalibre/contracts";
 
 const a = { id: "a", title: "Transfer", text: "Pay by transfer." };
@@ -35,6 +35,12 @@ describe("document notes", () => {
       "Pay by transfer.\n\nTerms apply.\n\nThank you.",
     );
     expect(printedNotes({ publicNotes: "Old note" })).toBe("Old note");
+  });
+  it("lists printed notes with their titles and the free text untitled", () => {
+    expect(documentNotes({ noteBlocks: [a, { ...b, text: " " }], publicNotes: " Thank you. " })).toEqual([
+      { title: "Transfer", text: "Pay by transfer." },
+      { title: "", text: "Thank you." },
+    ]);
   });
   it("rejects duplicate template IDs", () => {
     expect(salesDocumentSchema.shape.noteBlocks.safeParse([a, a]).success).toBe(false);
