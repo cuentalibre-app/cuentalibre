@@ -38,7 +38,7 @@ En **Predefinidas** tienes siete modelos editables. Para deshacer una personaliz
 
 En **Personalizadas**, la papelera elimina una plantilla que hayas creado. Antes de confirmar verás a cuántos clientes se les quitará de sus preferencias. Los documentos que ya la incluyen conservan el texto.
 
-La factura imprime los párrafos sin sus títulos y, al final, lo que escribas en **Texto libre**. Las **Notas privadas** solo las ves tú. Al duplicar un documento o facturar un presupuesto o albarán, se conservan las copias del original.
+La factura imprime los párrafos sin sus títulos. Para un texto puntual, crea una nota nueva desde **Notas guardadas**. Con **Nota privada** añades un apunte que solo ves tú. Al duplicar un documento o facturar un presupuesto o albarán, se conservan las copias del original.
 
 Si el cliente tiene **Notas predeterminadas**, se añaden al elegirlo en un documento nuevo. Al cambiar de cliente se sustituyen las predeterminadas sin editar. Se mantienen las que has editado o añadido a mano.
 

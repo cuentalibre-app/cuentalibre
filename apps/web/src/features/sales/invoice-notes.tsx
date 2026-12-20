@@ -27,6 +27,9 @@ export function InvoiceNotes({ label, value, onChange, blocks, onBlocks }: Props
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<NoteTemplate | null>(null);
   const [deleting, setDeleting] = useState<NoteTemplate | null>(null);
+  // Free text is no longer offered; documents that already have it keep the box until saved without it
+  const [hasFree, setHasFree] = useState(value !== "");
+  if (value && !hasFree) setHasFree(true);
   const clients = useContacts("client");
   const affected = deleting ? clients.filter((c) => c.defaultNoteIds?.includes(deleting.id)) : [];
   const original = editing && originalNotes().find((n) => n.id === editing.id);
@@ -59,7 +62,7 @@ export function InvoiceNotes({ label, value, onChange, blocks, onBlocks }: Props
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button variant="secondary" className="justify-between" disabled={!!editing}>
+              <Button {...p} variant="secondary" className="justify-between" disabled={!!editing}>
                 {t("saved")} <ChevronDown aria-hidden="true" />
               </Button>
             </PopoverTrigger>
@@ -180,14 +183,15 @@ export function InvoiceNotes({ label, value, onChange, blocks, onBlocks }: Props
               />
             </div>
           ))}
-          <Textarea
-            {...p}
-            rows={2}
-            placeholder={t("free")}
-            className="flex-1"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-          />
+          {hasFree && (
+            <Textarea
+              rows={2}
+              aria-label={t("free")}
+              placeholder={t("free")}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          )}
         </div>
       )}
     </Field>

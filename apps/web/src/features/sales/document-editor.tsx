@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ArrowUpDown, Copy, EllipsisVertical, Minus, Package, Plus, Trash2, X } from "lucide-react";
 import {
@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@cuentalibre/ui/components/dropdown-menu";
 import { Input, Textarea } from "@cuentalibre/ui/components/input";
+import { Popover, PopoverAnchor, PopoverContent } from "@cuentalibre/ui/components/popover";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { AnimatedAmount } from "@/components/animated-amount";
@@ -122,23 +123,39 @@ export function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags:
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
   const known = useTags();
   const [color, setColor] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  // Tags from Configuración › Etiquetas not on the record yet, narrowed by what is typed
+  const query = draft.trim().toLocaleLowerCase("es");
+  const suggestions = known.filter((k) => !tags.includes(k.name) && k.name.toLocaleLowerCase("es").includes(query));
+  const showList = open && suggestions.length > 0;
   // A name that isn't in Configuración › Etiquetas is created there, with the color picked here
   const isNew = draft.trim() !== "" && !tagsStore.find(draft);
   const newColor = color ?? nextTagColor();
-  const add = () => {
+  const add = (name = draft) => {
     // Use the configured spelling when the name matches a known tag
-    const tag = tagsStore.find(draft)?.name ?? draft.trim();
-    if (isNew) tagsStore.add({ id: newId(), name: tag, color: newColor });
+    const tag = tagsStore.find(name)?.name ?? name.trim();
+    if (!tagsStore.find(name) && tag) tagsStore.add({ id: newId(), name: tag, color: newColor });
     if (tag && !tags.includes(tag)) onChange([...tags, tag]);
     setDraft("");
     setColor(null);
+    setActive(-1);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" || e.key === ",") {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && suggestions.length) {
       e.preventDefault();
-      add();
+      setOpen(true);
+      const last = suggestions.length - 1;
+      setActive((i) => (e.key === "ArrowDown" ? (i >= last ? 0 : i + 1) : i <= 0 ? last : i - 1));
+    } else if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      add(showList && suggestions[active] ? suggestions[active].name : draft);
+    } else if (e.key === "Escape" && showList) {
+      e.preventDefault();
+      setOpen(false);
     } else if (e.key === "Backspace" && !draft && tags.length) onChange(tags.slice(0, -1));
   };
   return (
@@ -146,27 +163,69 @@ export function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags:
       {(p) => (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Input
-              {...p}
-              value={draft}
-              list={listId}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={onKeyDown}
-            />
-            {/* Tags from Configuración › Etiquetas as suggestions; any other name works too */}
-            <datalist id={listId}>
-              {known
-                .filter((t) => !tags.includes(t.name))
-                .map((t) => (
-                  <option key={t.id} value={t.name} />
-                ))}
-            </datalist>
+            <Popover open={showList} onOpenChange={setOpen}>
+              <PopoverAnchor asChild>
+                <Input
+                  {...p}
+                  ref={input}
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={showList}
+                  aria-controls={showList ? listId : undefined}
+                  aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
+                  autoComplete="off"
+                  value={draft}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    setActive(-1);
+                    setOpen(true);
+                  }}
+                  onKeyDown={onKeyDown}
+                  onFocus={() => setOpen(true)}
+                  onClick={() => setOpen(true)}
+                  onBlur={() => setOpen(false)}
+                />
+              </PopoverAnchor>
+              <PopoverContent
+                align="start"
+                // The field keeps the focus: the list is only pointed at and clicked
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                onCloseAutoFocus={(e) => e.preventDefault()}
+                onInteractOutside={(e) => e.target === input.current && e.preventDefault()}
+                onMouseDown={(e) => e.preventDefault()}
+                className="max-h-64 w-(--radix-popover-trigger-width) overflow-y-auto p-1.5"
+              >
+                <ul
+                  id={listId}
+                  role="listbox"
+                  aria-label={t("sales.documentEditor.tagsField.tags")}
+                  className="m-0 flex list-none flex-col p-0"
+                >
+                  {suggestions.map((k, i) => (
+                    <li
+                      key={k.id}
+                      id={`${listId}-${i}`}
+                      role="option"
+                      aria-selected={i === active}
+                      onMouseEnter={() => setActive(i)}
+                      onClick={() => add(k.name)}
+                      className={cn(
+                        "flex min-w-0 cursor-pointer rounded-md px-2 py-1.5 transition-colors duration-150 select-none",
+                        i === active && "bg-muted",
+                      )}
+                    >
+                      <TagChip name={k.name} className="truncate px-2.5 text-sm leading-6" />
+                    </li>
+                  ))}
+                </ul>
+              </PopoverContent>
+            </Popover>
             <Button
               variant="secondary"
               size="icon"
               aria-label={t("sales.documentEditor.tagsField.addTag")}
               title={t("sales.documentEditor.tagsField.addTag")}
-              onClick={add}
+              onClick={() => add()}
             >
               <Plus strokeWidth={1.8} aria-hidden="true" />
             </Button>

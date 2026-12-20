@@ -1189,8 +1189,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             />
 
             <Section title={t("sales.salesForm.notes")} index={3}>
-              {/* Two columns that end level: the public notes box grows to match private notes plus tags */}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid items-start gap-4 sm:grid-cols-2">
                 <InvoiceNotes
                   label={t("sales.salesForm.notes2", { noun: config.noun })}
                   blocks={form.noteBlocks}
@@ -1199,18 +1198,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   onChange={(v) => set("publicNotes", v)}
                 />
                 <div className="flex flex-col gap-4">
-                  <Field label={t("sales.salesForm.notes3")} help={t("sales.salesForm.help")} className="flex-1">
-                    {(p) => (
-                      <Textarea
-                        {...p}
-                        rows={2}
-                        className="flex-1"
-                        value={form.privateNotes}
-                        onChange={(e) => set("privateNotes", e.target.value)}
-                      />
-                    )}
-                  </Field>
                   <TagsField tags={form.tags} onChange={(tags) => set("tags", tags)} />
+                  <PrivateNotes value={form.privateNotes} onChange={(v) => set("privateNotes", v)} />
                 </div>
               </div>
             </Section>
@@ -1406,6 +1395,27 @@ const EMPTY_ADDRESS = {
   province: undefined,
   country: undefined,
 };
+
+// Rarely used, so it stays a link until the document has a private note or the user opens it
+function PrivateNotes({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(value !== "");
+  if (value && !open) setOpen(true);
+  if (!open)
+    return (
+      <Button variant="link" className="inline-flex items-center gap-1 self-start" onClick={() => setOpen(true)}>
+        <Plus aria-hidden="true" />
+        {t("sales.salesForm.addPrivate")}
+      </Button>
+    );
+  return (
+    <Field label={t("sales.salesForm.notes3")} help={t("sales.salesForm.help")}>
+      {(p) => (
+        <Textarea {...p} rows={2} autoFocus={value === ""} value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </Field>
+  );
+}
 
 function ClientSummary({ client }: { client: Contact }) {
   const { t } = useTranslation();

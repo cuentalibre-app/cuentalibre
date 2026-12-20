@@ -3798,6 +3798,7 @@
       "notes": "Notas",
       "notes2": "Notas en {{noun}}",
       "notes3": "Notas privadas",
+      "addPrivate": "Nota privada",
       "help": "Solo las ves tú: no aparecen en el documento.",
       "titleText": "Opciones avanzadas",
       "dateOperation": "Fecha de operación",
