@@ -149,9 +149,13 @@ export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** An unpaid invoice is overdue the day after its due date. */
-export function isOverdue(dueOn: string | null, paid: boolean, today: Date): boolean {
-  return !paid && dueOn !== null && dueOn < toIsoDate(today);
+/**
+ * An unpaid invoice is overdue the day after its due date. A negative
+ * (rectifying) total is never overdue: it is a refund owed to the other party,
+ * not a payment they are late with.
+ */
+export function isOverdue(dueOn: string | null, paid: boolean, total: Cents, today: Date): boolean {
+  return !paid && total > 0 && dueOn !== null && dueOn < toIsoDate(today);
 }
 
 /**
