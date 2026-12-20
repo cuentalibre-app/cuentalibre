@@ -746,7 +746,7 @@ function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSor
                   </div>
                 </td>
                 <td className={td}>
-                  <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
+                  <StatusBadge doc={r.doc} status={r.status} />
                 </td>
                 <td className={cn(td, wideOnly, "text-right amount")}>{formatEUR(r.base)}</td>
                 <td className={cn(td, wideOnly, "text-right amount text-muted-foreground")}>{formatEUR(r.vat)}</td>
@@ -783,6 +783,27 @@ function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSor
         </table>
       </div>
     </TooltipProvider>
+  );
+}
+
+/** The status of a row; an invoice's opens its collections. */
+function StatusBadge({ doc, status }: { doc: SalesDocument; status: StatusKey }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const badge = <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>;
+  if (doc.kind !== "invoice") return badge;
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`${STATUS[status].label}: ${t("sales.salesList.extras.paymentsLabel")}`}
+        onClick={() => setOpen(true)}
+        className="cursor-pointer rounded-md border-0 bg-transparent p-0 transition-opacity hover:opacity-75"
+      >
+        {badge}
+      </button>
+      {open && <PaymentDialog doc={doc} onOpenChange={setOpen} />}
+    </>
   );
 }
 

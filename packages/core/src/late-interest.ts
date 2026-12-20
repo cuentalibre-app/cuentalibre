@@ -1,0 +1,121 @@
+import { addDays, isOverdue, isSupportedDate, toIsoDate } from "./invoices";
+import { cents, type Cents } from "./money";
+import { amountOutstanding } from "./purchases";
+
+export const lateInterestRateTable =
+  "https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/tiposinteres/guia_textual/tiposinteresreferenciaotrostiposfrecuentes/tabla_tipos_interes_demora_operaciones_comerciales.html";
+// BOE resolutions by semester; older ones are in the Banco de España table above.
+const rateNotices: Partial<Record<string, string>> = {
+  "2026-2": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-14327",
+};
+
+// Annual basis points, January and July. Check the BOE each semester.
+// Banco de España through June 2026, BOE-A-2026-14327 for July 2026.
+const rates: Partial<Record<number, readonly [number, number?]>> = {
+  2020: [800, 800],
+  2021: [800, 800],
+  2022: [800, 800],
+  2023: [1050, 1200],
+  2024: [1250, 1225],
+  2025: [1115, 1015],
+  2026: [1015, 1040],
+};
+
+/** Legal late payment rate in annual basis points for an ISO date, if known. */
+export function legalLateInterestRate(date: string) {
+  return rates[Number(date.slice(0, 4))]?.[date.slice(5, 7) < "07" ? 0 : 1];
+}
+
+/** The BOE notice that published the legal rate for an ISO date, if known. */
+export function legalLateInterestNotice(date: string) {
+  return rateNotices[`${date.slice(0, 4)}-${date.slice(5, 7) < "07" ? 1 : 2}`];
+}
+
+function agreedRateBps(input: string) {
+  if (!input.trim()) return undefined;
+  if (!/^\d{1,3}([.,]\d{1,2})?$/.test(input.trim())) return null;
+  return Math.round(Number(input.replace(",", ".")) * 100) || null;
+}
+
+// Use a common denominator for both calendar year lengths. Round half up
+// only after summing all accruals, even across a leap year.
+const denominator = 10000n * 365n * 366n;
+const rounded = (value: bigint) => cents(Number((value + denominator / 2n) / denominator));
+function dailyUnits(balance: Cents, bps: number, yearDays: number) {
+  return BigInt(balance) * BigInt(bps) * BigInt((365 * 366) / yearDays);
+}
+
+export function lateInterest({
+  dueOn,
+  issuedOn,
+  total,
+  payments = [],
+  today,
+  clientType,
+  confirmedBusiness,
+  singleDeadline,
+  agreedRate,
+  includeRecovery,
+}: {
+  dueOn: string | null;
+  issuedOn: string;
+  total: Cents;
+  payments?: readonly { date: string; amount: Cents }[];
+  today: Date;
+  clientType?: string;
+  confirmedBusiness?: boolean;
+  singleDeadline: boolean;
+  agreedRate: string;
+  includeRecovery: boolean;
+}) {
+  const business = clientType === "business" || ((!clientType || clientType === "unspecified") && confirmedBusiness);
+  if (!business || !singleDeadline) return { error: "eligibility" } as const;
+  if (
+    !dueOn ||
+    !isSupportedDate(dueOn) ||
+    !isSupportedDate(issuedOn) ||
+    dueOn < issuedOn ||
+    !isOverdue(dueOn, false, today)
+  )
+    return { error: "deadline" } as const;
+  const asOf = toIsoDate(today);
+  const fixed = agreedRateBps(agreedRate);
+  if (fixed === null) return { error: "invalidRate" } as const;
+  if (total <= 0 || payments.some((p) => !isSupportedDate(p.date) || p.date > asOf || p.amount <= 0))
+    return { error: "payments" } as const;
+
+  const collections = [...payments].sort((a, b) => a.date.localeCompare(b.date));
+  const balance = amountOutstanding(
+    total,
+    collections.map((p) => p.amount),
+  );
+  const segments = [];
+  let accrued = 0n;
+  let days = 0;
+  let principal = total;
+  let start = addDays(dueOn, 1);
+  // A collection reduces principal from the next day. Group same-day
+  // collections implicitly by skipping empty intervals.
+  for (const payment of [...collections, { date: asOf, amount: cents(0) }]) {
+    while (start <= payment.date && principal > 0) {
+      const year = start.slice(0, 4);
+      const boundary = year + (fixed === undefined && start.slice(5, 7) < "07" ? "-06-30" : "-12-31");
+      const end = boundary < payment.date ? boundary : payment.date;
+      const bps = fixed ?? legalLateInterestRate(start);
+      if (bps === undefined) return { error: "missingRate", date: start } as const;
+      const yearDays = new Date(Date.UTC(Number(year), 1, 29)).getUTCMonth() === 1 ? 366 : 365;
+      const count = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+      const before = rounded(accrued);
+      accrued += dailyUnits(principal, bps, yearDays) * BigInt(count);
+      days += count;
+      segments.push({ start, end, days: count, yearDays, principal, bps, interest: cents(rounded(accrued) - before) });
+      start = addDays(end, 1);
+    }
+    principal = amountOutstanding(principal, [payment.amount]);
+  }
+  const interest = rounded(accrued);
+  const recovery = cents(days && includeRecovery ? 4000 : 0);
+  const last = segments.at(-1);
+  const daily = last ? rounded(dailyUnits(balance, last.bps, last.yearDays)) : cents(0);
+  return { asOf, days, balance, interest, recovery, daily, estimated: cents(balance + interest + recovery), segments };
+}

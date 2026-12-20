@@ -1,3 +1,4 @@
+import { LateInterest } from "./late-interest";
 import { clientTypeLabel } from "@/features/contacts/client-type";
 import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
@@ -161,6 +162,8 @@ export function SalesDocumentDialog({
             />
           </DetailSection>
         )}
+
+        {isInvoice && <LateInterest key={current.id} doc={current} />}
 
         <AttachmentsSection attachments={current.attachments} />
 
