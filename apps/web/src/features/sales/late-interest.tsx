@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SalesDocument } from "@cuentalibre/contracts";
 import {
   countryOf,
   lateInterest,
-  lateInterestSources,
+  lateInterestRateTable,
+  legalLateInterestNotice,
   legalLateInterestRate,
   SPAIN,
   toIsoDate,
@@ -50,13 +51,6 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
           ) : (
             <Estimate doc={doc} />
           )}
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            {(["law", "history", "secondHalf2026"] as const).map((key) => (
-              <a key={key} href={lateInterestSources[key]} target="_blank" rel="noreferrer" className="underline">
-                {t(`sales.lateInterest.${key}`)}
-              </a>
-            ))}
-          </div>
         </div>
       )}
     </details>
@@ -71,7 +65,9 @@ function Estimate({ doc }: { doc: SalesDocument }) {
   const [confirmed, setConfirmed] = useState(false);
   const [rate, setRate] = useState("");
   const [recovery, setRecovery] = useState(true);
-  const legal = legalLateInterestRate(toIsoDate(new Date()));
+  const today = toIsoDate(new Date());
+  const legal = legalLateInterestRate(today);
+  const notice = legalLateInterestNotice(today);
   const result = lateInterest({
     ...doc,
     total: documentTotals(doc).total,
@@ -81,7 +77,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
     agreedRate: rate,
     includeRecovery: recovery,
   });
-  const row = (label: string, value: Cents) => (
+  const row = (label: ReactNode, value: Cents) => (
     <div className="flex justify-between gap-2">
       <dt>{label}</dt>
       <dd className="m-0 amount whitespace-nowrap">{formatEUR(value)}</dd>
@@ -145,7 +141,24 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                 </div>
                 <div className="text-muted-foreground">
                   {row(
-                    t("sales.lateInterest.daily", { rate: percent(result.segments.at(-1)?.bps ?? 0) }),
+                    <>
+                      {t("sales.lateInterest.daily", { rate: percent(result.segments.at(-1)?.bps ?? 0) })}
+                      {!rate.trim() && (
+                        <HelpTip className="ml-1 align-[-0.3em]">
+                          {t("sales.lateInterest.legalSource")}
+                          <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            {notice && (
+                              <a href={notice} target="_blank" rel="noreferrer" className="underline">
+                                {t("sales.lateInterest.notice")}
+                              </a>
+                            )}
+                            <a href={lateInterestRateTable} target="_blank" rel="noreferrer" className="underline">
+                              {t("sales.lateInterest.rateTable")}
+                            </a>
+                          </span>
+                        </HelpTip>
+                      )}
+                    </>,
                     result.daily,
                   )}
                 </div>

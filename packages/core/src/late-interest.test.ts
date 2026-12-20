@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "./money";
-import { lateInterest, legalLateInterestRate } from "./late-interest";
+import { lateInterest, legalLateInterestRate, legalLateInterestNotice } from "./late-interest";
 
 const invoice = {
   issuedOn: "2026-07-01",
@@ -97,5 +97,7 @@ describe("lateInterest", () => {
     expect(legalLateInterestRate("2026-06-30")).toBe(1015);
     expect(legalLateInterestRate("2026-07-01")).toBe(1040);
     expect(legalLateInterestRate("2027-01-01")).toBeUndefined();
+    expect(legalLateInterestNotice("2026-07-01")).toContain("BOE-A-2026-14327");
+    expect(legalLateInterestNotice("2026-06-30")).toBeUndefined();
   });
 });

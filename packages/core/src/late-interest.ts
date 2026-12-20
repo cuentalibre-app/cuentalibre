@@ -2,11 +2,11 @@ import { addDays, isOverdue, isSupportedDate, toIsoDate } from "./invoices";
 import { cents, type Cents } from "./money";
 import { amountOutstanding } from "./purchases";
 
-export const lateInterestSources = {
-  law: "https://www.boe.es/buscar/act.php?id=BOE-A-2004-21830",
-  history:
-    "https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/tiposinteres/guia_textual/tiposinteresreferenciaotrostiposfrecuentes/tabla_tipos_interes_demora_operaciones_comerciales.html",
-  secondHalf2026: "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-14327",
+export const lateInterestRateTable =
+  "https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/tiposinteres/guia_textual/tiposinteresreferenciaotrostiposfrecuentes/tabla_tipos_interes_demora_operaciones_comerciales.html";
+// BOE resolutions by semester; older ones are in the Banco de España table above.
+const rateNotices: Partial<Record<string, string>> = {
+  "2026-2": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-14327",
 };
 
 // Annual basis points, January and July. Check the BOE each semester.
@@ -24,6 +24,11 @@ const rates: Partial<Record<number, readonly [number, number?]>> = {
 /** Legal late payment rate in annual basis points for an ISO date, if known. */
 export function legalLateInterestRate(date: string) {
   return rates[Number(date.slice(0, 4))]?.[date.slice(5, 7) < "07" ? 0 : 1];
+}
+
+/** The BOE notice that published the legal rate for an ISO date, if known. */
+export function legalLateInterestNotice(date: string) {
+  return rateNotices[`${date.slice(0, 4)}-${date.slice(5, 7) < "07" ? 1 : 2}`];
 }
 
 function agreedRateBps(input: string) {
