@@ -6,6 +6,7 @@ export const initialClients: Contact[] = [
   {
     id: "c1",
     name: "Estudio Norte S.L.",
+    clientType: "business",
     taxId: "B12345674",
     email: "facturas@estudionorte.es",
     phone: "944 123 456",
@@ -24,6 +25,7 @@ export const initialClients: Contact[] = [
   {
     id: "c2",
     name: "Agencia Brisa S.L.",
+    clientType: "business",
     taxId: "B87654323",
     email: "admin@agenciabrisa.com",
     address: "Calle Colón 8",
@@ -50,6 +52,7 @@ export const initialClients: Contact[] = [
   {
     id: "c4",
     name: "Lumen Software S.A.",
+    clientType: "business",
     taxId: "A55667786",
     email: "accounts@lumensoftware.es",
     address: "Calle Serrano 90",
@@ -63,6 +66,7 @@ export const initialClients: Contact[] = [
   {
     id: "c5",
     name: "Marta Gil Oliva",
+    clientType: "consumer",
     taxId: "12345678Z",
     email: "marta.gil@correo.es",
     mobile: "611 222 333",
@@ -72,6 +76,7 @@ export const initialClients: Contact[] = [
   {
     id: "c6",
     name: "Nordlicht GmbH",
+    clientType: "business",
     taxId: "DE123456789",
     email: "billing@nordlicht.de",
     address: "Torstraße 120",

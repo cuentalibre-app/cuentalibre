@@ -54,7 +54,7 @@ import { attachFile } from "@/data/files";
 import { customFieldLabels } from "./contact-settings-store";
 import { contactActivity, type ActivityRow } from "./contacts-activity";
 import { ROLES, contactPath, downloadVCard, editContactPath, formatAddress } from "./contacts-model";
-import { ClientTypeField, clientTypeLabel } from "./client-type";
+import { ClientTypeBadge, ClientTypeField } from "./client-type";
 import { contactsStore, useContacts } from "./contacts-store";
 
 const ALL = "all";
@@ -666,7 +666,7 @@ function ClassifyClients({ rows, onClose }: { rows: Row[]; onClose: () => void }
           />
           {t("contacts.clientType.all")}
         </label>
-        <div className="max-h-[35dvh] divide-y divide-border overflow-y-auto">
+        <div className="max-h-[35dvh] divide-y divide-border overflow-y-auto pr-2">
           {rows.map(({ contact }) => (
             <label key={contact.id} className="flex cursor-pointer items-center gap-3 py-2 text-sm">
               <input
@@ -679,12 +679,11 @@ function ClassifyClients({ rows, onClose }: { rows: Row[]; onClose: () => void }
                   setSelected(next);
                 }}
               />
-              <span className="min-w-0 break-words">
+              <span className="min-w-0 flex-1 break-words">
                 {contact.name}
-                <span className="block text-xs text-muted-foreground">
-                  {contact.taxId} · {clientTypeLabel(contact.clientType)}
-                </span>
+                <span className="block text-xs text-muted-foreground">{contact.taxId}</span>
               </span>
+              <ClientTypeBadge type={contact.clientType} />
             </label>
           ))}
         </div>

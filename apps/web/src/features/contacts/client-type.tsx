@@ -1,9 +1,21 @@
 import { t } from "@/i18n";
 import type { ClientType } from "@cuentalibre/contracts";
+import { Badge, type BadgeProps } from "@cuentalibre/ui/components/badge";
 import { Field, GroupedSelect } from "@/features/sales/form-fields";
 
 export function clientTypeLabel(type: ClientType = "unspecified") {
   return t(`contacts.clientType.${type}`);
+}
+
+const tones: Record<ClientType, BadgeProps["tone"]> = {
+  unspecified: "neutral",
+  consumer: "success",
+  business: "primary",
+  publicAdministration: "warning",
+};
+
+export function ClientTypeBadge({ type = "unspecified" }: { type?: ClientType }) {
+  return <Badge tone={tones[type]}>{clientTypeLabel(type)}</Badge>;
 }
 
 const types: ClientType[] = ["unspecified", "consumer", "business", "publicAdministration"];
