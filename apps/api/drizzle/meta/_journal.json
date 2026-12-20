@@ -239,6 +239,13 @@
       "when": 1797762220397,
       "tag": "0033_merge_business_client_types",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797782817133,
+      "tag": "0034_client_default_notes",
+      "breakpoints": true
     }
   ]
 }

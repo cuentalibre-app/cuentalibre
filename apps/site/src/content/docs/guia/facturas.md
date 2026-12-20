@@ -34,6 +34,10 @@ En **Opciones avanzadas** están los casos menos habituales:
 
 En **Notas** puedes añadir un texto que se imprime en la factura (y guardarlo como nota predefinida para reutilizarlo) y unas notas privadas que solo ves tú.
 
+Marca varias notas predefinidas para combinarlas. Cada una se añade como un párrafo. Si lo editas, pasa a ser texto libre. Con **Nueva nota** puedes guardar otra plantilla. En la ficha del cliente, marca **Notas para nuevos documentos** para que se copien al seleccionarlo. Cambiar una plantilla no modifica los documentos ya guardados.
+
+En facturas nacionales ordinarias para autónomos o empresas de España puedes marcar **Añadir cláusula de demora**. Revisa el texto antes de emitir. Incluirlo no cambia el importe ni determina si puedes reclamar intereses.
+
 ## Borradores
 
 Un borrador es una factura sin número: puedes cambiarlo cuanto quieras y no cuenta en tus impuestos. Están en **Ventas › Borradores**, donde creas uno con **Nueva factura borrador** y lo guardas con **Crear factura borrador**.

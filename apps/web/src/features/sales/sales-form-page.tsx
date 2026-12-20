@@ -1,3 +1,4 @@
+import { clientNotes, hasNote, toggleNote } from "./document-notes";
 import { LateInterest } from "./late-interest";
 import { ClientTypeField, clientTypeLabel } from "@/features/contacts/client-type";
 import { t } from "@/i18n";
@@ -6,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronDown, FilePen, Mail, Pencil, Plus, Settings } from "lucide-react";
 import {
+  countryOf,
+  SPAIN,
   DEFAULT_RECTIFICATION,
   newId,
   WITHHOLDING_RATES,
@@ -53,7 +56,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@cuentalibre/ui/components/dropdown-menu";
-import { Input, Textarea } from "@cuentalibre/ui/components/input";
+import { Checkbox, Input, Textarea } from "@cuentalibre/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@cuentalibre/ui/components/select";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
@@ -159,6 +162,7 @@ interface FormState {
   paymentMethodId: string;
   lines: LineDraft[];
   supplies: string;
+  addedNotes: string[];
   publicNotes: string;
   privateNotes: string;
   tags: string[];
@@ -249,6 +253,7 @@ function initialState(kind: SalesKind, base: SalesDocument | undefined, isCopy: 
         : shown?.lines
     )?.map((l) => toLineDraft(l)) ?? [emptyLine(settingsStore.get().tax.defaultVatRate)],
     supplies: shown?.supplies ? formatEurosInput(shown.supplies) : "0",
+    addedNotes: [],
     publicNotes:
       rectify && original?.number
         ? t("sales.salesForm.initialState.invoice", { number: original.number })
@@ -339,6 +344,7 @@ function withClientDefaults(form: FormState, client: Contact): FormState {
   const discount = client.discount ? formatDecimalInput(client.discount) : null;
   return {
     ...form,
+    ...clientNotes(form.publicNotes, form.addedNotes, client.defaultNoteIds, invoiceSettingsStore.get().noteTemplates),
     clientId: client.id,
     clientType: undefined,
     withholding: intraEu ? "none" : (client.withholding ?? form.withholding),
@@ -427,6 +433,17 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   // An issued invoice shows the client as it froze them
   const keepClientType = issued && existing.clientId === form.clientId;
   const clientType = keepClientType ? existing.clientType : (form.clientType ?? client?.clientType);
+  const noticeEligible =
+    !!client &&
+    issuable &&
+    !rectifying &&
+    clientType === "business" &&
+    form.operationType === "national" &&
+    countryOf(client) === SPAIN;
+  // Remove only the unchanged standard clause if the transaction stops qualifying.
+  const notice = t("sales.salesForm.invoiceNotes.notice");
+  if (issuable && !noticeEligible && hasNote(form.publicNotes, notice))
+    set("publicNotes", toggleNote(form.publicNotes, notice));
   const frozen = existing?.issued?.client;
   const summaryClient = client && frozen ? { ...client, ...EMPTY_ADDRESS, ...frozen } : client;
   // New lines take the client's default discount
@@ -436,7 +453,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     const picked = clients.find((c) => c.id === clientId);
     // An existing document, or a substitution, keeps its terms; a new one takes the client's
     setForm((f) =>
-      picked && !existing && !substitution ? withClientDefaults(f, picked) : { ...f, clientId, clientType: undefined },
+      picked && !existing && !substitution
+        ? withClientDefaults(f, picked)
+        : { ...f, ...clientNotes(f.publicNotes, f.addedNotes, [], []), clientId, clientType: undefined },
     );
   };
   /** Whether another invoice already rectifies this one: then only by differences, as the server checks. */
@@ -1181,6 +1200,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
               {/* Two columns that end level: the public notes box grows to match private notes plus tags */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <InvoiceNotes
+                  noticeEligible={noticeEligible}
                   label={t("sales.salesForm.notes2", { noun: config.noun })}
                   value={form.publicNotes}
                   onChange={(v) => set("publicNotes", v)}
@@ -1430,69 +1450,69 @@ function ClientSummary({ client }: { client: Contact }) {
 }
 
 /** Public notes, with saved templates that can be picked, created or edited. */
-function InvoiceNotes({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+function InvoiceNotes({
+  label,
+  value,
+  onChange,
+  noticeEligible,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  noticeEligible: boolean;
+}) {
   const { t } = useTranslation();
   const { noteTemplates } = useInvoiceSettings();
-  const [templateId, setTemplateId] = useState("");
-  const [editing, setEditing] = useState<{ title: string; text: string } | null>(null);
-  const selected = noteTemplates.find((t) => t.id === templateId);
-
+  const [editing, setEditing] = useState<{ id?: string; title: string; text: string } | null>(null);
+  const selected = noteTemplates.find((t) => t.id === editing?.id);
+  const notice = t("sales.salesForm.invoiceNotes.notice");
   const saveTemplate = () => {
-    if (!editing?.title.trim()) return;
-    const template = { id: selected?.id ?? newId(), title: editing.title.trim(), text: editing.text };
+    if (!editing?.title.trim() || !editing.text.trim()) return;
+    const template = { id: selected?.id ?? newId(), title: editing.title.trim(), text: editing.text.trim() };
     invoiceSettingsStore.update({
       noteTemplates: selected
         ? noteTemplates.map((t) => (t.id === selected.id ? template : t))
         : [...noteTemplates, template],
     });
-    setTemplateId(template.id);
-    onChange(template.text);
+    const rest = selected && hasNote(value, selected.text) ? toggleNote(value, selected.text) : value;
+    onChange(hasNote(rest, template.text) ? rest : toggleNote(rest, template.text));
     setEditing(null);
   };
-
+  const option = (title: string, text: string) => (
+    <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+      <Checkbox checked={hasNote(value, text)} onChange={() => onChange(toggleNote(value, text))} />
+      <span className="wrap-anywhere">{title}</span>
+    </label>
+  );
   return (
     <Field label={label} help={t("sales.salesForm.invoiceNotes.documentHelp")}>
       {(p) => (
         <div className="flex flex-1 flex-col gap-2">
-          <div className="flex gap-2">
-            <Select
-              value={templateId}
-              onValueChange={(id) => {
-                setTemplateId(id);
-                onChange(noteTemplates.find((t) => t.id === id)?.text ?? "");
-              }}
-            >
-              <SelectTrigger className="min-w-0 flex-1" aria-label={t("sales.salesForm.invoiceNotes.note")}>
-                <span className="min-w-0 flex-1 truncate text-left">
-                  <SelectValue placeholder={t("sales.salesForm.invoiceNotes.notePlaceholder")} />
-                </span>
-                <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
-              </SelectTrigger>
-              <SelectContent>
-                {noteTemplates.length === 0 && (
-                  <p className="m-0 px-3 py-2 text-sm text-muted-foreground">
-                    {t("sales.salesForm.invoiceNotes.notes")}
-                  </p>
-                )}
-                {noteTemplates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          {noteTemplates.map((note) => (
+            <div key={note.id} className="flex items-center gap-2">
+              {option(note.title, note.text)}
+              <Button
+                size="icon"
+                variant="secondary"
+                aria-label={t("sales.salesForm.invoiceNotes.informationNote") + " · " + note.title}
+                onClick={() => setEditing(note)}
+              >
+                <Pencil aria-hidden="true" />
+              </Button>
+            </div>
+          ))}
+          {noticeEligible && option(t("sales.salesForm.invoiceNotes.clause"), notice)}
+          {!editing && (
             <Button
+              size="sm"
+              className="self-start"
               variant="secondary"
-              size="icon"
-              aria-label={t("sales.salesForm.invoiceNotes.informationNote")}
-              title={t("sales.salesForm.invoiceNotes.informationNote")}
-              onClick={() =>
-                setEditing(editing ? null : { title: selected?.title ?? "", text: selected?.text ?? value })
-              }
+              onClick={() => setEditing({ title: "", text: "" })}
             >
-              <Pencil strokeWidth={1.8} aria-hidden="true" />
+              <Plus aria-hidden="true" />
+              {t("sales.salesForm.invoiceNotes.newNote")}
             </Button>
-          </div>
+          )}
           {editing && (
             <div className="flex flex-col gap-2 rounded-xl bg-muted p-4">
               <Input
@@ -1512,7 +1532,7 @@ function InvoiceNotes({ label, value, onChange }: { label: string; value: string
                 <Button variant="secondary" size="sm" onClick={() => setEditing(null)}>
                   {t("sales.salesForm.invoiceNotes.action")}
                 </Button>
-                <Button size="sm" onClick={saveTemplate} disabled={!editing.title.trim()}>
+                <Button size="sm" onClick={saveTemplate} disabled={!editing.title.trim() || !editing.text.trim()}>
                   {selected ? t("sales.salesForm.invoiceNotes.update") : t("sales.salesForm.invoiceNotes.action2")}
                 </Button>
               </div>

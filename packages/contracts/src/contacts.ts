@@ -56,6 +56,7 @@ export const contactSchema = z.object({
    */
   variousClients: z.boolean().optional(),
   clientType: clientTypeSchema.optional(),
+  defaultNoteIds: z.array(id).optional(),
   address: z.string().optional(),
   postalCode: z.string().optional(),
   /** Town (población). */

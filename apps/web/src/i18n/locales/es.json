@@ -2376,6 +2376,7 @@
       "supplierHelp": "IRPF que retienes a este proveedor, por ejemplo a un profesional como tu gestor.",
       "methodCollection": "Método de cobro",
       "methodPayment": "Método de pago",
+      "defaultNotes": "Notas para nuevos documentos",
       "languageFormatDocuments": "Idioma y formato numérico de sus documentos",
       "details3": "Datos bancarios",
       "other": "Otros",
@@ -3818,6 +3819,9 @@
         "heading": "General"
       },
       "invoiceNotes": {
+        "newNote": "Nueva nota",
+        "clause": "Añadir cláusula de demora",
+        "notice": "En caso de demora en el pago, cuando resulte de aplicación la Ley 3/2004, de 29 de diciembre, se devengarán los intereses de demora previstos en su artículo 7, así como la indemnización por costes de cobro contemplada en su artículo 8.",
         "documentHelp": "Se imprimen en el documento. Guarda las que repites como notas predefinidas.",
         "note": "Nota predefinida",
         "notePlaceholder": "Selecciona una nota",

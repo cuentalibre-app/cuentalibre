@@ -30,6 +30,7 @@ export const contact = pgTable(
     taxId: text().notNull(),
     variousClients: boolean(),
     clientType: text().$type<ClientType>(),
+    defaultNoteIds: text().array(),
     address: text(),
     postalCode: text(),
     city: text(),

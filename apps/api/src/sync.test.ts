@@ -13,7 +13,12 @@ describe("sync", () => {
 
   it("applies commands and returns the authoritative records", async () => {
     const ana = await member();
-    const norte = client({ email: "facturas@estudionorte.es", discount: 5, tags: ["Recurrente"] });
+    const norte = client({
+      email: "facturas@estudionorte.es",
+      discount: 5,
+      defaultNoteIds: ["a", "b"],
+      tags: ["Recurrente"],
+    });
     const response = await send(ana, [{ type: "create", entity: "clients", data: norte }]);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ changes: [{ op: "upsert", entity: "clients", data: norte }] });
