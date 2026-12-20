@@ -1,3 +1,4 @@
+import { ClientCollections } from "./client-collections";
 import { clientTypeLabel } from "@/features/contacts/client-type";
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
@@ -213,6 +214,9 @@ function ContactSheet({ role, contact }: { role: ContactRole; contact: Contact }
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
           {tab === "ficha" && <BasicInfo role={role} contact={contact} />}
           {tab === "documentos" && <Documents role={role} rows={activity} />}
+          {tab === "facturacion" && role === "client" && (
+            <ClientCollections sales={sales} clientId={contact.id} today={today} />
+          )}
           {tab === "facturacion" && <Billing role={role} rows={activity} today={today} />}
           {tab === "adjuntos" && (
             <ReceiptDrop

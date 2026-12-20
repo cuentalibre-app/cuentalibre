@@ -13,6 +13,10 @@ En **Tipo de cliente** elige **Particular**, **Autónomo o empresa** o **Adminis
 
 Cada factura propone el tipo de la ficha. Puedes cambiarlo antes de emitirla si, por ejemplo, un autónomo compra como particular. Editar la ficha después no cambia las facturas emitidas.
 
+En **Informes de facturación › Seguimiento de cobros** puedes consultar el saldo vencido y el historial de cobros. El retraso medio se calcula desde el vencimiento hasta el último cobro de cada factura saldada con ambas fechas. Si se pagó a tiempo, cuenta como cero días.
+
+Los intereses y costes son estimaciones al tipo legal para las facturas que cumplen los requisitos del cálculo. Revisa las condiciones de cada operación antes de reclamarlos. En **Preparar recordatorio** elige el tono, revisa el borrador y copia el texto para enviarlo tú. El segundo aviso y el requerimiento proponen siete días de plazo. Puedes cambiar la fecha y el resto del texto. No se envía ni se guarda ningún mensaje.
+
 En la ficha van:
 
 - **Datos de facturación:** el país, el NIF y el nombre o razón social, y la dirección. El NIF se comprueba (la letra o el dígito de control) y la provincia se rellena con el código postal. Para empresas y autónomos de otros países de la UE, escribe el NIF-IVA con el código del país delante (por ejemplo, DE123456789): al escribirlo se comprueba en el VIES, el censo europeo de operadores intracomunitarios, y si está dado de alta se marca **Inscrito en el VIES** y se rellenan el nombre y la dirección que dé el VIES, si están vacíos (algunos países, como Alemania, no los dan). Sus facturas se proponen como operaciones intracomunitarias, sin IVA. **Comprobar en el VIES**, en el formulario y en la ficha, repite la comprobación; la ficha guarda su fecha y el número de consulta, que sirve de justificante ante Hacienda. Si el VIES no responde, puedes marcar la casilla a mano.

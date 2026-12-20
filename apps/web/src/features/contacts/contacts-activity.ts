@@ -64,7 +64,12 @@ export function contactActivity(role: ContactRole, id: string, sources: Sources,
               number: d.number ?? t("contacts.contactsActivity.rows.withoutNumber"),
               date: d.issuedOn,
               total,
-              settled: d.kind === "invoice" && d.status === "paid" ? total : cents(0),
+              settled:
+                d.kind !== "invoice"
+                  ? cents(0)
+                  : d.status === "paid"
+                    ? total
+                    : sumBy(d.payments ?? [], (p) => p.amount),
               status: STATUS[displayStatus(d, today)],
               path: `${KINDS[d.kind].path}/${d.id}`,
             };

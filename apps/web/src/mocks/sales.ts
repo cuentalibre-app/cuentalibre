@@ -83,6 +83,7 @@ const invoices: SalesDocument[] = [
     "2026-10-02",
     [retainer("octubre 2026"), ln("Horas de consultoría", 65, 12)],
     "pending",
+    { clientType: "business" },
   ),
   // Half collected
   doc("invoice", "2026-0046", "c2", "2026-09-28", [ln("Campaña de lanzamiento: diseño de piezas", 1_750)], "pending", {
