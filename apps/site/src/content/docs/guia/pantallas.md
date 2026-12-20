@@ -276,7 +276,7 @@ Dirección: /contactos/clientes/nuevo
 - Datos de facturación: NIF (obligatorio) (ayuda: Se comprueba la letra o el dígito de control. Admite NIF, NIE y CIF, con o sin el prefijo ES.), Nombre o razón social (obligatorio), País (ayuda: Decide cómo se valida el NIF y qué tipo de operación se propone en las facturas.), Tipo de cliente (ayuda: Se propone en las nuevas facturas. Puedes cambiarlo en cada operación sin modificar la ficha del cliente.).
 - Dirección: Código postal, Población, Provincia (ayuda: Se rellena con el código postal.), «Ver en el mapa».
 - Datos de contacto: Email (ayuda: Al que se envían las facturas.), Teléfono, Móvil, Fax, Web.
-- Condiciones por defecto: Descuento (ayuda: Se aplica a cada concepto nuevo del documento.), Retención (ayuda: IRPF que te retiene este cliente. Las empresas y autónomos retienen a los profesionales; los particulares no.), Método de cobro, Notas predeterminadas, Pago por transferencia, Operación intracomunitaria; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
+- Condiciones por defecto: Descuento (ayuda: Se aplica a cada concepto nuevo del documento.), Retención (ayuda: IRPF que te retiene este cliente. Las empresas y autónomos retienen a los profesionales; los particulares no.), Método de cobro, Notas predeterminadas, Protección de datos, Intereses de demora, Propiedad intelectual, Reserva de dominio, Pago por transferencia, Entrega intracomunitaria, Inversión del sujeto pasivo, Mantenimiento; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
 - Otros: Personalizado 1, Personalizado 2, Notas, Etiquetas, «Añadir etiqueta».
 
 ## Nuevo proveedor
@@ -682,7 +682,7 @@ Dirección: /contactos/clientes/:id/editar
 - Datos de facturación: NIF (obligatorio), Nombre o razón social (obligatorio), País, Tipo de cliente.
 - Dirección: lo mismo que en Nuevo proveedor.
 - Datos de contacto: lo mismo que en Nuevo proveedor.
-- Condiciones por defecto: Descuento, Retención, Método de cobro, Notas predeterminadas, Pago por transferencia, Operación intracomunitaria; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
+- Condiciones por defecto: Descuento, Retención, Método de cobro, Notas predeterminadas, Protección de datos, Intereses de demora, Propiedad intelectual, Reserva de dominio, Pago por transferencia, Entrega intracomunitaria, Inversión del sujeto pasivo, Mantenimiento; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
 - Otros: lo mismo que en Nuevo cliente.
 
 ## Editar proveedor

@@ -84,9 +84,13 @@ async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: Vie
     case "reopenQuarter":
       await reopenQuarter(tx, organizationId, command.period);
       return [{ entity: "closed_quarter", id: command.period }];
-    case "saveSettings":
-      await saveSettings(tx, organizationId, command.section, command.data);
-      return [{ entity: "organization_setting", id: command.section }];
+    case "saveSettings": {
+      const clients = await saveSettings(tx, organizationId, command.section, command.data);
+      return [
+        { entity: "organization_setting", id: command.section },
+        ...clients.map(({ id }): RecordRef => ({ entity: "contact", id })),
+      ];
+    }
   }
 
   const id = command.type === "create" ? command.data.id : command.id;

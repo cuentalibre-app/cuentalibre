@@ -135,6 +135,20 @@ export const issuedSnapshotSchema = z.object({
 });
 export type IssuedSnapshot = z.infer<typeof issuedSnapshotSchema>;
 
+/** Stable IDs shared by the client defaults, template overrides and document snapshots. */
+export const BUILT_IN_NOTE_IDS = [
+  "builtin-privacy",
+  "builtin-late-payment",
+  "builtin-copyright",
+  "builtin-ownership",
+  "builtin-transfer",
+  "builtin-eu-goods",
+  "builtin-reverse-charge",
+] as const;
+export function isBuiltInNote(id: string) {
+  return BUILT_IN_NOTE_IDS.some((key) => key === id);
+}
+
 export const noteTemplateSchema = z.object({
   id,
   title: z.string(),

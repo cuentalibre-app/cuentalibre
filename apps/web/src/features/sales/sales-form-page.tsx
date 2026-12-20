@@ -96,7 +96,7 @@ import {
 } from "./form-fields";
 import { defaultNumberFormat } from "./invoice-locale";
 import { InvoiceNotes } from "./invoice-notes";
-import { changeNoteClient } from "./document-notes";
+import { availableNotes, changeNoteClient } from "./document-notes";
 import { documentSettingsStore, invoiceSettingsStore, useInvoiceSettings } from "./invoice-settings";
 import {
   INCOME_TYPE_GROUPS,
@@ -338,7 +338,11 @@ interface SalesFormProps {
 
 /** Switching clients replaces untouched defaults, even on a saved draft. Existing documents keep their other terms. */
 function withClientDefaults(form: FormState, client: Contact | undefined, keepTerms = false): FormState {
-  const noteBlocks = changeNoteClient(form.noteBlocks, client, invoiceSettingsStore.get().noteTemplates);
+  const noteBlocks = changeNoteClient(
+    form.noteBlocks,
+    client,
+    availableNotes(invoiceSettingsStore.get().noteTemplates),
+  );
   if (!client || keepTerms) return { ...form, clientId: client?.id ?? "", clientType: undefined, noteBlocks };
   const intraEu = isIntraEu(client);
   const operationType = intraEu ? "intraEu" : form.operationType === "intraEu" ? "national" : form.operationType;

@@ -3818,7 +3818,46 @@
       "clientSummary": {
         "heading": "General"
       },
+      "noteLibrary": {
+        "builtin-privacy": {
+          "title": "Protección de datos",
+          "text": "El emisor de este documento trata tus datos para gestionar la relación comercial y la facturación, ejecutar el contrato y cumplir sus obligaciones legales. Podrá comunicarlos a las administraciones competentes cuando lo exija la ley. Puedes solicitar más información o ejercer tus derechos de acceso, rectificación, supresión y demás derechos en la dirección del emisor."
+        },
+        "builtin-late-payment": {
+          "title": "Intereses de demora",
+          "text": "En las operaciones comerciales sujetas a la Ley 3/2004, el retraso en el pago dará lugar, cuando se cumplan los requisitos legales, al interés de demora pactado o, en su defecto, al previsto en dicha ley."
+        },
+        "builtin-copyright": {
+          "title": "Propiedad intelectual",
+          "text": "Conforme al acuerdo escrito entre las partes, la cesión de los derechos de explotación pactados surtirá efecto una vez abonado el importe íntegro."
+        },
+        "builtin-ownership": {
+          "title": "Reserva de dominio",
+          "text": "De acuerdo con la reserva de dominio pactada antes de la entrega, el vendedor conserva la propiedad de los bienes hasta el pago íntegro del precio."
+        },
+        "builtin-transfer": {
+          "title": "Pago por transferencia",
+          "text": "Realiza el pago por transferencia a la cuenta acordada e indica el número de este documento en el concepto."
+        },
+        "builtin-eu-goods": {
+          "title": "Entrega intracomunitaria",
+          "text": "Entrega intracomunitaria de bienes exenta de IVA conforme al artículo 25 de la Ley 37/1992."
+        },
+        "builtin-reverse-charge": {
+          "title": "Inversión del sujeto pasivo",
+          "text": "Inversión del sujeto pasivo."
+        }
+      },
       "invoiceNotes": {
+        "builtIn": "Predefinidas",
+        "custom": "Personalizadas",
+        "restore": "Restaurar original",
+        "deleteTemplate": "Eliminar plantilla «{{title}}»",
+        "confirmDelete": "¿Eliminar «{{title}}»?",
+        "deleteAction": "Eliminar nota",
+        "affected_one": "Se quitará de las notas predeterminadas de 1 cliente.",
+        "affected_other": "Se quitará de las notas predeterminadas de {{count}} clientes.",
+        "keepCopies": "Los documentos que ya incluyen esta nota conservarán su contenido.",
         "documentHelp": "Se imprimen en el documento. Guarda las que repites como notas predefinidas.",
         "saved": "Notas guardadas",
         "create": "Crear nota",

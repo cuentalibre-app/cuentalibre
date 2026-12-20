@@ -11,6 +11,38 @@ describe("sync", () => {
     expect(await workspace(ana)).toEqual(EMPTY);
   });
 
+  it("cleans up deleted templates across clients but keeps restored defaults and other organizations intact", async () => {
+    const user = await member();
+    const other = await member();
+    const privacy = { id: "builtin-privacy", title: "Privacy", text: "Custom text" };
+    const custom = { id: "custom", title: "Terms", text: "Terms" };
+    const data = { ...EMPTY.settings.invoiceSettings, noteTemplates: [privacy, custom] };
+    const first = client({ defaultNoteIds: [custom.id, privacy.id, "builtin-transfer"] });
+    const cleared = client({ taxId: "B11111119" });
+    const second = { ...cleared, defaultNoteIds: [custom.id] };
+    for (const owner of [user, other]) {
+      expect(
+        (
+          await send(owner, [
+            { type: "saveSettings", section: "invoiceSettings", data },
+            { type: "create", entity: "clients", data: first },
+          ])
+        ).status,
+      ).toBe(200);
+    }
+    expect((await send(user, [{ type: "create", entity: "clients", data: second }])).status).toBe(200);
+    const result = await send(user, [
+      { type: "saveSettings", section: "invoiceSettings", data: EMPTY.settings.invoiceSettings },
+    ]);
+    expect(result.status).toBe(200);
+    const updated = { ...first, defaultNoteIds: [privacy.id, "builtin-transfer"] };
+    expect(await result.json()).toMatchObject({
+      changes: expect.arrayContaining([updated, cleared].map((data) => ({ op: "upsert", entity: "clients", data }))),
+    });
+    expect((await workspace(user)).clients).toEqual(expect.arrayContaining([updated, cleared]));
+    expect((await workspace(other)).clients).toEqual([first]);
+  });
+
   it("applies commands and returns the authoritative records", async () => {
     const ana = await member();
     const norte = client({

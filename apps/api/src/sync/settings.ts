@@ -2,14 +2,15 @@ import {
   DEFAULT_ORGANIZATION_SETTINGS,
   invoiceSeriesList,
   isBuiltInSeries,
+  isBuiltInNote,
   organizationSettingsSchema,
   type InvoiceSettings,
   type OrganizationSettings,
   type SettingsSection,
 } from "@cuentalibre/contracts";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, arrayOverlaps, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Tx } from "../db/client";
-import { organizationSetting, paymentMethod, salesDocument } from "../db/schema";
+import { contact, organizationSetting, paymentMethod, salesDocument } from "../db/schema";
 import { ApiError } from "../errors";
 
 import { parseOr } from "./records";
@@ -18,7 +19,38 @@ import { parseOr } from "./records";
 export async function saveSettings(tx: Tx, organizationId: string, section: SettingsSection, data: unknown) {
   const parsed = parseOr(organizationSettingsSchema.shape[section], data, "invalid_settings");
   if (section === "defaultPaymentMethod" && parsed) await checkPaymentMethod(tx, organizationId, parsed as string);
-  if (section === "invoiceSettings") await checkUsedSeries(tx, organizationId, parsed as InvoiceSettings);
+  let affected: { id: string }[] = [];
+  if (section === "invoiceSettings") {
+    const { invoiceSettings: before } = await readSettings(tx, organizationId);
+    const next = parsed as InvoiceSettings;
+    await checkUsedSeries(tx, organizationId, before, next);
+    const remaining = new Set(next.noteTemplates.map((n) => n.id));
+    const removed = before.noteTemplates.map((n) => n.id).filter((id) => !isBuiltInNote(id) && !remaining.has(id));
+    if (removed.length) {
+      // Return touched contacts to the change feed in the same transaction as the settings.
+      const removedIds = sql.join(
+        removed.map((id) => sql`${id}`),
+        sql`, `,
+      );
+      affected = await tx
+        .update(contact)
+        .set({
+          defaultNoteIds: sql`nullif(array(
+            select item from unnest(${contact.defaultNoteIds}) with ordinality as notes(item, pos)
+            where item not in (${removedIds}) order by pos
+          ), '{}'::text[])`,
+        })
+        .where(
+          and(
+            eq(contact.organizationId, organizationId),
+            eq(contact.role, "client"),
+            isNull(contact.deletedAt),
+            arrayOverlaps(contact.defaultNoteIds, removed),
+          ),
+        )
+        .returning({ id: contact.id });
+    }
+  }
   await tx
     .insert(organizationSetting)
     .values({ organizationId, section, data: parsed })
@@ -26,6 +58,7 @@ export async function saveSettings(tx: Tx, organizationId: string, section: Sett
       target: [organizationSetting.organizationId, organizationSetting.section],
       set: { data: parsed },
     });
+  return affected;
 }
 
 async function checkPaymentMethod(tx: Tx, organizationId: string, id: string) {
@@ -43,8 +76,12 @@ async function checkPaymentMethod(tx: Tx, organizationId: string, id: string) {
  * numbers would no longer follow it: it can be renamed or deactivated, but not
  * removed. Built-in series number the documents without a `seriesId`.
  */
-async function checkUsedSeries(tx: Tx, organizationId: string, next: InvoiceSettings) {
-  const { invoiceSettings } = await readSettings(tx, organizationId);
+async function checkUsedSeries(
+  tx: Tx,
+  organizationId: string,
+  invoiceSettings: InvoiceSettings,
+  next: InvoiceSettings,
+) {
   const after = invoiceSeriesList(next.series);
   const changed = invoiceSeriesList(invoiceSettings.series).filter((before) => {
     const now = after.find((series) => series.id === before.id);
