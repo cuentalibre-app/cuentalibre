@@ -33,7 +33,8 @@ export function BackLink({ label, className, ...props }: LinkProps & { label: st
     <Link
       aria-label={label}
       title={label}
-      className={cn(buttonVariants({ variant: "secondary", size: "icon" }), className)}
+      // As small on desktop as the header's actions (32px), so it lines up with them
+      className={cn(buttonVariants({ variant: "secondary", size: "icon" }), "lg:size-8", className)}
       {...props}
     >
       <ArrowLeft strokeWidth={1.8} aria-hidden="true" />
