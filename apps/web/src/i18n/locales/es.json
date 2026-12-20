@@ -3241,7 +3241,15 @@
     "newSupplier": "Nuevo proveedor",
     "expenseType": "Tipo de gasto",
     "operationType": "Tipo de operación",
-    "deletedMethod": "Método eliminado"
+    "deletedMethod": "Método eliminado",
+    "selection": {
+      "pay": "Marcar como pagadas",
+      "payDescription_one": "Se registra el pago de lo que queda pendiente de {{count}} factura.",
+      "payDescription_other": "Se registra el pago de lo que queda pendiente de {{count}} facturas.",
+      "payExpenses": "Marcar como pagados",
+      "payExpensesDescription_one": "Se registra el pago de {{count}} gasto.",
+      "payExpensesDescription_other": "Se registra el pago de {{count}} gastos."
+    }
   },
   "reports": {
     "pnlRows": {
@@ -4240,6 +4248,58 @@
     "emailTemplates": {
       "dueOrExpiry": "Vencimiento o validez",
       "business": "Tu negocio"
+    },
+    "selection": {
+      "selectAll": "Marcar todas las filas",
+      "select": "Marcar {{label}}",
+      "toolbar": "Acciones con lo marcado",
+      "clear": "Quitar la selección",
+      "countFeminine_one": "{{count}} seleccionada",
+      "countFeminine_other": "{{count}} seleccionadas",
+      "countMasculine_one": "{{count}} seleccionado",
+      "countMasculine_other": "{{count}} seleccionados",
+      "tags": {
+        "title": "Añadir etiquetas",
+        "description": "Las etiquetas que ya tenía cada uno se mantienen.",
+        "add": "Añadir"
+      },
+      "payment": {
+        "method": "Método de pago"
+      },
+      "send": {
+        "title_one": "Enviar {{count}} factura",
+        "title_other": "Enviar {{count}} facturas",
+        "description": "Cada factura se envía a su cliente con el PDF adjunto y la plantilla predeterminada, a nombre de tu negocio.",
+        "withoutEmail_one": "Este cliente no tiene email, así que su factura no se envía:",
+        "withoutEmail_other": "Estos clientes no tienen email, así que sus {{count}} facturas no se envían:",
+        "progress": "Enviadas {{sent}} de {{count}}.",
+        "failed": "No se ha podido enviar {{name}}. {{reason}}",
+        "action_one": "Enviar {{count}}",
+        "action_other": "Enviar {{count}}"
+      },
+      "actions": {
+        "csv": "CSV",
+        "csvLabel": "Descargar lo seleccionado en CSV",
+        "pdf": "PDF (.zip)",
+        "pdfLabel": "Descargar los PDF de lo seleccionado",
+        "tags": "Etiquetar",
+        "tagsLabel": "Añadir etiquetas a lo seleccionado",
+        "send": "Enviar",
+        "sendLabel": "Enviar cada factura a su cliente",
+        "collect": "Marcar como cobradas",
+        "collectDescription_one": "Se registra el cobro de lo que queda pendiente de {{count}} factura.",
+        "collectDescription_other": "Se registra el cobro de lo que queda pendiente de {{count}} facturas.",
+        "nothingPending": "Lo seleccionado ya está cobrado o pagado.",
+        "issue": "Emitir",
+        "issueConfirm_one": "¿Emitir {{count}} borrador? Recibirá el siguiente número de su serie.",
+        "issueConfirm_other": "¿Emitir {{count}} borradores? Se numeran por orden de fecha dentro de su serie.",
+        "issueLocked": "Algún borrador es de un trimestre cerrado y no se puede emitir. Quítalo de la selección.",
+        "issueStopped": "Se han emitido {{done}} de {{count}}. Borrador {{draft}}: {{reason}}",
+        "issueVies": "El VIES no reconoce el NIF-IVA de {{name}}, así que su borrador no puede ser una factura intracomunitaria.",
+        "delete": "Eliminar",
+        "deleteConfirm_one": "¿Eliminar {{count}} {{noun}}? No se puede deshacer.",
+        "deleteConfirm_other": "¿Eliminar {{count}} {{noun}}? No se puede deshacer."
+      }
     }
   },
   "taxes": {

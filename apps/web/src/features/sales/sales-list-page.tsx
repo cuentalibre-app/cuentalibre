@@ -27,7 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { cents, periodKey, periodMonths, sumBy, toIsoDate, type Cents, type Period } from "@cuentalibre/core";
-import type { SalesDocument, SalesKind } from "@cuentalibre/contracts";
+import type { Contact, SalesDocument, SalesKind } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input, SearchField } from "@cuentalibre/ui/components/input";
@@ -71,6 +71,8 @@ import {
   nextNumber,
   outstandingOf,
   periodKeyOf,
+  settlingPayment,
+  withPayments,
   type StatusKey,
 } from "./sales-model";
 import { canSendEmail } from "@/data/email";
@@ -98,6 +100,17 @@ import { salesStore, useSalesDocuments } from "./sales-store";
 import { contactsStore } from "@/features/contacts/contacts-store";
 import { clientFailsVies } from "@/features/contacts/vies";
 import { invoiceSettingsStore } from "./invoice-settings";
+import {
+  BulkPaymentDialog,
+  BulkSendDialog,
+  BulkTagsDialog,
+  SelectAllHeader,
+  SelectCell,
+  SelectionBar,
+  useSelection,
+  withTags,
+  type Selection,
+} from "./selection";
 
 const ALL = "all";
 /** Status filter for the quotes and delivery notes not invoiced or rejected yet. */
@@ -214,6 +227,13 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
     return sortRows(matching, sort);
   }, [periodRows, query, status, filters, sort]);
 
+  // A new period, search or filter starts with nothing marked
+  const selection = useSelection(
+    rows.map((r) => r.doc.id),
+    JSON.stringify([kind, periodKey(period), thisMonth, query, status, filters]),
+  );
+  const selectedRows = rows.filter((r) => selection.has(r.doc.id));
+
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => setFilters((f) => ({ ...f, [key]: value }));
   const extraFilters = (Object.keys(NO_FILTERS) as (keyof Filters)[]).filter(
     (k) => filters[k] !== NO_FILTERS[k],
@@ -293,74 +313,85 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
-          <Toolbar>
-            <SearchField
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                desktop ? t("sales.salesList.salesListPage.numberClientTaxIdPlaceholder") : t("common.search")
-              }
-              aria-label={t("common.search")}
-            />
-            {statusFilter && <div className="max-lg:hidden">{statusFilter}</div>}
-            <PeriodSelect
-              compact
-              value={period}
-              onChange={(p) => {
-                setPeriod(p);
-                setThisMonth(false);
-                // The month belongs to the old period
-                set("month", ALL);
-              }}
-              years={availableYears}
-              today={today}
-            />
-            {thisMonth && (
-              <Button
-                variant="secondary"
-                onClick={() => setThisMonth(false)}
-                aria-label={t("sales.salesList.salesListPage.removeFilterMonth")}
-              >
-                {t("sales.salesList.salesListPage.action", { format: MONTH_NAME.format(today) })}
-                <X aria-hidden="true" />
-              </Button>
-            )}
-            {defaults && (
-              <ToolbarTip label={t("sales.salesList.salesListPage.filtersDefault")}>
-                <SettingsLink
-                  to={PREFERENCES_PATH}
-                  from={config.title.toLowerCase()}
-                  aria-label={t("sales.salesList.salesListPage.filtersDefault")}
-                  className={buttonVariants({ variant: "secondary", size: "icon" })}
+          {desktop && selectedRows.length > 0 ? (
+            <SelectionBar
+              label={t(kind === "invoice" ? "sales.selection.countFeminine" : "sales.selection.countMasculine", {
+                count: selectedRows.length,
+              })}
+              onClear={selection.clear}
+            >
+              <SalesBulkActions kind={kind} rows={selectedRows} exportName={exportName} onDone={selection.clear} />
+            </SelectionBar>
+          ) : (
+            <Toolbar>
+              <SearchField
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  desktop ? t("sales.salesList.salesListPage.numberClientTaxIdPlaceholder") : t("common.search")
+                }
+                aria-label={t("common.search")}
+              />
+              {statusFilter && <div className="max-lg:hidden">{statusFilter}</div>}
+              <PeriodSelect
+                compact
+                value={period}
+                onChange={(p) => {
+                  setPeriod(p);
+                  setThisMonth(false);
+                  // The month belongs to the old period
+                  set("month", ALL);
+                }}
+                years={availableYears}
+                today={today}
+              />
+              {thisMonth && (
+                <Button
+                  variant="secondary"
+                  onClick={() => setThisMonth(false)}
+                  aria-label={t("sales.salesList.salesListPage.removeFilterMonth")}
                 >
-                  <SlidersHorizontal strokeWidth={1.8} aria-hidden="true" />
-                </SettingsLink>
-              </ToolbarTip>
-            )}
-            <FiltersButton
-              open={showFilters}
-              controls="sales-filters"
-              count={extraFilters}
-              phoneCount={extraFilters + (statusFilter && status !== ALL ? 1 : 0)}
-              onToggle={() => setShowFilters((s) => !s)}
-            />
-            <ToolbarButton
-              icon={Download}
-              text={t("sales.salesList.salesListPage.text")}
-              label={t("sales.salesList.salesListPage.download")}
-              className="max-lg:hidden lg:ml-auto"
-              disabled={!canExport}
-              onClick={downloadCsvFile}
-            />
-            <ToolbarButton
-              icon={FileArchive}
-              text={t("sales.salesList.salesListPage.text2")}
-              label={t("sales.salesList.salesListPage.download2")}
-              className="max-lg:hidden"
-              disabled={!canExport || exporting}
-              onClick={downloadPdfs}
-            />
-          </Toolbar>
+                  {t("sales.salesList.salesListPage.action", { format: MONTH_NAME.format(today) })}
+                  <X aria-hidden="true" />
+                </Button>
+              )}
+              {defaults && (
+                <ToolbarTip label={t("sales.salesList.salesListPage.filtersDefault")}>
+                  <SettingsLink
+                    to={PREFERENCES_PATH}
+                    from={config.title.toLowerCase()}
+                    aria-label={t("sales.salesList.salesListPage.filtersDefault")}
+                    className={buttonVariants({ variant: "secondary", size: "icon" })}
+                  >
+                    <SlidersHorizontal strokeWidth={1.8} aria-hidden="true" />
+                  </SettingsLink>
+                </ToolbarTip>
+              )}
+              <FiltersButton
+                open={showFilters}
+                controls="sales-filters"
+                count={extraFilters}
+                phoneCount={extraFilters + (statusFilter && status !== ALL ? 1 : 0)}
+                onToggle={() => setShowFilters((s) => !s)}
+              />
+              <ToolbarButton
+                icon={Download}
+                text={t("sales.salesList.salesListPage.text")}
+                label={t("sales.salesList.salesListPage.download")}
+                className="max-lg:hidden lg:ml-auto"
+                disabled={!canExport}
+                onClick={downloadCsvFile}
+              />
+              <ToolbarButton
+                icon={FileArchive}
+                text={t("sales.salesList.salesListPage.text2")}
+                label={t("sales.salesList.salesListPage.download2")}
+                className="max-lg:hidden"
+                disabled={!canExport || exporting}
+                onClick={downloadPdfs}
+              />
+            </Toolbar>
+          )}
 
           <FiltersSheet open={showFilters} onOpenChange={setShowFilters} results={rows.length}>
             <FiltersPanel
@@ -405,7 +436,13 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
           ) : (
             <>
               {/* Keyed by period so the rows replay their entrance when it changes, like the dashboard */}
-              <DocumentsTable key={`table-${periodKey(period)}`} rows={rows} sort={sort} onSort={setSort} />
+              <DocumentsTable
+                key={`table-${periodKey(period)}`}
+                rows={rows}
+                sort={sort}
+                onSort={setSort}
+                selection={selection}
+              />
               <DocumentsList key={`list-${periodKey(period)}`} rows={rows} />
             </>
           )}
@@ -695,7 +732,17 @@ function nextSort(current: Sort, key: SortKey): Sort {
   return { key, dir: textual && key !== "number" ? "asc" : "desc" };
 }
 
-function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSort: (sort: Sort) => void }) {
+function DocumentsTable({
+  rows,
+  sort,
+  onSort,
+  selection,
+}: {
+  rows: Row[];
+  sort: Sort;
+  onSort: (sort: Sort) => void;
+  selection: Selection;
+}) {
   const { t } = useTranslation();
   // Tighter than the default so nine columns fit on a laptop screen, and six beside the assistant
   const th = cn(table.th, "px-3 @max-5xl:px-2");
@@ -706,6 +753,7 @@ function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSor
         <table className="w-full border-collapse @5xl:min-w-[960px]">
           <thead>
             <tr className={table.headRow}>
+              <SelectAllHeader selection={selection} />
               {COLUMNS.map((c) => (
                 <SortHeader
                   key={c.key}
@@ -725,9 +773,18 @@ function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSor
             {rows.map((r, i) => (
               <tr
                 key={r.doc.id}
-                className={cn(table.row, "animate-row-in", r.status === "overdue" && "bg-destructive-soft/40")}
+                className={cn(
+                  table.row,
+                  "animate-row-in",
+                  selection.has(r.doc.id) ? "bg-primary-soft" : r.status === "overdue" && "bg-destructive-soft/40",
+                )}
                 style={{ "--i": i } as CSSProperties}
               >
+                <SelectCell
+                  selection={selection}
+                  id={r.doc.id}
+                  label={`${r.doc.number ?? t("sales.salesList.label.withoutNumber")} · ${r.client.name}`}
+                />
                 <td className={cn(td, "whitespace-nowrap tabular-nums")}>
                   <SalesDocumentLink doc={r.doc} className="text-foreground no-underline hover:text-primary">
                     {r.doc.number ?? (
@@ -762,7 +819,7 @@ function DocumentsTable({ rows, sort, onSort }: { rows: Row[]; sort: Sort; onSor
           </tbody>
           <tfoot>
             <tr className="border-t border-border bg-muted font-semibold">
-              <td colSpan={4} className={cn(td, "text-sm text-muted-foreground")}>
+              <td colSpan={5} className={cn(td, "text-sm text-muted-foreground")}>
                 {rows.length} {rows.length === 1 ? "documento" : "documentos"}
               </td>
               <td className={cn(td, wideOnly, "text-right amount")}>
@@ -847,6 +904,37 @@ function DocumentsList({ rows }: { rows: Row[] }) {
       </li>
     </ul>
   );
+}
+
+type IssueResult =
+  | { problem: null }
+  | { problem: "later"; later: SalesDocument }
+  | { problem: "vies"; client: Contact }
+  | { problem: "changed" };
+
+/**
+ * Issues a draft with the next number of its series, unless an invoice of that series is dated
+ * later, or VIES rejects the intra-EU client (the server would refuse it). Check the issuer's data first.
+ */
+async function issueNow(current: SalesDocument): Promise<IssueResult> {
+  // Drafts don't show their series: one deactivated since goes to the default series of its type
+  const own = seriesOf(current);
+  const draft = own.active === false ? { ...current, ...seriesRefOf(defaultSeries(own.type)) } : current;
+  const later = laterInvoice(draft, current.issuedOn, salesStore.all());
+  if (later) return { problem: "later", later };
+  const client = contactsStore.get("client", draft.clientId);
+  if (invoiceSettingsStore.get().validateVies && draft.operationType === "intraEu" && client) {
+    if (await clientFailsVies(client, draft.issuedOn)) return { problem: "vies", client };
+    if (salesStore.get(current.id) !== current) return { problem: "changed" };
+  }
+  salesStore.issue({
+    ...draft,
+    clientType: draft.clientType ?? client?.clientType,
+    kind: "invoice",
+    status: "pending",
+    number: nextNumber("invoice", draft, current.issuedOn, salesStore.all()),
+  });
+  return { problem: null };
 }
 
 /** Every operation available on a document, grouped so the menu can split them with separators. */
@@ -934,36 +1022,24 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       setDialog("issuer");
       return;
     }
-    // Drafts don't show their series: one deactivated since goes to the default series of its type
-    const own = seriesOf(current);
-    const draft = own.active === false ? { ...current, ...seriesRefOf(defaultSeries(own.type)) } : current;
-    const later = laterInvoice(draft, current.issuedOn, salesStore.all());
-    if (later) {
+    const result = await issueNow(current);
+    if (result.problem === "later") {
       window.alert(
-        t("sales.salesList.issueDraft.issueInvoice", { number: later.number, date: formatDate(later.issuedOn) }),
+        t("sales.salesList.issueDraft.issueInvoice", {
+          number: result.later.number,
+          date: formatDate(result.later.issuedOn),
+        }),
       );
-      return;
-    }
-    // The server refuses an intra-EU invoice VIES rejects: the draft can change to Spanish VAT first
-    const client = contactsStore.get("client", draft.clientId);
-    if (invoiceSettingsStore.get().validateVies && draft.operationType === "intraEu" && client) {
-      if (await clientFailsVies(client, draft.issuedOn)) {
-        if (window.confirm(i18n.t("vies.issue.openDraft", { name: client.name })))
-          navigate(`${config.path}/${current.id}`);
-        return;
-      }
+    } else if (result.problem === "vies") {
+      if (window.confirm(i18n.t("vies.issue.openDraft", { name: result.client.name })))
+        navigate(`${config.path}/${current.id}`);
+    } else if (result.problem === "changed") {
       // Changed while VIES was asked (in another tab, say): start over with the draft as it is now
       const latest = salesStore.get(current.id);
-      if (latest !== current) return latest?.kind === "draft" ? issueDraft(latest) : undefined;
+      if (latest?.kind === "draft") return issueDraft(latest);
+    } else {
+      navigate(`${KINDS.invoice.path}?periodo=${periodKeyOf(current.issuedOn)}`);
     }
-    salesStore.issue({
-      ...draft,
-      clientType: draft.clientType ?? client?.clientType,
-      kind: "invoice",
-      status: "pending",
-      number: nextNumber("invoice", draft, current.issuedOn, salesStore.all()),
-    });
-    navigate(`${KINDS.invoice.path}?periodo=${periodKeyOf(current.issuedOn)}`);
   };
 
   const workflow = doc.kind === "quote" || doc.kind === "deliveryNote";
@@ -1134,6 +1210,174 @@ function RowActions({ doc, status }: { doc: SalesDocument; status: StatusKey }) 
         inlineChoices
         trigger={<MoreActionsTrigger label={t("sales.salesList.rowActions.label", { label })} />}
       />
+    </>
+  );
+}
+
+/** What can be done with the marked documents at once (desktop). */
+function SalesBulkActions({
+  kind,
+  rows,
+  exportName,
+  onDone,
+}: {
+  kind: SalesKind;
+  rows: Row[];
+  exportName: string;
+  /** After an action that changes the documents: the selection is cleared. */
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const config = KINDS[kind];
+  const lockedQuarterOf = useLockedQuarter();
+  const [dialog, setDialog] = useState<"tags" | "collect" | "send" | "issuer" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const docs = rows.map((r) => r.doc);
+  const pending = rows.filter((r) => r.outstanding > 0).map((r) => r.doc);
+  const close = (open: boolean) => !open && setDialog(null);
+
+  const downloadPdfs = async () => {
+    setBusy(true);
+    try {
+      const { downloadPdfZip } = await import("./sales-pdf");
+      downloadPdfZip(docs, exportName);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // In date order, so each series numbers them as it would one by one; the first problem stops the rest
+  const issue = async () => {
+    if (docs.some((d) => lockedQuarterOf(d.issuedOn))) {
+      window.alert(t("sales.selection.actions.issueLocked"));
+      return;
+    }
+    if (missingIssuerData(settingsStore.get().profile)) {
+      setDialog("issuer");
+      return;
+    }
+    if (!window.confirm(t("sales.selection.actions.issueConfirm", { count: docs.length }))) return;
+    setBusy(true);
+    let done = 0;
+    try {
+      for (const doc of [...docs].sort((a, b) => a.issuedOn.localeCompare(b.issuedOn))) {
+        let result: Awaited<ReturnType<typeof issueNow>> = { problem: "changed" };
+        // Changed while VIES was asked: try again with the draft as it is now
+        for (let current = salesStore.get(doc.id); current?.kind === "draft" && result.problem === "changed";) {
+          result = await issueNow(current);
+          current = salesStore.get(doc.id);
+        }
+        if (result.problem === "later" || result.problem === "vies") {
+          const reason =
+            result.problem === "later"
+              ? t("sales.salesList.issueDraft.issueInvoice", {
+                  number: result.later.number,
+                  date: formatDate(result.later.issuedOn),
+                })
+              : t("sales.selection.actions.issueVies", { name: result.client.name });
+          window.alert(
+            t("sales.selection.actions.issueStopped", { done, count: docs.length, draft: doc.number ?? "", reason }),
+          );
+          break;
+        }
+        if (result.problem === null) done++;
+      }
+    } finally {
+      setBusy(false);
+    }
+    onDone();
+  };
+
+  const remove = () => {
+    const noun = docs.length === 1 ? config.singular.toLowerCase() : config.title.toLowerCase();
+    if (!window.confirm(t("sales.selection.actions.deleteConfirm", { count: docs.length, noun }))) return;
+    for (const doc of docs) salesStore.remove(doc.id);
+    onDone();
+  };
+
+  return (
+    <>
+      <ToolbarButton
+        icon={Download}
+        text={t("sales.selection.actions.csv")}
+        label={t("sales.selection.actions.csvLabel")}
+        onClick={() => exportCsv(rows, exportName)}
+      />
+      <ToolbarButton
+        icon={FileArchive}
+        text={t("sales.selection.actions.pdf")}
+        label={t("sales.selection.actions.pdfLabel")}
+        disabled={busy}
+        onClick={() => void downloadPdfs()}
+      />
+      <ToolbarButton
+        icon={Tag}
+        text={t("sales.selection.actions.tags")}
+        label={t("sales.selection.actions.tagsLabel")}
+        onClick={() => setDialog("tags")}
+      />
+      {kind === "invoice" && canSendEmail() && (
+        <ToolbarButton
+          icon={Mail}
+          text={t("sales.selection.actions.send")}
+          label={t("sales.selection.actions.sendLabel")}
+          onClick={() => setDialog("send")}
+        />
+      )}
+      {kind === "invoice" && (
+        <ToolbarButton
+          icon={CircleDollarSign}
+          text={t("sales.selection.actions.collect")}
+          label={
+            pending.length > 0 ? t("sales.selection.actions.collect") : t("sales.selection.actions.nothingPending")
+          }
+          disabled={pending.length === 0}
+          onClick={() => setDialog("collect")}
+        />
+      )}
+      {kind === "draft" && (
+        <ToolbarButton
+          icon={ReceiptText}
+          text={t("sales.selection.actions.issue")}
+          label={t("sales.selection.actions.issue")}
+          disabled={busy}
+          onClick={() => void issue()}
+        />
+      )}
+      {kind !== "invoice" && (
+        <ToolbarButton
+          icon={Trash2}
+          text={t("sales.selection.actions.delete")}
+          label={t("sales.selection.actions.delete")}
+          onClick={remove}
+        />
+      )}
+      {dialog === "tags" && (
+        <BulkTagsDialog
+          onSave={(tags) => {
+            for (const doc of docs) salesStore.update(doc.id, { tags: withTags(doc.tags, tags) });
+            onDone();
+          }}
+          onOpenChange={close}
+        />
+      )}
+      {dialog === "collect" && (
+        <BulkPaymentDialog
+          title={t("sales.selection.actions.collect")}
+          description={t("sales.selection.actions.collectDescription", { count: pending.length })}
+          onConfirm={(date, methodId) => {
+            for (const doc of pending)
+              salesStore.update(
+                doc.id,
+                withPayments(doc, [...(doc.payments ?? []), settlingPayment(doc, date, methodId)]),
+              );
+            onDone();
+          }}
+          onOpenChange={close}
+        />
+      )}
+      {dialog === "send" && <BulkSendDialog docs={docs} onDone={onDone} onOpenChange={close} />}
+      {dialog === "issuer" && <IssuerDialog open issues onOpenChange={close} onSaved={() => void issue()} />}
     </>
   );
 }

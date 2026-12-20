@@ -27,6 +27,8 @@ Al convertir un albarán, sus conceptos se copian uno a uno, o se resumen en una
 
 Como las facturas, tienen **Descargar PDF**, **Enviar** por email, **Crear por copia**, adjuntos y etiquetas en sus acciones. A diferencia de las facturas, los puedes editar o eliminar siempre.
 
+En el ordenador, marca varios con las casillas de la izquierda para descargar su **CSV** o sus **PDF (.zip)**, **Etiquetar** o **Eliminar** todos a la vez.
+
 La plantilla del PDF, el logotipo, el pie y si se muestran los precios o los impuestos se configuran en **Configuración › Presupuestos** y **Configuración › Albaranes**.
 
 ## Filtros por defecto

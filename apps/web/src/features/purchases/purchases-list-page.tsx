@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   FileX2,
+  Tag,
   Filter,
   Paperclip,
   Pencil,
@@ -17,7 +18,16 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { amortizationBetween, cents, periodKey, periodMonths, sumBy, type Cents, type Period } from "@cuentalibre/core";
+import {
+  amortizationBetween,
+  cents,
+  newId,
+  periodKey,
+  periodMonths,
+  sumBy,
+  type Cents,
+  type Period,
+} from "@cuentalibre/core";
 import type { Contact, ExpenseType, PurchaseInvoice } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
@@ -72,6 +82,16 @@ import {
   type PurchaseStatus,
 } from "./purchases-model";
 import { purchasesStore, usePurchaseInvoices } from "./purchases-store";
+import {
+  BulkPaymentDialog,
+  BulkTagsDialog,
+  SelectAllHeader,
+  SelectCell,
+  SelectionBar,
+  useSelection,
+  withTags,
+  type Selection,
+} from "@/features/sales/selection";
 
 const ALL = "all";
 
@@ -262,6 +282,12 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
     a.name.localeCompare(b.name, "es"),
   );
   const exportName = `${copy.export}-${periodCode(period)}`.toLowerCase();
+  // A new period or filter starts with nothing marked
+  const selection = useSelection(
+    rows.map((r) => r.doc.id),
+    JSON.stringify([kind, periodKey(period), filters]),
+  );
+  const selectedRows = rows.filter((r) => selection.has(r.doc.id));
 
   const filterBySupplier = (supplierId: string) => {
     set("supplierId", supplierId);
@@ -316,45 +342,56 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
           className="flex animate-rise-in flex-col lg:overflow-hidden lg:surface"
           style={{ "--i": 1 } as CSSProperties}
         >
-          <Toolbar>
-            <SearchField
-              value={filters.query}
-              onChange={(e) => set("query", e.target.value)}
-              placeholder={
-                desktop
-                  ? t("purchases.purchasesList.purchasesListPage.numberSupplierTaxIdPlaceholder")
-                  : t("common.search")
-              }
-              aria-label={t("common.search")}
-            />
-            <div className="max-lg:hidden">{statusFilter}</div>
-            <PeriodSelect
-              compact
-              value={period}
-              onChange={(p) => {
-                setPeriod(p);
-                // The month belongs to the old period
-                set("month", ALL);
-              }}
-              years={availableYears}
-              today={today}
-            />
-            <FiltersButton
-              open={showFilters}
-              controls="purchase-filters"
-              count={extraFilters}
-              phoneCount={extraFilters + (filters.status !== ALL ? 1 : 0)}
-              onToggle={() => setShowFilters((s) => !s)}
-            />
-            <ToolbarButton
-              icon={Download}
-              text={t("purchases.purchasesList.purchasesListPage.text")}
-              label={t("purchases.purchasesList.purchasesListPage.download")}
-              className="max-lg:hidden lg:ml-auto"
-              disabled={rows.length === 0}
-              onClick={() => exportCsv(rows, exportName, kind)}
-            />
-          </Toolbar>
+          {desktop && selectedRows.length > 0 ? (
+            <SelectionBar
+              label={t(kind === "asset" ? "sales.selection.countMasculine" : "sales.selection.countFeminine", {
+                count: selectedRows.length,
+              })}
+              onClear={selection.clear}
+            >
+              <PurchasesBulkActions kind={kind} rows={selectedRows} exportName={exportName} onDone={selection.clear} />
+            </SelectionBar>
+          ) : (
+            <Toolbar>
+              <SearchField
+                value={filters.query}
+                onChange={(e) => set("query", e.target.value)}
+                placeholder={
+                  desktop
+                    ? t("purchases.purchasesList.purchasesListPage.numberSupplierTaxIdPlaceholder")
+                    : t("common.search")
+                }
+                aria-label={t("common.search")}
+              />
+              <div className="max-lg:hidden">{statusFilter}</div>
+              <PeriodSelect
+                compact
+                value={period}
+                onChange={(p) => {
+                  setPeriod(p);
+                  // The month belongs to the old period
+                  set("month", ALL);
+                }}
+                years={availableYears}
+                today={today}
+              />
+              <FiltersButton
+                open={showFilters}
+                controls="purchase-filters"
+                count={extraFilters}
+                phoneCount={extraFilters + (filters.status !== ALL ? 1 : 0)}
+                onToggle={() => setShowFilters((s) => !s)}
+              />
+              <ToolbarButton
+                icon={Download}
+                text={t("purchases.purchasesList.purchasesListPage.text")}
+                label={t("purchases.purchasesList.purchasesListPage.download")}
+                className="max-lg:hidden lg:ml-auto"
+                disabled={rows.length === 0}
+                onClick={() => exportCsv(rows, exportName, kind)}
+              />
+            </Toolbar>
+          )}
 
           <FiltersSheet open={showFilters} onOpenChange={setShowFilters} results={rows.length}>
             <FiltersPanel
@@ -401,6 +438,7 @@ export function PurchasesListPage({ kind = "invoice" }: { kind?: PurchaseListKin
                 sort={sort}
                 onSort={setSort}
                 onFilterSupplier={filterBySupplier}
+                selection={selection}
               />
               <PurchasesList key={`list-${periodKey(period)}`} rows={rows} />
             </>
@@ -751,12 +789,14 @@ function PurchasesTable({
   sort,
   onSort,
   onFilterSupplier,
+  selection,
 }: {
   kind: PurchaseListKind;
   rows: Row[];
   sort: Sort;
   onSort: (sort: Sort) => void;
   onFilterSupplier: (supplierId: string) => void;
+  selection: Selection;
 }) {
   const { t } = useTranslation();
   // Tighter than the default so ten columns fit on a laptop screen
@@ -767,6 +807,7 @@ function PurchasesTable({
       <table className="w-full border-collapse @5xl:min-w-[1020px]">
         <thead>
           <tr className={table.headRow}>
+            <SelectAllHeader selection={selection} />
             {(kind === "asset" ? ASSET_COLUMNS : COLUMNS).map((c) => (
               <SortHeader
                 key={c.key}
@@ -791,9 +832,14 @@ function PurchasesTable({
             return (
               <tr
                 key={r.doc.id}
-                className={cn(table.row, "animate-row-in", r.status === "overdue" && "bg-destructive-soft/40")}
+                className={cn(
+                  table.row,
+                  "animate-row-in",
+                  selection.has(r.doc.id) ? "bg-primary-soft" : r.status === "overdue" && "bg-destructive-soft/40",
+                )}
                 style={{ "--i": i } as CSSProperties}
               >
+                <SelectCell selection={selection} id={r.doc.id} label={`${r.doc.number} · ${r.supplier.name}`} />
                 <td className={cn(td, "whitespace-nowrap tabular-nums")}>
                   <PurchaseLink doc={r.doc} className="text-foreground no-underline hover:text-primary">
                     {r.doc.number}
@@ -825,7 +871,7 @@ function PurchasesTable({
                 <td className={td}>
                   <div className="group relative flex items-center">
                     <div className="flex min-w-0 flex-col">
-                      <span className="max-w-40 truncate font-medium whitespace-nowrap" title={r.supplier.name}>
+                      <span className="max-w-36 truncate font-medium whitespace-nowrap" title={r.supplier.name}>
                         {r.supplier.name}
                       </span>
                       <span className="text-xs text-muted-foreground tabular-nums">{r.supplier.taxId}</span>
@@ -877,7 +923,7 @@ function PurchasesTable({
         </tbody>
         <tfoot>
           <tr className="border-t border-border bg-muted font-semibold">
-            <td colSpan={4} className={cn(td, "text-sm text-muted-foreground")}>
+            <td colSpan={5} className={cn(td, "text-sm text-muted-foreground")}>
               {rows.length}{" "}
               {kind === "asset"
                 ? rows.length === 1
@@ -1151,6 +1197,70 @@ function RowActions({ row }: { row: Row }) {
         essentials={essentials}
         trigger={<MoreActionsTrigger label={t("purchases.purchasesList.rowActions.label", { label })} />}
       />
+    </>
+  );
+}
+
+/** What can be done with the marked invoices at once (desktop). */
+function PurchasesBulkActions({
+  kind,
+  rows,
+  exportName,
+  onDone,
+}: {
+  kind: PurchaseListKind;
+  rows: Row[];
+  exportName: string;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [dialog, setDialog] = useState<"tags" | "pay" | null>(null);
+  const pending = rows.filter((r) => r.outstanding > 0);
+  const close = (open: boolean) => !open && setDialog(null);
+  return (
+    <>
+      <ToolbarButton
+        icon={Download}
+        text={t("sales.selection.actions.csv")}
+        label={t("sales.selection.actions.csvLabel")}
+        onClick={() => exportCsv(rows, exportName, kind)}
+      />
+      <ToolbarButton
+        icon={Tag}
+        text={t("sales.selection.actions.tags")}
+        label={t("sales.selection.actions.tagsLabel")}
+        onClick={() => setDialog("tags")}
+      />
+      <ToolbarButton
+        icon={CircleDollarSign}
+        text={t("purchases.selection.pay")}
+        label={pending.length > 0 ? t("purchases.selection.pay") : t("sales.selection.actions.nothingPending")}
+        disabled={pending.length === 0}
+        onClick={() => setDialog("pay")}
+      />
+      {dialog === "tags" && (
+        <BulkTagsDialog
+          onSave={(tags) => {
+            for (const { doc } of rows) purchasesStore.update(doc.id, { tags: withTags(doc.tags, tags) });
+            onDone();
+          }}
+          onOpenChange={close}
+        />
+      )}
+      {dialog === "pay" && (
+        <BulkPaymentDialog
+          title={t("purchases.selection.pay")}
+          description={t("purchases.selection.payDescription", { count: pending.length })}
+          onConfirm={(date, paymentMethodId) => {
+            for (const { doc, outstanding: amount } of pending)
+              purchasesStore.update(doc.id, {
+                payments: [...doc.payments, { id: newId(), date, amount, paymentMethodId }],
+              });
+            onDone();
+          }}
+          onOpenChange={close}
+        />
+      )}
     </>
   );
 }

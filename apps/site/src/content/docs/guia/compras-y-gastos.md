@@ -80,6 +80,8 @@ El listado muestra la amortización de cada bien en el periodo, que cuenta como 
 
 En las acciones de cada factura o gasto puedes **Gestionar los pagos**, **Adjuntar documentos** (la factura, el justificante de pago…), **Gestionar etiquetas**, **Crear por copia** o eliminarlo.
 
+En el ordenador también puedes marcar varias con las casillas de la izquierda y, para todas a la vez, descargar el **CSV**, **Etiquetar** o **Marcar como pagadas** (o **pagados**, en gastos) con una fecha y un método de pago.
+
 Guarda siempre el justificante: Hacienda puede pedirlo durante cuatro años, y el cierre de trimestre te avisa de las compras que no lo tienen.
 
 Las facturas recibidas y los gastos de un trimestre cerrado no se pueden cambiar ni eliminar, salvo sus pagos, adjuntos, etiquetas y notas privadas. Reabre el trimestre en **Cierre de trimestres** si necesitas corregir algo.
