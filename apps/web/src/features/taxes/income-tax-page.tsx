@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
-  claimBalance,
   aeatFiler,
   cents,
   earlierInstallments,
@@ -131,7 +130,7 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
   }, [t, documents, purchases, expenses, year, lastMonth]);
 }
 
-function ClaimReview({ year, quarter }: { year: number; quarter?: Quarter }) {
+function LateGains({ year }: { year: number }) {
   const { t } = useTranslation();
   const documents = useSalesDocuments();
   const gains = sumCents(
@@ -139,27 +138,9 @@ function ClaimReview({ year, quarter }: { year: number; quarter?: Quarter }) {
       .filter((e) => e.date.startsWith(String(year)))
       .map((e) => e.interest),
   );
-  const pending = documents.filter((d) => {
-    if (
-      !d.lateClaim ||
-      d.lateClaim.revisions[0]!.asOf.slice(0, 7) > year + "-" + String((quarter ?? 4) * 3).padStart(2, "0")
-    )
-      return false;
-    const b = claimBalance(d.lateClaim);
-    return b.unrecognizedInterest || b.unrecognizedRecovery;
-  });
-  return (
-    <>
-      {pending.length > 0 && (
-        <div className="rounded-lg bg-muted p-3 text-sm">
-          {t("claim.review")} {pending.map((d) => d.number).join(", ")}
-        </div>
-      )}
-      {!quarter && gains > 0 && (
-        <div className="rounded-lg bg-muted p-3 amount text-sm">{t("claim.gains", { amount: formatEUR(gains) })}</div>
-      )}
-    </>
-  );
+  return gains > 0 ? (
+    <div className="rounded-lg bg-muted p-3 amount text-sm">{t("claim.gains", { amount: formatEUR(gains) })}</div>
+  ) : null;
 }
 
 function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter; today: Date }) {
@@ -234,7 +215,6 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
         editable={{ "05": paidBox, "13": reductionBox, "15": negativeBox, "16": mortgageBox }}
       />
       <DocumentsPanel title={t("taxes.incomeTax.incomeTax130.documents")} groups={documents} />
-      <ClaimReview year={year} quarter={quarter} />
       <FormInfo form="130" />
       <Assumptions
         items={[
@@ -324,7 +304,7 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
       <FormAnswers title={t("taxes.incomeTax.incomeTax100.activities")} rows={answers100(tax)} />
       <FormSections sections={layout100(TAX_OPTIONS.simplified)} boxes={annual.boxes} showEmpty={showEmpty} />
       <DocumentsPanel title={t("taxes.incomeTax.incomeTax100.documents")} groups={documents} />
-      <ClaimReview year={year} />
+      <LateGains year={year} />
       <FormInfo form="100" />
       <Assumptions
         items={[

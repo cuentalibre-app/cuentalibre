@@ -16,10 +16,9 @@ import {
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { HelpTip } from "@/components/page";
 import { formatDate } from "@/lib/format";
-import { Button } from "@cuentalibre/ui/components/button";
 import { ClaimPanel } from "./late-claim";
-import { salesStore, useSalesDocuments } from "./sales-store";
-import { clientOf, documentTotals, displayStatus, rectifyingInvoicesOf } from "./sales-model";
+import { useSalesDocuments } from "./sales-store";
+import { currentClaim, clientOf, documentTotals, displayStatus, rectifyingInvoicesOf } from "./sales-model";
 
 export function LateInterest({ doc }: { doc: SalesDocument }) {
   const { t } = useTranslation();
@@ -28,8 +27,8 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
   if (
     !doc.lateClaim &&
     (doc.clientType === "consumer" ||
-      doc.status !== "pending" ||
-      (doc.dueOn && displayStatus(doc, new Date()) !== "overdue"))
+      (!doc.dueOn && doc.status !== "pending") ||
+      (doc.dueOn && displayStatus(doc, new Date()) !== "overdue" && !doc.payments?.some((p) => p.date > doc.dueOn!)))
   )
     return null;
   const unsupported =
@@ -53,7 +52,7 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
       {open && (
         <div className="mt-4 flex flex-col gap-5">
           {doc.lateClaim ? (
-            <ClaimPanel doc={doc} claim={doc.lateClaim} unsupported={unsupported} />
+            <ClaimPanel doc={doc} claim={currentClaim(doc, doc.lateClaim)} unsupported={unsupported} />
           ) : unsupported ? (
             <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
           ) : !doc.dueOn ? (
@@ -203,19 +202,14 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                   ))}
                 </div>
               </details>
-              {revision && (
-                <Button
-                  type="button"
-                  onClick={() =>
-                    salesStore.update(doc.id, {
-                      lateClaim: { agreedRate: rate.trim(), revisions: [revision], entries: [] },
-                    })
-                  }
-                >
-                  {t("claim.register")}
-                </Button>
-              )}
             </div>
+          )}
+          {revision && (
+            <ClaimPanel
+              doc={doc}
+              claim={{ agreedRate: rate.trim(), revisions: [revision], entries: [] }}
+              unsupported={false}
+            />
           )}
         </>
       )}

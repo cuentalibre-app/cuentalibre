@@ -124,8 +124,8 @@ To import an invoice issued by other software with its own number, use the `issu
 For statutory compensation on a domestic, unrectified business invoice with one overdue deadline, confirm eligibility first. Update the issued invoice with the full optional `lateClaim` object. Use ISO dates and integer cents.
 
 - `agreedRate` is an annual percentage string, empty for statutory rates. Append to `revisions` one cumulative assessment at a time with `asOf`, `balance`, `interest`, `recovery` (0 or 4000) and `segments` of `start`, `end`, `principal`, `bps`, `days`, `yearDays`, `interest`. The API recalculates and verifies it. Later dates must increase interest and keep the rate choice and recovery unchanged.
-- Start with empty `entries`. Add or remove one entry per update with `id`, `date`, nonnegative `interest` and `recovery`. Use `kind: "collection"` with `paymentMethodId`, `"waiver"` or `"tax"`. Only principal goes in `payments`. Tax recognition is separate and requires an open quarter and a self-employed issuer. Confirm amounts and dates with the user, especially whether costs are other business income. Interest is reported separately for manual general gains review. Neither amount affects VAT.
-- Clear with `lateClaim: null` only after removing entries. Remove the claim before revising its basis.
+- Include the first settlement immediately. Add or remove one entry per update with `id`, `date`, nonnegative `interest` and `recovery`. Use `kind: "collection"` with `paymentMethodId` or `"waiver"`, in date order. Only principal goes in `payments`. Send `lateClaim: null` to remove the final entry.
+- IRPF is derived. Included costs accrue once on the first overdue day, even with a later waiver. Collected interest is a separate general gain on the collection date unless `agreedOn` specifies when that interest was agreed after the deadline and by collection. Affected tax quarters must be open. Neither amount affects VAT.
 
 Always allowed: `payments` (and `status`, which follows them), `tags`, `attachments`, `privateNotes`.
 

@@ -123,38 +123,55 @@ export function lateInterest({
 }
 
 /** One running claim per operation. Revisions replace the assessed total,
- * never the amounts already collected, waived or recognised for income tax. */
+ * never the amounts already collected, waived. */
 export function claimBalance(claim: {
   revisions: readonly { interest: Cents; recovery: Cents }[];
-  entries: readonly { kind: "collection" | "waiver" | "tax"; interest: Cents; recovery: Cents }[];
+  entries: readonly { kind: "collection" | "waiver"; interest: Cents; recovery: Cents }[];
 }) {
   const latest = claim.revisions.at(-1)!;
   let interest = latest.interest,
     recovery = latest.recovery;
-  let collected = 0,
-    waived = 0,
-    recognizedInterest = 0,
-    recognizedRecovery = 0;
+  let waived = 0;
   for (const e of claim.entries) {
-    if (e.kind === "tax") {
-      recognizedInterest += e.interest;
-      recognizedRecovery += e.recovery;
-      continue;
-    }
     interest = cents(interest - e.interest);
     recovery = cents(recovery - e.recovery);
-    if (e.kind === "collection") collected += e.interest + e.recovery;
-    else waived += e.interest + e.recovery;
+    if (e.kind === "waiver") waived += e.interest + e.recovery;
   }
   const total = cents(interest + recovery);
   return {
     interest,
     recovery,
     total,
-    unrecognizedInterest: cents(latest.interest - recognizedInterest),
-    unrecognizedRecovery: cents(latest.recovery - recognizedRecovery),
-    status: total ? (collected || waived ? "partial" : "claimed") : waived ? "waived" : "paid",
+    status: total ? "partial" : waived ? "waived" : "paid",
   } as const;
+}
+
+// Ley 3/2004 art. 8: one fixed entitlement from the first overdue day.
+// Accrual basis for confirmed, undisputed operations. A later waiver is
+// not an automatic deductible expense. Interest is a separate general gain.
+export function lateIncome(claim?: {
+  revisions: readonly { recovery: Cents; segments: readonly { start: string }[] }[];
+  entries: readonly { id: string; kind: "collection" | "waiver"; date: string; agreedOn?: string; interest: Cents }[];
+}) {
+  if (!claim?.entries.length) return [];
+  const first = claim.revisions[0]!;
+  const rows = claim.entries
+    .filter((e) => e.kind === "collection" && e.interest > 0)
+    .map((e) => ({
+      id: e.id,
+      date: e.agreedOn ?? e.date,
+      interest: e.interest,
+      recovery: cents(0),
+    }));
+  if (first.recovery)
+    rows.push({ id: "recovery", date: first.segments[0]!.start, interest: cents(0), recovery: first.recovery });
+  return rows;
+}
+
+/** Recalculate to the settlement date, ignoring principal payments after that day. */
+export function assessmentAt(input: Parameters<typeof lateInterest>[0]) {
+  const asOf = toIsoDate(input.today);
+  return claimRevision(lateInterest({ ...input, payments: input.payments?.filter((p) => p.date <= asOf) }));
 }
 
 export function claimRevision(result: ReturnType<typeof lateInterest>) {

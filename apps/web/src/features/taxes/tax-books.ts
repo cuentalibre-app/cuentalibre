@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  lateIncome,
   amortizationQuotas,
   type TaxableExpense,
   type TaxablePurchase,
@@ -74,12 +75,9 @@ export function amortizationExpenses(doc: PurchaseInvoice): TaxableExpense[] {
   }));
 }
 
-/** Only explicit tax entries affect the returns, never a request for payment. */
 export function claimIncome(documents: SalesDocument[]) {
   return documents.flatMap((doc) =>
-    doc.kind === "invoice"
-      ? (doc.lateClaim?.entries ?? []).filter((e) => e.kind === "tax").map((e) => ({ ...e, doc }))
-      : [],
+    doc.kind === "invoice" ? lateIncome(doc.lateClaim).map((e) => ({ ...e, id: doc.id + "-" + e.id, doc })) : [],
   );
 }
 

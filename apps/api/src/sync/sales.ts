@@ -5,8 +5,8 @@ import {
   type IssuedSnapshot,
 } from "@cuentalibre/contracts";
 import {
-  lateInterest,
-  claimRevision,
+  lateIncome,
+  assessmentAt,
   SPAIN,
   toIsoDate,
   DEFAULT_RECTIFICATION,
@@ -673,13 +673,21 @@ export async function salesDocumentsById(tx: Tx, organizationId: string, ids: st
   }));
 }
 
-// Keep the assessment immutable. Collection, waiver and IRPF entries have
-// independent timelines, even if the source invoice is already paid.
 async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDocument, next: StoredSalesDocument) {
   const old = current.lateClaim,
     claim = next.lateClaim;
+  const previousIncome = lateIncome(old);
+  const nextIncome = lateIncome(claim);
+  const previousRows = new Set(previousIncome.map(canonical));
+  const nextRows = new Set(nextIncome.map(canonical));
+  const affected = [
+    ...previousIncome.filter((row) => !nextRows.has(canonical(row))),
+    ...nextIncome.filter((row) => !previousRows.has(canonical(row))),
+  ];
+  if (affected.length > 2) invalid("lateClaim: change one entry at a time.");
+  for (const date of new Set(affected.map((row) => row.date))) await checkQuarterOpen(tx, organizationId, date);
   if (!claim) {
-    if (old?.entries.length) invalid("lateClaim: remove entries first.");
+    if ((old?.entries.length ?? 0) > 1) invalid("lateClaim: remove one entry at a time.");
     return;
   }
   if (current.kind !== "invoice" || !current.issued || !current.dueOn)
@@ -721,17 +729,15 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
       (previous && (previous.asOf >= r.asOf || previous.recovery !== r.recovery || previous.interest >= r.interest))
     )
       invalid("lateClaim: invalid assessment.");
-    const expected = claimRevision(
-      lateInterest({
-        ...current,
-        total: current.issued.totals.total,
-        today: new Date(r.asOf + "T12:00:00"),
-        confirmedBusiness: true,
-        singleDeadline: true,
-        agreedRate: claim.agreedRate,
-        includeRecovery: r.recovery > 0,
-      }),
-    );
+    const expected = assessmentAt({
+      ...current,
+      total: current.issued.totals.total,
+      today: new Date(r.asOf + "T12:00:00"),
+      confirmedBusiness: true,
+      singleDeadline: true,
+      agreedRate: claim.agreedRate,
+      includeRecovery: r.recovery > 0,
+    });
     if (canonical(expected) !== canonical(r)) invalid("lateClaim: calculation mismatch.");
   }
   const before = old?.entries ?? [];
@@ -745,10 +751,28 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
   if (changed.length > 1) invalid("lateClaim: change one entry at a time.");
   for (const entry of changed) {
     if (entry.date > today || entry.date <= current.dueOn) invalid("lateClaim: invalid entry date.");
-    if (entry.kind === "tax") {
-      await checkQuarterOpen(tx, organizationId, entry.date);
-      if (after.includes(entry) && (await readSettings(tx, organizationId)).businessProfile.kind !== "selfEmployed")
-        invalid("lateClaim: IRPF only applies to individuals.");
+    if (after.includes(entry)) {
+      const limit = assessmentAt({
+        ...current,
+        total: current.issued.totals.total,
+        today: new Date(entry.date + "T12:00:00"),
+        confirmedBusiness: true,
+        singleDeadline: true,
+        agreedRate: claim.agreedRate,
+        includeRecovery: !!claim.revisions[0]!.recovery,
+      });
+      if (
+        !limit ||
+        before.some((e) => e.date > entry.date) ||
+        after.reduce((sum, e) => sum + e.interest, 0) > limit.interest
+      )
+        invalid("lateClaim: exceeds accrued interest at settlement.");
     }
+    if (
+      entry.kind === "collection" &&
+      entry.agreedOn &&
+      (!entry.interest || entry.agreedOn <= current.dueOn || entry.agreedOn > entry.date)
+    )
+      invalid("lateClaim: invalid interest agreement date.");
   }
 }

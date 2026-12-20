@@ -2,11 +2,11 @@ import { it, expect } from "vitest";
 import { cents, claimRevision, lateInterest, model100, profitAndLoss } from "@cuentalibre/core";
 import type { SalesDocument } from "@cuentalibre/contracts";
 import { initialSalesDocuments } from "@/mocks/sales";
-import { toTaxBooks } from "@/features/taxes/tax-books";
+import { claimIncome, toTaxBooks } from "@/features/taxes/tax-books";
 import { incomeTaxBooks, unifiedBooks, vatBooks } from "@/features/transfer/export-data";
 import { collectPayments } from "@/features/treasury/treasury-model";
 
-it("keeps a collection in cash flows and only confirmed costs in the activity books", () => {
+it("keeps a collection in cash flows and accrued costs in the activity books", () => {
   const date = "2026-01-21";
   const invoice = {
     ...initialSalesDocuments.find((d) => d.kind === "invoice")!,
@@ -35,8 +35,10 @@ it("keeps a collection in cash flows and only confirmed costs in the activity bo
     },
   };
   const docs = [doc];
-  expect(toTaxBooks(docs, [], []).recoveries).toEqual([]);
-  doc.lateClaim!.entries.push({ ...amounts, id: "2", kind: "tax" });
+  expect(claimIncome(docs)).toMatchObject([
+    { date, interest: r.interest },
+    { date: "2026-01-02", recovery: 4000 },
+  ]);
   const books = toTaxBooks(docs, [], []);
   expect(model100(books, 2026, { simplified: false }).boxes["0178"]).toBe(4000);
   expect(profitAndLoss(books, "2026-01-01", "2026-12-31").income).toBe(4000);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "./money";
 import {
+  assessmentAt,
+  lateIncome,
   claimBalance,
   claimRevision,
   lateInterest,
@@ -21,6 +23,11 @@ const invoice = {
 const payment = (date: string, amount: number) => ({ date, amount: cents(amount) });
 
 describe("lateInterest", () => {
+  it("ignores later principal receipts when settling on a past date", () => {
+    expect(assessmentAt({ ...invoice, payments: [payment("2026-08-30", 250000)] })).toEqual(
+      claimRevision(lateInterest(invoice)),
+    );
+  });
   it("starts after the deadline and matches the 45-day example", () => {
     expect(lateInterest({ ...invoice, today: new Date(2026, 6, 15) })).toMatchObject({ error: "deadline" });
     expect(lateInterest({ ...invoice, today: new Date(2026, 6, 16) })).toMatchObject({ days: 1, interest: 71 });
@@ -108,7 +115,7 @@ describe("lateInterest", () => {
   });
 });
 
-it("keeps revisions, settlements and tax recognition independent", () => {
+it("keeps settlements across revisions", () => {
   const revisions = [
     claimRevision(lateInterest(invoice))!,
     claimRevision(lateInterest({ ...invoice, today: new Date(2026, 7, 30) }))!,
@@ -116,14 +123,27 @@ it("keeps revisions, settlements and tax recognition independent", () => {
   const entries = [
     { kind: "collection", interest: cents(3205), recovery: cents(0) },
     { kind: "waiver", interest: cents(0), recovery: cents(4000) },
-    { kind: "tax", interest: cents(3205), recovery: cents(0) },
   ] as const;
   expect(claimBalance({ revisions, entries })).toMatchObject({
     total: 72,
     interest: 72,
     recovery: 0,
     status: "partial",
-    unrecognizedInterest: 72,
   });
   expect(claimBalance({ revisions: revisions.slice(0, 1), entries })).toMatchObject({ total: 0, status: "waived" });
+});
+
+it("books the recovery once at default and interest at agreement or settlement", () => {
+  const revisions = [{ recovery: cents(4000), segments: [{ start: "2025-12-31" }] }];
+  const entry = { id: "a", date: "2026-02-01", kind: "collection", interest: cents(200) } as const;
+  const waiver = { ...entry, id: "w", kind: "waiver" } as const;
+  const recovery = { id: "recovery", date: "2025-12-31", interest: 0, recovery: 4000 };
+  expect(lateIncome({ revisions, entries: [] })).toEqual([]);
+  expect(lateIncome({ revisions, entries: [waiver] })).toEqual([recovery]);
+  expect(lateIncome({ revisions, entries: [entry, { ...entry, id: "b", agreedOn: "2025-12-31" }, waiver] })).toEqual([
+    { id: "a", date: entry.date, interest: 200, recovery: 0 },
+    { id: "b", date: "2025-12-31", interest: 200, recovery: 0 },
+    recovery,
+  ]);
+  expect(lateIncome({ revisions: [{ ...revisions[0]!, recovery: cents(0) }], entries: [waiver] })).toEqual([]);
 });

@@ -58,8 +58,9 @@ El campo opcional `lateClaim` registra una reclamación indemnizatoria de la Ley
 
 - `agreedRate` es el porcentaje anual pactado como texto o una cadena vacía para el legal.
 - `revisions` contiene liquidaciones acumuladas con `asOf`, `balance`, `interest`, `recovery` (0 o 4000) y `segments` con `start`, `end`, `principal`, `bps`, `days`, `yearDays` e `interest`. El servidor verifica el cálculo. Solo puedes añadir una revisión posterior con más intereses sin cambiar el tipo pactado ni la indemnización.
-- `entries` empieza vacío. Cada movimiento tiene `id`, `date`, `interest`, `recovery` y `kind`. Usa `collection` con `paymentMethodId` para cobros, `waiver` para condonaciones o `tax` para IRPF confirmado por el autónomo en trimestre abierto. Las fechas son ISO y los importes céntimos positivos o cero. Añade o quita un movimiento por actualización. El principal va en `payments`.
-- Envía `lateClaim: null` para retirar una reclamación sin movimientos antes de cambiar los datos que determinan el cálculo.
+- `entries` contiene al menos un movimiento con `id`, `date`, `interest`, `recovery` y `kind`. Usa `collection` con `paymentMethodId` para cobros o `waiver` para condonaciones. En cobros con intereses, `agreedOn` indica la fecha opcional del acuerdo posterior al vencimiento y anterior o igual al cobro. Añade o quita un movimiento por actualización, en orden cronológico y sin superar los intereses a esa fecha. El principal va en `payments`.
+- El IRPF se deriva automáticamente. Los 40 € incluidos se anotan una vez al inicio de la mora y los intereses en `agreedOn` o, en su defecto, en `date` del cobro. Los periodos afectados deben estar abiertos.
+- Envía `lateClaim: null` para quitar el último movimiento antes de modificar la base del cálculo.
 
 El estado de una factura sigue a sus cobros: es `paid` cuando los `payments` cubren el total y `pending` mientras no. Para marcarla como cobrada, añade el cobro.
 

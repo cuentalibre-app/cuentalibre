@@ -628,11 +628,16 @@ it("validates and persists a claim independently of the principal", async () => 
   const claim = { agreedRate: "", revisions: [r], entries: [] };
   const update = (changes: Record<string, unknown>) =>
     send(user, [{ type: "update", entity: "salesDocuments", id: invoice.id, changes }]);
-  expect((await update({ lateClaim: { ...claim, revisions: [{ ...r, recovery: 8000 }] } })).status).toBe(400);
-  expect((await update({ lateClaim: claim })).status).toBe(200);
+  expect((await update({ lateClaim: claim })).status).toBe(400);
   const date = r.asOf;
   const paymentMethodId = "transfer";
   const entry = { id: newId(), date, kind: "collection", paymentMethodId, interest: r.interest, recovery: 0 };
+  expect(
+    (await update({ lateClaim: { ...claim, entries: [entry], revisions: [{ ...r, recovery: 8000 }] } })).status,
+  ).toBe(400);
+  for (const change of [{ date: "2026-01-16" }, { agreedOn: "2026-01-15" }, { agreedOn: "2026-01-21" }]) {
+    expect((await update({ lateClaim: { ...claim, entries: [{ ...entry, ...change }] } })).status).toBe(400);
+  }
   expect(
     (
       await update({
@@ -642,13 +647,39 @@ it("validates and persists a claim independently of the principal", async () => 
     ).status,
   ).toBe(200);
   expect(await salesDocuments(user)).toMatchObject([{ status: "paid", lateClaim: { ...claim, entries: [entry] } }]);
-  expect((await update({ lateClaim: null })).status).toBe(400);
+
   expect((await update({ lateClaim: { ...claim, entries: [entry, { ...entry, id: newId() }] } })).status).toBe(400);
 
   const tax = { id: newId(), date, kind: "tax", interest: r.interest, recovery: 4000 };
-  expect((await update({ lateClaim: { ...claim, entries: [entry, tax] } })).status).toBe(200);
+  expect((await update({ lateClaim: { ...claim, entries: [entry, tax] } })).status).toBe(400);
   await send(user, [{ type: "closeQuarter", period: "2026-T1", closedOn: "2026-04-15" }]);
-  expect(await errorCode(await update({ lateClaim: { ...claim, entries: [entry] } }))).toBe("quarter_closed");
+  expect(await errorCode(await update({ lateClaim: null }))).toBe("quarter_closed");
   const waiver = { id: newId(), date, kind: "waiver", interest: 0, recovery: 4000 };
-  expect((await update({ lateClaim: { ...claim, entries: [entry, tax, waiver] } })).status).toBe(200);
+  expect((await update({ lateClaim: { ...claim, entries: [entry, waiver] } })).status).toBe(200);
+});
+
+it("protects the first overdue quarter even for a later recovery waiver", async () => {
+  const user = await seller();
+  const invoice = await issued(
+    user,
+    document(user.norte.id, { issuedOn: "2026-03-01", dueOn: "2026-03-30", clientType: "business" }),
+  );
+  const r = claimRevision(
+    lateInterest({
+      ...invoice,
+      total: invoice.issued!.totals.total,
+      today: new Date(2026, 3, 2),
+      agreedRate: "",
+      includeRecovery: true,
+      singleDeadline: true,
+    }),
+  )!;
+  const waiver = { id: newId(), date: r.asOf, kind: "waiver", interest: 0, recovery: 4000 };
+  const lateClaim = { agreedRate: "", revisions: [r], entries: [waiver] };
+  await send(user, [{ type: "closeQuarter", period: "2026-T1", closedOn: "2026-04-15" }]);
+  expect(
+    await errorCode(
+      await send(user, [{ type: "update", entity: "salesDocuments", id: invoice.id, changes: { lateClaim } }]),
+    ),
+  ).toBe("quarter_closed");
 });

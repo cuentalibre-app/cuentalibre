@@ -201,18 +201,18 @@ export const lateClaimSchema = z
     entries: z
       .array(
         z.discriminatedUnion("kind", [
-          claimEntry.extend({ kind: z.literal("collection"), paymentMethodId: id }),
+          claimEntry.extend({ kind: z.literal("collection"), paymentMethodId: id, agreedOn: isoDate.optional() }),
           claimEntry.extend({ kind: z.literal("waiver") }),
-          claimEntry.extend({ kind: z.literal("tax") }),
         ]),
       )
+      .min(1)
       .max(1000),
   })
   .refine((c) => {
     if (!c.revisions.length) return false;
     const b = claimBalance(c);
     return (
-      Math.min(b.interest, b.recovery, b.unrecognizedInterest, b.unrecognizedRecovery) >= 0 &&
+      Math.min(b.interest, b.recovery) >= 0 &&
       new Set(c.entries.map((e) => e.id)).size === c.entries.length &&
       c.entries.every((e) => e.interest + e.recovery > 0)
     );
