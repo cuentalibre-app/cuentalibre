@@ -2213,6 +2213,22 @@
     }
   },
   "contacts": {
+    "clientType": {
+      "label": "Tipo de cliente",
+      "unspecified": "Sin especificar",
+      "consumer": "Particular",
+      "professional": "Autónomo o profesional",
+      "company": "Empresa o entidad",
+      "publicAdministration": "Administración pública",
+      "help": "Se propone en las nuevas facturas. Puedes cambiarlo en cada operación sin modificar la ficha del cliente.",
+      "transaction": "Elige cómo actúa el cliente en esta operación. Por ejemplo, un autónomo puede comprar como particular.",
+      "bulk": "Clasificar clientes",
+      "bulkHelp": "Elige los clientes y el tipo que quieres asignarles. Sus facturas emitidas se mantendrán igual.",
+      "choose": "Elige un tipo",
+      "short": "Clasificar",
+      "all": "Seleccionar todos",
+      "apply": "Aplicar ({{count}})"
+    },
     "addressMap": {
       "findOnOsm": {
         "message": "HTTP {{status}}"

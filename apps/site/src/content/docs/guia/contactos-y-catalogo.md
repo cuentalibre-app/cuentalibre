@@ -9,6 +9,10 @@ order: 7
 
 Están en **Contactos › Clientes** y **Contactos › Proveedores**. Crea uno con **Nuevo cliente** o **Nuevo proveedor**, o directamente desde una factura al elegir el contacto.
 
+En **Tipo de cliente** elige **Particular**, **Autónomo o profesional**, **Empresa o entidad** o **Administración pública**. Si tienes dudas, déjalo **Sin especificar**. Para cambiar varias fichas a la vez, filtra la lista de clientes, pulsa **Clasificar**, marca los clientes y aplica el tipo elegido.
+
+Cada factura propone el tipo de la ficha. Puedes cambiarlo antes de emitirla si, por ejemplo, un autónomo compra como particular. Editar la ficha después no cambia las facturas emitidas.
+
 En la ficha van:
 
 - **Datos de facturación:** el país, el NIF y el nombre o razón social, y la dirección. El NIF se comprueba (la letra o el dígito de control) y la provincia se rellena con el código postal. Para empresas y autónomos de otros países de la UE, escribe el NIF-IVA con el código del país delante (por ejemplo, DE123456789): al escribirlo se comprueba en el VIES, el censo europeo de operadores intracomunitarios, y si está dado de alta se marca **Inscrito en el VIES** y se rellenan el nombre y la dirección que dé el VIES, si están vacíos (algunos países, como Alemania, no los dan). Sus facturas se proponen como operaciones intracomunitarias, sin IVA. **Comprobar en el VIES**, en el formulario y en la ficha, repite la comprobación; la ficha guarda su fecha y el número de consulta, que sirve de justificante ante Hacienda. Si el VIES no responde, puedes marcar la casilla a mano.

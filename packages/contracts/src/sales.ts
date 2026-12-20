@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { RECTIFICATION_METHODS, RECTIFICATION_REASONS, sameSeriesFormat, seriesMaskProblem } from "@cuentalibre/core";
 import { attachmentSchema, cents, id, isoDate, paymentSchema, rentalLocationSchema } from "./common";
-import { contactSchema } from "./contacts";
+import { clientTypeSchema, contactSchema } from "./contacts";
 import { invoiceLineSchema, invoiceTotalsSchema, operationTypeSchema, withholdingKindSchema } from "./core";
 
 export const salesKindSchema = z.enum(["invoice", "draft", "quote", "deliveryNote"]);
@@ -145,6 +145,8 @@ export const salesDocumentSchema = z.object({
   seriesId: id.optional(),
   /** Empty on drafts and quotes saved without a client. */
   clientId: id.or(z.literal("")),
+  /** Transaction-specific. Omit to inherit on issue, use unspecified to opt out. */
+  clientType: clientTypeSchema.optional(),
   issuedOn: isoDate,
   /** Due date for invoices; "valid until" for quotes. */
   dueOn: isoDate.nullable(),

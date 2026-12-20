@@ -51,6 +51,8 @@ const TAX_ID_PROBLEMS = {
 function checked(role: ContactRole, record: StoredContact): StoredContact {
   if (record.variousClients && role !== "client")
     throw new ApiError(400, "invalid_contact", "variousClients: only clients can have it.");
+  if (record.clientType && role !== "client")
+    throw new ApiError(400, "invalid_contact", "clientType: only clients can have it.");
   const problem = contactTaxIdProblem(record);
   if (problem) {
     // Without a country the tax ID is taken as Spanish, which a foreign one fails

@@ -1,5 +1,6 @@
 import type {
   Attachment,
+  ClientType,
   IncomeType,
   InvoiceSeries,
   IssuedSnapshot,
@@ -73,6 +74,7 @@ export const salesDocument = pgTable(
     seriesId: uuid(),
     /** Null on drafts and quotes without a client. */
     clientId: uuid(),
+    clientType: text().$type<ClientType>(),
     issuedOn: day().notNull(),
     dueOn: day(),
     incomeType: text().$type<IncomeType>().notNull(),

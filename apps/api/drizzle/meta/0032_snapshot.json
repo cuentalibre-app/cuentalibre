@@ -1,6 +1,6 @@
 {
-  "id": "73ce08dd-4e74-4a91-a569-fcd920104f81",
-  "prevId": "4b4157e1-385f-4a22-86d4-398e86bde1e0",
+  "id": "1aeead61-638d-4a3a-a70c-3743dd6da270",
+  "prevId": "73ce08dd-4e74-4a91-a569-fcd920104f81",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2091,6 +2091,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "client_type": {
+          "name": "client_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "address": {
           "name": "address",
           "type": "text",
@@ -3540,6 +3546,12 @@
         "client_id": {
           "name": "client_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_type": {
+          "name": "client_type",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

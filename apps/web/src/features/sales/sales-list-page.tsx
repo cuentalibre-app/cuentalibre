@@ -937,6 +937,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     }
     salesStore.issue({
       ...draft,
+      clientType: draft.clientType ?? client?.clientType,
       kind: "invoice",
       status: "pending",
       number: nextNumber("invoice", draft, current.issuedOn, salesStore.all()),

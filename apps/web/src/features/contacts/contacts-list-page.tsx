@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import {
+  UsersRound,
   ArrowLeftRight,
   Contact as ContactIcon,
   Copy,
@@ -53,6 +54,7 @@ import { attachFile } from "@/data/files";
 import { customFieldLabels } from "./contact-settings-store";
 import { contactActivity, type ActivityRow } from "./contacts-activity";
 import { ROLES, contactPath, downloadVCard, editContactPath, formatAddress } from "./contacts-model";
+import { ClientTypeField, clientTypeLabel } from "./client-type";
 import { contactsStore, useContacts } from "./contacts-store";
 
 const ALL = "all";
@@ -102,6 +104,7 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [sort, setSort] = useState(DEFAULT_SORT);
+  const [classifying, setClassifying] = useState(false);
   const [tagging, setTagging] = useState<Contact | null>(null);
 
   const allRows = useMemo(
@@ -184,6 +187,15 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
               count={extraFilters}
               onToggle={() => setShowFilters((s) => !s)}
             />
+            {role === "client" && (
+              <ToolbarButton
+                icon={UsersRound}
+                text={t("contacts.clientType.short")}
+                label={t("contacts.clientType.bulk")}
+                disabled={!rows.length}
+                onClick={() => setClassifying(true)}
+              />
+            )}
             <ToolbarButton
               icon={Download}
               text={t("contacts.contactsList.contactsListPage.text")}
@@ -272,6 +284,7 @@ export function ContactsListPage({ role }: { role: ContactRole }) {
         </section>
       </Page>
 
+      {role === "client" && classifying && <ClassifyClients rows={rows} onClose={() => setClassifying(false)} />}
       <TagsDialog role={role} contact={tagging} onClose={() => setTagging(null)} />
     </TooltipProvider>
   );
@@ -630,6 +643,72 @@ function RowActions({ role, row, onTags }: { role: ContactRole; row: Row; onTags
       groups={groups}
       trigger={<MoreActionsTrigger label={t("contacts.contactsList.rowActions.label", { name: row.contact.name })} />}
     />
+  );
+}
+
+function ClassifyClients({ rows, onClose }: { rows: Row[]; onClose: () => void }) {
+  const [selected, setSelected] = useState(new Set<string>());
+  const [value, setValue] = useState<Contact["clientType"]>();
+  const all = rows.every(({ contact }) => selected.has(contact.id));
+  const targets = rows.filter(
+    ({ contact }) => selected.has(contact.id) && (contact.clientType ?? "unspecified") !== value,
+  );
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogTitle>{t("contacts.clientType.bulk")}</DialogTitle>
+        <DialogDescription>{t("contacts.clientType.bulkHelp")}</DialogDescription>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={all}
+            onChange={() => setSelected(new Set(all ? [] : rows.map((r) => r.contact.id)))}
+          />
+          {t("contacts.clientType.all")}
+        </label>
+        <div className="max-h-[35dvh] divide-y divide-border overflow-y-auto">
+          {rows.map(({ contact }) => (
+            <label key={contact.id} className="flex cursor-pointer items-center gap-3 py-2 text-sm">
+              <input
+                type="checkbox"
+                checked={selected.has(contact.id)}
+                onChange={() => {
+                  const next = new Set(selected);
+                  if (next.has(contact.id)) next.delete(contact.id);
+                  else next.add(contact.id);
+                  setSelected(next);
+                }}
+              />
+              <span className="min-w-0 break-words">
+                {contact.name}
+                <span className="block text-xs text-muted-foreground">
+                  {contact.taxId} · {clientTypeLabel(contact.clientType)}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <ClientTypeField bulk value={value} onChange={setValue} />
+        <DialogFooter>
+          <Button variant="secondary" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            disabled={!value || !targets.length}
+            onClick={() => {
+              if (value)
+                contactsStore.classify(
+                  targets.map((r) => r.contact.id),
+                  value,
+                );
+              onClose();
+            }}
+          >
+            {t("contacts.clientType.apply", { count: value ? targets.length : selected.size })}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

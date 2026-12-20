@@ -41,6 +41,9 @@ export const viesCheckSchema = z.object({
 });
 export type ViesCheck = z.infer<typeof viesCheckSchema>;
 
+export const clientTypeSchema = z.enum(["unspecified", "consumer", "professional", "company", "publicAdministration"]);
+export type ClientType = z.infer<typeof clientTypeSchema>;
+
 export const contactSchema = z.object({
   id,
   /** Name or company name. */
@@ -52,6 +55,7 @@ export const contactSchema = z.object({
    * unidentified clients. The only contact that may have no tax ID.
    */
   variousClients: z.boolean().optional(),
+  clientType: clientTypeSchema.optional(),
   address: z.string().optional(),
   postalCode: z.string().optional(),
   /** Town (población). */

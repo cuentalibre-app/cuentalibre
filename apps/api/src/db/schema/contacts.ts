@@ -1,4 +1,12 @@
-import type { Attachment, BankAccount, Contact, ContactRole, EInvoiceCodes, ViesCheck } from "@cuentalibre/contracts";
+import type {
+  Attachment,
+  ClientType,
+  BankAccount,
+  Contact,
+  ContactRole,
+  EInvoiceCodes,
+  ViesCheck,
+} from "@cuentalibre/contracts";
 import { sql } from "drizzle-orm";
 import { boolean, check, index, jsonb, numeric, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth";
@@ -21,6 +29,7 @@ export const contact = pgTable(
     name: text().notNull(),
     taxId: text().notNull(),
     variousClients: boolean(),
+    clientType: text().$type<ClientType>(),
     address: text(),
     postalCode: text(),
     city: text(),

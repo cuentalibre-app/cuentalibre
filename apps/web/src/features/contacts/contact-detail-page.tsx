@@ -1,3 +1,4 @@
+import { clientTypeLabel } from "@/features/contacts/client-type";
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
 import { useTranslation, Trans } from "react-i18next";
@@ -297,7 +298,7 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
     ) : null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <InfoCard title={t("contacts.contactDetail.basicInfo.details")} index={0}>
         <Rows
           rows={[
@@ -313,6 +314,9 @@ function BasicInfo({ role, contact }: { role: ContactRole; contact: Contact }) {
                 )}
               </span>,
             ],
+            ...(role === "client"
+              ? [[t("contacts.clientType.label"), clientTypeLabel(contact.clientType)] as [string, ReactNode]]
+              : []),
             [t("common.country"), country],
             ...(isOtherEuCountry(country)
               ? ([

@@ -1,3 +1,4 @@
+import { clientTypeLabel } from "@/features/contacts/client-type";
 import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -121,6 +122,9 @@ export function SalesDocumentDialog({
                       RECTIFICATION_METHODS.find((m) => m.value === current.rectification!.method)?.label,
                     ],
                   ] as [string, ReactNode][])
+                : []),
+              ...(isInvoice
+                ? [[t("contacts.clientType.label"), clientTypeLabel(current.clientType)] as [string, ReactNode]]
                 : []),
               [t("sales.incomeType"), optionLabel(INCOME_TYPE_GROUPS, current.incomeType)],
               [t("common.withholding"), optionLabel(WITHHOLDING_GROUPS, current.withholding)],
