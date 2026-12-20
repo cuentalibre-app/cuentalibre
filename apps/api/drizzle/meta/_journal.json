@@ -225,6 +225,20 @@
       "when": 1796930114861,
       "tag": "0031_contact_vies_check",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797760811015,
+      "tag": "0032_client_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797762220397,
+      "tag": "0033_merge_business_client_types",
+      "breakpoints": true
     }
   ]
 }

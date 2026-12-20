@@ -16,6 +16,7 @@ import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { Notice } from "@/components/page";
 import { Field, GroupedSelect } from "@/features/sales/form-fields";
+import { ClientTypeField } from "./client-type";
 import { AddressMap } from "./address-map";
 import { AddressSearchInput } from "./address-search";
 import type { AddressSuggestion } from "./address-search-model";
@@ -125,6 +126,9 @@ export function IdentityFields({
             <GroupedSelect {...p} value={draft.country} onChange={(v) => set("country", v)} groups={COUNTRY_GROUPS} />
           )}
         </Field>
+        {role === "client" && (
+          <ClientTypeField value={draft.clientType} onChange={(value) => set("clientType", value)} />
+        )}
         {eu && (
           <div className="pb-2">
             <ViesField role={role} draft={draft} set={set} />

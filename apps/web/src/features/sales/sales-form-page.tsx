@@ -1,3 +1,4 @@
+import { ClientTypeField, clientTypeLabel } from "@/features/contacts/client-type";
 import { t } from "@/i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -135,6 +136,7 @@ const NO_CLIENT = "none";
 
 interface FormState {
   clientId: string;
+  clientType: Contact["clientType"];
   number: string;
   series: InvoiceSeries;
   /** Custom series of an invoice; absent for the built-in one of `series`. */
@@ -220,6 +222,7 @@ function initialState(kind: SalesKind, base: SalesDocument | undefined, isCopy: 
 
   return {
     clientId: base?.clientId ?? "",
+    clientType: base?.clientType,
     number,
     series,
     seriesId,
@@ -336,6 +339,7 @@ function withClientDefaults(form: FormState, client: Contact): FormState {
   return {
     ...form,
     clientId: client.id,
+    clientType: undefined,
     withholding: intraEu ? "none" : (client.withholding ?? form.withholding),
     paymentMethodId: client.paymentMethodId ?? form.paymentMethodId,
     operationType,
@@ -420,6 +424,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const substitution = rectifying && form.rectification.method === "substitution" && rectified;
   const client = clients.find((c) => c.id === form.clientId);
   // An issued invoice shows the client as it froze them
+  const keepClientType = issued && existing.clientId === form.clientId;
+  const clientType = keepClientType ? existing.clientType : (form.clientType ?? client?.clientType);
   const frozen = existing?.issued?.client;
   const summaryClient = client && frozen ? { ...client, ...EMPTY_ADDRESS, ...frozen } : client;
   // New lines take the client's default discount
@@ -428,7 +434,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const changeClient = (clientId: string) => {
     const picked = clients.find((c) => c.id === clientId);
     // An existing document, or a substitution, keeps its terms; a new one takes the client's
-    setForm((f) => (picked && !existing && !substitution ? withClientDefaults(f, picked) : { ...f, clientId }));
+    setForm((f) =>
+      picked && !existing && !substitution ? withClientDefaults(f, picked) : { ...f, clientId, clientType: undefined },
+    );
   };
   /** Whether another invoice already rectifies this one: then only by differences, as the server checks. */
   const alreadyRectified = (id: string) =>
@@ -646,6 +654,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       rectifiesId: rectifying ? form.rectifiesId || undefined : undefined,
       rectification: rectifying ? form.rectification : undefined,
       clientId: form.clientId,
+      clientType: asInvoice ? (clientType ?? (issued ? undefined : "unspecified")) : form.clientType,
       issuedOn: form.issuedOn,
       dueOn: KINDS[asKind].dueLabel === null ? null : form.dueOn,
       incomeType: form.incomeType,
@@ -896,6 +905,15 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   )}
                 </Field>
 
+                {(isInvoice || kind === "draft") &&
+                  client &&
+                  (issued ? (
+                    <Field label={t("contacts.clientType.label")}>
+                      {(props) => <Input {...props} readOnly value={clientTypeLabel(clientType)} />}
+                    </Field>
+                  ) : (
+                    <ClientTypeField transaction value={clientType} onChange={(value) => set("clientType", value)} />
+                  ))}
                 {isInvoice ? (
                   <Field
                     label={t("sales.salesForm.number")}
@@ -1346,7 +1364,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             open={creatingClient}
             onOpenChange={setCreatingClient}
             onCreated={(c) => {
-              setForm((f) => (existing ? { ...f, clientId: c.id } : withClientDefaults(f, c)));
+              setForm((f) => (existing ? { ...f, clientId: c.id, clientType: undefined } : withClientDefaults(f, c)));
             }}
           />
           {creatingSeries && (

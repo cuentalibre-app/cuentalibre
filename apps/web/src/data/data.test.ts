@@ -63,6 +63,21 @@ describe("createCollection", () => {
     expect(listener).toHaveBeenCalledOnce();
   });
 
+  it("rolls back a rejected batch without losing other edits", async () => {
+    const backend = fakeBackend();
+    const items = createCollection<Item>("tags", [a, { ...a, id: "other" }]);
+    backend.fail();
+    const rejected = items.updateMany(new Set(["a", "other"]), { count: 9 });
+    expect(items.all().map((item) => item.count)).toEqual([9, 9]);
+    setBackend(localBackend);
+    await items.update("a", { name: "Renamed" });
+    await rejected;
+    expect(items.all()).toEqual([
+      { ...a, name: "Renamed" },
+      { ...a, id: "other" },
+    ]);
+  });
+
   it("undoes only the fields a rejected update changed", async () => {
     const backend = fakeBackend();
     const items = createCollection<Item>("tags", [a]);

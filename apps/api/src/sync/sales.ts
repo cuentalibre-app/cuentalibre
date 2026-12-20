@@ -309,6 +309,8 @@ async function reviseInvoice(
 ) {
   const settings = await readSettings(tx, organizationId);
   const fixed = touched.find((field) => FIXED_WHEN_REVISED.has(field));
+  if (touched.includes("clientType") && !touched.includes("clientId"))
+    invalid("clientType: can't be changed on an issued invoice.");
   if (fixed) invalid(`${fixed}: can't be changed on an issued invoice.`);
   await checkQuarterOpen(tx, organizationId, current.issuedOn);
   if (!record.clientId) invalid("clientId: an invoice needs a client.");
@@ -316,6 +318,8 @@ async function reviseInvoice(
   if (record.lines.length === 0) invalid("lines: an invoice needs at least one line.");
   await checkRectified(tx, organizationId, record, false);
 
+  if (touched.includes("clientId") && !touched.includes("clientType"))
+    record.clientType = client.clientType ?? undefined;
   if (record.issuedOn !== current.issuedOn) {
     await checkQuarterOpen(tx, organizationId, record.issuedOn);
     if (record.issuedOn.slice(0, 4) !== current.issuedOn.slice(0, 4))
@@ -479,6 +483,8 @@ export async function issueInvoice(
   const invoice = {
     ...record,
     kind: "invoice" as const,
+    // Historical imports must not inherit today's client default.
+    clientType: record.clientType ?? (number === undefined ? (client.clientType ?? undefined) : undefined),
     number: number ?? nextInvoiceNumber(series.mask, record.issuedOn, issued),
     // Stated on the invoice, so any later read agrees on it
     ...(record.series === "rectifying" && { rectification: record.rectification ?? DEFAULT_RECTIFICATION }),

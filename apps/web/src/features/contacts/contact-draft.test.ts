@@ -3,6 +3,13 @@ import { fromDraft, toDraft, validateDraft } from "./contact-draft";
 
 const draft = (fields: Partial<ReturnType<typeof toDraft>>) => ({ ...toDraft(undefined), name: "Norte SL", ...fields });
 
+it("only keeps the client type on clients and leaves legacy records unclassified", () => {
+  const form = draft({ clientType: "business" });
+  expect(toDraft(fromDraft("client", form, "1")).clientType).toBe("business");
+  expect(fromDraft("supplier", form, "2").clientType).toBeUndefined();
+  expect(toDraft({ id: "3", name: "Norte", taxId: "B12345674" }).clientType).toBeUndefined();
+});
+
 describe("validateDraft", () => {
   it("needs a valid tax ID", () => {
     expect(validateDraft(draft({ taxId: "" })).taxId).toBe("Introduce un NIF.");

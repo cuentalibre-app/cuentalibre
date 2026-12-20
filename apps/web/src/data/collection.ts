@@ -9,6 +9,7 @@ export interface Collection<T extends { id: string }> {
   use: () => T[];
   add: (item: T) => Promise<void>;
   update: (id: string, changes: Partial<T>) => Promise<void>;
+  updateMany: (ids: Set<string>, changes: Partial<T>) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /**
    * Puts a record in place, new or replacing its current version, and sends
@@ -42,6 +43,26 @@ export function createCollection<T extends { id: string }>(
 
   const insert = (item: T) => (addAt === "start" ? [item, ...items()] : [...items(), item]);
 
+  function updateMany(ids: Set<string>, changes: Partial<T>) {
+    const previous = new Map<string, Partial<T>>();
+    const keys = Object.keys(changes) as (keyof T)[];
+    set(
+      items().map((item) => {
+        if (!ids.has(item.id)) return item;
+        const fields: Partial<T> = {};
+        for (const key of keys) fields[key] = item[key];
+        previous.set(item.id, fields);
+        return { ...item, ...changes };
+      }),
+    );
+    return send(
+      [...previous.keys()].map((id) => ({ type: "update", entity, id, changes })),
+      () => {
+        set(items().map((item) => (previous.has(item.id) ? { ...item, ...previous.get(item.id) } : item)));
+      },
+    );
+  }
+
   return {
     all: items,
     get: (id) => items().find((item) => item.id === id),
@@ -64,16 +85,8 @@ export function createCollection<T extends { id: string }>(
       return send([{ type: "create", entity, data: item }], () => set(items().filter((other) => other.id !== item.id)));
     },
 
-    update(id, changes) {
-      const before = items().find((item) => item.id === id);
-      if (!before) return Promise.resolve();
-      set(items().map((item) => (item.id === id ? { ...item, ...changes } : item)));
-      // Undo only the fields this change touched
-      const previous = Object.fromEntries(Object.keys(changes).map((key) => [key, before[key as keyof T]]));
-      return send([{ type: "update", entity, id, changes }], () =>
-        set(items().map((item) => (item.id === id ? { ...item, ...previous } : item))),
-      );
-    },
+    update: (id, changes) => updateMany(new Set([id]), changes),
+    updateMany,
 
     write(item, commands) {
       const before = items().find((other) => other.id === item.id);

@@ -149,7 +149,7 @@ Dirección: /contactos/clientes
 
 - Botones de arriba: «Nuevo cliente».
 - Menú de tres puntos de cada fila: «Ver ficha», «Editar contacto», «Nueva factura», «Nuevo presupuesto», «Nuevo albarán», «Adjuntar archivos», «Gestionar etiquetas», «Descargar vCard», «Crear por copia», «Copiar como proveedor», «Eliminar contacto».
-- «Filtros», «Descargar en CSV».
+- «Filtros», «Clasificar clientes», «Descargar en CSV».
 
 ## Proveedores
 
@@ -273,7 +273,7 @@ Dirección: /ventas/presupuestos/nuevo
 Dirección: /contactos/clientes/nuevo
 
 - Botones de arriba: «Volver a clientes»; «Crear cliente»; «Más formas de crear»: «Crear y añadir otro».
-- Datos de facturación: NIF (obligatorio) (ayuda: Se comprueba la letra o el dígito de control. Admite NIF, NIE y CIF, con o sin el prefijo ES.), Nombre o razón social (obligatorio), País (ayuda: Decide cómo se valida el NIF y qué tipo de operación se propone en las facturas.).
+- Datos de facturación: NIF (obligatorio) (ayuda: Se comprueba la letra o el dígito de control. Admite NIF, NIE y CIF, con o sin el prefijo ES.), Nombre o razón social (obligatorio), País (ayuda: Decide cómo se valida el NIF y qué tipo de operación se propone en las facturas.), Tipo de cliente (ayuda: Se propone en las nuevas facturas. Puedes cambiarlo en cada operación sin modificar la ficha del cliente.).
 - Dirección: Código postal, Población, Provincia (ayuda: Se rellena con el código postal.), «Ver en el mapa».
 - Datos de contacto: Email (ayuda: Al que se envían las facturas.), Teléfono, Móvil, Fax, Web.
 - Condiciones por defecto: Descuento (ayuda: Se aplica a cada concepto nuevo del documento.), Retención (ayuda: IRPF que te retiene este cliente. Las empresas y autónomos retienen a los profesionales; los particulares no.), Método de cobro; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
@@ -306,7 +306,7 @@ Dirección: /catalogo/productos/nuevo
 Dirección: /ventas/facturas/:id
 
 - Botones de arriba: «Volver a facturas emitidas»; «Configurar factura»; «Nuevo cliente»; «Guardar cambios».
-- Información de la factura: Dirección: Cliente (obligatorio), Número (ayuda: Número que recibió al emitirse.), Serie (obligatorio), Fecha (obligatorio), Vencimiento, «30 días», «60 días», «90 días», «Sin fecha», Tipo de ingreso, Retención.
+- Información de la factura: Dirección: Cliente (obligatorio), Tipo de cliente, Número (ayuda: Número que recibió al emitirse.), Serie (obligatorio), Fecha (obligatorio), Vencimiento, «30 días», «60 días», «90 días», «Sin fecha», Tipo de ingreso, Retención.
 - Conceptos: lo mismo que en Nueva factura.
 - Notas: Notas en la factura, «Nota predefinida», «Gestionar información de la nota», Notas privadas, Etiquetas, «Añadir etiqueta».
 - Opciones avanzadas: Fecha de operación, Tipo de operación, Factura emitida en criterio de caja, Operación de arrendamiento de inmuebles.
@@ -348,7 +348,7 @@ Dirección: /ventas/borradores/nuevo
 Dirección: /ventas/borradores/:id
 
 - Botones de arriba: «Volver a borradores»; «Configurar factura borrador»; «Nuevo cliente»; «Emitir factura»; «Guardar cambios».
-- Información de la factura borrador: Dirección: Cliente, Número (obligatorio), «Obtener número», Serie (obligatorio), Fecha (obligatorio), Fecha de validez, «30 días», «60 días», «90 días», «Sin fecha», Retención.
+- Información de la factura borrador: Dirección: Cliente, Tipo de cliente (ayuda: Elige cómo actúa el cliente en esta operación. Por ejemplo, un autónomo puede comprar como particular.), Número (obligatorio), «Obtener número», Serie (obligatorio), Fecha (obligatorio), Fecha de validez, «30 días», «60 días», «90 días», «Sin fecha», Retención.
 - Conceptos: lo mismo que en Nueva factura.
 - Notas: lo mismo que en Nueva factura borrador.
 - Otros: Idioma, Formato numérico.
@@ -679,7 +679,7 @@ Dirección: /configuracion/ayuda
 Dirección: /contactos/clientes/:id/editar
 
 - Botones de arriba: «Volver a la ficha»; «Guardar cambios».
-- Datos de facturación: lo mismo que en Nuevo proveedor.
+- Datos de facturación: NIF (obligatorio), Nombre o razón social (obligatorio), País, Tipo de cliente.
 - Dirección: lo mismo que en Nuevo proveedor.
 - Datos de contacto: lo mismo que en Nuevo proveedor.
 - Condiciones por defecto: Descuento, Retención, Método de cobro; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.
