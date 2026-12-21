@@ -108,6 +108,19 @@
   background-color: var(--card);
 }
 
+/* Content shown by a user's choice grows in from nothing, like a folded section opening */
+@utility reveal {
+  overflow-y: clip;
+  min-block-size: 0; /* flex items would otherwise refuse to shrink below their content */
+  transition:
+    block-size 260ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+  @starting-style {
+    block-size: 0;
+    opacity: 0;
+  }
+}
+
 /* Popovers slide in from the side they open on */
 @utility popover-motion {
   &[data-side="top"] {

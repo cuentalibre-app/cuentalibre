@@ -247,7 +247,7 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
     );
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg border border-border p-3"
+      className="flex flex-col gap-3 reveal rounded-lg border border-border p-3"
       onKeyDown={(e) => {
         if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
       }}

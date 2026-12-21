@@ -104,7 +104,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
         {t("sales.lateInterest.confirm", { date: formatDate(doc.dueOn!) })}
       </label>
       {confirmed && (
-        <>
+        <div className="flex flex-col gap-5 reveal">
           {!result.error && (
             <label className="flex items-start gap-2.5">
               <input
@@ -183,7 +183,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
           {revision && (
             <ClaimPanel doc={doc} claim={{ agreedRate: "", revisions: [revision], entries: [] }} unsupported={false} />
           )}
-        </>
+        </div>
       )}
     </>
   );
