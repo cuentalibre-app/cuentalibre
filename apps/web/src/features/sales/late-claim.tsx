@@ -30,7 +30,6 @@ import { salesStore } from "./sales-store";
 import { documentTotals, outstandingOf, withPayments } from "./sales-model";
 import { GroupedSelect } from "./form-fields";
 
-type Kind = LateClaim["entries"][number]["kind"];
 type Props = { doc: SalesDocument; claim: LateClaim; rectified?: boolean };
 
 export function ClaimPanel({
@@ -41,7 +40,7 @@ export function ClaimPanel({
   collectionsInTable,
 }: Props & { unsupported: boolean; collectionsInTable?: boolean }) {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<Kind | null>(null);
+  const [collecting, setCollecting] = useState(false);
   const b = claimBalance(claim);
   const principal = outstandingOf(doc);
   const payments = new Map(doc.payments?.map((payment) => [payment.id, payment.amount]));
@@ -69,20 +68,15 @@ export function ClaimPanel({
       {unsupported ? (
         <p>{t("sales.lateInterest.unsupported")}</p>
       ) : (
-        !mode &&
+        !collecting &&
         !!b.total && (
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => setMode("collection")}>
-              {t("claim.collect")}
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => setMode("waiver")}>
-              {t("claim.waive")}
-            </Button>
-          </div>
+          <Button type="button" className="self-start" onClick={() => setCollecting(true)}>
+            {t("claim.collect")}
+          </Button>
         )
       )}
-      {mode && (
-        <EntryEditor key={mode} doc={doc} claim={claim} rectified={rectified} mode={mode} close={() => setMode(null)} />
+      {collecting && (
+        <CollectionEditor doc={doc} claim={claim} rectified={rectified} close={() => setCollecting(false)} />
       )}
 
       {claim.entries
@@ -172,11 +166,10 @@ function UndoClaimEntry({ doc, entry }: { doc: SalesDocument; entry: Entry }) {
 const row = "flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2";
 const control = "w-full sm:w-36";
 
-function EntryEditor({ doc, claim, rectified, mode, close }: Props & { mode: Kind; close: () => void }) {
+function CollectionEditor({ doc, claim, rectified, close }: Props & { close: () => void }) {
   const { t } = useTranslation();
   const today = toIsoDate(new Date());
   const [date, setDate] = useState(today);
-  const [agreedOn, setAgreedOn] = useState("");
   const [method, setMethod] = useState(defaultPaymentMethodId);
   const latest = claim.revisions.at(-1)!;
   const stored = doc.lateClaim;
@@ -198,7 +191,7 @@ function EntryEditor({ doc, claim, rectified, mode, close }: Props & { mode: Kin
       : null;
   const b = claimBalance({ revisions: [assessment ?? latest], entries: claim.entries });
   const limits = {
-    principal: mode === "collection" ? outstandingOf(doc) : cents(0),
+    principal: outstandingOf(doc),
     interest: b.interest,
     recovery: b.recovery,
   };
@@ -213,11 +206,7 @@ function EntryEditor({ doc, claim, rectified, mode, close }: Props & { mode: Kin
     interest = parseEuros(values.interest),
     recovery = parseEuros(values.recovery);
   const valid = (v: Cents | null, max: Cents) => v !== null && v >= 0 && v <= max;
-  const showAgreement = mode === "collection" && interest !== null && interest > 0;
-  const invalidAgreement =
-    showAgreement && !!agreedOn && (!isSupportedDate(agreedOn) || agreedOn <= doc.dueOn! || agreedOn > date);
   const ready =
-    !invalidAgreement &&
     !!assessment &&
     valid(principal, limits.principal) &&
     valid(interest, limits.interest) &&
@@ -225,14 +214,17 @@ function EntryEditor({ doc, claim, rectified, mode, close }: Props & { mode: Kin
     !!(interest || recovery) &&
     date > doc.dueOn! &&
     date <= today &&
-    (mode !== "collection" || !!method);
+    !!method;
   const save = () => {
     if (!ready || !assessment || principal === null || interest === null || recovery === null) return;
-    const entry = { id: newId(), date, interest, recovery };
-    const next: LateClaim["entries"][number] =
-      mode === "collection"
-        ? { ...entry, kind: mode, paymentMethodId: method, ...(showAgreement && agreedOn ? { agreedOn } : {}) }
-        : { ...entry, kind: mode };
+    const entry: Entry = {
+      id: newId(),
+      kind: "collection",
+      date,
+      interest,
+      recovery,
+      paymentMethodId: method,
+    };
     salesStore.update(doc.id, {
       lateClaim: {
         ...claim,
@@ -242,7 +234,7 @@ function EntryEditor({ doc, claim, rectified, mode, close }: Props & { mode: Kin
               ? [...stored.revisions, assessment]
               : stored.revisions
             : [assessment],
-        entries: [...claim.entries, next],
+        entries: [...claim.entries, entry],
       },
       ...(principal
         ? withPayments(doc, [
@@ -272,7 +264,7 @@ function EntryEditor({ doc, claim, rectified, mode, close }: Props & { mode: Kin
         if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
       }}
     >
-      <strong>{t(`claim.${mode}`)}</strong>
+      <strong>{t("claim.collection")}</strong>
 
       <label className={row}>
         {t("common.date")}
@@ -287,40 +279,23 @@ function EntryEditor({ doc, claim, rectified, mode, close }: Props & { mode: Kin
       </label>
       {field("principal", t("claim.invoice"))}
       {field("interest", t("claim.interest"))}
-      {showAgreement && (
-        <label className={row}>
-          {t("claim.agreedOn")}
-          <Input
-            type="date"
-            className={control}
-            min={addDays(doc.dueOn!, 1)}
-            max={date}
-            value={agreedOn}
-            onChange={(e) => setAgreedOn(e.target.value)}
-          />
-        </label>
-      )}
       {field("recovery", t("sales.lateInterest.recovery"))}
-      {mode === "collection" && (
-        <div className={row}>
-          <label htmlFor="claim-method">{t("sales.salesForm.methodCollection")}</label>
-          <GroupedSelect
-            id="claim-method"
-            className={control}
-            value={method}
-            onChange={setMethod}
-            groups={[{ options: paymentMethodOptions(method) }]}
-          />
-        </div>
-      )}
+      <div className={row}>
+        <label htmlFor="claim-method">{t("sales.salesForm.methodCollection")}</label>
+        <GroupedSelect
+          id="claim-method"
+          className={control}
+          value={method}
+          onChange={setMethod}
+          groups={[{ options: paymentMethodOptions(method) }]}
+        />
+      </div>
       {ready ? (
         <strong className="amount">
           {t("claim.sum", { amount: formatEUR(cents((principal ?? 0) + (interest ?? 0) + (recovery ?? 0))) })}
         </strong>
       ) : (
-        <span role="alert">
-          {t(invalidAgreement ? "claim.invalidAgreement" : assessment ? "claim.invalid" : "claim.invalidDate")}
-        </span>
+        <span role="alert">{t(assessment ? "claim.invalid" : "claim.invalidDate")}</span>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={!ready} onClick={save}>
