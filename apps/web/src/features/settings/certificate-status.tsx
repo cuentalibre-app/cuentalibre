@@ -18,7 +18,7 @@ export function CertificateProvider({ children }: { children: ReactNode }) {
     let active = true;
     async function refresh() {
       const methods = await signInMethods();
-      if (!active || methods.billing || !methods.localCertificates) return;
+      if (!active || !methods.certificates) return;
       const result = await api!.status().catch(() => null);
       if (active) update(result);
     }

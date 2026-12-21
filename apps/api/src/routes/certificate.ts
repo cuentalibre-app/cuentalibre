@@ -23,7 +23,7 @@ export function certificateRoutes(config: NonNullable<ReturnType<typeof certific
     middleware: [requireSession, requireOrganization, guard],
     responses: {
       200: {
-        description: "Local certificate status",
+        description: "Certificate status",
         content: { "application/json": { schema: certificateStatusSchema } },
       },
       400: errorContent("Invalid certificate"),
@@ -33,14 +33,14 @@ export function certificateRoutes(config: NonNullable<ReturnType<typeof certific
     },
   };
   return new OpenAPIHono<AppEnv>()
-    .openapi(createRoute({ ...common, method: "get", summary: "Read the local certificate status" }), async (c) =>
+    .openapi(createRoute({ ...common, method: "get", summary: "Read the certificate status" }), async (c) =>
       c.json(await certificateStatus(c.get("db"), c.get("organizationId")), 200),
     )
     .openapi(
       createRoute({
         ...common,
         method: "put",
-        summary: "Install or replace a local certificate",
+        summary: "Install or replace the certificate",
         request: {
           body: {
             required: true,
@@ -72,7 +72,7 @@ export function certificateRoutes(config: NonNullable<ReturnType<typeof certific
       createRoute({
         ...common,
         method: "delete",
-        summary: "Remove a local certificate",
+        summary: "Remove the certificate",
         request: { query: z.object({ organizationId: z.uuid() }) },
       }),
       async (c) => {

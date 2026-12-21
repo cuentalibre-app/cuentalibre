@@ -62,8 +62,8 @@ Una semana y un día antes de que acabe la prueba te avisamos por email, si aún
 
 Si usas cuentalibre en tu propio servidor, no hay planes de pago: lo usas gratis.
 
-## Certificado de VERI*FACTU en una instalación propia
+## Certificado de VERI*FACTU
 
-Si el administrador ha configurado la custodia local de certificados, los propietarios y administradores pueden abrir **Datos de la empresa** y buscar el apartado Certificado de VERI*FACTU. Guarda primero el NIF de la empresa. Pulsa **Añadir certificado**, selecciona el archivo .p12 o .pfx, escribe su contraseña y pulsa **Instalar**. El NIF del titular o de la empresa representada debe coincidir con el de la ficha. Instalar el certificado por sí solo no activa los envíos.
+Cada negocio envía sus registros a la AEAT con su propio certificado. Si la función está disponible en tu cuentalibre, los propietarios y administradores pueden abrir **Datos de la empresa** y buscar el apartado Certificado de VERI*FACTU. Guarda primero el NIF de la empresa. Pulsa **Añadir certificado**, selecciona el archivo .p12 o .pfx, escribe su contraseña y pulsa **Instalar**. El NIF del titular o de la empresa representada debe coincidir con el de la ficha. Instalar el certificado por sí solo no activa los envíos.
 
 Verás el titular, el NIF y la fecha de caducidad. La aplicación avisa cuando quedan 30 y 7 días. Si la instalación tiene correo configurado, también avisa a los propietarios por correo. **Sustituir** conserva el certificado anterior si el nuevo falla. **Retirar** pide confirmación. Si el certificado caduca o se retira, la emisión con VERI*FACTU y los envíos se pausan. Los registros pendientes se conservan para reanudarlos en orden.

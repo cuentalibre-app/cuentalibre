@@ -5,22 +5,24 @@ import { eq } from "drizzle-orm";
 import { certificateWarning, filerTaxId } from "@cuentalibre/core";
 import type { CertificateStatus } from "@cuentalibre/contracts";
 import type { Tx } from "../db/client";
-import { localCertificate as certificates } from "../db/schema";
+import { issuerCertificate as certificates } from "../db/schema";
 import type { Env } from "../env";
 import { ApiError } from "../errors";
 import { readSettings } from "../sync/settings";
+import { cloudProducer } from "./declarations";
 import { certificateCredential } from "./transport";
 
+/** Both deployments keep each business's certificate encrypted; Cloud also needs its producer. */
 export function certificateConfig(env: Env) {
   const {
     VERIFACTU_CERTIFICATE_KEY: key,
     VERIFACTU_TRUSTED_ISSUERS: issuers,
     VERIFACTU_QUALIFIED_POLICIES: policies,
   } = env;
-  if (!key || !issuers || !policies) return null;
+  if (!key || !issuers || !policies || (env.STRIPE_SECRET_KEY && !cloudProducer(env))) return null;
   const url = new URL(env.WEB_ORIGIN);
   if (url.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
-    throw new Error("Local certificate management requires HTTPS");
+    throw new Error("Certificate management requires HTTPS");
   if (key === env.BETTER_AUTH_SECRET) throw new Error("Use a separate certificate encryption key");
   return { key: Buffer.from(key, "base64"), issuers, policies: policies.split(","), environment: env.VERIFACTU_ENV };
 }
@@ -165,7 +167,7 @@ export async function certificateStatus(tx: Tx, organizationId: string): Promise
   };
 }
 
-export function localCredentials(config: Config) {
+export function issuerCertificates(config: Config) {
   return async (tx: Tx, organizationId: string) => {
     const [row] = await tx.select().from(certificates).where(eq(certificates.organizationId, organizationId));
     if (!row || row.expires <= new Date()) return null;

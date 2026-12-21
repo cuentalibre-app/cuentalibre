@@ -50,7 +50,7 @@ export function activationRoutes(origin: string) {
         ...common,
         method: "post",
         responses: { ...common.responses, ...readOnlyError },
-        summary: "Request verification, activate or schedule exit",
+        summary: "Activate or schedule exit",
         middleware: [requireSession, requireOrganization, guard, requireWritable],
         request: { body: { required: true, content: { "application/json": { schema: activationActionSchema } } } },
       }),

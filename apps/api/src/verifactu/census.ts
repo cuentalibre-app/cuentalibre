@@ -1,11 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CensusPair, CensusResult } from "@cuentalibre/contracts";
 import { checkSpanishTaxId, filerTaxId, validVerifactuName } from "@cuentalibre/core";
-import type { Db, Tx } from "../db/client";
+import type { Db } from "../db/client";
 import { censusCheck as cache } from "../db/schema";
 import { ApiError } from "../errors";
 import { readSettings } from "../sync/settings";
-import { AuthorityError, denied, type Authority } from "./authority";
+import { AuthorityError, denied, issuerCredential, type Authority } from "./authority";
 import { required, soapBody, value } from "./response";
 import { escapeXml, soap } from "./xml";
 
@@ -20,33 +20,17 @@ const results = new Map<string, CensusResult>([
   ["no procesado", "unprocessed"],
 ]);
 
-export async function senderCredential(db: Tx, org: string, authority: Authority, issuer: string) {
-  const local = authority.deployment === "selfHosted" ? await authority.local(db, org).catch(denied) : null;
-  if (local && local.organizationId !== org) denied();
-  const cloud = authority.deployment === "cloud";
-  const credential = cloud ? await authority.operator().catch(denied) : local?.credential;
-  const now = new Date();
-  if (
-    !credential ||
-    credential.environment !== (cloud ? authority.env.VERIFACTU_ENV : authority.environment) ||
-    credential.holder !== (cloud ? authority.proxy : issuer) ||
-    !(credential.validFrom <= now && now < credential.validUntil)
-  )
-    denied();
-  return credential;
-}
-
 async function censusSender(db: Db, org: string, authority: Authority | null) {
   if (!authority) denied();
   const issuer = filerTaxId((await readSettings(db, org)).businessProfile.taxId);
   if (!checkSpanishTaxId(issuer).valid) denied();
-  const credential = await senderCredential(db, org, authority, issuer);
+  const { credential } = await issuerCredential(db, authority, org, issuer);
   if (!credential.census) denied();
   return credential.census;
 }
 
 export async function verifyIssuer(db: Db, org: string, authority: Authority, pair: CensusPair) {
-  const credential = await senderCredential(db, org, authority, pair.taxId);
+  const { credential } = await issuerCredential(db, authority, org, pair.taxId);
   // The transport exposes no census endpoint in PRE. Never route fixtures to production.
   if (credential.environment === "test") return;
   if (!credential.census || (await lookup(credential.census, [pair]))[0]?.result !== "identified")

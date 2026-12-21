@@ -145,13 +145,13 @@ export function createApp({
   });
 
   // Not basePath(): OpenAPIHono's copy of the app drops the notFound handler.
-  const localConfig = !billing && authority?.deployment !== "cloud" && !env.STRIPE_SECRET_KEY && certificateConfig(env);
+  const certificates = certificateConfig(env);
   const routes = app
     .route(
       "/v1",
       metaRoutes(
         {
-          ...(localConfig && { localCertificates: true as const }),
+          ...(certificates && { certificates: true as const }),
           google: hasGoogleSignIn(env),
           email: Boolean(mailer),
           billing: Boolean(billing),
@@ -179,7 +179,7 @@ export function createApp({
     declarationRoutes(env, !!billing || !!env.STRIPE_SECRET_KEY || authority?.deployment === "cloud"),
   );
   if (authority) routes.route("/v1", activationRoutes(env.WEB_ORIGIN));
-  if (localConfig) routes.route("/v1", certificateRoutes(localConfig, env.WEB_ORIGIN));
+  if (certificates) routes.route("/v1", certificateRoutes(certificates, env.WEB_ORIGIN));
   if (billing) routes.route("/v1", billingRoutes(billing, env.WEB_ORIGIN, accountMailer));
   if (newsletter) routes.route("/v1", newsletterRoutes(newsletter));
   routes.openAPIRegistry.registerComponent("securitySchemes", "apiKey", {
