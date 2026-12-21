@@ -11,6 +11,7 @@ import {
   DialogClose,
 } from "@cuentalibre/ui/components/dialog";
 import { Input } from "@cuentalibre/ui/components/input";
+import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import type { LateClaim, SalesDocument } from "@cuentalibre/contracts";
 import {
@@ -157,6 +158,10 @@ export function UndoClaimEntry({ doc, entry, compact }: { doc: SalesDocument; en
   );
 }
 
+// One width for every control; phones stack the label above a full-width control
+const row = "flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2";
+const control = "w-full sm:w-56";
+
 function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: () => void }) {
   const { t } = useTranslation();
   const today = toIsoDate(new Date());
@@ -230,11 +235,11 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
   };
   const field = (key: keyof typeof limits, label: string) =>
     limits[key] > 0 && (
-      <label className="flex flex-wrap items-center justify-between gap-2">
+      <label className={row}>
         <span>{label}</span>
         <Input
           inputMode="decimal"
-          className="w-28 text-right amount"
+          className={cn(control, "text-right amount")}
           value={values[key]}
           onChange={(e) => setOverrides({ ...overrides, [key]: e.target.value })}
         />
@@ -249,11 +254,11 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
     >
       <strong>{t(`claim.${mode}`)}</strong>
 
-      <label className="flex flex-wrap items-center justify-between gap-2">
+      <label className={row}>
         {t("common.date")}
         <Input
           type="date"
-          className="w-auto"
+          className={control}
           min={stored?.entries.at(-1)?.date ?? addDays(doc.dueOn!, 1)}
           value={date}
           max={today}
@@ -264,13 +269,16 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
       {field("interest", t("claim.interest"))}
       {field("recovery", t("sales.lateInterest.recovery"))}
       {mode === "collection" && (
-        <GroupedSelect
-          id="claim-method"
-          aria-label={t("sales.salesForm.methodCollection")}
-          value={method}
-          onChange={setMethod}
-          groups={[{ options: paymentMethodOptions(method) }]}
-        />
+        <div className={row}>
+          <label htmlFor="claim-method">{t("sales.salesForm.methodCollection")}</label>
+          <GroupedSelect
+            id="claim-method"
+            className={control}
+            value={method}
+            onChange={setMethod}
+            groups={[{ options: paymentMethodOptions(method) }]}
+          />
+        </div>
       )}
       {ready ? (
         <strong className="amount">
