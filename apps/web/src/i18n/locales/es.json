@@ -3415,7 +3415,7 @@
     },
     "lateInterest": {
       "title": "Intereses de demora",
-      "scope": "Ventas entre profesionales en España sin litigio. Los 40 € se anotan como ingreso desde el primer día de mora, aunque luego los condones. Si hay plazos, concurso o dudas sobre el vencimiento, revisa el caso por separado.",
+      "scope": "Para ventas a empresas y autónomos en España. Los 40 € cuentan como ingreso aunque luego no los cobres.",
       "confirm": "El cliente compró para su negocio o actividad profesional, no como particular. Cumplí lo acordado, el retraso es culpa del cliente y el único vencimiento fue el {{date}}.",
       "rate": "Tipo anual pactado (%)",
       "legal": "Legal",
