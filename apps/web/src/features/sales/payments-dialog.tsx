@@ -15,6 +15,7 @@ import {
 } from "@cuentalibre/ui/components/dialog";
 import { Input } from "@cuentalibre/ui/components/input";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { cn } from "@cuentalibre/ui/lib/cn";
 import { Notice } from "@/components/page";
 import { defaultPaymentMethodId, paymentMethodName, paymentMethodOptions } from "@/features/settings/settings-model";
 import { MethodDialog } from "@/features/settings/method-dialog";
@@ -279,7 +280,7 @@ export function PaymentsDialog({
                   <th className="hidden border-l border-border px-3 py-2 text-left font-semibold sm:table-cell">
                     {words.method}
                   </th>
-                  <th className="w-12 border-l border-border px-3 py-2 first:border-l-0">
+                  <th className="w-12 px-3 py-2">
                     <span className="sr-only">{t("sales.paymentsDialog.operations")}</span>
                   </th>
                 </tr>
@@ -320,11 +321,18 @@ export function PaymentsDialog({
                           )}
                         </td>
                         {breakdown && (
-                          <td className="border-border px-3 py-2.5 font-medium sm:border-l">
-                            {entry ? t("common.total") : t("claim.invoice")}
+                          <td className="border-border px-3 py-2.5 align-top font-medium sm:border-l">
+                            {entry ? t(payment ? "common.total" : "claim.short") : t("claim.invoice")}
                           </td>
                         )}
-                        <td className="border-l border-border px-3 py-1.5 text-right amount">{formatEUR(amount)}</td>
+                        <td
+                          className={cn(
+                            "border-l border-border px-3 text-right amount",
+                            breakdown ? "py-2.5 align-top font-medium" : "py-1.5",
+                          )}
+                        >
+                          {formatEUR(amount)}
+                        </td>
                         <td
                           rowSpan={lines.length + 1}
                           className="hidden border-l border-border px-3 py-2.5 align-top wrap-anywhere sm:table-cell"
@@ -347,7 +355,7 @@ export function PaymentsDialog({
                       </tr>
                       {lines.map(({ label, value }) => (
                         <tr key={label} className="text-xs text-muted-foreground">
-                          <td className="border-border px-3 pb-2 whitespace-nowrap sm:border-l">{label}</td>
+                          <td className="border-border pr-3 pb-2 pl-6 whitespace-nowrap sm:border-l">{label}</td>
                           <td className="border-l border-border px-3 pb-2 text-right amount">{formatEUR(value)}</td>
                         </tr>
                       ))}

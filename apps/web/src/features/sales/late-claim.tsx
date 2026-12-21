@@ -167,7 +167,7 @@ function UndoClaimEntry({ doc, entry }: { doc: SalesDocument; entry: Entry }) {
 
 // One width for every control; phones stack the label above a full-width control
 const row = "flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2";
-const control = "w-full sm:w-56";
+const control = "w-full sm:w-36";
 
 function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: () => void }) {
   const { t } = useTranslation();
