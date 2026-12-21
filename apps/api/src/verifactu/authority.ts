@@ -1,7 +1,6 @@
 import { checkSpanishTaxId, type VerifactuEnvironment } from "@cuentalibre/core";
 import { ApiError } from "../errors";
 import type { Tx } from "../db/client";
-import type { Env } from "../env";
 import { system, type Producer, type Installation } from "./record";
 
 /** A server-side credential handle. No keys or credentials are part of the sync protocol. */
@@ -16,7 +15,7 @@ export interface Credential {
 
 export interface Activation {
   exit?: string | null;
-  /** Changes only after fresh proof of sender authority, including credential replacement. */
+  /** Changes each time the business activates. */
   verificationId: string;
   organizationId: string;
   issuer: string;
@@ -33,41 +32,18 @@ export interface Activation {
   };
 }
 
-interface Grant {
-  verified: boolean;
-  organizationId: string;
-  issuer: string;
-  proxy: string;
-  power: string;
-  validFrom: Date;
-  validUntil: Date;
-  revoked: boolean;
-}
-
 type Lookup<T> = (tx: Tx, organizationId: string) => Promise<T | null>;
 
-/** Supplied only by trusted server configuration and the verified activation store (#264, #265, #269). */
-export type Authority = {
+/** Supplied only by trusted server configuration and the stores of activations, certificates and declarations. */
+export interface Authority {
+  deployment: Installation["deployment"];
+  environment: VerifactuEnvironment;
   activation: Lookup<Activation>;
   declaration?: Lookup<Activation["declaration"]>;
-} & (
-  | {
-      deployment: "cloud";
-      env: Pick<
-        Env,
-        "VERIFACTU_ENV" | "VERIFACTU_PRODUCER_NAME" | "VERIFACTU_PRODUCER_NIF" | "VERIFACTU_PRODUCER_ADDRESS"
-      >;
-      proxy: string;
-      operator: () => Promise<Credential | null>;
-      grant: Lookup<Grant>;
-    }
-  | {
-      deployment: "selfHosted";
-      environment: VerifactuEnvironment;
-      profile: (tx: Tx) => Promise<Producer | null>;
-      local: Lookup<{ organizationId: string; credential: Credential; fingerprint?: string }>;
-    }
-);
+  producer: (tx: Tx) => Promise<Producer | null>;
+  /** The business's own certificate. Nothing else may authenticate its requests. */
+  certificate: Lookup<{ organizationId: string; credential: Credential; fingerprint: string }>;
+}
 
 export class AuthorityError extends ApiError {
   constructor() {
@@ -77,6 +53,21 @@ export class AuthorityError extends ApiError {
 
 export function denied(): never {
   throw new AuthorityError();
+}
+
+/** Reads the certificate on every use, so a removed, expired or foreign one never sends. */
+export async function issuerCredential(tx: Tx, authority: Authority, organizationId: string, issuer: string) {
+  const stored = await authority.certificate(tx, organizationId).catch(denied);
+  const now = new Date();
+  if (
+    !stored ||
+    stored.organizationId !== organizationId ||
+    stored.credential.environment !== authority.environment ||
+    stored.credential.holder !== issuer ||
+    !(stored.credential.validFrom <= now && now < stored.credential.validUntil)
+  )
+    denied();
+  return stored;
 }
 
 export async function authorize(tx: Tx, authority: Authority, organizationId: string, issuer: string, at: Date) {
@@ -90,51 +81,8 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     !(active.activeFrom <= at)
   )
     denied();
-  let verificationId = active.verificationId;
-  let credential: Credential | null;
-  let producer: Producer | null;
-  let environment: VerifactuEnvironment;
-  let sender: string;
-  if (authority.deployment === "cloud") {
-    const env = authority.env;
-    environment = env.VERIFACTU_ENV;
-    producer = {
-      name: env.VERIFACTU_PRODUCER_NAME ?? "",
-      taxId: env.VERIFACTU_PRODUCER_NIF ?? "",
-      address: env.VERIFACTU_PRODUCER_ADDRESS ?? "",
-    };
-    sender = authority.proxy;
-    credential = await authority.operator().catch(denied);
-    const grant = await authority.grant(tx, organizationId);
-    const now = new Date();
-    if (
-      !grant ||
-      grant.organizationId !== organizationId ||
-      grant.issuer !== issuer ||
-      grant.proxy !== sender ||
-      grant.power !== "IZ860" ||
-      !grant.verified ||
-      grant.revoked ||
-      !(grant.validFrom <= now && now < grant.validUntil)
-    )
-      denied();
-  } else {
-    environment = authority.environment;
-    producer = await authority.profile(tx);
-    sender = issuer;
-    const local = await authority.local(tx, organizationId).catch(denied);
-    if (!local || local.organizationId !== organizationId) denied();
-    credential = local.credential;
-    if (local.fingerprint) verificationId += "/" + local.fingerprint;
-  }
-  const now = new Date();
-  if (
-    !credential ||
-    credential.environment !== environment ||
-    credential.holder !== sender ||
-    !(credential.validFrom <= now && now < credential.validUntil)
-  )
-    denied();
+  const { credential, fingerprint } = await issuerCredential(tx, authority, organizationId, issuer);
+  const producer = await authority.producer(tx);
   const d = active.declaration;
   if (
     !producer ||
@@ -155,12 +103,13 @@ export async function authorize(tx: Tx, authority: Authority, organizationId: st
     denied();
   const installation: Installation = {
     deployment: authority.deployment,
-    sender,
     installation: active.installation,
     multiple: active.multiple,
     declarationId: d.id,
     producer,
-    environment,
+    environment: authority.environment,
   };
+  // Replacing the certificate counts as a new verification, so it clears an AEAT denial
+  const verificationId = `${active.verificationId}/${fingerprint}`;
   return { installation, credential, verificationId, exit: active.exit };
 }

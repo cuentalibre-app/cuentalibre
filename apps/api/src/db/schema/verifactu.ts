@@ -99,7 +99,7 @@ export const censusCheck = pgTable(
   (t) => [primaryKey({ columns: [t.organizationId, t.taxId, t.name] })],
 );
 
-export const localCertificate = pgTable("verifactu_certificate", {
+export const issuerCertificate = pgTable("verifactu_certificate", {
   organizationId: uuid()
     .primaryKey()
     .references(() => organization.id, { onDelete: "cascade" }),
@@ -111,7 +111,6 @@ export const localCertificate = pgTable("verifactu_certificate", {
   notified: integer(),
 });
 
-/** Internal evidence is never returned through sync or organization settings. */
 export const activation = pgTable("verifactu_activation", {
   organizationId: uuid()
     .primaryKey()
@@ -121,12 +120,7 @@ export const activation = pgTable("verifactu_activation", {
   name: text().notNull(),
   region: text().notNull(),
   environment: text().notNull(),
-  proxy: text(),
   requestedBy: text().notNull(),
-  evidence: text(),
-  reviewedAt: timestamp({ withTimezone: true }),
-  validFrom: timestamp({ withTimezone: true }),
-  validUntil: timestamp({ withTimezone: true }),
   verificationId: uuid(),
   activeFrom: timestamp({ withTimezone: true }),
   declarationId: text(),

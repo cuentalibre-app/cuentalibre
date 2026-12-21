@@ -1,4 +1,4 @@
-import { currentDeclaration, localProfile } from "./verifactu/declarations";
+import { cloudProducer, currentDeclaration, localProfile } from "./verifactu/declarations";
 import { serve } from "@hono/node-server";
 import { createAiProvider, createChatProvider } from "./ai";
 import { loadHelpPrompt } from "./ai/help-guide";
@@ -11,10 +11,9 @@ import { createAccountMailer, createMailer } from "./email/mailer";
 import { emailHandler } from "./email/messages";
 import { loadEnv } from "./env";
 import { handleUncaughtErrors, startErrorReporting, stopErrorReporting } from "./error-reporting";
-import { storedActivation, verifiedGrant } from "./verifactu/activation";
+import { storedActivation } from "./verifactu/activation";
 import type { Authority } from "./verifactu/authority";
-import { certificateConfig, localCredentials } from "./verifactu/certificate";
-import { operatorCredentials } from "./verifactu/operator";
+import { certificateConfig, issuerCertificates } from "./verifactu/certificate";
 import { startReminders } from "./verifactu/reminders";
 import { deliveryHandler } from "./verifactu/worker";
 import { startWorker } from "./outbox/worker";
@@ -31,28 +30,16 @@ const accountMailer = createAccountMailer(env);
 const billing = createBilling(env);
 const chatProvider = createChatProvider(env);
 const newsletter = createNewsletter(env);
-const localConfig = !billing && !env.STRIPE_SECRET_KEY && certificateConfig(env);
-// #269 must supply a current declaration before either deployment can issue.
-const authority: Authority | null = localConfig
-  ? {
-      deployment: "selfHosted",
-      environment: localConfig.environment,
-      local: localCredentials(localConfig),
-      activation: async () => null,
-      profile: localProfile,
-      declaration: (tx) => currentDeclaration(tx, "selfHosted", env),
-    }
-  : billing && env.VERIFACTU_PRODUCER_NIF && env.VERIFACTU_PRODUCER_NAME
-    ? {
-        deployment: "cloud",
-        env,
-        proxy: env.VERIFACTU_PRODUCER_NIF,
-        operator: operatorCredentials(env),
-        declaration: (tx) => currentDeclaration(tx, "cloud", env),
-        grant: verifiedGrant,
-        activation: async () => null,
-      }
-    : null;
+const certificates = certificateConfig(env);
+const deployment = env.STRIPE_SECRET_KEY ? "cloud" : "selfHosted";
+const authority: Authority | null = certificates && {
+  deployment,
+  environment: certificates.environment,
+  certificate: issuerCertificates(certificates),
+  producer: deployment === "cloud" ? async () => cloudProducer(env) : localProfile,
+  declaration: (tx) => currentDeclaration(tx, deployment, env),
+  activation: async () => null,
+};
 if (authority) authority.activation = storedActivation(authority);
 const app = createApp({
   authority,
@@ -73,7 +60,7 @@ const app = createApp({
 });
 
 const stopReminders =
-  localConfig && accountMailer ? startReminders(db, accountMailer, env.HA_AVISOS_WEBHOOK) : async () => {};
+  certificates && accountMailer ? startReminders(db, accountMailer, env.HA_AVISOS_WEBHOOK) : async () => {};
 const stopWorker = startWorker(db, {
   verifactu: deliveryHandler(db, authority, env.HA_AVISOS_WEBHOOK),
   email: emailHandler(db, storage, mailer),
