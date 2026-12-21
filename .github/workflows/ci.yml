@@ -13,28 +13,13 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # Three jobs run side by side; check, at the end, is the one pull requests require.
+  build:
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.affected.outputs.api }}
       web: ${{ steps.affected.outputs.web }}
       site: ${{ steps.affected.outputs.site }}
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_USER: cuentalibre
-          POSTGRES_PASSWORD: cuentalibre
-          POSTGRES_DB: cuentalibre
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U cuentalibre"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 15
-    env:
-      TEST_DATABASE_URL: postgres://cuentalibre:cuentalibre@localhost:5432/cuentalibre_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,15 +31,16 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
+      # Turbo's cache from earlier runs: packages that didn't change skip their tasks
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-build-${{ github.sha }}
+          restore-keys: turbo-build-
       - run: pnpm install --frozen-lockfile
       # Known vulnerabilities in what ships; advisories to skip go in pnpm-workspace.yaml (auditConfig)
       - run: pnpm audit --prod --audit-level high
       - run: pnpm typecheck
-      - run: pnpm test
-      # The guide's screen inventory, which the help chat answers from, must match the app
-      - run: pnpm --filter @cuentalibre/web exec playwright install --with-deps --only-shell chromium
-      # Writes the page again and shows what changed, if anything
-      - run: pnpm --filter @cuentalibre/web screens && git diff --exit-code -- apps/site/src/content/docs/guia/pantallas.md
       - run: pnpm build
         env:
           SITE_URL: https://cuentalibre.es
@@ -92,6 +78,8 @@ jobs:
             if [ "$app" = api ] && ! git diff --quiet "$TURBO_SCM_BASE" HEAD -- deploy; then changed=true; fi
             echo "$app=$changed" | tee -a "$GITHUB_OUTPUT"
           done
+      # Entries no run has written for a week go, so the cache doesn't grow forever
+      - run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
       - name: Keep the site build for the deploy job
         if: steps.affected.outputs.site == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -99,6 +87,73 @@ jobs:
           name: site-dist
           path: apps/site/dist
           retention-days: 1
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: cuentalibre
+          POSTGRES_PASSWORD: cuentalibre
+          POSTGRES_DB: cuentalibre
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cuentalibre"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://cuentalibre:cuentalibre@localhost:5432/cuentalibre_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      # Turbo's cache from earlier runs: packages that didn't change skip their tasks
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-test-${{ github.sha }}
+          restore-keys: turbo-test-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # Entries no run has written for a week go, so the cache doesn't grow forever
+      - run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
+
+  # The guide's screen inventory, which the help chat answers from, must match the app
+  screens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @cuentalibre/web exec playwright install --with-deps --only-shell chromium
+      # Writes the page again and shows what changed, if anything
+      - run: pnpm --filter @cuentalibre/web screens && git diff --exit-code -- apps/site/src/content/docs/guia/pantallas.md
+
+  check:
+    needs: [build, test, screens]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ needs.build.outputs.api }}
+      web: ${{ needs.build.outputs.web }}
+      site: ${{ needs.build.outputs.site }}
+    steps:
+      - name: All checks passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
 
   # Every merge goes to staging first; production only takes what the promote workflow sends it.
   deploy-staging-api:
