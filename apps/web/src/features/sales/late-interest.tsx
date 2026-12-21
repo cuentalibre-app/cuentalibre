@@ -48,24 +48,22 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
           <HelpTip>{t("sales.lateInterest.scope")}</HelpTip>
         </span>
       </summary>
-      {open && (
-        <div className="mt-4 flex flex-col gap-5">
-          {doc.lateClaim ? (
-            <ClaimPanel doc={doc} claim={currentClaim(doc, doc.lateClaim)} unsupported={unsupported} />
-          ) : unsupported ? (
-            <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
-          ) : !doc.dueOn ? (
-            <p className="m-0">
-              {t("sales.lateInterest.noDueDate")}{" "}
-              <a href={latePaymentDeadlineLaw} target="_blank" rel="noreferrer" className="underline">
-                {t("sales.lateInterest.deadlineLaw")}
-              </a>
-            </p>
-          ) : (
-            <Estimate doc={doc} />
-          )}
-        </div>
-      )}
+      <div className="mt-4 flex flex-col gap-5">
+        {doc.lateClaim ? (
+          <ClaimPanel doc={doc} claim={currentClaim(doc, doc.lateClaim)} unsupported={unsupported} />
+        ) : unsupported ? (
+          <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
+        ) : !doc.dueOn ? (
+          <p className="m-0">
+            {t("sales.lateInterest.noDueDate")}{" "}
+            <a href={latePaymentDeadlineLaw} target="_blank" rel="noreferrer" className="underline">
+              {t("sales.lateInterest.deadlineLaw")}
+            </a>
+          </p>
+        ) : (
+          <Estimate doc={doc} />
+        )}
+      </div>
     </details>
   );
 }
@@ -183,11 +181,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
             </div>
           )}
           {revision && (
-            <ClaimPanel
-              doc={doc}
-              claim={{ agreedRate: "", revisions: [revision], entries: [] }}
-              unsupported={false}
-            />
+            <ClaimPanel doc={doc} claim={{ agreedRate: "", revisions: [revision], entries: [] }} unsupported={false} />
           )}
         </>
       )}

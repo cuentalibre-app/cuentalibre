@@ -124,6 +124,28 @@
   }
 }
 
+/* Folded sections slide open instead of jumping; browsers without ::details-content open at once */
+@layer base {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    opacity: 0;
+    transition:
+      block-size 260ms var(--ease-out),
+      opacity 200ms var(--ease-out),
+      content-visibility 260ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
 @layer base {
   @media (prefers-reduced-motion: reduce) {
     *,
