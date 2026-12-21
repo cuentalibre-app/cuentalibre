@@ -75,15 +75,31 @@ it("isolates deployment archives and requires the installation administrator and
     ).status,
   ).toBe(200);
   expect((await status(db, organizationId, authority)).state).toBe("active");
-  const version = system.version;
+  const { version } = system;
+  const redeclare = async (changes: object) => {
+    const { history } = await read();
+    const body = { ...input, revision: history[0]!.id, document: { ...document, ...changes } };
+    expect((await post(body)).status).toBe(200);
+  };
+  const state = async () => (await status(db, organizationId, authority)).state;
   try {
     Object.assign(system, { version: "next" });
     expect((await read()).current).toBeNull();
-    expect((await status(db, organizationId, authority)).state).toBe("suspended");
+    expect(await state()).toBe("suspended");
     expect((await issuance(db, organizationId, authority)).allowed).toBe(false);
+    // Once the producer declares the new version, the business goes on without activating again
+    await redeclare(template("selfHosted"));
+    expect(await state()).toBe("active");
+    expect((await issuance(db, organizationId, authority)).allowed).toBe(true);
   } finally {
     Object.assign(system, { version });
   }
+  await redeclare({ producer: { ...producer, address: "Calle Nueva 2, 28001 Madrid, España" } });
+  expect(await state()).toBe("active");
+  // Another producer is not who the business activated with
+  await redeclare({ producer: { ...producer, taxId: "12345678Z" } });
+  expect(await state()).toBe("suspended");
+  const latest = await read();
   const second = await addOrganization(user, "Second");
   expect((await status(db, second.id, authority)).state).toBe("inactive");
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -95,19 +111,20 @@ it("isolates deployment archives and requires the installation administrator and
   } finally {
     vi.useRealTimers();
   }
-  expect((await declarations(db, "selfHosted", config, second.id, "other")).current).toBe(first.current);
+  expect((await declarations(db, "selfHosted", config, second.id, "other")).current).toBe(latest.current);
   expect(
     (
       await post({
         ...input,
-        revision: first.current,
+        revision: latest.current,
         document: { ...document, producer: { ...producer, name: "Nuevo" } },
       })
     ).status,
   ).toBe(200);
   const next = await read();
-  expect(next.current).not.toEqual(first.current);
-  expect(next.history[1]).toEqual(first.history[0]);
+  expect(next.current).not.toEqual(latest.current);
+  expect(next.history.slice(1)).toEqual(latest.history);
+  expect(next.history.at(-1)).toEqual(first.history[0]);
   const cloud = {
     ...env,
     VERIFACTU_PRODUCER_NAME: producer.name,
