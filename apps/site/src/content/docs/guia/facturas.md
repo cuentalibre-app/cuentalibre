@@ -80,13 +80,15 @@ Se aplica el tipo legal de cada semestre. Desmarca los 40 € si ya los contabil
 
 Pulsa **Cobrar con demora** para repartir lo recibido entre factura, intereses y costes. Si solo te pagan la factura, utiliza el cobro habitual. También puedes abrir la demora después de cobrar la factura fuera de plazo. Usa **Condonar demora** para perdonar todo o parte de los intereses y costes. El principal se conserva. Si sigue pendiente, puede generar más intereses.
 
+En **Gestión de cobros**, la tabla muestra el total de cada cobro con demora y lo desglosa en factura, intereses y costes de cobro. Si cobras la demora por separado, aparece en otra fila. Las condonaciones siguen en **Intereses de demora**.
+
 Si te equivocas, pulsa **Deshacer** junto al cobro o la condonación. Si registraste la factura y la demora juntas, elige **Todo el cobro** si no recibiste el pago o **Solo la demora** si te pagaron únicamente la factura. Después puedes corregir los importes o condonar la demora. Si solo querías cobrar la factura, basta con dejar la demora sin registrar.
 
 El cálculo se actualiza al elegir la fecha. Introduce los movimientos por orden de fecha. Si hubo un acuerdo previo sobre los intereses, indica cuándo se fijó su importe. Al guardar se aplica la [imputación al IRPF](/docs/guia/impuestos#demora-en-el-cobro-de-facturas).
 
 <picture>
   <source media="(max-width: 600px)" srcset="/guia/demora-movil.webp" />
-  <img loading="lazy" src="/guia/demora.webp" alt="Demora con el saldo pendiente de la factura, los intereses y los costes de cobro" />
+  <img loading="lazy" src="/guia/demora.webp" alt="Cobro con demora desglosado en factura, intereses y costes de cobro" />
 </picture>
 
 ## Corregir o borrar una factura emitida

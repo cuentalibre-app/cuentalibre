@@ -1,9 +1,9 @@
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { amountOutstanding, newId, toIsoDate, type Cents } from "@cuentalibre/core";
-import type { Payment } from "@cuentalibre/contracts";
+import { amountOutstanding, cents, newId, toIsoDate, type Cents } from "@cuentalibre/core";
+import type { LateClaim, Payment } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import {
   Dialog,
@@ -24,6 +24,22 @@ import { Field, GroupedSelect } from "./form-fields";
 
 /** Collections of an issued invoice, or payments of a received one: only the wording changes. */
 export type PaymentSide = "collection" | "payment";
+
+type Collection = Extract<LateClaim["entries"][number], { kind: "collection" }>;
+
+// Join only the two parts of the same receipt. Charges never reduce the invoice balance.
+function paymentRows(payments: Payment[], collections: Collection[]) {
+  const byId = new Map(collections.map((entry) => [entry.id, entry]));
+  const rows = payments.map((payment) => {
+    const entry = byId.get(payment.id);
+    byId.delete(payment.id);
+    return { payment, entry };
+  });
+  if (!collections.length) return rows;
+  return [...rows, ...Array.from(byId.values(), (entry) => ({ payment: undefined, entry }))].sort((a, b) =>
+    (a.payment ?? a.entry).date.localeCompare((b.payment ?? b.entry).date),
+  );
+}
 
 const WORDS: Record<
   PaymentSide,
@@ -90,7 +106,8 @@ export function PaymentsDialog({
   status,
   onChange,
   onOpenChange,
-  removeAction,
+  lateCollections = [],
+  undoCollection,
   children,
 }: {
   side: PaymentSide;
@@ -101,12 +118,14 @@ export function PaymentsDialog({
   status: ReactNode;
   onChange: (payments: Payment[]) => void;
   onOpenChange: (open: boolean) => void;
-  removeAction?: (payment: Payment) => ReactNode;
+  lateCollections?: Collection[];
+  undoCollection?: (entry: Collection) => ReactNode;
   /** More about the invoice, after the payments. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const words = WORDS[side];
+  const rows = paymentRows(payments, lateCollections);
   const pending = amountOutstanding(
     total,
     payments.map((p) => p.amount),
@@ -233,7 +252,7 @@ export function PaymentsDialog({
           <h3 id="pagos-realizados" className="m-0 border-b border-border px-3 py-2.5 text-sm font-semibold">
             {words.list}
           </h3>
-          {payments.length === 0 ? (
+          {rows.length === 0 ? (
             <p className="m-0 px-3 py-4 text-center text-sm text-muted-foreground">{words.none}</p>
           ) : (
             <table className="w-full border-collapse text-sm">
@@ -254,35 +273,58 @@ export function PaymentsDialog({
                 </tr>
               </thead>
               <tbody>
-                {payments.map((p) => (
-                  <tr key={p.id} className="border-t border-border">
-                    <td className="px-3 py-1.5">
-                      {formatDate(p.date)}
-                      <div className="text-xs wrap-anywhere text-muted-foreground sm:hidden">
-                        {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
-                      </div>
-                    </td>
-                    <td className="border-l border-border px-3 py-1.5 text-right amount first:border-l-0">
-                      {formatEUR(p.amount)}
-                    </td>
-                    <td className="hidden border-l border-border px-3 py-1.5 wrap-anywhere sm:table-cell">
-                      {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
-                    </td>
-                    <td className="px-1.5 py-1 text-right">
-                      {removeAction?.(p) ?? (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t("sales.paymentsDialog.remove", { noun: words.noun, date: formatDate(p.date) })}
-                          onClick={() => save(payments.filter((x) => x.id !== p.id))}
-                          className="hover:text-destructive"
-                        >
-                          <Trash2 strokeWidth={1.8} aria-hidden="true" />
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {rows.map(({ payment, entry }) => {
+                  const p = payment ?? entry;
+                  const amount = cents((payment?.amount ?? 0) + (entry?.interest ?? 0) + (entry?.recovery ?? 0));
+                  const detail = (label: string, value: Cents) =>
+                    value !== 0 && (
+                      <tr className="text-xs text-muted-foreground">
+                        <td className="px-3 pb-1.5">{label}</td>
+                        <td className="border-l border-border px-3 pb-1.5 text-right amount">{formatEUR(value)}</td>
+                        <td className="hidden border-l border-border sm:table-cell" />
+                        <td />
+                      </tr>
+                    );
+                  return (
+                    <Fragment key={p.id}>
+                      <tr className="border-t border-border">
+                        <td className="px-3 py-1.5">
+                          {formatDate(p.date)}
+                          <div className="text-xs wrap-anywhere text-muted-foreground sm:hidden">
+                            {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
+                          </div>
+                        </td>
+                        <td className="border-l border-border px-3 py-1.5 text-right amount first:border-l-0">
+                          {formatEUR(amount)}
+                        </td>
+                        <td className="hidden border-l border-border px-3 py-1.5 wrap-anywhere sm:table-cell">
+                          {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
+                        </td>
+                        <td className="px-1.5 py-1 text-right">
+                          {entry ? (
+                            undoCollection?.(entry)
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t("sales.paymentsDialog.remove", {
+                                noun: words.noun,
+                                date: formatDate(p.date),
+                              })}
+                              onClick={() => save(payments.filter((x) => x.id !== p.id))}
+                              className="hover:text-destructive"
+                            >
+                              <Trash2 strokeWidth={1.8} aria-hidden="true" />
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                      {entry && payment && detail(t("claim.invoice"), payment.amount)}
+                      {entry && detail(t("claim.interest"), entry.interest)}
+                      {entry && detail(t("sales.lateInterest.recovery"), entry.recovery)}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           )}

@@ -33,7 +33,12 @@ import { GroupedSelect } from "./form-fields";
 type Kind = LateClaim["entries"][number]["kind"];
 type Props = { doc: SalesDocument; claim: LateClaim };
 
-export function ClaimPanel({ doc, claim, unsupported }: Props & { unsupported: boolean }) {
+export function ClaimPanel({
+  doc,
+  claim,
+  unsupported,
+  collectionsInTable,
+}: Props & { unsupported: boolean; collectionsInTable?: boolean }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<Kind | null>(null);
   const b = claimBalance(claim);
@@ -76,19 +81,21 @@ export function ClaimPanel({ doc, claim, unsupported }: Props & { unsupported: b
       )}
       {mode && <EntryEditor key={mode} doc={doc} claim={claim} mode={mode} close={() => setMode(null)} />}
 
-      {claim.entries.map((e) => (
-        <div key={e.id} className="border-t border-border pt-2">
-          <div className="flex flex-wrap items-center justify-between">
-            <strong>
-              {t(`claim.${e.kind}`)} · {formatDate(e.date)}
-            </strong>
-            <UndoClaimEntry doc={doc} entry={e} />
+      {claim.entries
+        .filter((e) => !collectionsInTable || e.kind === "waiver")
+        .map((e) => (
+          <div key={e.id} className="border-t border-border pt-2">
+            <div className="flex flex-wrap items-center justify-between">
+              <strong>
+                {t(`claim.${e.kind}`)} · {formatDate(e.date)}
+              </strong>
+              <UndoClaimEntry doc={doc} entry={e} />
+            </div>
+            {e.kind === "collection" && paymentMethodName(e.paymentMethodId)}
+            {!!e.interest && row(t("claim.interest"), e.interest)}
+            {!!e.recovery && row(t("sales.lateInterest.recovery"), e.recovery)}
           </div>
-          {e.kind === "collection" && paymentMethodName(e.paymentMethodId)}
-          {!!e.interest && row(t("claim.interest"), e.interest)}
-          {!!e.recovery && row(t("sales.lateInterest.recovery"), e.recovery)}
-        </div>
-      ))}
+        ))}
     </div>
   );
 }

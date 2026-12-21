@@ -59,14 +59,12 @@ export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
       total={total}
       payments={current.payments ?? []}
       status={<Badge tone={status.tone}>{status.label}</Badge>}
-      removeAction={(payment) => {
-        const entry = current.lateClaim?.entries.find((e) => e.kind === "collection" && e.id === payment.id);
-        return entry && <UndoClaimEntry doc={current} entry={entry} compact />;
-      }}
+      lateCollections={current.lateClaim?.entries.filter((e) => e.kind === "collection")}
+      undoCollection={(entry) => <UndoClaimEntry doc={current} entry={entry} compact />}
       onChange={(next) => salesStore.update(current.id, withPayments(current, next))}
       onOpenChange={onOpenChange}
     >
-      <LateInterest doc={current} />
+      <LateInterest doc={current} collectionsInTable />
     </PaymentsDialog>
   );
 }

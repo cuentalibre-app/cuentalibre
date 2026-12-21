@@ -19,7 +19,7 @@ import { ClaimPanel } from "./late-claim";
 import { useSalesDocuments } from "./sales-store";
 import { currentClaim, clientOf, documentTotals, displayStatus, rectifyingInvoicesOf } from "./sales-model";
 
-export function LateInterest({ doc }: { doc: SalesDocument }) {
+export function LateInterest({ doc, collectionsInTable }: { doc: SalesDocument; collectionsInTable?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(!!doc.lateClaim);
   const documents = useSalesDocuments();
@@ -50,7 +50,12 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
       </summary>
       <div className="mt-4 flex flex-col gap-5">
         {doc.lateClaim ? (
-          <ClaimPanel doc={doc} claim={currentClaim(doc, doc.lateClaim)} unsupported={unsupported} />
+          <ClaimPanel
+            collectionsInTable={collectionsInTable}
+            doc={doc}
+            claim={currentClaim(doc, doc.lateClaim)}
+            unsupported={unsupported}
+          />
         ) : unsupported ? (
           <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
         ) : !doc.dueOn ? (
