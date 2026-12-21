@@ -162,7 +162,6 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
   const today = toIsoDate(new Date());
   const [date, setDate] = useState(today);
   const [method, setMethod] = useState(defaultPaymentMethodId);
-  const [agreedOn, setAgreedOn] = useState("");
   const latest = claim.revisions.at(-1)!;
   const stored = doc.lateClaim;
   const prior = stored?.revisions.at(-1);
@@ -197,7 +196,6 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
   const valid = (v: Cents | null, max: Cents) => v !== null && v >= 0 && v <= max;
   const ready =
     !!assessment &&
-    (!agreedOn || (!!interest && agreedOn > doc.dueOn! && agreedOn <= date)) &&
     valid(principal, limits.principal) &&
     valid(interest, limits.interest) &&
     valid(recovery, limits.recovery) &&
@@ -209,9 +207,7 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
     if (!ready || !assessment || principal === null || interest === null || recovery === null) return;
     const entry = { id: newId(), date, interest, recovery };
     const next: LateClaim["entries"][number] =
-      mode === "collection"
-        ? { ...entry, kind: mode, paymentMethodId: method, ...(agreedOn ? { agreedOn } : {}) }
-        : { ...entry, kind: mode };
+      mode === "collection" ? { ...entry, kind: mode, paymentMethodId: method } : { ...entry, kind: mode };
     salesStore.update(doc.id, {
       lateClaim: {
         ...claim,
@@ -267,19 +263,6 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
       {field("principal", t("claim.invoice"))}
       {field("interest", t("claim.interest"))}
       {field("recovery", t("sales.lateInterest.recovery"))}
-      {mode === "collection" && limits.interest > 0 && (
-        <details>
-          <summary className="cursor-pointer text-sm">{t("claim.agreement")}</summary>
-          <Input
-            aria-label={t("claim.agreedOn")}
-            type="date"
-            value={agreedOn}
-            min={addDays(doc.dueOn!, 1)}
-            max={date}
-            onChange={(e) => setAgreedOn(e.target.value)}
-          />
-        </details>
-      )}
       {mode === "collection" && (
         <GroupedSelect
           id="claim-method"

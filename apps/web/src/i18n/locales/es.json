@@ -3354,8 +3354,6 @@
     }
   },
   "claim": {
-    "agreement": "¿Se acordaron los intereses antes del cobro?",
-    "agreedOn": "Fecha del acuerdo de intereses",
     "partial": "Parcialmente saldada",
     "paid": "Cobrada",
     "waived": "Cerrada con condonación",
