@@ -107,6 +107,7 @@ export function PaymentsDialog({
   status,
   onChange,
   onOpenChange,
+  validatePayment,
   lateCollections = [],
   removeCollection,
   children,
@@ -119,6 +120,7 @@ export function PaymentsDialog({
   status: ReactNode;
   onChange: (payments: Payment[]) => void;
   onOpenChange: (open: boolean) => void;
+  validatePayment?: (date: string, amount: Cents) => string | undefined;
   lateCollections?: Collection[];
   removeCollection?: (entry: Collection) => void;
   /** More about the invoice, after the payments. */
@@ -144,7 +146,7 @@ export function PaymentsDialog({
       ? t("sales.paymentsDialog.error.message", { lowerCase: words.amount.toLowerCase() })
       : Math.sign(parsed) !== Math.sign(total) || Math.abs(parsed) > Math.abs(pending)
         ? t("sales.paymentsDialog.error.pending", { noun: words.noun, eUR: formatEUR(pending) })
-        : undefined;
+        : validatePayment?.(date, parsed);
 
   const save = (next: Payment[]) => {
     onChange(next);

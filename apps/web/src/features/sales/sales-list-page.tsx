@@ -70,6 +70,7 @@ import {
   clientOf,
   displayStatus,
   currentClaim,
+  rectifyingInvoicesOf,
   documentTotals,
   defaultSeries,
   deleteBlocker,
@@ -868,9 +869,9 @@ function StatusBadge({ doc, status }: { doc: SalesDocument; status: StatusKey })
         className="cursor-pointer rounded-md border-0 bg-transparent p-0 transition-opacity hover:opacity-75"
       >
         {badge}
-        {doc.lateClaim && claimBalance(currentClaim(doc, doc.lateClaim)).total > 0 && (
-          <span className="block text-xs font-medium text-primary">{t("claim.short")}</span>
-        )}
+        {doc.lateClaim &&
+          claimBalance(currentClaim(doc, doc.lateClaim, rectifyingInvoicesOf(doc.id, salesStore.all()).length > 0))
+            .total > 0 && <span className="block text-xs font-medium text-primary">{t("claim.short")}</span>}
       </button>
       {open && <PaymentDialog doc={doc} onOpenChange={setOpen} />}
     </>

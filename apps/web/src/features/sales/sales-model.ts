@@ -882,7 +882,8 @@ export const SURCHARGE_OPTIONS: Option[] = SURCHARGE_RATES.map((r) => ({
   },
 }));
 
-export function currentClaim(doc: SalesDocument, claim: NonNullable<SalesDocument["lateClaim"]>) {
+export function currentClaim(doc: SalesDocument, claim: NonNullable<SalesDocument["lateClaim"]>, rectified: boolean) {
+  if (rectified) return claim;
   const latest = claim.revisions.at(-1)!;
   const revision = claimRevision(
     lateInterest({

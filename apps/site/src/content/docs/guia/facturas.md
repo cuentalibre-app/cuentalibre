@@ -82,9 +82,11 @@ Pulsa **Cobrar con demora** para repartir lo recibido entre factura, intereses y
 
 En **Gestión de cobros**, la tabla muestra el total de cada cobro con demora y lo desglosa en factura, intereses y costes de cobro. Si cobras la demora por separado, aparece en otra fila. Las condonaciones siguen en **Intereses de demora**.
 
+Si emites una rectificativa, puedes cobrar o condonar la demora que ya habías liquidado. Deja de acumular intereses. Para corregir un cobro que reduce la demora ya liquidada, deshaz primero los movimientos de demora.
+
 La papelera elimina el cobro de inmediato. Si registraste la factura y la demora juntas, se eliminan ambas partes del cobro. Si las registraste por separado, solo se elimina el cobro de la fila que elijas. Para anular una condonación, pulsa **Deshacer** junto a ella.
 
-El cálculo se actualiza al elegir la fecha. Introduce los movimientos por orden de fecha. Si hubo un acuerdo previo sobre los intereses, indica cuándo se fijó su importe. Al guardar se aplica la [imputación al IRPF](/docs/guia/impuestos#demora-en-el-cobro-de-facturas).
+El cálculo se actualiza al elegir la fecha. Introduce los movimientos por orden de fecha. Si hubo un acuerdo previo sobre los intereses, indica cuándo se fijó su importe en **Fecha de acuerdo**. Al guardar se aplica la [imputación al IRPF](/docs/guia/impuestos#demora-en-el-cobro-de-facturas).
 
 <picture>
   <source media="(max-width: 600px)" srcset="/guia/demora-movil.webp" />

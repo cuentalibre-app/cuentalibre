@@ -179,3 +179,20 @@ export function claimRevision(result: ReturnType<typeof lateInterest>) {
   const { asOf, interest, recovery, segments, balance } = result;
   return { asOf, interest, recovery, segments, balance };
 }
+
+/** A correction must not leave more charges assessed than the principal accrued. */
+export function supportsAssessment(
+  invoice: Pick<Parameters<typeof lateInterest>[0], "payments" | "total" | "issuedOn" | "dueOn" | "clientType">,
+  claim: { agreedRate: string; revisions: readonly { asOf: string; interest: Cents; recovery: Cents }[] },
+) {
+  const latest = claim.revisions.at(-1)!;
+  const limit = assessmentAt({
+    ...invoice,
+    today: new Date(latest.asOf + "T12:00:00"),
+    confirmedBusiness: true,
+    singleDeadline: true,
+    agreedRate: claim.agreedRate,
+    includeRecovery: !!latest.recovery,
+  });
+  return !!limit && limit.interest >= latest.interest && limit.recovery >= latest.recovery;
+}

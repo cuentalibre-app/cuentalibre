@@ -30,8 +30,8 @@ export function LateInterest({ doc, collectionsInTable }: { doc: SalesDocument; 
       (doc.dueOn && displayStatus(doc, new Date()) !== "overdue" && !doc.payments?.some((p) => p.date > doc.dueOn!)))
   )
     return null;
+  const rectified = rectifyingInvoicesOf(doc.id, documents).length > 0;
   const unsupported =
-    rectifyingInvoicesOf(doc.id, documents).length > 0 ||
     doc.series === "rectifying" ||
     doc.clientType === "publicAdministration" ||
     doc.operationType !== "national" ||
@@ -53,10 +53,11 @@ export function LateInterest({ doc, collectionsInTable }: { doc: SalesDocument; 
           <ClaimPanel
             collectionsInTable={collectionsInTable}
             doc={doc}
-            claim={currentClaim(doc, doc.lateClaim)}
+            claim={currentClaim(doc, doc.lateClaim, rectified)}
             unsupported={unsupported}
+            rectified={rectified}
           />
-        ) : unsupported ? (
+        ) : unsupported || rectified ? (
           <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
         ) : !doc.dueOn ? (
           <p className="m-0">

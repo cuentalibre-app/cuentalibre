@@ -6,6 +6,7 @@ import {
 } from "@cuentalibre/contracts";
 import {
   lateIncome,
+  supportsAssessment,
   assessmentAt,
   SPAIN,
   toIsoDate,
@@ -271,7 +272,8 @@ export async function updateSalesDocument(
   const { issued: _, ...record } = parse(mergeChanges(storedSalesDocumentSchema, current, changes));
   await checkAttachments(tx, organizationId, record.attachments, current.attachments);
 
-  if ("lateClaim" in changes) await checkClaim(tx, organizationId, current, record);
+  if ("lateClaim" in changes || ("payments" in changes && record.lateClaim))
+    await checkClaim(tx, organizationId, current, record);
   if (current.kind === "invoice") {
     const touched = touchedFields<StoredSalesDocument>(current, record, changes);
     if (
@@ -692,6 +694,17 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
   }
   if (current.kind !== "invoice" || !current.issued || !current.dueOn)
     invalid("lateClaim: expected an issued invoice with a due date.");
+  const invoice = { ...next, total: current.issued.totals.total };
+  if (old && !supportsAssessment(invoice, old)) invalid("lateClaim: undo the claim before reducing accrued charges.");
+  const before = old?.entries ?? [];
+  const after = claim.entries;
+  const previousEntries = new Set(before.map(canonical));
+  const nextEntries = new Set(after.map(canonical));
+  const changed = [
+    ...before.filter((e) => !nextEntries.has(canonical(e))),
+    ...after.filter((e) => !previousEntries.has(canonical(e))),
+  ];
+  if (changed.length > 1) invalid("lateClaim: change one entry at a time.");
   const history = old?.revisions ?? [];
   const added = claim.revisions.length - history.length;
   if (
@@ -729,9 +742,13 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
       (previous && (previous.asOf >= r.asOf || previous.recovery !== r.recovery || previous.interest >= r.interest))
     )
       invalid("lateClaim: invalid assessment.");
+    const entry = changed[0];
+    const combinedId =
+      entry?.kind === "collection" && after.includes(entry) && entry.date === r.asOf ? entry.id : undefined;
     const expected = assessmentAt({
-      ...current,
-      total: current.issued.totals.total,
+      ...invoice,
+      // The revision precedes the principal part of the same collection.
+      payments: next.payments?.filter((p) => p.id !== combinedId || p.date !== r.asOf),
       today: new Date(r.asOf + "T12:00:00"),
       confirmedBusiness: true,
       singleDeadline: true,
@@ -740,21 +757,11 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
     });
     if (canonical(expected) !== canonical(r)) invalid("lateClaim: calculation mismatch.");
   }
-  const before = old?.entries ?? [];
-  const after = claim.entries;
-  const previousEntries = new Set(before.map(canonical));
-  const nextEntries = new Set(after.map(canonical));
-  const changed = [
-    ...before.filter((e) => !nextEntries.has(canonical(e))),
-    ...after.filter((e) => !previousEntries.has(canonical(e))),
-  ];
-  if (changed.length > 1) invalid("lateClaim: change one entry at a time.");
   for (const entry of changed) {
     if (entry.date > today || entry.date <= current.dueOn) invalid("lateClaim: invalid entry date.");
     if (after.includes(entry)) {
       const limit = assessmentAt({
-        ...current,
-        total: current.issued.totals.total,
+        ...invoice,
         today: new Date(entry.date + "T12:00:00"),
         confirmedBusiness: true,
         singleDeadline: true,

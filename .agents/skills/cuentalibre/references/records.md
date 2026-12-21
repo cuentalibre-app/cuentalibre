@@ -125,6 +125,7 @@ For statutory compensation on a domestic, unrectified business invoice with one 
 
 - `agreedRate` is an annual percentage string, empty for statutory rates. Append to `revisions` one cumulative assessment at a time with `asOf`, `balance`, `interest`, `recovery` (0 or 4000) and `segments` of `start`, `end`, `principal`, `bps`, `days`, `yearDays`, `interest`. The API recalculates and verifies it. Later dates must increase interest and keep the rate choice and recovery unchanged.
 - Include the first settlement immediately. Add or remove one entry per update with `id`, `date`, nonnegative `interest` and `recovery`. Use `kind: "collection"` with `paymentMethodId` or `"waiver"`, in date order. Only principal goes in `payments`. Send `lateClaim: null` to remove the final entry.
+- Validation uses the updated principal payments. Undo claim entries before correcting payments that would reduce accrued charges below the recorded assessment. After rectification, settle only the existing balance without appending revisions.
 - IRPF is derived. Included costs accrue once on the first overdue day, even with a later waiver. Collected interest is a separate general gain on the collection date unless `agreedOn` specifies when that interest was agreed after the deadline and by collection. Affected tax quarters must be open. Neither amount affects VAT.
 
 Always allowed: `payments` (and `status`, which follows them), `tags`, `attachments`, `privateNotes`.

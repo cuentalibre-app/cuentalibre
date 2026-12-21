@@ -1,3 +1,4 @@
+import { supportsAssessment } from "@cuentalibre/core";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
@@ -59,6 +60,20 @@ export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
       total={total}
       payments={current.payments ?? []}
       status={<Badge tone={status.tone}>{status.label}</Badge>}
+      validatePayment={(date, amount) =>
+        current.lateClaim &&
+        date &&
+        !supportsAssessment(
+          {
+            ...current,
+            total,
+            payments: [...(current.payments ?? []), { date, amount }],
+          },
+          current.lateClaim,
+        )
+          ? t("claim.reduceClaim")
+          : undefined
+      }
       lateCollections={current.lateClaim?.entries.filter((e) => e.kind === "collection")}
       removeCollection={(entry) => removeClaimEntry(current, entry)}
       onChange={(next) => salesStore.update(current.id, withPayments(current, next))}

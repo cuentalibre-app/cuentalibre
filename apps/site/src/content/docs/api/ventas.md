@@ -60,7 +60,8 @@ El campo opcional `lateClaim` registra una reclamación indemnizatoria de la Ley
 - `revisions` contiene liquidaciones acumuladas con `asOf`, `balance`, `interest`, `recovery` (0 o 4000) y `segments` con `start`, `end`, `principal`, `bps`, `days`, `yearDays` e `interest`. El servidor verifica el cálculo. Solo puedes añadir una revisión posterior con más intereses sin cambiar el tipo pactado ni la indemnización.
 - `entries` contiene al menos un movimiento con `id`, `date`, `interest`, `recovery` y `kind`. Usa `collection` con `paymentMethodId` para cobros o `waiver` para condonaciones. En cobros con intereses, `agreedOn` indica la fecha opcional del acuerdo posterior al vencimiento y anterior o igual al cobro. Añade o quita un movimiento por actualización, en orden cronológico y sin superar los intereses a esa fecha. El principal va en `payments`.
 - El IRPF se deriva automáticamente. Los 40 € incluidos se anotan una vez al inicio de la mora y los intereses en `agreedOn` o, en su defecto, en `date` del cobro. Los periodos afectados deben estar abiertos.
-- Envía `lateClaim: null` para quitar el último movimiento antes de modificar la base del cálculo.
+- Si se emite una rectificativa, puedes cobrar o condonar el saldo ya liquidado sin añadir revisiones.
+- Se comprueban los cobros de principal de la misma actualización. Si una corrección reduce la demora por debajo de lo liquidado, deshaz primero los movimientos de demora. Envía `lateClaim: null` para quitar el último.
 
 El estado de una factura sigue a sus cobros: es `paid` cuando los `payments` cubren el total y `pending` mientras no. Para marcarla como cobrada, añade el cobro.
 
