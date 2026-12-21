@@ -107,7 +107,7 @@ export function PaymentsDialog({
   onChange,
   onOpenChange,
   lateCollections = [],
-  undoCollection,
+  removeCollection,
   children,
 }: {
   side: PaymentSide;
@@ -119,12 +119,13 @@ export function PaymentsDialog({
   onChange: (payments: Payment[]) => void;
   onOpenChange: (open: boolean) => void;
   lateCollections?: Collection[];
-  undoCollection?: (entry: Collection) => ReactNode;
+  removeCollection?: (entry: Collection) => void;
   /** More about the invoice, after the payments. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const words = WORDS[side];
+  const breakdown = lateCollections.length > 0;
   const rows = paymentRows(payments, lateCollections);
   const pending = amountOutstanding(
     total,
@@ -258,9 +259,20 @@ export function PaymentsDialog({
             <table className="w-full border-collapse text-sm">
               <thead className="bg-muted text-xs text-foreground">
                 <tr>
-                  <th className="border-l border-border px-3 py-2 text-left font-semibold first:border-l-0">
+                  <th
+                    className={
+                      breakdown
+                        ? "hidden px-3 py-2 text-left font-semibold sm:table-cell"
+                        : "px-3 py-2 text-left font-semibold"
+                    }
+                  >
                     {t("common.date")}
                   </th>
+                  {breakdown && (
+                    <th className="border-border px-3 py-2 text-left font-semibold sm:border-l">
+                      {t("common.concept")}
+                    </th>
+                  )}
                   <th className="border-l border-border px-3 py-2 text-right font-semibold first:border-l-0">
                     {t("sales.paymentsDialog.quantity")}
                   </th>
@@ -276,52 +288,69 @@ export function PaymentsDialog({
                 {rows.map(({ payment, entry }) => {
                   const p = payment ?? entry;
                   const amount = cents((payment?.amount ?? 0) + (entry?.interest ?? 0) + (entry?.recovery ?? 0));
-                  const detail = (label: string, value: Cents) =>
-                    value !== 0 && (
-                      <tr className="text-xs text-muted-foreground">
-                        <td className="px-3 pb-1.5">{label}</td>
-                        <td className="border-l border-border px-3 pb-1.5 text-right amount">{formatEUR(value)}</td>
-                        <td className="hidden border-l border-border sm:table-cell" />
-                        <td />
-                      </tr>
-                    );
+                  const method = paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod");
+                  const dateLabel = formatDate(p.date);
+                  const lines = entry
+                    ? [
+                        { label: t("claim.invoice"), value: payment?.amount ?? cents(0) },
+                        { label: t("claim.interest"), value: entry.interest },
+                        { label: t("sales.lateInterest.recovery"), value: entry.recovery },
+                      ].filter((line) => line.value)
+                    : [];
                   return (
                     <Fragment key={p.id}>
+                      {breakdown && (
+                        <tr className="border-t border-border bg-muted/50 sm:hidden">
+                          <td colSpan={3} className="px-3 py-2 text-xs">
+                            <span className="font-medium">{dateLabel}</span> ·{" "}
+                            <span className="wrap-anywhere text-muted-foreground">{method}</span>
+                          </td>
+                        </tr>
+                      )}
                       <tr className="border-t border-border">
-                        <td className="px-3 py-1.5">
-                          {formatDate(p.date)}
-                          <div className="text-xs wrap-anywhere text-muted-foreground sm:hidden">
-                            {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
-                          </div>
-                        </td>
-                        <td className="border-l border-border px-3 py-1.5 text-right amount first:border-l-0">
-                          {formatEUR(amount)}
-                        </td>
-                        <td className="hidden border-l border-border px-3 py-1.5 wrap-anywhere sm:table-cell">
-                          {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
-                        </td>
-                        <td className="px-1.5 py-1 text-right">
-                          {entry ? (
-                            undoCollection?.(entry)
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={t("sales.paymentsDialog.remove", {
-                                noun: words.noun,
-                                date: formatDate(p.date),
-                              })}
-                              onClick={() => save(payments.filter((x) => x.id !== p.id))}
-                              className="hover:text-destructive"
-                            >
-                              <Trash2 strokeWidth={1.8} aria-hidden="true" />
-                            </Button>
+                        <td
+                          rowSpan={lines.length + 1}
+                          className={
+                            breakdown ? "hidden px-3 py-2.5 align-top whitespace-nowrap sm:table-cell" : "px-3 py-1.5"
+                          }
+                        >
+                          {dateLabel}
+                          {!breakdown && (
+                            <div className="text-xs wrap-anywhere text-muted-foreground sm:hidden">{method}</div>
                           )}
                         </td>
+                        {breakdown && (
+                          <td className="border-border px-3 py-2.5 font-medium sm:border-l">
+                            {entry ? t("common.total") : t("claim.invoice")}
+                          </td>
+                        )}
+                        <td className="border-l border-border px-3 py-1.5 text-right amount">{formatEUR(amount)}</td>
+                        <td
+                          rowSpan={lines.length + 1}
+                          className="hidden border-l border-border px-3 py-2.5 align-top wrap-anywhere sm:table-cell"
+                        >
+                          {method}
+                        </td>
+                        <td rowSpan={lines.length + 1} className="px-1.5 py-1 text-right align-top">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("sales.paymentsDialog.remove", { noun: words.noun, date: dateLabel })}
+                            onClick={() =>
+                              entry ? removeCollection?.(entry) : save(payments.filter((x) => x.id !== p.id))
+                            }
+                            className="hover:text-destructive"
+                          >
+                            <Trash2 strokeWidth={1.8} aria-hidden="true" />
+                          </Button>
+                        </td>
                       </tr>
-                      {entry && payment && detail(t("claim.invoice"), payment.amount)}
-                      {entry && detail(t("claim.interest"), entry.interest)}
-                      {entry && detail(t("sales.lateInterest.recovery"), entry.recovery)}
+                      {lines.map(({ label, value }) => (
+                        <tr key={label} className="text-xs text-muted-foreground">
+                          <td className="border-border px-3 pb-2 whitespace-nowrap sm:border-l">{label}</td>
+                          <td className="border-l border-border px-3 pb-2 text-right amount">{formatEUR(value)}</td>
+                        </tr>
+                      ))}
                     </Fragment>
                   );
                 })}

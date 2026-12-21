@@ -31,7 +31,7 @@ import { useEmailTemplates } from "./email-templates-store";
 import { Field, GroupedSelect } from "./form-fields";
 import { STATUS, clientOf, displayStatus, documentFileName, documentTotals, KINDS, withPayments } from "./sales-model";
 import { salesStore, useSalesDocuments } from "./sales-store";
-import { UndoClaimEntry } from "./late-claim";
+import { removeClaimEntry } from "./late-claim";
 import { LateInterest } from "./late-interest";
 import { PaymentsDialog } from "./payments-dialog";
 
@@ -60,7 +60,7 @@ export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
       payments={current.payments ?? []}
       status={<Badge tone={status.tone}>{status.label}</Badge>}
       lateCollections={current.lateClaim?.entries.filter((e) => e.kind === "collection")}
-      undoCollection={(entry) => <UndoClaimEntry doc={current} entry={entry} compact />}
+      removeCollection={(entry) => removeClaimEntry(current, entry)}
       onChange={(next) => salesStore.update(current.id, withPayments(current, next))}
       onOpenChange={onOpenChange}
     >
