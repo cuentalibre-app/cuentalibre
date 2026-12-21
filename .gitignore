@@ -9,6 +9,7 @@ dist/
 .astro/
 .idea
 __pycache__/
+.playwright-cli
 
 # Local Archify diagrams
 .archify/
