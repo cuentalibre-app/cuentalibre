@@ -80,8 +80,9 @@ function Estimate({ doc }: { doc: SalesDocument }) {
     ...doc,
     total: documentTotals(doc).total,
     today: new Date(),
-    confirmedBusiness: confirmed,
-    singleDeadline: confirmed,
+    // Computed as confirmed so the content stays put while it folds away on uncheck
+    confirmedBusiness: true,
+    singleDeadline: true,
     agreedRate: "",
     includeRecovery: recovery,
   });
@@ -93,7 +94,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
     </div>
   );
   return (
-    <>
+    <div>
       <label className="flex items-start gap-2.5 leading-relaxed">
         <input
           type="checkbox"
@@ -103,8 +104,8 @@ function Estimate({ doc }: { doc: SalesDocument }) {
         />
         {t("sales.lateInterest.confirm", { date: formatDate(doc.dueOn!) })}
       </label>
-      {confirmed && (
-        <div className="flex flex-col gap-5 reveal">
+      <div className="collapsible" data-closed={confirmed ? undefined : ""}>
+        <div className="flex flex-col gap-5 pt-5">
           {!result.error && (
             <label className="flex items-start gap-2.5">
               <input
@@ -184,7 +185,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
             <ClaimPanel doc={doc} claim={{ agreedRate: "", revisions: [revision], entries: [] }} unsupported={false} />
           )}
         </div>
-      )}
-    </>
+      </div>
+    </div>
   );
 }

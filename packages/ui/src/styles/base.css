@@ -121,6 +121,21 @@
   }
 }
 
+/* Content that stays mounted and folds open or shut; set data-closed to fold it */
+@utility collapsible {
+  overflow-y: clip;
+  min-block-size: 0;
+  transition:
+    block-size 260ms var(--ease-out),
+    opacity 200ms var(--ease-out),
+    visibility 260ms allow-discrete;
+  &[data-closed] {
+    block-size: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 /* Popovers slide in from the side they open on */
 @utility popover-motion {
   &[data-side="top"] {
