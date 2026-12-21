@@ -8,7 +8,6 @@ import {
   lateInterestRateTable,
   latePaymentDeadlineLaw,
   legalLateInterestNotice,
-  legalLateInterestRate,
   SPAIN,
   toIsoDate,
   type Cents,
@@ -71,16 +70,13 @@ export function LateInterest({ doc }: { doc: SalesDocument }) {
   );
 }
 
-const decimal = (bps: number) => (bps / 100).toFixed(2).replace(".", ",");
-const percent = (bps: number) => decimal(bps) + " %";
+const percent = (bps: number) => (bps / 100).toFixed(2).replace(".", ",") + " %";
 
 function Estimate({ doc }: { doc: SalesDocument }) {
   const { t } = useTranslation();
   const [confirmed, setConfirmed] = useState(false);
-  const [rate, setRate] = useState("");
   const [recovery, setRecovery] = useState(true);
   const today = toIsoDate(new Date());
-  const legal = legalLateInterestRate(today);
   const notice = legalLateInterestNotice(today);
   const result = lateInterest({
     ...doc,
@@ -88,7 +84,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
     today: new Date(),
     confirmedBusiness: confirmed,
     singleDeadline: confirmed,
-    agreedRate: rate,
+    agreedRate: "",
     includeRecovery: recovery,
   });
   const revision = claimRevision(result);
@@ -111,33 +107,17 @@ function Estimate({ doc }: { doc: SalesDocument }) {
       </label>
       {confirmed && (
         <>
-          <div className="flex flex-col gap-3">
-            <label className="flex flex-wrap items-center justify-between gap-2">
-              {t("sales.lateInterest.rate")}
+          {!result.error && (
+            <label className="flex items-start gap-2.5">
               <input
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.preventDefault();
-                }}
-                maxLength={12}
-                inputMode="decimal"
-                value={rate}
-                onChange={(event) => setRate(event.target.value)}
-                placeholder={legal === undefined ? t("sales.lateInterest.legal") : decimal(legal)}
-                className="w-24 rounded-md border border-border bg-background px-2 py-1 text-right text-base"
+                type="checkbox"
+                checked={recovery}
+                onChange={(event) => setRecovery(event.target.checked)}
+                className="mt-1 shrink-0 accent-primary"
               />
+              {t("sales.lateInterest.include")}
             </label>
-            {!result.error && (
-              <label className="flex items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={recovery}
-                  onChange={(event) => setRecovery(event.target.checked)}
-                  className="mt-1 shrink-0 accent-primary"
-                />
-                {t("sales.lateInterest.include")}
-              </label>
-            )}
-          </div>
+          )}
           {result.error ? (
             <p role="status" className="m-0">
               {t(`sales.lateInterest.${result.error}`, { date: result.date && formatDate(result.date) })}
@@ -159,21 +139,19 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                   {row(
                     <>
                       {t("sales.lateInterest.daily", { rate: percent(result.segments.at(-1)?.bps ?? 0) })}
-                      {!rate.trim() && (
-                        <HelpTip className="ml-1 align-[-0.3em]">
-                          {t("sales.lateInterest.legalSource")}
-                          <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                            {notice && (
-                              <a href={notice} target="_blank" rel="noreferrer" className="underline">
-                                {t("sales.lateInterest.notice")}
-                              </a>
-                            )}
-                            <a href={lateInterestRateTable} target="_blank" rel="noreferrer" className="underline">
-                              {t("sales.lateInterest.rateTable")}
+                      <HelpTip className="ml-1 align-[-0.3em]">
+                        {t("sales.lateInterest.legalSource")}
+                        <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                          {notice && (
+                            <a href={notice} target="_blank" rel="noreferrer" className="underline">
+                              {t("sales.lateInterest.notice")}
                             </a>
-                          </span>
-                        </HelpTip>
-                      )}
+                          )}
+                          <a href={lateInterestRateTable} target="_blank" rel="noreferrer" className="underline">
+                            {t("sales.lateInterest.rateTable")}
+                          </a>
+                        </span>
+                      </HelpTip>
                     </>,
                     result.daily,
                   )}
@@ -207,7 +185,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
           {revision && (
             <ClaimPanel
               doc={doc}
-              claim={{ agreedRate: rate.trim(), revisions: [revision], entries: [] }}
+              claim={{ agreedRate: "", revisions: [revision], entries: [] }}
               unsupported={false}
             />
           )}

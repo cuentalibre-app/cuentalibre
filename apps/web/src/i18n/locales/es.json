@@ -3417,8 +3417,6 @@
       "title": "Intereses de demora",
       "scope": "Para ventas a empresas y autónomos en España.",
       "confirm": "El cliente compró para su negocio o actividad profesional, no como particular. Cumplí lo acordado, el retraso es culpa del cliente y el único vencimiento fue el {{date}}.",
-      "rate": "Tipo anual pactado (%)",
-      "legal": "Legal",
       "include": "Incluir los 40 € de costes de cobro",
       "asOf": "A {{date}}",
       "days_one": "{{count}} día de demora",
@@ -3429,8 +3427,8 @@
       "total": "Total estimado",
       "daily": "Por día al {{rate}}",
       "detail": "Ver cálculo",
-      "method": "Se cuentan desde el día siguiente al vencimiento, sobre lo que queda por cobrar, al tipo legal de cada semestre o al que pactaste. Los 40 € se suman una sola vez.",
-      "legalSource": "Es el tipo legal de demora de este semestre: el del Banco Central Europeo más 8 puntos (Ley 3/2004, art. 7). Se publica en el BOE cada enero y julio.",
+      "method": "Se cuentan desde el día siguiente al vencimiento, sobre lo que queda por cobrar, al tipo legal de cada semestre. Los 40 € se suman una sola vez.",
+      "legalSource": "Es el tipo legal de demora de este semestre (Ley 3/2004, art. 7). Se publica en el BOE cada enero y julio.",
       "notice": "Ver en el BOE",
       "deadlineLaw": "Ver la ley (art. 4)",
       "rateTable": "Ver tabla de tipos de demora",
@@ -3439,7 +3437,7 @@
       "deadline": "Falta un vencimiento válido. Comprueba el plazo aplicable antes de calcular intereses.",
       "noDueDate": "Esta factura no tiene fecha de vencimiento. Añádela para estimar los intereses. Si no pactaste un plazo, la ley da 30 días desde la entrega.",
       "payments": "Revisa el importe y los cobros. No se admiten saldos negativos, devoluciones ni fechas futuras.",
-      "invalidRate": "Introduce un porcentaje positivo con hasta dos decimales o deja el campo vacío para usar el tipo legal.",
+      "invalidRate": "El tipo pactado no es válido.",
       "missingRate": "Falta el tipo legal aplicable el {{date}}. No se puede estimar el total."
     },
     "documentDetail": {

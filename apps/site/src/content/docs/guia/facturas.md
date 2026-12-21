@@ -76,7 +76,7 @@ Para corregir un cobro, quítalo y regístralo de nuevo.
 
 Abre una factura vencida y despliega **Intereses de demora**. En el resumen que se abre al pulsar el número, encontrarás la sección debajo de los cobros. Confirma que el cliente compró para su negocio o actividad profesional y no como particular, que cumpliste lo acordado, que el retraso es culpa del cliente y que hay un único vencimiento. Si la factura no tiene vencimiento, añádelo primero: sin plazo pactado, la ley da 30 días desde la entrega.
 
-Deja vacío **Tipo anual pactado (%)** para usar los tipos legales por semestre. Si pactaste un tipo fijo válido, escríbelo. Desmarca los 40 € si ya los contabilizaste por esa operación. En **Ver cálculo** puedes comprobar los días y el saldo de cada tramo. La estimación no modifica la factura, los cobros, la contabilidad ni los impuestos.
+Se aplica el tipo legal de cada semestre. Desmarca los 40 € si ya los contabilizaste por esa operación. En **Ver cálculo** puedes comprobar los días y el saldo de cada tramo. La estimación no modifica la factura, los cobros, la contabilidad ni los impuestos.
 
 Pulsa **Cobrar con demora** para repartir lo recibido entre factura, intereses y costes. Si solo te pagan la factura, utiliza el cobro habitual. También puedes abrir la demora después de cobrar la factura fuera de plazo. Usa **Condonar demora** para perdonar todo o parte de los intereses y costes. El principal se conserva. Si sigue pendiente, puede generar más intereses.
 
