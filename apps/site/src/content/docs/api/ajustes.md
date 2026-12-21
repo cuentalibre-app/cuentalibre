@@ -80,9 +80,9 @@ Al cerrar un trimestre se congelan sus libros (ver [Trimestres cerrados](/docs/a
 
 Los trimestres cerrados (`closedQuarters`, `{ period, closedOn }`) y los modelos presentados (`filedReturns`) están en `GET /v1/workspace`.
 
-## Certificado local de VERI*FACTU
+## Certificado de VERI*FACTU
 
-Solo aparece en instalaciones propias configuradas con `localCertificates: true` en `GET /v1/sign-in-methods`. Requiere una sesión de propietario o administrador. Cloud no expone estas rutas y las claves de API no dan acceso.
+Cada negocio usa su propio certificado. Solo está disponible si `GET /v1/sign-in-methods` devuelve `certificates: true`. Requiere una sesión de propietario o administrador. Las claves de API no dan acceso.
 
 - `GET /v1/verifactu/certificate` devuelve `organizationId` y `certificate`. Este último es nulo o contiene `holder`, `taxId`, `expires` y `warning` (nulo, `month`, `week` o `expired`).
 - `PUT /v1/verifactu/certificate` instala o sustituye el certificado mediante `multipart/form-data` con `organizationId`, `file` (.p12 o .pfx de hasta 512 KB) y `password`. Un fallo conserva el anterior.
@@ -94,10 +94,10 @@ Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el
 
 En instalaciones configuradas, solo el propietario o un administrador con sesión puede gestionar el alta desde **Datos de la empresa**. Las claves de API no dan acceso a estas operaciones.
 
-- `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región, el apoderado cuando corresponde y el estado (`inactive`, `pending`, `active`, `suspended`, `scheduled` u `outside`). `ready` indica si se puede solicitar la activación. La revisión manual del poder y la declaración de la versión son requisitos independientes.
-- `POST /v1/verifactu/activation` requiere el origen de la aplicación y los valores actuales de `organizationId`, `revision`, `issuer` y `region`. La acción `request` solicita revisión del poder IZ860 y de la cuenta. `activate` confirma la emisión a partir de la próxima factura. `exit` solicita la baja. La respuesta tiene la misma forma que la consulta.
+- `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región y el estado (`inactive`, `active`, `suspended`, `scheduled` u `outside`). `ready` indica si se puede activar: hace falta un certificado vigente con el NIF del emisor y la declaración de la versión (`declared`).
+- `POST /v1/verifactu/activation` requiere el origen de la aplicación y los valores actuales de `organizationId`, `revision`, `issuer` y `region`. La acción `activate` confirma la emisión a partir de la próxima factura. `exit` solicita la baja. La respuesta tiene la misma forma que la consulta.
 
-Si el censo no identifica al emisor se devuelve `400 issuer_unidentified`. Si no responde, `503 census_unavailable`. El rechazo de autorización `403 verifactu_unauthorized` puede impedir la emisión antes de asignar número. Ante un rechazo 4112 de la AEAT se requiere una nueva verificación.
+Si el censo no identifica al emisor se devuelve `400 issuer_unidentified`. Si no responde, `503 census_unavailable`. El rechazo de autorización `403 verifactu_unauthorized` puede impedir la emisión antes de asignar número. Ante un rechazo 4112 de la AEAT hay que sustituir el certificado.
 
 Durante las pruebas hay que resolver los envíos pendientes antes de salir (`409 verifactu_pending`). Para la baja anual, `exit` indica la fecha prevista y `notified` si se ha comunicado en una remisión. Sin un nuevo envío no se presupone la baja.
 

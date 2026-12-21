@@ -60,7 +60,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 - `/v1/contacts`, `/v1/sales-documents`, `/v1/invoices`, `/v1/purchase-invoices`, `/v1/expenses`: the public API.
 - `/v1/census-checks`, `/v1/sales-documents/{id}/verifactu-responses`.
 - `/v1/verifactu/issuance` and `/v1/verifactu/activation` (activation requires an administrator session).
-- `/v1/verifactu/certificate` (configured self-hosted installations only).
+- `/v1/verifactu/certificate` (installations configured for it).
 - `/v1/files`, `/v1/emails`, `/v1/vies-checks`, `/v1/purchases/extract`, `/v1/help-chat`, `/v1/api-keys`, `/v1/billing`.
 
 ## How it works
@@ -69,7 +69,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 
 **Invoices.** Drafts, quotes and delivery notes are plain records. An invoice only exists through the `issue` command (`src/sync/sales.ts`), which gives it the next gapless number of its series, freezes the client's data and totals, and checks the client in VIES for intra-EU invoices (`src/vies.ts`). After that it is corrected with a rectifying invoice.
 
-**VERI\*FACTU (pending activation).** The API and outbox worker must share the same server-side authority provider. The local certificate provider still requires activation (#265) and a producer declaration (#269). Missing verification suspends delivery. A remote denial needs a new verification ID before recovery. The worker reconciles uncertain attempts by invoice, installation and fingerprint before retrying. `correctVerifactu` appends a record for an eligible identity error; a recipient correction also updates the invoice's frozen client. The optional monitoring webhook receives only generic service health information.
+**VERI\*FACTU (pending activation).** Both deployments send with the certificate of the business that issues, never another one. The API and the outbox worker check the activation, the producer declaration and the certificate before numbering, submitting, querying and retrying. If any is missing or invalid, only that business stops, and its pending records wait. A denial from the AEAT lasts until the certificate is replaced. The worker reconciles uncertain attempts by invoice, installation and fingerprint before retrying. `correctVerifactu` appends a record for an eligible identity error; a recipient correction also updates the invoice's frozen client. The optional monitoring webhook receives only generic service health information.
 
 **Closed quarters.** Closing a quarter stores its filed returns (`filed_return`) and locks the documents in it: only payments, tags, attachments and private notes can change (`409 quarter_closed`).
 
@@ -105,9 +105,9 @@ CI fails if the migrations are out of date with the schema.
 
 Integration tests run against a real Postgres: the `cuentalibre_test` database on the compose server, or `TEST_DATABASE_URL`. Each run wipes and migrates it.
 
-## Local VERI*FACTU certificates
+## VERI*FACTU certificates
 
-Only on a self-hosted installation, configure HTTPS and OpenSSL 3 or later (included in the image). Set these runtime variables together. They are separate from producer and Cloud credentials.
+Every business uploads its own certificate, in Cloud and self-hosted. Configure HTTPS and OpenSSL 3 or later (included in the image), and set these runtime variables together. Cloud also needs the three `VERIFACTU_PRODUCER_*`.
 
 - `VERIFACTU_CERTIFICATE_KEY` is a fresh 32-byte key from `openssl rand -base64 32`. Back it up separately from PostgreSQL. Replacing it requires re-enrolling each certificate. Keep it out of images and source control.
 - `VERIFACTU_TRUSTED_ISSUERS` is the path to a PEM bundle of approved **direct issuing CA certificates**. Mount it read-only in the application container, for example `/srv/cuentalibre/issuers.pem:/run/verifactu/issuers.pem:ro`. Do not use the system web trust store or uploaded certificates.
@@ -115,17 +115,11 @@ Only on a self-hosted installation, configure HTTPS and OpenSSL 3 or later (incl
 
 The session-only `/v1/verifactu/certificate` route accepts one PKCS#12 certificate and matching private key per business. Only the leaf and key are sealed with AES-256-GCM and the organization ID as associated data. A replacement must pass the same checks. Keep request body logging off at the reverse proxy. Configure SMTP for owner reminders. The optional `HA_AVISOS_WEBHOOK` receives the reminder job's success or failure without customer data.
 
-Submission requires verified activation and a current producer declaration. Census access uses the deployment credential independently of IZ860. Test mode never sends census requests.
+Submission requires verified activation and a current producer declaration. Census checks use the business's certificate and don't need an activation. Test mode never sends census requests.
 
 ## Issuer activation
 
-The Cloud operator is the individual producer in phase one. Configure the producer name and NIF together. Before activation, [provision the operator certificate](../../deploy/cloud/README.md#verifactu-operator-certificate) and subscribe the current declaration. The API and delivery worker share this credential and check the organization’s IZ860 grant separately for each filing or query. PRE never calls the production census. Ask AEAT support for an authorized grant replica before delegated tests. Coordinate revocation separately.
-
-For a pending request, review the received IZ860 grant in the AEAT registry. Independently confirm control of the requesting account with the grantor via a verified channel. Match the organization ID, requesting administrator, request revision, environment, issuer and proxy. A matching NIF, a registry receipt, a census result or a successful SOAP call alone is insufficient. Keep the two evidence references private. Never collect customer keys.
-
-For Cloud staging use the [operator runbook](../../deploy/cloud/verifactu-staging.md). Both commands require an explicit mode, the Cloud runtime environment and an explicit `DATABASE_URL`. Use `--check` to test configuration and database access, `--prepare` to generate private input, `--dry-run` to validate and roll back, and `--apply` to commit.
-
-Run `pnpm exec tsx --env-file-if-exists=.env src/verifactu/review-cli.ts --apply` from apps/api on a trusted operator workstation. Supply one JSON object on stdin. Read the current request from `verifactu_activation` using the exact organization ID. Use `organizationId`, `revision`, `issuer`, `environment` and `decision`. For `verify`, also supply `proxy`, `power` (IZ860), distinct opaque `grantRef` and `accountRef`, and UTC instants `validFrom` (inclusive) and `validUntil` (exclusive). Never put documents or secrets in references. Use `revoke` on loss of authority or `sii` only after independently confirming effective SII enrollment for own invoices. Both stop dispatch. Recheck the request after any change. An operator review alone never starts issuing.
+The producer subscribes the current declaration (below). Then an owner or administrator of each business installs its certificate and confirms the activation in Configuración → Datos de la empresa. Installing the certificate alone never starts submissions. Activations reviewed under the earlier proxy design stay suspended until the business activates again with its certificate. Their pending records are kept.
 
 Trial exit requires reconciliation first. After the trial, an exit needs a real submission before year end. If none occurs, do not manufacture a record or assume the exit succeeded. Review the case and request a new exit in the next year. See [article 17 of HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138).
 
@@ -133,4 +127,4 @@ Trial exit requires reconciliation first. After the trial, an exit needs a real 
 
 `GET /v1/verifactu/declarations` is session-only. On self-hosted installations, set `VERIFACTU_ADMIN_USER_ID` to the verified administrator's user UUID to allow same-origin POST. Profile replacement and subscription are atomic. Retain the database across upgrades. Bump the system version in src/verifactu/record.ts for each release before signing.
 
-Cloud rejects browser writes. Set VERIFACTU_PRODUCER_NAME, VERIFACTU_PRODUCER_NIF and VERIFACTU_PRODUCER_ADDRESS at runtime only. In an authenticated operator workspace read the GET response, review the exact template, producer and annex and prepare the written subscription privately. Run `pnpm exec tsx --env-file-if-exists=.env src/verifactu/declare-cli.ts --apply` from apps/api with the reviewed JSON on stdin. Use organizationId from that workspace, revision from history[0].id (null initially), confirm set to true and document containing all template fields plus producer (name, taxId, address matching runtime configuration), date (YYYY-MM-DD), town and country. Never log the input or commit it. Changing configuration does not sign a declaration or authorize transmission.
+Cloud rejects browser writes. Set VERIFACTU_PRODUCER_NAME, VERIFACTU_PRODUCER_NIF and VERIFACTU_PRODUCER_ADDRESS at runtime only. For staging use the [runbook](../../deploy/cloud/verifactu-staging.md). The command requires a mode: `--check` tests the configuration and database, `--prepare` generates private input, `--dry-run` validates and rolls back, and `--apply` commits. In an authenticated operator workspace read the GET response, review the exact template, producer and annex and prepare the written subscription privately. Run `pnpm exec tsx --env-file-if-exists=.env src/verifactu/declare-cli.ts --apply` from apps/api with the reviewed JSON on stdin. Use organizationId from that workspace, revision from history[0].id (null initially), confirm set to true and document containing all template fields plus producer (name, taxId, address matching runtime configuration), date (YYYY-MM-DD), town and country. Never log the input or commit it. Changing configuration does not sign a declaration or authorize transmission.

@@ -3,12 +3,7 @@ import { activation } from "../db/schema";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client";
-import {
-  changeLog,
-  verifactuFlow as flow,
-  verifactuRecord as records,
-  verifactuResponse,
-} from "../db/schema";
+import { changeLog, verifactuFlow as flow, verifactuRecord as records, verifactuResponse } from "../db/schema";
 import { lockOrganization } from "../sync/write";
 import { authorize, AuthorityError, denied, type Authority } from "./authority";
 import type { RecordData } from "./record";
@@ -29,7 +24,6 @@ async function check(tx: Tx, authority: Authority | null, org: string, data: Rec
         r.issuer.taxId !== data[0]!.issuer.taxId ||
         r.environment !== installation.environment ||
         r.deployment !== installation.deployment ||
-        r.sender !== installation.sender ||
         r.installation !== installation.installation,
     )
   )

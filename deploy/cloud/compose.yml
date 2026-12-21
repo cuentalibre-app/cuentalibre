@@ -25,7 +25,7 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
-      VERIFACTU_OPERATOR_DIR: /run/verifactu
+      VERIFACTU_TRUSTED_ISSUERS: /run/verifactu/issuers.pem
       DATABASE_URL: postgres://cuentalibre:${POSTGRES_PASSWORD}@postgres:5432/cuentalibre
       BETTER_AUTH_URL: https://${API_DOMAIN}
       # Cloudflare sets it to the client's address; nothing else can reach the API.
