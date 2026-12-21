@@ -78,7 +78,9 @@ Abre una factura vencida y despliega **Intereses de demora**. En el resumen que 
 
 Deja vacío **Tipo anual pactado (%)** para usar los tipos legales por semestre. Si pactaste un tipo fijo válido, escríbelo. Desmarca los 40 € si ya los contabilizaste por esa operación. En **Ver cálculo** puedes comprobar los días y el saldo de cada tramo. La estimación no modifica la factura, los cobros, la contabilidad ni los impuestos.
 
-Pulsa **Registrar cobro** para repartir lo recibido entre factura, intereses y costes. Si solo te pagan la factura, utiliza el cobro habitual. También puedes abrir la demora después de cobrar la factura fuera de plazo. Usa **Condonar demora** para perdonar todo o parte de los intereses y costes. El principal se conserva. Si sigue pendiente, puede generar más intereses.
+Pulsa **Cobrar con demora** para repartir lo recibido entre factura, intereses y costes. Si solo te pagan la factura, utiliza el cobro habitual. También puedes abrir la demora después de cobrar la factura fuera de plazo. Usa **Condonar demora** para perdonar todo o parte de los intereses y costes. El principal se conserva. Si sigue pendiente, puede generar más intereses.
+
+Si te equivocas, pulsa **Deshacer** junto al cobro o la condonación. Si registraste la factura y la demora juntas, elige **Todo el cobro** si no recibiste el pago o **Solo la demora** si te pagaron únicamente la factura. Después puedes corregir los importes o condonar la demora. Si solo querías cobrar la factura, basta con dejar la demora sin registrar.
 
 El cálculo se actualiza al elegir la fecha. Introduce los movimientos por orden de fecha. Si hubo un acuerdo previo sobre los intereses, indica cuándo se fijó su importe. Al guardar se aplica la [imputación al IRPF](/docs/guia/impuestos#demora-en-el-cobro-de-facturas).
 

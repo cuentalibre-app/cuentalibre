@@ -1,6 +1,15 @@
+import { Undo2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@cuentalibre/ui/components/button";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from "@cuentalibre/ui/components/dialog";
 import { Input } from "@cuentalibre/ui/components/input";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import type { LateClaim, SalesDocument } from "@cuentalibre/contracts";
@@ -34,15 +43,6 @@ export function ClaimPanel({ doc, claim, unsupported }: Props & { unsupported: b
       <span className="amount whitespace-nowrap">{formatEUR(amount)}</span>
     </div>
   );
-  const remove = (id: string) => {
-    if (!window.confirm(t("claim.removeConfirm"))) return;
-    salesStore.update(doc.id, {
-      lateClaim:
-        doc.lateClaim && claim.entries.length > 1
-          ? { ...doc.lateClaim, entries: claim.entries.filter((e) => e.id !== id) }
-          : undefined,
-    });
-  };
   return (
     <div className="flex flex-col gap-3">
       {!!claim.entries.length && (
@@ -81,9 +81,7 @@ export function ClaimPanel({ doc, claim, unsupported }: Props & { unsupported: b
             <strong>
               {t(`claim.${e.kind}`)} · {formatDate(e.date)}
             </strong>
-            <Button type="button" variant="ghost" size="sm" onClick={() => remove(e.id)}>
-              {t("claim.remove")}
-            </Button>
+            <UndoClaimEntry doc={doc} entry={e} />
           </div>
           {e.kind === "collection" && paymentMethodName(e.paymentMethodId)}
           {!!e.interest && row(t("claim.interest"), e.interest)}
@@ -91,6 +89,71 @@ export function ClaimPanel({ doc, claim, unsupported }: Props & { unsupported: b
         </div>
       ))}
     </div>
+  );
+}
+
+type Entry = LateClaim["entries"][number];
+
+// A single collection shares its ID across the invoice and late charges.
+// Never match independent payments by date, amount or method.
+export function UndoClaimEntry({ doc, entry, compact }: { doc: SalesDocument; entry: Entry; compact?: boolean }) {
+  const { t } = useTranslation();
+  const payment = entry.kind === "collection" && doc.payments?.find((p) => p.id === entry.id);
+  const charges = cents(entry.interest + entry.recovery);
+  const undo = (includeInvoice: boolean) => {
+    const claim = doc.lateClaim;
+    if (!claim) return;
+    const entries = claim.entries.filter((e) => e.id !== entry.id);
+    salesStore.update(doc.id, {
+      lateClaim: entries.length ? { ...claim, entries } : undefined,
+      ...(includeInvoice && payment
+        ? withPayments(
+            doc,
+            doc.payments!.filter((p) => p.id !== payment.id),
+          )
+        : {}),
+    });
+  };
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant={compact ? "ghost" : "secondary"}
+          size={compact ? "icon-sm" : "sm"}
+          aria-label={t("claim.undo")}
+        >
+          {compact ? <Undo2 aria-hidden="true" /> : t("claim.undo")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-sm">
+        <DialogTitle>{t(entry.kind === "collection" ? "claim.undoCollection" : "claim.undoWaiver")}</DialogTitle>
+        <DialogDescription>
+          {payment
+            ? t("claim.split", {
+                invoice: formatEUR(payment.amount),
+                charges: formatEUR(charges),
+                date: formatDate(entry.date),
+              })
+            : t("claim.undoSingle", { amount: formatEUR(charges), date: formatDate(entry.date) })}
+        </DialogDescription>
+        <div className="flex flex-col gap-2">
+          {payment && (
+            <Button type="button" variant="secondary" onClick={() => undo(true)}>
+              {t("claim.undoAll", { amount: formatEUR(cents(payment.amount + charges)) })}
+            </Button>
+          )}
+          <Button type="button" variant="secondary" onClick={() => undo(false)}>
+            {t(payment ? "claim.undoCharges" : "claim.undoAmount", { amount: formatEUR(charges) })}
+          </Button>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost">
+              {t("common.cancel")}
+            </Button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -163,7 +226,7 @@ function EntryEditor({ doc, claim, mode, close }: Props & { mode: Kind; close: (
       ...(principal
         ? withPayments(doc, [
             ...(doc.payments ?? []),
-            { id: newId(), amount: principal, date, paymentMethodId: method },
+            { id: entry.id, amount: principal, date, paymentMethodId: method },
           ])
         : {}),
     });

@@ -638,15 +638,28 @@ it("validates and persists a claim independently of the principal", async () => 
   for (const change of [{ date: "2026-01-16" }, { agreedOn: "2026-01-15" }, { agreedOn: "2026-01-21" }]) {
     expect((await update({ lateClaim: { ...claim, entries: [{ ...entry, ...change }] } })).status).toBe(400);
   }
-  expect(
-    (
-      await update({
-        lateClaim: { ...claim, entries: [entry] },
-        payments: [{ id: newId(), date, amount: total, paymentMethodId }],
-      })
-    ).status,
-  ).toBe(200);
-  expect(await salesDocuments(user)).toMatchObject([{ status: "paid", lateClaim: { ...claim, entries: [entry] } }]);
+  const collection = {
+    lateClaim: { ...claim, entries: [entry] },
+    payments: [{ id: entry.id, date, amount: total, paymentMethodId }],
+  };
+  expect((await update(collection)).status).toBe(200);
+  expect(await salesDocuments(user)).toMatchObject([{ status: "paid", ...collection }]);
+
+  // Undo just the charges, or both parts of the same collection in one write.
+  expect((await update({ lateClaim: null })).status).toBe(200);
+  const [paid] = await salesDocuments(user);
+  expect(paid).toMatchObject({ status: "paid", payments: collection.payments });
+  expect(paid?.lateClaim).toBeUndefined();
+
+  // Restore the original balance before registering the combined collection again.
+  expect((await update({ payments: [] })).status).toBe(200);
+  expect((await update(collection)).status).toBe(200);
+  expect((await update({ lateClaim: null, payments: [] })).status).toBe(200);
+  const [pending] = await salesDocuments(user);
+  expect(pending?.status).toBe("pending");
+  expect(pending?.lateClaim).toBeUndefined();
+  expect(pending?.payments ?? []).toHaveLength(0);
+  expect((await update(collection)).status).toBe(200);
 
   expect((await update({ lateClaim: { ...claim, entries: [entry, { ...entry, id: newId() }] } })).status).toBe(400);
 

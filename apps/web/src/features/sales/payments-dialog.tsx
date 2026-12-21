@@ -90,6 +90,7 @@ export function PaymentsDialog({
   status,
   onChange,
   onOpenChange,
+  removeAction,
   children,
 }: {
   side: PaymentSide;
@@ -100,6 +101,7 @@ export function PaymentsDialog({
   status: ReactNode;
   onChange: (payments: Payment[]) => void;
   onOpenChange: (open: boolean) => void;
+  removeAction?: (payment: Payment) => ReactNode;
   /** More about the invoice, after the payments. */
   children?: ReactNode;
 }) {
@@ -243,7 +245,7 @@ export function PaymentsDialog({
                   <th className="border-l border-border px-3 py-2 text-right font-semibold first:border-l-0">
                     {t("sales.paymentsDialog.quantity")}
                   </th>
-                  <th className="border-l border-border px-3 py-2 text-left font-semibold first:border-l-0">
+                  <th className="hidden border-l border-border px-3 py-2 text-left font-semibold sm:table-cell">
                     {words.method}
                   </th>
                   <th className="w-12 border-l border-border px-3 py-2 first:border-l-0">
@@ -254,23 +256,30 @@ export function PaymentsDialog({
               <tbody>
                 {payments.map((p) => (
                   <tr key={p.id} className="border-t border-border">
-                    <td className="border-l border-border px-3 py-1.5 first:border-l-0">{formatDate(p.date)}</td>
+                    <td className="px-3 py-1.5">
+                      {formatDate(p.date)}
+                      <div className="text-xs wrap-anywhere text-muted-foreground sm:hidden">
+                        {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
+                      </div>
+                    </td>
                     <td className="border-l border-border px-3 py-1.5 text-right amount first:border-l-0">
                       {formatEUR(p.amount)}
                     </td>
-                    <td className="border-l border-border px-3 py-1.5 first:border-l-0">
+                    <td className="hidden border-l border-border px-3 py-1.5 wrap-anywhere sm:table-cell">
                       {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
                     </td>
                     <td className="px-1.5 py-1 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t("sales.paymentsDialog.remove", { noun: words.noun, date: formatDate(p.date) })}
-                        onClick={() => save(payments.filter((x) => x.id !== p.id))}
-                        className="hover:text-destructive"
-                      >
-                        <Trash2 strokeWidth={1.8} aria-hidden="true" />
-                      </Button>
+                      {removeAction?.(p) ?? (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t("sales.paymentsDialog.remove", { noun: words.noun, date: formatDate(p.date) })}
+                          onClick={() => save(payments.filter((x) => x.id !== p.id))}
+                          className="hover:text-destructive"
+                        >
+                          <Trash2 strokeWidth={1.8} aria-hidden="true" />
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}
