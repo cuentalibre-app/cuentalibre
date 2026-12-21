@@ -695,7 +695,6 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
   if (current.kind !== "invoice" || !current.issued || !current.dueOn)
     invalid("lateClaim: expected an issued invoice with a due date.");
   const invoice = { ...next, total: current.issued.totals.total };
-  if (old && !supportsAssessment(invoice, old)) invalid("lateClaim: undo the claim before reducing accrued charges.");
   const before = old?.entries ?? [];
   const after = claim.entries;
   const previousEntries = new Set(before.map(canonical));
@@ -759,22 +758,8 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
   }
   for (const entry of changed) {
     if (entry.date > today || entry.date <= current.dueOn) invalid("lateClaim: invalid entry date.");
-    if (after.includes(entry)) {
-      const limit = assessmentAt({
-        ...invoice,
-        today: new Date(entry.date + "T12:00:00"),
-        confirmedBusiness: true,
-        singleDeadline: true,
-        agreedRate: claim.agreedRate,
-        includeRecovery: !!claim.revisions[0]!.recovery,
-      });
-      if (
-        !limit ||
-        before.some((e) => e.date > entry.date) ||
-        after.reduce((sum, e) => sum + e.interest, 0) > limit.interest
-      )
-        invalid("lateClaim: exceeds accrued interest at settlement.");
-    }
+    if (after.includes(entry) && before.some((e) => e.date > entry.date))
+      invalid("lateClaim: entries must be chronological.");
     if (
       entry.kind === "collection" &&
       entry.agreedOn &&
@@ -782,4 +767,5 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
     )
       invalid("lateClaim: invalid interest agreement date.");
   }
+  if (!supportsAssessment(invoice, claim)) invalid("lateClaim: exceeds accrued charges at settlement.");
 }

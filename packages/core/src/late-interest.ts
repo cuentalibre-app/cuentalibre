@@ -47,6 +47,10 @@ function dailyUnits(balance: Cents, bps: number, yearDays: number) {
   return BigInt(balance) * BigInt(bps) * BigInt((365 * 366) / yearDays);
 }
 
+function inclusiveDays(start: string, end: string) {
+  return (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+}
+
 export function lateInterest({
   dueOn,
   issuedOn,
@@ -106,7 +110,7 @@ export function lateInterest({
       const bps = fixed ?? legalLateInterestRate(start);
       if (bps === undefined) return { error: "missingRate", date: start } as const;
       const yearDays = new Date(Date.UTC(Number(year), 1, 29)).getUTCMonth() === 1 ? 366 : 365;
-      const count = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+      const count = inclusiveDays(start, end);
       const before = rounded(accrued);
       accrued += dailyUnits(principal, bps, yearDays) * BigInt(count);
       days += count;
@@ -169,9 +173,14 @@ export function lateIncome(claim?: {
 }
 
 /** Recalculate to the settlement date, ignoring principal payments after that day. */
-export function assessmentAt(input: Parameters<typeof lateInterest>[0]) {
+export function assessmentAt(
+  input: Parameters<typeof lateInterest>[0],
+  frozen?: NonNullable<ReturnType<typeof claimRevision>>,
+) {
   const asOf = toIsoDate(input.today);
-  return claimRevision(lateInterest({ ...input, payments: input.payments?.filter((p) => p.date <= asOf) }));
+  if (frozen && asOf >= frozen.asOf) return frozen;
+  const revision = claimRevision(lateInterest({ ...input, payments: input.payments?.filter((p) => p.date <= asOf) }));
+  return frozen && revision && revision.interest > frozen.interest ? frozen : revision;
 }
 
 export function claimRevision(result: ReturnType<typeof lateInterest>) {
@@ -183,7 +192,11 @@ export function claimRevision(result: ReturnType<typeof lateInterest>) {
 /** A correction must not leave more charges assessed than the principal accrued. */
 export function supportsAssessment(
   invoice: Pick<Parameters<typeof lateInterest>[0], "payments" | "total" | "issuedOn" | "dueOn" | "clientType">,
-  claim: { agreedRate: string; revisions: readonly { asOf: string; interest: Cents; recovery: Cents }[] },
+  claim: {
+    agreedRate: string;
+    revisions: readonly { asOf: string; interest: Cents; recovery: Cents }[];
+    entries: readonly { date: string; interest: Cents }[];
+  },
 ) {
   const latest = claim.revisions.at(-1)!;
   const limit = assessmentAt({
@@ -194,5 +207,25 @@ export function supportsAssessment(
     agreedRate: claim.agreedRate,
     includeRecovery: !!latest.recovery,
   });
-  return !!limit && limit.interest >= latest.interest && limit.recovery >= latest.recovery;
+  if (!limit || limit.interest < latest.interest || limit.recovery < latest.recovery) return false;
+
+  // Entries are chronological. Walk the recalculated segments once, retaining
+  // fractional cents across boundaries just as in lateInterest.
+  let settled = 0;
+  let accrued = 0n;
+  let index = 0;
+  for (const entry of claim.entries) {
+    settled += entry.interest;
+    while (index < limit.segments.length && limit.segments[index]!.end < entry.date) {
+      const segment = limit.segments[index++]!;
+      accrued += dailyUnits(segment.principal, segment.bps, segment.yearDays) * BigInt(segment.days);
+    }
+    const current = limit.segments[index];
+    if (settled > latest.interest) return false;
+    if (!current) continue;
+    const days = inclusiveDays(current.start, entry.date);
+    const partial = dailyUnits(current.principal, current.bps, current.yearDays) * BigInt(days);
+    if (settled > rounded(accrued + partial)) return false;
+  }
+  return true;
 }

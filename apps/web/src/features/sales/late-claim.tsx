@@ -183,18 +183,20 @@ function EntryEditor({ doc, claim, rectified, mode, close }: Props & { mode: Kin
   const prior = stored?.revisions.at(-1);
   const assessment =
     isSupportedDate(date) && date <= today && date >= (stored?.entries.at(-1)?.date ?? "")
-      ? assessmentAt({
-          ...doc,
-          total: documentTotals(doc).total,
-          today: new Date(date + "T12:00:00"),
-          confirmedBusiness: true,
-          singleDeadline: true,
-          agreedRate: claim.agreedRate,
-          includeRecovery: !!latest.recovery,
-        })
+      ? assessmentAt(
+          {
+            ...doc,
+            total: documentTotals(doc).total,
+            today: new Date(date + "T12:00:00"),
+            confirmedBusiness: true,
+            singleDeadline: true,
+            agreedRate: claim.agreedRate,
+            includeRecovery: !!latest.recovery,
+          },
+          rectified ? latest : undefined,
+        )
       : null;
-  const capped = rectified && assessment && assessment.interest > latest.interest;
-  const b = claimBalance({ revisions: [capped ? latest : (assessment ?? latest)], entries: claim.entries });
+  const b = claimBalance({ revisions: [assessment ?? latest], entries: claim.entries });
   const limits = {
     principal: mode === "collection" ? outstandingOf(doc) : cents(0),
     interest: b.interest,

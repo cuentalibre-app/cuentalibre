@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cents } from "./money";
 import {
   assessmentAt,
+  supportsAssessment,
   lateIncome,
   claimBalance,
   claimRevision,
@@ -23,6 +24,32 @@ const invoice = {
 const payment = (date: string, amount: number) => ({ date, amount: cents(amount) });
 
 describe("lateInterest", () => {
+  it("caps a frozen claim without requiring later rates and still respects earlier dates", () => {
+    const frozen = assessmentAt(invoice)!;
+    const later = { ...invoice, today: new Date(2099, 0, 1) };
+    expect(assessmentAt(later)).toBeNull();
+    expect(assessmentAt(later, frozen)).toBe(frozen);
+    expect(assessmentAt({ ...invoice, today: new Date(2026, 6, 16) }, frozen)?.interest).toBe(71);
+  });
+
+  it("checks cumulative settlements across rate boundaries without rounding each segment independently", () => {
+    const input = { ...invoice, issuedOn: "2026-06-01", dueOn: "2026-06-28" };
+    const revision = assessmentAt(input)!;
+    const first = assessmentAt({ ...input, today: new Date(2026, 5, 30) })!;
+    const second = assessmentAt({ ...input, today: new Date(2026, 6, 3) })!;
+    const valid = (extra: number) =>
+      supportsAssessment(input, {
+        agreedRate: "",
+        revisions: [revision],
+        entries: [
+          { date: first.asOf, interest: first.interest },
+          { date: second.asOf, interest: cents(second.interest - first.interest + extra) },
+        ],
+      });
+    expect(valid(0)).toBe(true);
+    expect(valid(1)).toBe(false);
+  });
+
   it("ignores later principal receipts when settling on a past date", () => {
     expect(assessmentAt({ ...invoice, payments: [payment("2026-08-30", 250000)] })).toEqual(
       claimRevision(lateInterest(invoice)),
