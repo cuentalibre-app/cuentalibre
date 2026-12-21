@@ -4,6 +4,27 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.6.0 (2026-12-21)
+
+* Scope demo session mock to its test ([#295](https://github.com/cuentalibre-app/cuentalibre/pull/295))
+* Check CI before promoting the API to production ([#297](https://github.com/cuentalibre-app/cuentalibre/pull/297))
+* Let CI deploy any branch to staging when run by hand ([#300](https://github.com/cuentalibre-app/cuentalibre/pull/300))
+* Drop the superseded drizzle-kit snapshots ([#307](https://github.com/cuentalibre-app/cuentalibre/pull/307))
+* Classify clients and preserve the transaction type on issued invoices ([#312](https://github.com/cuentalibre-app/cuentalibre/pull/312))
+* Estimate late payment interest on overdue invoices ([#313](https://github.com/cuentalibre-app/cuentalibre/pull/313))
+* Explain what to do when an invoice has no due date ([#314](https://github.com/cuentalibre-app/cuentalibre/pull/314))
+* Combine editable note blocks on sales documents and set client defaults ([#317](https://github.com/cuentalibre-app/cuentalibre/pull/317))
+* Open the payment from the status of received invoices and expenses ([#318](https://github.com/cuentalibre-app/cuentalibre/pull/318))
+* Show the invoice from the row instead of downloading its PDF ([#319](https://github.com/cuentalibre-app/cuentalibre/pull/319))
+* Never mark a negative rectifying invoice as overdue ([#321](https://github.com/cuentalibre-app/cuentalibre/pull/321))
+* Print each document note under its title ([#322](https://github.com/cuentalibre-app/cuentalibre/pull/322))
+* Mark rows in the document lists to act on several at once ([#320](https://github.com/cuentalibre-app/cuentalibre/pull/320))
+* Show each template as its real PDF and preview unsaved settings ([#323](https://github.com/cuentalibre-app/cuentalibre/pull/323))
+* Run CI checks in parallel jobs and keep turbo's cache ([#327](https://github.com/cuentalibre-app/cuentalibre/pull/327))
+* Collect late charges and calculate IRPF automatically ([#326](https://github.com/cuentalibre-app/cuentalibre/pull/326))
+
+[Compare v1.5.0...v1.6.0](https://github.com/cuentalibre-app/cuentalibre/compare/v1.5.0...v1.6.0)
+
 ## 1.5.0 (2026-12-17)
 
 * Serve cuentalibre.es from jesuspb.dev's IPs ([#253](https://github.com/cuentalibre-app/cuentalibre/pull/253))
