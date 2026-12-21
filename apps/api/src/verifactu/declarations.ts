@@ -21,7 +21,7 @@ export function template(mode: Deployment) {
       "c) Identificador completo de la versión: " + system.version,
       "d) Componentes y funciones: equipo o móvil con navegador, servidor con Node.js y PostgreSQL, almacenamiento persistente y conexión a Internet. Aplicación web para emitir facturas, generar registros encadenados y remitirlos a la AEAT. " +
         (mode === "cloud"
-          ? "Servicio Cloud gestionado por el productor con envío por apoderamiento."
+          ? "Servicio Cloud gestionado por el productor. Cada negocio aporta su certificado."
           : "Instalación interna compilada desde el código fuente y mantenida por el productor. Cada negocio aporta su certificado."),
       "e) Funcionamiento exclusivo como VERI*FACTU: S",
       "f) Soporte para varios obligados tributarios: S",
@@ -100,15 +100,13 @@ export async function subscribe(tx: Tx, mode: Deployment, env: Env, input: Decla
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('verifactu:producer', 1))`);
   if (((await latest(tx, mode))?.revision ?? null) !== revision) denied();
   const id = newId();
-  await tx
-    .insert(archive)
-    .values({
-      id,
-      deployment: mode,
-      document: { ...document, written: declarationText(document) },
-      signedBy: userId ?? "operator",
-      createdAt: sql`clock_timestamp()`,
-    });
+  await tx.insert(archive).values({
+    id,
+    deployment: mode,
+    document: { ...document, written: declarationText(document) },
+    signedBy: userId ?? "operator",
+    createdAt: sql`clock_timestamp()`,
+  });
   await tx
     .insert(profile)
     .values({ deployment: mode, producer, revision: id })

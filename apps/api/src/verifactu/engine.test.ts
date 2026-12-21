@@ -80,38 +80,16 @@ async function setup() {
     },
   };
   const send = vi.fn<Credential["send"]>().mockResolvedValue(accepted);
-  const grant = {
-    organizationId: id,
-    issuer: sellerId,
-    proxy: "89890001K",
-    power: "IZ860",
-    verified: true,
-    revoked: false,
-    ...period,
-  };
-  const operator: Credential = { holder: grant.proxy, environment: "test", send, ...period };
-  const env = {
-    ...loadEnv({ VERIFACTU_ENV: "test" }),
-    VERIFACTU_PRODUCER_NAME: producer.name,
-    VERIFACTU_PRODUCER_NIF: producer.taxId,
-    VERIFACTU_PRODUCER_ADDRESS: producer.address,
-  };
+  const credential: Credential = { holder: sellerId, environment: "test", send, ...period };
+  const certificate = { organizationId: id, credential, fingerprint: "first" };
   const cloud: Authority = {
     deployment: "cloud",
-    proxy: grant.proxy,
-    env,
-    operator: async () => operator,
-    activation: async () => activation,
-    grant: async () => grant,
-  };
-  const local = { organizationId: id, credential: { ...operator, holder: sellerId } };
-  const self: Authority = {
-    deployment: "selfHosted",
     environment: "test",
     activation: async () => activation,
-    profile: async () => producer,
-    local: async () => local,
+    producer: async () => activation.declaration.producer,
+    certificate: async () => certificate,
   };
+  const self: Authority = { ...cloud, deployment: "selfHosted" };
   const scope = { organizationId: id, userId: null };
   await applyCommands(db, scope, [{ type: "create", entity: "clients", data: buyer }]);
   const issue = (data = document(buyer.id), authority: Authority = cloud) =>
@@ -128,13 +106,11 @@ async function setup() {
     id,
     buyer,
     activation,
-    grant,
-    operator,
+    credential,
+    certificate,
     send,
-    env,
     cloud,
     self,
-    local,
     scope,
     issue,
     chain,
@@ -218,26 +194,26 @@ it("matches reordered replies by fiscal ID, saves each result and honors flow co
   expect((await db.select().from(flow).where(eq(flow.organizationId, id)))[0]?.waitSeconds).toBe(120);
 });
 
-it("retries the frozen record after a lost response, rechecking revocation and credential rotation", async () => {
-  const { id, cloud, send, issue, grant, operator, env, activation, chain, ready, receipts } = await setup();
+it("retries the frozen record after a lost response, rechecking the certificate and its replacement", async () => {
+  const { id, cloud, send, issue, credential, certificate, activation, chain, ready, receipts } = await setup();
   await issue();
   send.mockRejectedValueOnce(new Error("network"));
   expect(await dispatch(db, id, cloud)).toBe("interrupted");
   await issue(); // Must stay outside the interrupted batch.
   await ready();
-  grant.revoked = true;
+  cloud.certificate = async () => null;
   expect(await dispatch(db, id, cloud)).toBe("suspended");
-  grant.revoked = false;
-  operator.validUntil = new Date(0);
+  cloud.certificate = async () => certificate;
+  credential.validUntil = new Date(0);
   expect(await dispatch(db, id, cloud)).toBe("suspended");
-  operator.validUntil = period.validUntil;
+  credential.validUntil = period.validUntil;
   expect(send).toHaveBeenCalledOnce();
   send.mockResolvedValueOnce(consultation());
   expect(await dispatch(db, id, cloud)).toBe("absent");
   expect(send.mock.calls[1]![0]).toContain("ConsultaFactuSistemaFacturacion");
   const renewed = vi.fn<Credential["send"]>().mockResolvedValue(duplicate);
-  operator.send = renewed;
-  env.VERIFACTU_PRODUCER_NAME = "New company";
+  certificate.credential = { ...credential, send: renewed };
+  certificate.fingerprint = "renewed";
   activation.declaration.producer = { ...producer, name: "New company" };
   expect(await dispatch(db, id, cloud)).toBe("answered");
   expect(renewed.mock.calls[0]![0]).toContain("<sf:Incidencia>S</sf:Incidencia>");
@@ -283,23 +259,29 @@ it("stops a whole-message fault without consuming records", async () => {
   expect(await dispatch(db, id, cloud)).toBe("idle");
 });
 
-it("isolates grants and local credentials even with identical issuer NIFs", async () => {
+it("never sends one business's records with another's certificate, even with identical issuer NIFs", async () => {
   const a = await setup(),
     b = await setup();
-  b.cloud.operator = a.cloud.operator;
-  b.cloud.grant = a.cloud.grant;
   await a.issue();
+  await b.issue();
+  b.cloud.certificate = a.cloud.certificate;
   await expect(b.issue()).rejects.toThrow("authorization");
-  a.grant.proxy = sellerId;
-  expect(await dispatch(db, a.id, a.cloud)).toBe("suspended");
-  b.local.organizationId = a.id;
-  await expect(b.issue(undefined, b.self)).rejects.toThrow("authorization");
-  b.local.organizationId = b.id;
-  await b.issue(undefined, b.self);
   expect(await dispatch(db, b.id, b.cloud)).toBe("suspended");
-  expect(await dispatch(db, b.id, b.self)).toBe("answered");
-  expect((await a.receipts())[0]?.answeredAt).toBeNull();
   expect(a.send).not.toHaveBeenCalled();
+  b.cloud.certificate = async () => b.certificate;
+  expect(await dispatch(db, b.id, b.cloud)).toBe("answered");
+  expect(b.send).toHaveBeenCalledOnce();
+  expect(a.send).not.toHaveBeenCalled();
+  expect((await a.receipts())[0]?.answeredAt).toBeNull();
+});
+
+it("keeps Cloud and self-hosted chains apart", async () => {
+  const { id, issue, self, cloud, send } = await setup();
+  await issue(undefined, self);
+  await expect(issue()).rejects.toThrow("chain");
+  expect(await dispatch(db, id, cloud)).toBe("suspended");
+  expect(send).not.toHaveBeenCalled();
+  expect(await dispatch(db, id, self)).toBe("answered");
 });
 
 it("rejects foreign, incomplete or malformed receipts and chains corrections as new records", async () => {
@@ -335,7 +317,7 @@ it("rejects foreign, incomplete or malformed receipts and chains corrections as 
 });
 
 it("blocks premature or suspended issuance, missing producers, mismatched credentials and oversized batches", async () => {
-  const { issue, activation, env, operator, chain, send } = await setup();
+  const { issue, activation, cloud, credential, chain, send } = await setup();
   expect(loadEnv({}).VERIFACTU_ENV).toBe("production");
   expect(() => loadEnv({ VERIFACTU_ENV: "off" })).toThrow();
   activation.activeFrom = new Date("2100-01-01");
@@ -344,15 +326,15 @@ it("blocks premature or suspended issuance, missing producers, mismatched creden
   activation.suspended = true;
   await expect(issue()).rejects.toThrow("authorization");
   activation.suspended = false;
-  env.VERIFACTU_PRODUCER_NIF = "";
+  cloud.producer = async () => null;
   await expect(issue()).rejects.toThrow("authorization");
-  env.VERIFACTU_PRODUCER_NIF = producer.taxId;
-  operator.environment = "production";
+  cloud.producer = async () => producer;
+  credential.environment = "production";
   await expect(issue()).rejects.toThrow("authorization");
-  operator.environment = "test";
-  operator.holder = sellerId;
+  credential.environment = "test";
+  credential.holder = "89890001K";
   await expect(issue()).rejects.toThrow("authorization");
-  operator.holder = "89890001K";
+  credential.holder = sellerId;
   await issue();
   const first = (await chain())[0]!.data;
   expect(first.number).toBe("2026-0001");
@@ -362,11 +344,11 @@ it("blocks premature or suspended issuance, missing producers, mismatched creden
 });
 
 it("suspends in flight, retains the receipt and reconciles before sending the next invoice", async () => {
-  const { id, user, grant, send, issue, ready, chain, receipts, cloud } = await setup();
+  const { id, user, activation, certificate, send, issue, ready, chain, receipts, cloud } = await setup();
   await issue();
   const first = (await chain())[0]!.data;
   send.mockImplementationOnce(async () => {
-    grant.revoked = true;
+    cloud.certificate = async () => null;
     return accepted;
   });
   expect(await dispatch(db, id, cloud)).toBe("suspended");
@@ -378,10 +360,10 @@ it("suspends in flight, retains the receipt and reconciles before sending the ne
   });
   await ready();
   expect(await dispatch(db, id, cloud)).toBe("suspended");
-  grant.revoked = false;
-  grant.verified = false;
+  cloud.certificate = async () => certificate;
+  activation.suspended = true;
   expect(await dispatch(db, id, cloud)).toBe("suspended");
-  grant.verified = true;
+  activation.suspended = false;
   await issue();
   send.mockResolvedValueOnce(consultation(first));
   expect(await dispatch(db, id, cloud)).toBe("answered");
@@ -427,7 +409,7 @@ it("does not retry a denied request under the same verification, even after the 
 });
 
 it("keeps the organization's work without a session during deletion grace, including long outages", async () => {
-  const { id, cloud, issue, send, ready, chain, receipts, grant } = await setup();
+  const { id, cloud, issue, send, ready, chain, receipts, certificate } = await setup();
   await issue();
   // #36 revokes sessions at the start of grace. Retained work needs independent authority.
   await db.delete(session).where(eq(session.activeOrganizationId, id));
@@ -441,11 +423,11 @@ it("keeps the organization's work without a session during deletion grace, inclu
     expect(state!.nextAt!.getTime() - Date.now()).toBeGreaterThan(Math.min(3600, 60 * 2 ** n) * 1000 - 5000);
     await ready();
   }
-  grant.revoked = true;
+  cloud.certificate = async () => null;
   await expect(run(job!)).rejects.toBeInstanceOf(RetryLater);
   expect(send).toHaveBeenCalledTimes(14);
   expect((await receipts())[0]?.answeredAt).toBeNull();
-  grant.revoked = false;
+  cloud.certificate = async () => certificate;
   send.mockResolvedValueOnce(consultation((await chain())[0]!.data));
   await run(job!);
   expect((await db.select().from(jobs).where(eq(jobs.organizationId, id)))[0]?.doneAt).toBeTruthy();
@@ -499,12 +481,12 @@ it("checks sender credentials and caches pairs per organization, refreshing miss
   const census = vi.fn(async (xml: string) =>
     xml.replaceAll("VNifV2Ent", "VNifV2Sal").replaceAll("</Nombre>", "</Nombre><Resultado>No identificado</Resultado>"),
   );
-  a.operator.census = census;
-  a.operator.validUntil = new Date(0);
-  a.local.credential.census = census;
-  b.local.credential.census = census;
+  a.credential.census = census;
+  b.credential.census = census;
+  a.credential.validUntil = new Date(0);
   await expect(checkCensus(db, a.id, a.cloud, pairs)).rejects.toThrow("authorization");
   expect(census).not.toHaveBeenCalled();
+  a.credential.validUntil = period.validUntil;
   expect(await checkCensus(db, a.id, a.self, pairs)).toEqual(["unknown", "unknown"]);
   expect(census.mock.calls[0]![0]).toContain("Norte &amp; Sur");
   await checkCensus(db, a.id, a.self, pairs);
@@ -518,7 +500,7 @@ it("checks sender credentials and caches pairs per organization, refreshing miss
     .where(eq(censusCheck.organizationId, a.id));
   await checkCensus(db, a.id, a.self, pairs);
   expect(census).toHaveBeenCalledTimes(4);
-  a.local.credential.validUntil = new Date(0);
+  a.credential.validUntil = new Date(0);
   await expect(checkCensus(db, a.id, a.self, pairs)).rejects.toThrow("authorization");
 });
 
@@ -571,15 +553,15 @@ it("blocks issuer changes outside an issuer rejection and never changes the chai
   });
 });
 
-it("allows Cloud census without IZ860 and rechecks the credential on cache hits", async () => {
-  const { cloud, id, operator, grant, buyer } = await setup();
-  grant.revoked = true;
+it("checks the census before activation and rechecks the certificate on cache hits", async () => {
+  const { cloud, id, credential, buyer } = await setup();
+  cloud.activation = async () => null;
   const census = vi.fn(async (xml: string) =>
     xml.replaceAll("VNifV2Ent", "VNifV2Sal").replace("</Nombre>", "</Nombre><Resultado>Identificado</Resultado>"),
   );
-  operator.census = census;
+  credential.census = census;
   expect(await checkCensus(db, id, cloud, [buyer])).toEqual(["identified"]);
-  operator.holder = sellerId;
+  credential.holder = "89890001K";
   await expect(checkCensus(db, id, cloud, [buyer])).rejects.toThrow("authorization");
   expect(census).toHaveBeenCalledOnce();
 });
@@ -607,110 +589,75 @@ it("keeps background alerts free of fiscal data and ignores monitoring outages",
   }
 });
 
-it("resumes a frozen Cloud record after operator replacement without bypassing IZ860", async () => {
-  const { cloud, issue, chain, id, operator, grant, send } = await setup();
-  await issue();
-  const original = (await chain())[0]!.data;
-  cloud.operator = async () => null;
-  await expect(issue()).rejects.toThrow("authorization");
-  expect(await dispatch(db, id, cloud)).toBe("suspended");
-  const renewed = vi.fn<Credential["send"]>().mockResolvedValue(accepted);
-  cloud.operator = async () => ({ ...operator, send: renewed });
-  grant.revoked = true;
-  expect(await dispatch(db, id, cloud)).toBe("suspended");
-  expect(renewed).not.toHaveBeenCalled();
-  grant.revoked = false;
-  expect(await dispatch(db, id, cloud)).toBe("answered");
-  expect(send).not.toHaveBeenCalled();
-  expect(renewed).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(original.hash));
-  expect(await chain()).toMatchObject([{ data: original, result: { status: "Correcto" } }]);
-});
+it.each(["cloud", "self"] as const)(
+  "pauses issuance and pending deliveries until the certificate is renewed (%s)",
+  async (deployment) => {
+    const a = await setup();
+    const authority = a[deployment];
+    await a.issue(undefined, authority);
+    const original = (await a.chain())[0]!.data;
+    a.credential.validUntil = new Date(0);
+    await expect(a.issue(undefined, authority)).rejects.toThrow("authorization");
+    expect(await dispatch(db, a.id, authority)).toBe("suspended");
+    authority.certificate = async () => null;
+    expect(await dispatch(db, a.id, authority)).toBe("suspended");
+    expect(a.send).not.toHaveBeenCalled();
+    const renewed = vi.fn<Credential["send"]>().mockResolvedValue(accepted);
+    authority.certificate = async () => ({
+      organizationId: a.id,
+      credential: { ...a.credential, ...period, send: renewed },
+      fingerprint: "renewed",
+    });
+    expect(await dispatch(db, a.id, authority)).toBe("answered");
+    expect(a.send).not.toHaveBeenCalled();
+    expect(renewed).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(original.hash));
+    expect(await a.chain()).toMatchObject([{ data: original, result: { status: "Correcto" } }]);
+  },
+);
 
-it("pauses issuance and pending deliveries until a local credential is renewed", async () => {
+it("suspends an activated business on an AEAT denial until its certificate is replaced", async () => {
+  const { storedActivation, status, changeActivation } = await import("./activation");
   const a = await setup();
-  await a.issue(undefined, a.self);
-  a.local.credential.validUntil = new Date(0);
-  await expect(a.issue(undefined, a.self)).rejects.toThrow("authorization");
-  expect(await dispatch(db, a.id, a.self)).toBe("suspended");
-  expect(a.send).not.toHaveBeenCalled();
-  expect(await a.chain()).toHaveLength(1);
-  a.self.local = async () => null;
-  expect(await dispatch(db, a.id, a.self)).toBe("suspended");
-  a.self.local = async () => ({ ...a.local, credential: { ...a.local.credential, ...period }, fingerprint: "renewed" });
-  expect(await dispatch(db, a.id, a.self)).toBe("answered");
-  expect(a.send).toHaveBeenCalledTimes(1);
-  expect((await a.receipts())[0]?.result?.status).toBe("Correcto");
-});
-
-it("binds manual reviews to the exact pending request and requires fresh evidence after denial", async () => {
-  const { storedActivation, status, changeActivation, verifiedGrant } = await import("./activation");
-  const { review } = await import("./review");
-  const { membership } = await import("../db/schema");
-  const a = await setup(),
-    b = await setup();
-  const [owner] = await db.select().from(membership).where(eq(membership.organizationId, a.id));
   const authority = a.cloud;
   authority.activation = storedActivation(authority);
-  authority.grant = verifiedGrant;
   const state = () => status(db, a.id, authority);
-  const change = async (action: "request" | "activate" | "exit") => {
+  const change = async (action: "activate" | "exit") => {
     const { issuer, region, organizationId, revision } = await state();
     await applyCommands(
       db,
       {
         ...a.scope,
         activationChange: (tx) =>
-          changeActivation(tx, authority, { issuer, region, organizationId, revision, action }, owner!.userId),
+          changeActivation(tx, authority, { issuer, region, organizationId, revision, action }, "owner"),
       },
       [],
     );
   };
-  await change("request");
-  const pending = await state();
-  expect(pending.state).toBe("pending");
-  const input = {
-    decision: "verify",
-    power: "IZ860",
-    environment: "test",
-    issuer: sellerId,
-    proxy: a.grant.proxy,
-    organizationId: a.id,
-    revision: pending.revision!,
-    grantRef: "registry",
-    accountRef: "independent",
-    validFrom: period.validFrom.toISOString(),
-    validUntil: period.validUntil.toISOString(),
-  } as const;
-  await expect(review(db, { ...input, organizationId: b.id })).rejects.toThrow("authorization");
-  await expect(review(db, { ...input, validUntil: new Date(1).toISOString() })).rejects.toThrow("authorization");
-  await review(db, input);
-  await expect(review(db, input)).rejects.toThrow("authorization");
-  expect(await verifiedGrant(db, b.id)).toBeNull();
-  expect(await state()).toMatchObject({ reviewed: true, ready: false });
+  expect(await state()).toMatchObject({ state: "inactive", declared: false, ready: false });
   await expect(change("activate")).rejects.toThrow("authorization");
   authority.declaration = async () => a.activation.declaration;
+  authority.certificate = async () => null;
+  expect(await state()).toMatchObject({ declared: true, ready: false });
+  await expect(change("activate")).rejects.toThrow("authorization");
+  authority.certificate = async () => a.certificate;
+  // Installing the certificate alone never starts submissions
+  expect(await state()).toMatchObject({ state: "inactive", ready: true });
   await change("activate");
   expect((await state()).state).toBe("active");
   await applyCommands(db, { ...a.scope, authority }, [{ type: "issue", data: document(a.buyer.id) }]);
   await expect(change("exit")).rejects.toMatchObject({ code: "verifactu_pending" });
   a.send.mockResolvedValueOnce(fault.replace("Invalid header", "[4112]"));
   expect(await dispatch(db, a.id, authority)).toBe("suspended");
-  expect(await state()).toMatchObject({ state: "suspended", reviewed: false });
+  expect(await state()).toMatchObject({ state: "suspended", ready: false });
   await expect(change("activate")).rejects.toThrow("authorization");
-  await change("request");
-  expect((await state()).state).toBe("pending");
-  await expect(change("request")).rejects.toThrow("authorization");
-  await expect(review(db, input)).rejects.toThrow("authorization");
-  await review(db, { ...input, revision: (await state()).revision! });
-  await change("activate");
+  await a.ready();
+  expect(await dispatch(db, a.id, authority)).toBe("suspended");
+  expect(a.send).toHaveBeenCalledOnce();
+  a.certificate.fingerprint = "renewed";
   expect((await state()).state).toBe("active");
-  await review(db, { ...input, decision: "revoke", revision: (await state()).revision! });
-  expect((await state()).state).toBe("suspended");
-  await expect(review(db, { ...input, revision: (await state()).revision! })).rejects.toThrow("authorization");
-  await review(db, { ...input, decision: "sii", revision: (await state()).revision! });
-  expect((await state()).state).toBe("outside");
-  expect(await authority.activation(db, a.id)).toBeNull();
-  await expect(change("activate")).rejects.toThrow("authorization");
+  a.send.mockResolvedValueOnce(consultation((await a.chain())[0]!.data));
+  expect(await dispatch(db, a.id, authority)).toBe("answered");
+  expect(a.send.mock.calls[1]![0]).toContain("ConsultaFactuSistemaFacturacion");
 });
 
 it("keeps the exit date and incident in a single voluntary submission header", async () => {
@@ -735,7 +682,7 @@ it("enforces the session, origin, tenant and saved identity on local activation 
   const app = createApp({ db, env, authority, auth: createAuth(db, env, accountMailer), storage, mailer: null });
   const user = await signUp("Test", app);
   const org = await createOrganization(user, "Local");
-  a.local.organizationId = org.id;
+  a.certificate.organizationId = org.id;
   await send(user, [{ type: "saveSettings", section: "businessProfile", data: ISSUER_PROFILE }]);
   const url = "/v1/verifactu/activation";
   const post = (body: unknown, origin = env.WEB_ORIGIN) =>
@@ -763,16 +710,17 @@ it("enforces the session, origin, tenant and saved identity on local activation 
 
 it("checks issuer identity with production VNifV2 only and refuses unidentified issuers", async () => {
   const { verifyIssuer } = await import("./census");
-  const { cloud, id, operator, buyer, env } = await setup();
+  const { cloud, id, credential } = await setup();
+  const seller = { taxId: sellerId, name: "Martín Sanz Lucía" };
   const census = vi.fn(async (xml: string) =>
     xml.replaceAll("VNifV2Ent", "VNifV2Sal").replace("</Nombre>", "</Nombre><Resultado>No identificado</Resultado>"),
   );
-  operator.census = census;
-  await verifyIssuer(db, id, cloud, buyer);
+  credential.census = census;
+  await verifyIssuer(db, id, cloud, seller);
   expect(census).not.toHaveBeenCalled();
-  env.VERIFACTU_ENV = "production";
-  operator.environment = "production";
-  await expect(verifyIssuer(db, id, cloud, buyer)).rejects.toMatchObject({ code: "issuer_unidentified" });
+  cloud.environment = "production";
+  credential.environment = "production";
+  await expect(verifyIssuer(db, id, cloud, seller)).rejects.toMatchObject({ code: "issuer_unidentified" });
   expect(census).toHaveBeenCalledOnce();
 });
 

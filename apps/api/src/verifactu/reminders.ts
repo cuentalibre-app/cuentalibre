@@ -2,7 +2,7 @@ import { and, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { certificateWarning } from "@cuentalibre/core";
 import { ownerEmails } from "../billing/retention-job";
 import type { Db } from "../db/client";
-import { localCertificate as cert, organization } from "../db/schema";
+import { issuerCertificate as cert, organization } from "../db/schema";
 import type { Mailer } from "../email/mailer";
 import { notify } from "./worker";
 

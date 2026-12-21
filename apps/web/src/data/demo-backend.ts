@@ -86,16 +86,14 @@ let demoState: ActivationStatus["state"] = "inactive";
 async function demoActivation(input?: ActivationAction): Promise<ActivationStatus> {
   const { settingsStore } = await import("@/features/settings/settings-store");
   const { profile, tax } = settingsStore.get();
-  if (input) demoState = input.action === "activate" ? "active" : input.action === "request" ? "pending" : "inactive";
+  if (input) demoState = input.action === "activate" ? "active" : "inactive";
   return {
     organizationId: "demo",
     issuer: verifactuIdentity(profile),
     region: tax.region,
-    proxy: { name: "cuentalibre", taxId: "B12345674" },
     revision: null,
     state: demoState,
-    ready: demoState === "pending",
-    reviewed: demoState !== "inactive",
+    ready: demoState === "inactive",
     declared: true,
     exit: null,
     notified: false,

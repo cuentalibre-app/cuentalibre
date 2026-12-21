@@ -54,7 +54,7 @@ export type CertificateStatus = z.infer<typeof certificateStatusSchema>;
 
 export const activationActionSchema = z.strictObject({
   organizationId: z.uuid(),
-  action: z.enum(["request", "activate", "exit"]),
+  action: z.enum(["activate", "exit"]),
   revision: z.uuid().nullable(),
   issuer: censusPairSchema,
   region: z.string(),
@@ -65,10 +65,8 @@ export const activationStatusSchema = z.object({
   revision: z.uuid().nullable(),
   issuer: z.object({ taxId: z.string(), name: z.string() }),
   region: z.string(),
-  proxy: censusPairSchema.nullable(),
-  state: z.enum(["inactive", "pending", "active", "suspended", "scheduled", "outside"]),
+  state: z.enum(["inactive", "active", "suspended", "scheduled", "outside"]),
   ready: z.boolean(),
-  reviewed: z.boolean(),
   declared: z.boolean(),
   exit: z.string().nullable(),
   notified: z.boolean(),

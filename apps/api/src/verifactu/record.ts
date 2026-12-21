@@ -13,7 +13,6 @@ export type { Producer };
 
 export interface Installation {
   producer: Producer;
-  sender: string;
   installation: string;
   multiple: boolean;
   environment: VerifactuEnvironment;

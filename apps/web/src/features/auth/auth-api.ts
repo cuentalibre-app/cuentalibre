@@ -110,7 +110,7 @@ export const unlinkAccount = (accountId: string) => post("/unlink-account", { ac
  * who ask. Nothing extra if the API can't say.
  */
 export interface SignInMethods {
-  localCertificates?: boolean;
+  certificates?: boolean;
   google: boolean;
   email: boolean;
   billing: boolean;

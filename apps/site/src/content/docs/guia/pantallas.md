@@ -603,7 +603,7 @@ Dirección: /configuracion/empresa
 - Datos fiscales: «Autónomo», «Sociedad», NIF (obligatorio) (ayuda: Se comprueba la letra o el dígito de control. Es el que figura en tu alta censal (modelo 036 o 037).), Nombre (obligatorio), Primer apellido (obligatorio), Segundo apellido, Nombre a mostrar en las facturas.
 - Dirección fiscal: Dirección, Código postal, Población, Provincia, «Ver en el mapa».
 - Contacto: Email, Teléfono, Web.
-- VERI*FACTU: «Copiar NIF», «Comprobar autorización», «Configuración de facturas».
+- VERI*FACTU: «Activar VERI*FACTU», «Configuración de facturas».
 
 ## Gestión de usuarios
 

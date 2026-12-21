@@ -19,10 +19,9 @@ export function ActivationSection({ dirty }: { dirty: boolean }) {
   const { profile, tax } = useSettings();
   const certificate = useContext(CertificateContext)?.status;
   const [data, set] = useState<ActivationStatus>();
-  const [confirm, ask] = useState<"activate" | "exit" | null>(null);
+  const [confirm, ask] = useState<ActivationAction["action"] | null>(null);
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
-  const [copied, copy] = useState(false);
   const demo = sessionState() === "demo";
   useEffect(() => {
     if (!api) return;
@@ -42,7 +41,7 @@ export function ActivationSection({ dirty }: { dirty: boolean }) {
     };
   }, [api, profile, tax, certificate]);
   if (!data || !api) return null;
-  const { organizationId, issuer, proxy, state, region, revision, reviewed, ready } = data;
+  const { organizationId, issuer, state, region, revision, ready } = data;
   const today = verifactuToday(new Date());
   const valid = checkSpanishTaxId(issuer.taxId).valid && issuer.name && region === "peninsula";
   const canExit = state === "active" || (state === "scheduled" && !data.notified && !!data.exit && data.exit < today);
@@ -76,7 +75,7 @@ export function ActivationSection({ dirty }: { dirty: boolean }) {
             <span className="text-muted-foreground">{t(demo ? "activation.demo" : "activation.test")}</span>
           )}
         </div>
-        <dl className="m-0 grid gap-3 sm:grid-cols-2">
+        <dl className="m-0">
           <div>
             <dt className="text-muted-foreground">{t("activation.issuer")}</dt>
             <dd className="m-0 font-medium wrap-anywhere">{issuer.name}</dd>
@@ -84,27 +83,6 @@ export function ActivationSection({ dirty }: { dirty: boolean }) {
               {issuer.taxId} · {regionLabel(tax.region)}
             </dd>
           </div>
-          {proxy && (
-            <div>
-              <dt className="text-muted-foreground">{t("activation.proxy")}</dt>
-              <dd className="m-0 font-medium wrap-anywhere">{proxy.name}</dd>
-              <dd className="m-0 flex flex-wrap gap-2">
-                {proxy.taxId}
-                <button
-                  type="button"
-                  className="cursor-pointer font-medium text-primary"
-                  onClick={() =>
-                    void navigator.clipboard.writeText(proxy.taxId).then(
-                      () => copy(true),
-                      () => fail(t("activation.failed")),
-                    )
-                  }
-                >
-                  {t(copied ? "activation.copied" : "activation.copy")}
-                </button>
-              </dd>
-            </div>
-          )}
         </dl>
         {dirty ? (
           <div>{t("activation.dirty")}</div>
@@ -113,27 +91,7 @@ export function ActivationSection({ dirty }: { dirty: boolean }) {
         ) : (
           <>
             {state === "suspended" && <div>{t("activation.denied")}</div>}
-            {setup && proxy && !reviewed && (
-              <details>
-                <summary className="cursor-pointer font-medium">{t("activation.guide")}</summary>
-                <p className="mt-2 max-w-prose">{t("activation.instructions")}</p>
-                {!demo && (
-                  <a
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary underline"
-                    href="https://sede.agenciatributaria.gob.es/Sede/procedimientoini/ZP01.shtml"
-                  >
-                    {t("activation.site")}
-                  </a>
-                )}
-              </details>
-            )}
-            {setup && proxy && reviewed && <div>{t("activation.verified")}</div>}
-            {setup && reviewed && !ready && (
-              <div>{t(data.declared ? "activation.credential" : "activation.declaration")}</div>
-            )}
-            {state === "pending" && !reviewed && <div>{t("activation.wait")}</div>}
+            {setup && !ready && <div>{t(data.declared ? "activation.credential" : "activation.declaration")}</div>}
             {state === "scheduled" && data.exit && (
               <div>
                 {t("activation.scheduledInfo", { date: formatDate(data.exit) })}{" "}
@@ -162,11 +120,6 @@ export function ActivationSection({ dirty }: { dirty: boolean }) {
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {setup && proxy && !reviewed && state !== "pending" && (
-                  <Button disabled={busy} onClick={() => void act("request")}>
-                    {t("activation.request")}
-                  </Button>
-                )}
                 {setup && !ready && state !== "inactive" && (
                   <Button variant="secondary" disabled={busy} onClick={() => void act()}>
                     {t("activation.refresh")}

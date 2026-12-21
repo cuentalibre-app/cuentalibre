@@ -18,11 +18,12 @@ it("isolates deployment archives and requires the installation administrator and
   const authority: Authority = {
     deployment: "selfHosted",
     environment: "test",
-    profile: localProfile,
+    producer: localProfile,
     declaration: (tx) => currentDeclaration(tx, "selfHosted", config),
     activation: async () => null,
-    local: async (_, organizationId) => ({
+    certificate: async (_, organizationId) => ({
       organizationId,
+      fingerprint: "first",
       credential: {
         environment: "test",
         holder: ISSUER_PROFILE.taxId,
