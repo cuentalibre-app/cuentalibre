@@ -3358,6 +3358,8 @@
     "paid": "Cobrada",
     "waived": "Cerrada con condonación",
     "short": "Demora",
+    "pendingBadge": "Demora pendiente",
+    "collectedBadge": "Con demora",
     "invoice": "Factura",
     "pending": "Total pendiente",
     "interest": "Intereses",
