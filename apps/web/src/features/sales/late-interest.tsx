@@ -2,12 +2,12 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SalesDocument } from "@cuentalibre/contracts";
 import {
+  claimRevision,
   countryOf,
   lateInterest,
   lateInterestRateTable,
   latePaymentDeadlineLaw,
   legalLateInterestNotice,
-  legalLateInterestRate,
   SPAIN,
   toIsoDate,
   type Cents,
@@ -15,74 +15,84 @@ import {
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { HelpTip } from "@/components/page";
 import { formatDate } from "@/lib/format";
+import { ClaimPanel } from "./late-claim";
 import { useSalesDocuments } from "./sales-store";
-import { clientOf, documentTotals, displayStatus, rectifyingInvoicesOf } from "./sales-model";
+import { currentClaim, clientOf, documentTotals, displayStatus, rectifyingInvoicesOf } from "./sales-model";
 
-export function LateInterest({ doc }: { doc: SalesDocument }) {
+export function LateInterest({ doc, collectionsInTable }: { doc: SalesDocument; collectionsInTable?: boolean }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!doc.lateClaim);
   const documents = useSalesDocuments();
   if (
-    doc.clientType === "consumer" ||
-    doc.status !== "pending" ||
-    (doc.dueOn && displayStatus(doc, new Date()) !== "overdue")
+    !doc.lateClaim &&
+    (doc.clientType === "consumer" ||
+      (!doc.dueOn && doc.status !== "pending") ||
+      (doc.dueOn && displayStatus(doc, new Date()) !== "overdue" && !doc.payments?.some((p) => p.date > doc.dueOn!)))
   )
     return null;
+  const rectified = rectifyingInvoicesOf(doc.id, documents).length > 0;
   const unsupported =
-    rectifyingInvoicesOf(doc.id, documents).length > 0 ||
     doc.series === "rectifying" ||
     doc.clientType === "publicAdministration" ||
     doc.operationType !== "national" ||
     countryOf(clientOf(doc)) !== SPAIN;
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="border-y border-border py-4 text-sm">
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="border-y border-border py-4 text-sm"
+    >
       <summary className="cursor-pointer text-md font-semibold">
-        {t("sales.lateInterest.title")}{" "}
-        {/* Keep the tip from toggling the section */}
+        {t("sales.lateInterest.title")} {/* Keep the tip from toggling the section */}
         <span className="align-middle" onClick={(event) => event.preventDefault()}>
           <HelpTip>{t("sales.lateInterest.scope")}</HelpTip>
         </span>
       </summary>
-      {open && (
-        <div className="mt-4 flex flex-col gap-5">
-          {unsupported ? (
-            <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
-          ) : !doc.dueOn ? (
-            <p className="m-0">
-              {t("sales.lateInterest.noDueDate")}{" "}
-              <a href={latePaymentDeadlineLaw} target="_blank" rel="noreferrer" className="underline">
-                {t("sales.lateInterest.deadlineLaw")}
-              </a>
-            </p>
-          ) : (
-            <Estimate doc={doc} />
-          )}
-        </div>
-      )}
+      <div className="mt-4 flex flex-col gap-5">
+        {doc.lateClaim ? (
+          <ClaimPanel
+            collectionsInTable={collectionsInTable}
+            doc={doc}
+            claim={currentClaim(doc, doc.lateClaim, rectified)}
+            unsupported={unsupported}
+            rectified={rectified}
+          />
+        ) : unsupported || rectified ? (
+          <p className="m-0">{t("sales.lateInterest.unsupported")}</p>
+        ) : !doc.dueOn ? (
+          <p className="m-0">
+            {t("sales.lateInterest.noDueDate")}{" "}
+            <a href={latePaymentDeadlineLaw} target="_blank" rel="noreferrer" className="underline">
+              {t("sales.lateInterest.deadlineLaw")}
+            </a>
+          </p>
+        ) : (
+          <Estimate doc={doc} />
+        )}
+      </div>
     </details>
   );
 }
 
-const decimal = (bps: number) => (bps / 100).toFixed(2).replace(".", ",");
-const percent = (bps: number) => decimal(bps) + " %";
+const percent = (bps: number) => (bps / 100).toFixed(2).replace(".", ",") + " %";
 
 function Estimate({ doc }: { doc: SalesDocument }) {
   const { t } = useTranslation();
   const [confirmed, setConfirmed] = useState(false);
-  const [rate, setRate] = useState("");
   const [recovery, setRecovery] = useState(true);
   const today = toIsoDate(new Date());
-  const legal = legalLateInterestRate(today);
   const notice = legalLateInterestNotice(today);
   const result = lateInterest({
     ...doc,
     total: documentTotals(doc).total,
     today: new Date(),
-    confirmedBusiness: confirmed,
-    singleDeadline: confirmed,
-    agreedRate: rate,
+    // Computed as confirmed so the content stays put while it folds away on uncheck
+    confirmedBusiness: true,
+    singleDeadline: true,
+    agreedRate: "",
     includeRecovery: recovery,
   });
+  const revision = claimRevision(result);
   const row = (label: ReactNode, value: Cents) => (
     <div className="flex justify-between gap-2">
       <dt>{label}</dt>
@@ -90,7 +100,7 @@ function Estimate({ doc }: { doc: SalesDocument }) {
     </div>
   );
   return (
-    <>
+    <div>
       <label className="flex items-start gap-2.5 leading-relaxed">
         <input
           type="checkbox"
@@ -100,34 +110,19 @@ function Estimate({ doc }: { doc: SalesDocument }) {
         />
         {t("sales.lateInterest.confirm", { date: formatDate(doc.dueOn!) })}
       </label>
-      {confirmed && (
-        <>
-          <div className="flex flex-col gap-3">
-            <label className="flex flex-wrap items-center justify-between gap-2">
-              {t("sales.lateInterest.rate")}
+      <div className="collapsible" data-closed={confirmed ? undefined : ""}>
+        <div className="flex flex-col gap-5 pt-5">
+          {!result.error && (
+            <label className="flex items-start gap-2.5">
               <input
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.preventDefault();
-                }}
-                inputMode="decimal"
-                value={rate}
-                onChange={(event) => setRate(event.target.value)}
-                placeholder={legal === undefined ? t("sales.lateInterest.legal") : decimal(legal)}
-                className="w-24 rounded-md border border-border bg-background px-2 py-1 text-right text-base"
+                type="checkbox"
+                checked={recovery}
+                onChange={(event) => setRecovery(event.target.checked)}
+                className="mt-1 shrink-0 accent-primary"
               />
+              {t("sales.lateInterest.include")}
             </label>
-            {!result.error && (
-              <label className="flex items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={recovery}
-                  onChange={(event) => setRecovery(event.target.checked)}
-                  className="mt-1 shrink-0 accent-primary"
-                />
-                {t("sales.lateInterest.include")}
-              </label>
-            )}
-          </div>
+          )}
           {result.error ? (
             <p role="status" className="m-0">
               {t(`sales.lateInterest.${result.error}`, { date: result.date && formatDate(result.date) })}
@@ -149,21 +144,19 @@ function Estimate({ doc }: { doc: SalesDocument }) {
                   {row(
                     <>
                       {t("sales.lateInterest.daily", { rate: percent(result.segments.at(-1)?.bps ?? 0) })}
-                      {!rate.trim() && (
-                        <HelpTip className="ml-1 align-[-0.3em]">
-                          {t("sales.lateInterest.legalSource")}
-                          <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                            {notice && (
-                              <a href={notice} target="_blank" rel="noreferrer" className="underline">
-                                {t("sales.lateInterest.notice")}
-                              </a>
-                            )}
-                            <a href={lateInterestRateTable} target="_blank" rel="noreferrer" className="underline">
-                              {t("sales.lateInterest.rateTable")}
+                      <HelpTip className="ml-1 align-[-0.3em]">
+                        {t("sales.lateInterest.legalSource")}
+                        <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                          {notice && (
+                            <a href={notice} target="_blank" rel="noreferrer" className="underline">
+                              {t("sales.lateInterest.notice")}
                             </a>
-                          </span>
-                        </HelpTip>
-                      )}
+                          )}
+                          <a href={lateInterestRateTable} target="_blank" rel="noreferrer" className="underline">
+                            {t("sales.lateInterest.rateTable")}
+                          </a>
+                        </span>
+                      </HelpTip>
                     </>,
                     result.daily,
                   )}
@@ -194,8 +187,11 @@ function Estimate({ doc }: { doc: SalesDocument }) {
               </details>
             </div>
           )}
-        </>
-      )}
-    </>
+          {revision && (
+            <ClaimPanel doc={doc} claim={{ agreedRate: "", revisions: [revision], entries: [] }} unsupported={false} />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

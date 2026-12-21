@@ -83,6 +83,8 @@ export interface TaxableExpense {
 }
 
 export interface TaxBooks {
+  /** Confirmed business compensation outside VAT. */
+  recoveries?: { date: string; amount: Cents }[];
   sales: TaxableSale[];
   purchases: TaxablePurchase[];
   expenses: TaxableExpense[];
@@ -600,7 +602,13 @@ interface IncomeTotals {
 function incomeTotals(books: TaxBooks, matches: (date: string) => boolean): IncomeTotals {
   const sales = books.sales.filter((s) => matches(s.date));
   return {
-    income: sumBy(sales, (s) => sumBases(s.vatBreakdown)),
+    income: cents(
+      sumBy(sales, (s) => sumBases(s.vatBreakdown)) +
+        sumBy(
+          (books.recoveries ?? []).filter((r) => matches(r.date)),
+          (r) => r.amount,
+        ),
+    ),
     expenses: cents(
       sumBy(
         books.purchases.filter((p) => matches(p.date)),
@@ -697,6 +705,7 @@ export function model130(
     result,
     hardToJustify: extra,
     hasActivity:
+      books.recoveries?.some((r) => inQ(r.date)) ||
       books.sales.some((s) => inQ(s.date)) ||
       books.purchases.some((p) => inQ(p.date)) ||
       books.expenses.some((e) => inQ(e.date)),
@@ -821,7 +830,12 @@ export function model100(
   const expenses = b.get(...EXPENSE_BOXES_100);
   let deductible = expenses;
   const v = b.values;
-  v["0171"] = totals.income;
+  const other = sumBy(
+    (books.recoveries ?? []).filter((r) => matches(r.date)),
+    (r) => r.amount,
+  );
+  if (other) v["0178"] = other;
+  v["0171"] = cents(totals.income - other);
   v["0180"] = totals.income;
   v["0218"] = expenses;
   if (options.simplified) {
@@ -847,13 +861,17 @@ export function model100(
     year,
     boxes: v,
     netIncome,
-    hasActivity: [...books.sales, ...books.purchases, ...books.expenses].some((d) => matches(d.date)),
+    hasActivity: [...books.sales, ...books.purchases, ...books.expenses, ...(books.recoveries ?? [])].some((d) =>
+      matches(d.date),
+    ),
   };
 }
 
 /** Whether there are books for a year, to tell "no data" from a real zero. */
 export function hasBooks(books: TaxBooks, year: number): boolean {
-  return [...books.sales, ...books.purchases, ...books.expenses].some((d) => inYear(d.date, year));
+  return [...books.sales, ...books.purchases, ...books.expenses, ...(books.recoveries ?? [])].some((d) =>
+    inYear(d.date, year),
+  );
 }
 
 /**

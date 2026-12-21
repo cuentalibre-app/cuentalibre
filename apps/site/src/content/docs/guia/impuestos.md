@@ -33,7 +33,7 @@ Para ver el anual, elige el año entero en el selector de periodo.
 La página de cada modelo tiene:
 
 - **El resultado:** a ingresar, a compensar, a devolver o cero, con el plazo para presentarlo.
-- **Las casillas** del modelo, como en el formulario de la AEAT. Haz clic en un importe para copiarlo. Algunas casillas se pueden cambiar a mano; **Volver al valor calculado** deshace el cambio.
+- Las casillas del modelo, como en el formulario de la AEAT. Haz clic en un importe para copiarlo. Algunas casillas se pueden cambiar a mano; **Volver al valor calculado** deshace el cambio.
 - **Qué tiene en cuenta este cálculo:** los supuestos y los casos que cuentalibre no cubre. Léelo la primera vez.
 - **Los documentos** que entran en el cálculo, enlazados a cada factura o gasto.
 
@@ -69,6 +69,17 @@ En **Configuración › Impuestos** están:
 - **Facturas a clientes sin identificar:** crea un cliente «Clientes varios» para las ventas a particulares sin NIF, que así no se declaran en el 347.
 
 Si no sabes tu régimen o tus epígrafes, están en el modelo 036 o 037 que presentaste al darte de alta en Hacienda.
+
+## Demora en el cobro de facturas
+
+Al guardar el primer cobro o condonación de demora, cuentalibre calcula automáticamente los importes para el IRPF. La estimación por sí sola no genera apuntes. Registra las operaciones antes de cerrar el trimestre al que correspondan.
+
+- El artículo 8 de la Ley 3/2004 reconoce 40 € por operación al incurrir el cliente en mora, sin reclamación previa. Si los incluyes, cuentalibre aplica el [criterio general de devengo de la AEAT](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c06-rendimientos-actividades-economicas-cuestiones-generales/criterios-imputacion-temporal-componentes-rendimiento-neto/criterio-general-imputacion-fiscal-principio-devengo.html) y los anota una sola vez el día siguiente al vencimiento, aunque se cobren a plazos o se condonen después. Aparecen en el libro de ingresos (SF, I07), en la casilla 01 del 130 y en la 0178 del 100 según el diseño de Renta 2025. La clasificación como otros ingresos de la actividad es una interpretación del criterio general. No hemos localizado una consulta vinculante específica sobre estos 40 €. La condonación no genera automáticamente un gasto deducible.
+- Los intereses indemnizatorios se imputan cuando se cuantifican y se acuerda su pago. La aplicación usa la fecha del cobro. La API permite indicar la fecha de un acuerdo anterior. El resumen anual del 100 suma estos intereses para trasladarlos a Renta WEB como otras ganancias patrimoniales de la base general. No entran en el 130. Condonar intereses sin reconocimiento previo no genera una ganancia.
+- Este cálculo presupone devengo y derechos ciertos, sin litigio. Si aplicas cobros y pagos, hay una resolución judicial, intereses acordados aún sin cobrar o dudas sobre la recuperación, revisa el caso por separado antes de presentar.
+- En operaciones puramente indemnizatorias, ninguno de los dos conceptos modifica la factura, los libros de IVA, los modelos 303 y 390 ni el 347. Si condonas una cantidad ya declarada, revisa su tratamiento antes de modificar períodos anteriores.
+
+Consulta la [Ley 3/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2004-21830), el [criterio de la DGT sobre IVA](https://petete.tributos.hacienda.gob.es/consultas/?num_consulta=V0157-12), la [guía de ganancias patrimoniales de la AEAT](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c11-ganancias-perdidas-patrimoniales/declaracion-tributacion-ganancias-perdidas-patrimoniales/ganancias-perdidas-patrimoniales-que-integran-general.html) y las [exclusiones del modelo 347](https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/declaraciones-informativas/modelo-347-decla_____racion-anual-operaciones-personas_/operaciones-excluidas-modelo-347.html).
 
 ## Qué fecha cuenta
 

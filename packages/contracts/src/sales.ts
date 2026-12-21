@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { RECTIFICATION_METHODS, RECTIFICATION_REASONS, sameSeriesFormat, seriesMaskProblem } from "@cuentalibre/core";
+import {
+  claimBalance,
+  RECTIFICATION_METHODS,
+  RECTIFICATION_REASONS,
+  sameSeriesFormat,
+  seriesMaskProblem,
+} from "@cuentalibre/core";
 import { attachmentSchema, cents, id, isoDate, paymentSchema, rentalLocationSchema } from "./common";
 import { clientTypeSchema, contactSchema } from "./contacts";
 import { invoiceLineSchema, invoiceTotalsSchema, operationTypeSchema, withholdingKindSchema } from "./core";
@@ -162,6 +168,57 @@ export const noteBlockSchema = noteTemplateSchema.extend({
 });
 export type NoteBlock = z.infer<typeof noteBlockSchema>;
 
+const nonnegative = cents.refine((value) => value >= 0);
+const claimAmounts = { interest: nonnegative, recovery: nonnegative };
+const claimEntry = z.object({ id, date: isoDate, ...claimAmounts });
+export const lateClaimSchema = z
+  .object({
+    agreedRate: z.string().max(12),
+    revisions: z
+      .array(
+        z.object({
+          asOf: isoDate,
+          ...claimAmounts,
+          balance: nonnegative,
+          segments: z
+            .array(
+              z.object({
+                start: isoDate,
+                end: isoDate,
+                days: z.int().positive(),
+                yearDays: z.int().positive(),
+                principal: nonnegative,
+                bps: z.int().positive(),
+                interest: nonnegative,
+              }),
+            )
+            .min(1)
+            .max(1024),
+        }),
+      )
+      .min(1)
+      .max(256),
+    entries: z
+      .array(
+        z.discriminatedUnion("kind", [
+          claimEntry.extend({ kind: z.literal("collection"), paymentMethodId: id, agreedOn: isoDate.optional() }),
+          claimEntry.extend({ kind: z.literal("waiver") }),
+        ]),
+      )
+      .min(1)
+      .max(1000),
+  })
+  .refine((c) => {
+    if (!c.revisions.length) return false;
+    const b = claimBalance(c);
+    return (
+      Math.min(b.interest, b.recovery) >= 0 &&
+      new Set(c.entries.map((e) => e.id)).size === c.entries.length &&
+      c.entries.every((e) => e.interest + e.recovery > 0)
+    );
+  });
+export type LateClaim = z.infer<typeof lateClaimSchema>;
+
 export const salesDocumentSchema = z.object({
   id,
   kind: salesKindSchema,
@@ -196,6 +253,7 @@ export const salesDocumentSchema = z.object({
   /** Expenses paid on the client's behalf (suplidos), outside the taxable base. */
   supplies: cents.optional(),
   /** Collections of an invoice, oldest first. A rectifying invoice's refunds are negative. */
+  lateClaim: lateClaimSchema.optional(),
   payments: z.array(paymentSchema).optional(),
   tags: z.array(id).optional(),
   /** Document language and number format; empty means the client's default. */

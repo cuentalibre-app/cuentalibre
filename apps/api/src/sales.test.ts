@@ -1,6 +1,6 @@
 import { DEFAULT_ORGANIZATION_SETTINGS, type SalesDocument } from "@cuentalibre/contracts";
-import { newId, type Cents } from "@cuentalibre/core";
-import { describe, expect, it } from "vitest";
+import { assessmentAt, cents, claimRevision, lateInterest, newId, type Cents } from "@cuentalibre/core";
+import { describe, expect, it, vi } from "vitest";
 import type { Client } from "./test/harness";
 import {
   changes,
@@ -606,4 +606,178 @@ describe("closed quarters", () => {
     });
     expect((await send(ana, [{ type: "reopenQuarter", period: "2026-T4" }])).status).toBe(404);
   });
+});
+
+it("validates and persists a claim independently of the principal", async () => {
+  const user = await seller();
+  const invoice = await issued(
+    user,
+    document(user.norte.id, { issuedOn: "2026-01-02", dueOn: "2026-01-15", clientType: "business" }),
+  );
+  const total = invoice.issued!.totals.total;
+  const r = claimRevision(
+    lateInterest({
+      ...invoice,
+      total,
+      today: new Date(2026, 0, 20),
+      agreedRate: "",
+      includeRecovery: true,
+      singleDeadline: true,
+    }),
+  )!;
+  const claim = { agreedRate: "", revisions: [r], entries: [] };
+  const update = (changes: Record<string, unknown>) =>
+    send(user, [{ type: "update", entity: "salesDocuments", id: invoice.id, changes }]);
+  expect((await update({ lateClaim: claim })).status).toBe(400);
+  const date = r.asOf;
+  const paymentMethodId = "transfer";
+  const entry = {
+    id: newId(),
+    date,
+    agreedOn: "2026-01-19",
+    kind: "collection",
+    paymentMethodId,
+    interest: r.interest,
+    recovery: 0,
+  };
+  expect(
+    (await update({ lateClaim: { ...claim, entries: [entry], revisions: [{ ...r, recovery: 8000 }] } })).status,
+  ).toBe(400);
+  for (const change of [{ date: "2026-01-16" }, { agreedOn: "2026-01-15" }, { agreedOn: "2026-01-21" }]) {
+    expect((await update({ lateClaim: { ...claim, entries: [{ ...entry, ...change }] } })).status).toBe(400);
+  }
+  const collection = {
+    lateClaim: { ...claim, entries: [entry] },
+    payments: [{ id: entry.id, date, amount: total, paymentMethodId }],
+  };
+  const early = [{ ...collection.payments[0]!, date: "2026-01-15" }];
+  expect((await update({ ...collection, payments: early })).status).toBe(400);
+  expect((await update(collection)).status).toBe(200);
+  expect((await update({ payments: early })).status).toBe(400);
+  expect((await update({ payments: [{ ...early[0]!, date: "2026-01-18" }] })).status).toBe(400);
+  expect(await salesDocuments(user)).toMatchObject([{ status: "paid", ...collection }]);
+
+  // Undo just the charges, or both parts of the same collection in one write.
+  expect((await update({ lateClaim: null })).status).toBe(200);
+  const [paid] = await salesDocuments(user);
+  expect(paid).toMatchObject({ status: "paid", payments: collection.payments });
+  expect(paid?.lateClaim).toBeUndefined();
+
+  // Restore the original balance before registering the combined collection again.
+  expect((await update({ payments: [] })).status).toBe(200);
+  expect((await update(collection)).status).toBe(200);
+  expect((await update({ lateClaim: null, payments: [] })).status).toBe(200);
+  const [pending] = await salesDocuments(user);
+  expect(pending?.status).toBe("pending");
+  expect(pending?.lateClaim).toBeUndefined();
+  expect(pending?.payments ?? []).toHaveLength(0);
+  expect((await update(collection)).status).toBe(200);
+
+  expect((await update({ lateClaim: { ...claim, entries: [entry, { ...entry, id: newId() }] } })).status).toBe(400);
+
+  // A rectification freezes assessments but does not prevent settling the remaining costs.
+  await issued(
+    user,
+    document(user.norte.id, { series: "rectifying", rectifiesId: invoice.id, lines: [line({ quantity: -1 })] }),
+  );
+  const tax = { id: newId(), date, kind: "tax", interest: r.interest, recovery: 4000 };
+  expect((await update({ lateClaim: { ...claim, entries: [entry, tax] } })).status).toBe(400);
+  await send(user, [{ type: "closeQuarter", period: "2026-T1", closedOn: "2026-04-15" }]);
+  expect(await errorCode(await update({ lateClaim: null }))).toBe("quarter_closed");
+  const waiver = { id: newId(), date, kind: "waiver", interest: 0, recovery: 4000 };
+  expect((await update({ lateClaim: { ...claim, entries: [entry, waiver] } })).status).toBe(200);
+});
+
+async function partiallySettledClaim() {
+  const user = await seller();
+  const invoice = await issued(
+    user,
+    document(user.norte.id, {
+      issuedOn: "2026-01-02",
+      dueOn: "2026-01-15",
+      clientType: "business",
+    }),
+  );
+  const update = (changes: Record<string, unknown>) =>
+    send(user, [{ type: "update", entity: "salesDocuments", id: invoice.id, changes }]);
+  const payment = { id: newId(), date: "2026-01-25", amount: cents(50000), paymentMethodId: "transfer" };
+  const assess = (date: string, receipt = payment) =>
+    assessmentAt({
+      ...invoice,
+      payments: [receipt],
+      total: invoice.issued!.totals.total,
+      today: new Date(date + "T12:00:00"),
+      agreedRate: "",
+      includeRecovery: true,
+      singleDeadline: true,
+    })!;
+  const early = assess("2026-01-20");
+  const latest = assess("2026-02-03");
+  const entry = {
+    id: newId(),
+    date: early.asOf,
+    kind: "collection",
+    paymentMethodId: "transfer",
+    interest: early.interest,
+    recovery: 0,
+  };
+  const lateClaim = { agreedRate: "", revisions: [latest], entries: [entry] };
+  expect((await update({ payments: [payment], lateClaim })).status).toBe(200);
+  return { user, invoice, update, payment, assess, early, latest, lateClaim };
+}
+
+it("checks earlier settlements even when a principal correction preserves final interest", async () => {
+  const { update, payment, assess, early, latest } = await partiallySettledClaim();
+  const corrected = { ...payment, date: "2026-01-16", amount: cents(25000) };
+  expect(assess(latest.asOf, corrected).interest).toBe(latest.interest);
+  expect(assess(early.asOf, corrected).interest).toBeLessThan(early.interest);
+  expect((await update({ payments: [corrected] })).status).toBe(400);
+});
+
+it("settles a rectified assessment without a rate for the settlement semester", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2027, 0, 10));
+    const { user, invoice, update, latest, early, lateClaim } = await partiallySettledClaim();
+    await issued(
+      user,
+      document(user.norte.id, { series: "rectifying", rectifiesId: invoice.id, lines: [line({ quantity: -1 })] }),
+    );
+    const waiver = {
+      id: newId(),
+      date: "2027-01-09",
+      kind: "waiver",
+      interest: latest.interest - early.interest,
+      recovery: 4000,
+    };
+    expect((await update({ lateClaim: { ...lateClaim, entries: [...lateClaim.entries, waiver] } })).status).toBe(200);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("protects the first overdue quarter even for a later recovery waiver", async () => {
+  const user = await seller();
+  const invoice = await issued(
+    user,
+    document(user.norte.id, { issuedOn: "2026-03-01", dueOn: "2026-03-30", clientType: "business" }),
+  );
+  const r = claimRevision(
+    lateInterest({
+      ...invoice,
+      total: invoice.issued!.totals.total,
+      today: new Date(2026, 3, 2),
+      agreedRate: "",
+      includeRecovery: true,
+      singleDeadline: true,
+    }),
+  )!;
+  const waiver = { id: newId(), date: r.asOf, kind: "waiver", interest: 0, recovery: 4000 };
+  const lateClaim = { agreedRate: "", revisions: [r], entries: [waiver] };
+  await send(user, [{ type: "closeQuarter", period: "2026-T1", closedOn: "2026-04-15" }]);
+  expect(
+    await errorCode(
+      await send(user, [{ type: "update", entity: "salesDocuments", id: invoice.id, changes: { lateClaim } }]),
+    ),
+  ).toBe("quarter_closed");
 });

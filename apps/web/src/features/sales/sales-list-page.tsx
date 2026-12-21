@@ -26,7 +26,16 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { cents, periodKey, periodMonths, sumBy, toIsoDate, type Cents, type Period } from "@cuentalibre/core";
+import {
+  claimBalance,
+  cents,
+  periodKey,
+  periodMonths,
+  sumBy,
+  toIsoDate,
+  type Cents,
+  type Period,
+} from "@cuentalibre/core";
 import type { Contact, SalesDocument, SalesKind } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
@@ -60,6 +69,8 @@ import {
   STATUS,
   clientOf,
   displayStatus,
+  currentClaim,
+  rectifyingInvoicesOf,
   documentTotals,
   defaultSeries,
   deleteBlocker,
@@ -857,11 +868,24 @@ function StatusBadge({ doc, status }: { doc: SalesDocument; status: StatusKey })
         onClick={() => setOpen(true)}
         className="cursor-pointer rounded-md border-0 bg-transparent p-0 transition-opacity hover:opacity-75"
       >
-        {badge}
+        <span className="flex flex-col items-start gap-1">
+          {badge}
+          <ClaimBadge doc={doc} />
+        </span>
       </button>
       {open && <PaymentDialog doc={doc} onOpenChange={setOpen} />}
     </>
   );
+}
+
+/** Late charges beside the invoice's own status: pending, or collected at least in part; fully waived shows nothing. */
+function ClaimBadge({ doc }: { doc: SalesDocument }) {
+  const { t } = useTranslation();
+  if (!doc.lateClaim) return null;
+  const claim = currentClaim(doc, doc.lateClaim, rectifyingInvoicesOf(doc.id, salesStore.all()).length > 0);
+  if (claimBalance(claim).total > 0) return <Badge tone="warning">{t("claim.pendingBadge")}</Badge>;
+  if (!claim.entries.some((e) => e.kind === "collection")) return null;
+  return <Badge tone="neutral">{t("claim.collectedBadge")}</Badge>;
 }
 
 function DocumentsList({ rows }: { rows: Row[] }) {
@@ -888,6 +912,7 @@ function DocumentsList({ rows }: { rows: Row[] }) {
             <div className="flex flex-col items-end gap-1">
               <span className="amount text-base">{formatEUR(r.total)}</span>
               <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
+              {r.doc.kind === "invoice" && <ClaimBadge doc={r.doc} />}
             </div>
           </Link>
           <RowActions doc={r.doc} status={r.status} />

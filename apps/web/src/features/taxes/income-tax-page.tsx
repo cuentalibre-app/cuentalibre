@@ -25,7 +25,7 @@ import { useSalesDocuments } from "@/features/sales/sales-store";
 import { useSettings } from "@/features/settings/settings-store";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
-import { TAX_OPTIONS, useTaxBooks } from "./tax-books";
+import { claimIncome, TAX_OPTIONS, useTaxBooks } from "./tax-books";
 import {
   Assumptions,
   DocumentsPanel,
@@ -60,8 +60,19 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
         label: t("taxes.incomeTax.incomeDocuments.incomeLabel"),
         columns: [t("common.base"), t("common.withholding")],
         empty: t("taxes.incomeTax.incomeDocuments.incomeEmpty"),
-        rows: byDate(
-          documents
+        rows: byDate([
+          ...claimIncome(documents)
+            .filter((e) => e.recovery && within(e.date))
+            .map((e) => ({
+              id: e.id,
+              to: `${KINDS.invoice.path}/${e.doc.id}`,
+              date: e.date,
+              number: e.doc.number ?? "",
+              contact: clientOf(e.doc).name,
+              tag: t("claim.short"),
+              amounts: [e.recovery, cents(0)],
+            })),
+          ...documents
             .filter((d) => d.kind === "invoice" && within(d.issuedOn))
             .map((d) => {
               const totals = documentTotals(d);
@@ -75,7 +86,7 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
                 amounts: [totals.base, totals.withholding],
               };
             }),
-        ),
+        ]),
       },
       {
         key: "purchases",
@@ -117,6 +128,19 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
       },
     ];
   }, [t, documents, purchases, expenses, year, lastMonth]);
+}
+
+function LateGains({ year }: { year: number }) {
+  const { t } = useTranslation();
+  const documents = useSalesDocuments();
+  const gains = sumCents(
+    claimIncome(documents)
+      .filter((e) => e.date.startsWith(String(year)))
+      .map((e) => e.interest),
+  );
+  return gains > 0 ? (
+    <div className="rounded-lg bg-muted p-3 amount text-sm">{t("claim.gains", { amount: formatEUR(gains) })}</div>
+  ) : null;
 }
 
 function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter; today: Date }) {
@@ -280,6 +304,7 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
       <FormAnswers title={t("taxes.incomeTax.incomeTax100.activities")} rows={answers100(tax)} />
       <FormSections sections={layout100(TAX_OPTIONS.simplified)} boxes={annual.boxes} showEmpty={showEmpty} />
       <DocumentsPanel title={t("taxes.incomeTax.incomeTax100.documents")} groups={documents} />
+      <LateGains year={year} />
       <FormInfo form="100" />
       <Assumptions
         items={[

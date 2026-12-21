@@ -1,3 +1,4 @@
+import { lateIncome } from "@cuentalibre/core";
 import { useMemo } from "react";
 import { useExpenses } from "@/features/purchases/expenses-store";
 import { usePurchaseInvoices } from "@/features/purchases/purchases-store";
@@ -18,7 +19,11 @@ export function useAvailableYears(): number[] {
     () =>
       yearsWithData(
         [
-          ...documents.map((d) => d.issuedOn),
+          ...documents.flatMap((d) => [
+            d.issuedOn,
+            ...lateIncome(d.lateClaim).map((e) => e.date),
+            ...(d.lateClaim?.entries ?? []).map((e) => e.date),
+          ]),
           ...purchases.map((p) => p.bookedOn),
           ...expenses.map((e) => e.date),
         ],

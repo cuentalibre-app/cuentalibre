@@ -1,6 +1,6 @@
 {
-  "id": "2b48b681-7200-4bae-b309-ad4dfb11dc2a",
-  "prevId": "1272fee9-0eb4-4184-aca7-2c6662647e97",
+  "id": "42a094cd-8c37-475b-8635-e223f1f8d4c6",
+  "prevId": "2b48b681-7200-4bae-b309-ad4dfb11dc2a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3674,6 +3674,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "late_claim": {
+          "name": "late_claim",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "private_notes": {
           "name": "private_notes",

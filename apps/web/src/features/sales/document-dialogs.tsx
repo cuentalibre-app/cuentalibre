@@ -1,3 +1,4 @@
+import { supportsAssessment } from "@cuentalibre/core";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
@@ -31,6 +32,7 @@ import { useEmailTemplates } from "./email-templates-store";
 import { Field, GroupedSelect } from "./form-fields";
 import { STATUS, clientOf, displayStatus, documentFileName, documentTotals, KINDS, withPayments } from "./sales-model";
 import { salesStore, useSalesDocuments } from "./sales-store";
+import { removeClaimEntry } from "./late-claim";
 import { LateInterest } from "./late-interest";
 import { PaymentsDialog } from "./payments-dialog";
 
@@ -49,6 +51,7 @@ export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
   const status = STATUS[displayStatus(current, new Date())];
   return (
     <PaymentsDialog
+      key={current.payments?.length ?? 0}
       side="collection"
       description={t("sales.documentDialogs.paymentDialog.collectionsInvoiceTotal", {
         number: current.number,
@@ -57,10 +60,26 @@ export function PaymentDialog({ doc, onOpenChange }: DialogProps) {
       total={total}
       payments={current.payments ?? []}
       status={<Badge tone={status.tone}>{status.label}</Badge>}
+      validatePayment={(date, amount) =>
+        current.lateClaim &&
+        date &&
+        !supportsAssessment(
+          {
+            ...current,
+            total,
+            payments: [...(current.payments ?? []), { date, amount }],
+          },
+          current.lateClaim,
+        )
+          ? t("claim.reduceClaim")
+          : undefined
+      }
+      lateCollections={current.lateClaim?.entries.filter((e) => e.kind === "collection")}
+      removeCollection={(entry) => removeClaimEntry(current, entry)}
       onChange={(next) => salesStore.update(current.id, withPayments(current, next))}
       onOpenChange={onOpenChange}
     >
-      <LateInterest doc={current} />
+      <LateInterest doc={current} collectionsInTable />
     </PaymentsDialog>
   );
 }

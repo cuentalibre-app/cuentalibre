@@ -47,6 +47,10 @@ function dailyUnits(balance: Cents, bps: number, yearDays: number) {
   return BigInt(balance) * BigInt(bps) * BigInt((365 * 366) / yearDays);
 }
 
+function inclusiveDays(start: string, end: string) {
+  return (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+}
+
 export function lateInterest({
   dueOn,
   issuedOn,
@@ -106,7 +110,7 @@ export function lateInterest({
       const bps = fixed ?? legalLateInterestRate(start);
       if (bps === undefined) return { error: "missingRate", date: start } as const;
       const yearDays = new Date(Date.UTC(Number(year), 1, 29)).getUTCMonth() === 1 ? 366 : 365;
-      const count = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+      const count = inclusiveDays(start, end);
       const before = rounded(accrued);
       accrued += dailyUnits(principal, bps, yearDays) * BigInt(count);
       days += count;
@@ -120,4 +124,108 @@ export function lateInterest({
   const last = segments.at(-1);
   const daily = last ? rounded(dailyUnits(balance, last.bps, last.yearDays)) : cents(0);
   return { asOf, days, balance, interest, recovery, daily, estimated: cents(balance + interest + recovery), segments };
+}
+
+/** One running claim per operation. Revisions replace the assessed total,
+ * never the amounts already collected, waived. */
+export function claimBalance(claim: {
+  revisions: readonly { interest: Cents; recovery: Cents }[];
+  entries: readonly { kind: "collection" | "waiver"; interest: Cents; recovery: Cents }[];
+}) {
+  const latest = claim.revisions.at(-1)!;
+  let interest = latest.interest,
+    recovery = latest.recovery;
+  let waived = 0;
+  for (const e of claim.entries) {
+    interest = cents(interest - e.interest);
+    recovery = cents(recovery - e.recovery);
+    if (e.kind === "waiver") waived += e.interest + e.recovery;
+  }
+  const total = cents(interest + recovery);
+  return {
+    interest,
+    recovery,
+    total,
+    status: total ? "partial" : waived ? "waived" : "paid",
+  } as const;
+}
+
+// Ley 3/2004 art. 8: one fixed entitlement from the first overdue day.
+// Accrual basis for confirmed, undisputed operations. A later waiver is
+// not an automatic deductible expense. Interest is a separate general gain.
+export function lateIncome(claim?: {
+  revisions: readonly { recovery: Cents; segments: readonly { start: string }[] }[];
+  entries: readonly { id: string; kind: "collection" | "waiver"; date: string; agreedOn?: string; interest: Cents }[];
+}) {
+  if (!claim?.entries.length) return [];
+  const first = claim.revisions[0]!;
+  const rows = claim.entries
+    .filter((e) => e.kind === "collection" && e.interest > 0)
+    .map((e) => ({
+      id: e.id,
+      date: e.agreedOn ?? e.date,
+      interest: e.interest,
+      recovery: cents(0),
+    }));
+  if (first.recovery)
+    rows.push({ id: "recovery", date: first.segments[0]!.start, interest: cents(0), recovery: first.recovery });
+  return rows;
+}
+
+/** Recalculate to the settlement date, ignoring principal payments after that day. */
+export function assessmentAt(
+  input: Parameters<typeof lateInterest>[0],
+  frozen?: NonNullable<ReturnType<typeof claimRevision>>,
+) {
+  const asOf = toIsoDate(input.today);
+  if (frozen && asOf >= frozen.asOf) return frozen;
+  const revision = claimRevision(lateInterest({ ...input, payments: input.payments?.filter((p) => p.date <= asOf) }));
+  return frozen && revision && revision.interest > frozen.interest ? frozen : revision;
+}
+
+export function claimRevision(result: ReturnType<typeof lateInterest>) {
+  if (result.error || !result.days || !(result.interest || result.recovery)) return null;
+  const { asOf, interest, recovery, segments, balance } = result;
+  return { asOf, interest, recovery, segments, balance };
+}
+
+/** A correction must not leave more charges assessed than the principal accrued. */
+export function supportsAssessment(
+  invoice: Pick<Parameters<typeof lateInterest>[0], "payments" | "total" | "issuedOn" | "dueOn" | "clientType">,
+  claim: {
+    agreedRate: string;
+    revisions: readonly { asOf: string; interest: Cents; recovery: Cents }[];
+    entries: readonly { date: string; interest: Cents }[];
+  },
+) {
+  const latest = claim.revisions.at(-1)!;
+  const limit = assessmentAt({
+    ...invoice,
+    today: new Date(latest.asOf + "T12:00:00"),
+    confirmedBusiness: true,
+    singleDeadline: true,
+    agreedRate: claim.agreedRate,
+    includeRecovery: !!latest.recovery,
+  });
+  if (!limit || limit.interest < latest.interest || limit.recovery < latest.recovery) return false;
+
+  // Entries are chronological. Walk the recalculated segments once, retaining
+  // fractional cents across boundaries just as in lateInterest.
+  let settled = 0;
+  let accrued = 0n;
+  let index = 0;
+  for (const entry of claim.entries) {
+    settled += entry.interest;
+    while (index < limit.segments.length && limit.segments[index]!.end < entry.date) {
+      const segment = limit.segments[index++]!;
+      accrued += dailyUnits(segment.principal, segment.bps, segment.yearDays) * BigInt(segment.days);
+    }
+    const current = limit.segments[index];
+    if (settled > latest.interest) return false;
+    if (!current) continue;
+    const days = inclusiveDays(current.start, entry.date);
+    const partial = dailyUnits(current.principal, current.bps, current.yearDays) * BigInt(days);
+    if (settled > rounded(accrued + partial)) return false;
+  }
+  return true;
 }

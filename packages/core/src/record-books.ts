@@ -111,6 +111,7 @@ export interface InvestmentEntry {
 }
 
 export interface RecordBookEntries {
+  recoveries?: { date: string; amount: Cents; client: BookParty; number: string }[];
   sales: IncomeEntry[];
   purchases: PurchaseEntry[];
   expenses: ExpenseEntry[];
@@ -433,6 +434,27 @@ export function recordBooks(entries: RecordBookEntries, year: number, activity: 
   const cells = activityCells(activity);
 
   const sales = byDate(entries.sales.filter((s) => inYear(s.date)));
+  const income = sales.flatMap((s) => incomeRows(s, cells).map((row) => ({ date: s.date, row })));
+  byDate((entries.recoveries ?? []).filter((e) => inYear(e.date))).forEach((e, i) => {
+    const row: BookCell[] = [
+      Number(e.date.slice(0, 4)),
+      quarterCode(e.date),
+      ...cells,
+      "SF",
+      "I07",
+      eur(e.amount),
+      day(e.date),
+      null,
+      null,
+      String(i + 1),
+      null,
+      ...partyCells(e.client),
+      text(e.client.name, 40),
+    ];
+    while (row.length < INCOME_HEADER[0]!.length - 1) row.push(null);
+    row.push(text(e.number, 40));
+    income.push({ date: e.date, row });
+  });
   const purchases = byDate(entries.purchases.filter((p) => inYear(p.date)));
   const expenses = byDate(entries.expenses.filter((e) => inYear(e.date)));
   // Entries without an invoice are numbered apart from the invoices
@@ -450,7 +472,11 @@ export function recordBooks(entries: RecordBookEntries, year: number, activity: 
     .sort((a, b) => a.asset.startsOn.localeCompare(b.asset.startsOn));
 
   return [
-    { name: "INGRESOS", header: INCOME_HEADER, rows: sales.flatMap((s) => incomeRows(s, cells)) },
+    {
+      name: "INGRESOS",
+      header: INCOME_HEADER,
+      rows: income.sort((a, b) => a.date.localeCompare(b.date)).map((e) => e.row),
+    },
     { name: "GASTOS", header: EXPENSE_HEADER, rows: expenseRows.map((r) => r.row) },
     {
       name: "BIENES-INVERSIÓN",

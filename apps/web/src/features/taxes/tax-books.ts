@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  lateIncome,
   amortizationQuotas,
   type TaxableExpense,
   type TaxablePurchase,
@@ -74,9 +75,17 @@ export function amortizationExpenses(doc: PurchaseInvoice): TaxableExpense[] {
   }));
 }
 
-/** Issued invoices (drafts, quotes and delivery notes don't count), received invoices and expenses. */
+export function claimIncome(documents: SalesDocument[]) {
+  return documents.flatMap((doc) =>
+    doc.kind === "invoice" ? lateIncome(doc.lateClaim).map((e) => ({ ...e, id: doc.id + "-" + e.id, doc })) : [],
+  );
+}
+
 export function toTaxBooks(documents: SalesDocument[], purchases: PurchaseInvoice[], expenses: Expense[]): TaxBooks {
   return {
+    recoveries: claimIncome(documents)
+      .filter((e) => e.recovery)
+      .map((e) => ({ date: e.date, amount: e.recovery })),
     sales: documents.filter((d) => d.kind === "invoice").map(taxableSale),
     purchases: purchases.map(taxablePurchase),
     expenses: [...expenses.map(taxableExpense), ...purchases.flatMap(amortizationExpenses)],

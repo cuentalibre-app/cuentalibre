@@ -68,15 +68,30 @@ Al cambiar de periodo, de búsqueda o de filtros se quita la selección.
 
 ## Registrar los cobros
 
-Con **Gestionar el cobro** apuntas lo que te ha pagado el cliente: todo o una parte, con su fecha y su método de cobro. El estado de la factura sigue a sus cobros: **Pendiente**, **Cobro parcial**, **Cobrada** o **Vencida** si ha pasado el vencimiento sin cobrarse del todo. Una rectificativa en negativo nunca sale como vencida: es dinero que devuelves tú, así que sigue **Pendiente** hasta que apuntes la devolución. Los cobros aparecen también en **Bancos**.
+Con **Gestionar el cobro** apuntas lo que te ha pagado el cliente: todo o una parte, con su fecha y su método de cobro. El estado de la factura sigue a sus cobros: **Pendiente**, **Cobro parcial**, **Cobrada** o **Vencida** si ha pasado el vencimiento sin cobrarse del todo. Si registras demora, a su lado aparece **Demora pendiente** mientras quede algo por cobrar y **Con demora** cuando ya la has cobrado; si la condonas entera, no se marca. Una rectificativa en negativo nunca sale como vencida: es dinero que devuelves tú, así que sigue **Pendiente** hasta que apuntes la devolución. Los cobros aparecen también en **Bancos**.
 
 Para corregir un cobro, quítalo y regístralo de nuevo.
 
 ### Intereses de demora
 
-Abre una factura vencida y despliega **Intereses de demora**. En el resumen que se abre al pulsar el número, encontrarás la sección debajo de los cobros. Confirma que el cliente compró para su negocio o actividad profesional y no como particular, que cumpliste lo acordado, que el retraso es culpa del cliente y que hay un único vencimiento. La confirmación solo sirve para esta consulta, incluso en facturas antiguas sin clasificar. Si la factura no tiene vencimiento, añádelo primero: sin plazo pactado, la ley da 30 días desde la entrega.
+Abre una factura vencida y despliega **Intereses de demora**. En el resumen que se abre al pulsar el número, encontrarás la sección debajo de los cobros. Confirma que el cliente compró para su negocio o actividad profesional y no como particular, que cumpliste lo acordado, que el retraso es culpa del cliente y que hay un único vencimiento. Si la factura no tiene vencimiento, añádelo primero: sin plazo pactado, la ley da 30 días desde la entrega.
 
-Deja vacío **Tipo anual pactado (%)** para usar los tipos legales por semestre. Si pactaste un tipo fijo válido, escríbelo. Desmarca los 40 € si ya los reclamaste por esa operación. En **Ver cálculo** puedes comprobar los días y el saldo de cada tramo. La estimación no modifica la factura, los cobros, la contabilidad ni los impuestos.
+Se aplica el tipo legal de cada semestre. Desmarca los 40 € si ya los contabilizaste por esa operación. En **Ver cálculo** puedes comprobar los días y el saldo de cada tramo. La estimación no modifica la factura, los cobros, la contabilidad ni los impuestos.
+
+Pulsa **Cobrar con demora** para repartir lo recibido entre factura, intereses y costes. Si solo te pagan la factura, utiliza el cobro habitual. También puedes abrir la demora después de cobrar la factura fuera de plazo. Si cobras solo una parte de la demora, el resto figura como **Demora pendiente**.
+
+En **Gestión de cobros**, la tabla muestra el total de cada cobro con demora y lo desglosa en factura, intereses y costes de cobro. Si cobras la demora por separado, aparece en otra fila. Las condonaciones registradas por API aparecen en **Intereses de demora**.
+
+Si emites una rectificativa, puedes cobrar la demora que ya habías liquidado. Deja de acumular intereses. Para corregir un cobro que reduce la demora ya liquidada, deshaz primero los movimientos de demora.
+
+La papelera elimina el cobro de inmediato. Si registraste la factura y la demora juntas, se eliminan ambas partes del cobro. Si las registraste por separado, solo se elimina el cobro de la fila que elijas. Para anular una condonación, pulsa **Deshacer** junto a ella.
+
+El cálculo se actualiza al elegir la fecha. Introduce los movimientos por orden de fecha. Al guardar se aplica la [imputación al IRPF](/docs/guia/impuestos#demora-en-el-cobro-de-facturas).
+
+<picture>
+  <source media="(max-width: 600px)" srcset="/guia/demora-movil.webp" />
+  <img loading="lazy" src="/guia/demora.webp" alt="Cobro con demora desglosado en factura, intereses y costes de cobro" />
+</picture>
 
 ## Corregir o borrar una factura emitida
 

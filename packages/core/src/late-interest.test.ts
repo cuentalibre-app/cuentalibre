@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "./money";
-import { lateInterest, legalLateInterestRate, legalLateInterestNotice } from "./late-interest";
+import {
+  assessmentAt,
+  supportsAssessment,
+  lateIncome,
+  claimBalance,
+  claimRevision,
+  lateInterest,
+  legalLateInterestRate,
+  legalLateInterestNotice,
+} from "./late-interest";
 
 const invoice = {
   issuedOn: "2026-07-01",
@@ -15,6 +24,37 @@ const invoice = {
 const payment = (date: string, amount: number) => ({ date, amount: cents(amount) });
 
 describe("lateInterest", () => {
+  it("caps a frozen claim without requiring later rates and still respects earlier dates", () => {
+    const frozen = assessmentAt(invoice)!;
+    const later = { ...invoice, today: new Date(2099, 0, 1) };
+    expect(assessmentAt(later)).toBeNull();
+    expect(assessmentAt(later, frozen)).toBe(frozen);
+    expect(assessmentAt({ ...invoice, today: new Date(2026, 6, 16) }, frozen)?.interest).toBe(71);
+  });
+
+  it("checks cumulative settlements across rate boundaries without rounding each segment independently", () => {
+    const input = { ...invoice, issuedOn: "2026-06-01", dueOn: "2026-06-28" };
+    const revision = assessmentAt(input)!;
+    const first = assessmentAt({ ...input, today: new Date(2026, 5, 30) })!;
+    const second = assessmentAt({ ...input, today: new Date(2026, 6, 3) })!;
+    const valid = (extra: number) =>
+      supportsAssessment(input, {
+        agreedRate: "",
+        revisions: [revision],
+        entries: [
+          { date: first.asOf, interest: first.interest },
+          { date: second.asOf, interest: cents(second.interest - first.interest + extra) },
+        ],
+      });
+    expect(valid(0)).toBe(true);
+    expect(valid(1)).toBe(false);
+  });
+
+  it("ignores later principal receipts when settling on a past date", () => {
+    expect(assessmentAt({ ...invoice, payments: [payment("2026-08-30", 250000)] })).toEqual(
+      claimRevision(lateInterest(invoice)),
+    );
+  });
   it("starts after the deadline and matches the 45-day example", () => {
     expect(lateInterest({ ...invoice, today: new Date(2026, 6, 15) })).toMatchObject({ error: "deadline" });
     expect(lateInterest({ ...invoice, today: new Date(2026, 6, 16) })).toMatchObject({ days: 1, interest: 71 });
@@ -100,4 +140,37 @@ describe("lateInterest", () => {
     expect(legalLateInterestNotice("2026-07-01")).toContain("BOE-A-2026-14327");
     expect(legalLateInterestNotice("2026-06-30")).toBeUndefined();
   });
+});
+
+it("keeps settlements across revisions", () => {
+  const revisions = [
+    claimRevision(lateInterest(invoice))!,
+    claimRevision(lateInterest({ ...invoice, today: new Date(2026, 7, 30) }))!,
+  ];
+  const entries = [
+    { kind: "collection", interest: cents(3205), recovery: cents(0) },
+    { kind: "waiver", interest: cents(0), recovery: cents(4000) },
+  ] as const;
+  expect(claimBalance({ revisions, entries })).toMatchObject({
+    total: 72,
+    interest: 72,
+    recovery: 0,
+    status: "partial",
+  });
+  expect(claimBalance({ revisions: revisions.slice(0, 1), entries })).toMatchObject({ total: 0, status: "waived" });
+});
+
+it("books the recovery once at default and interest at agreement or settlement", () => {
+  const revisions = [{ recovery: cents(4000), segments: [{ start: "2025-12-31" }] }];
+  const entry = { id: "a", date: "2026-02-01", kind: "collection", interest: cents(200) } as const;
+  const waiver = { ...entry, id: "w", kind: "waiver" } as const;
+  const recovery = { id: "recovery", date: "2025-12-31", interest: 0, recovery: 4000 };
+  expect(lateIncome({ revisions, entries: [] })).toEqual([]);
+  expect(lateIncome({ revisions, entries: [waiver] })).toEqual([recovery]);
+  expect(lateIncome({ revisions, entries: [entry, { ...entry, id: "b", agreedOn: "2025-12-31" }, waiver] })).toEqual([
+    { id: "a", date: entry.date, interest: 200, recovery: 0 },
+    { id: "b", date: "2025-12-31", interest: 200, recovery: 0 },
+    recovery,
+  ]);
+  expect(lateIncome({ revisions: [{ ...revisions[0]!, recovery: cents(0) }], entries: [waiver] })).toEqual([]);
 });

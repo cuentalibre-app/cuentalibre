@@ -141,7 +141,10 @@ export function buildHomeData(
     .filter((d) => d.kind === "invoice")
     .sort((a, b) => b.issuedOn.localeCompare(a.issuedOn));
   const issued = invoiceDocs.map((d) => summarize(d, today));
+  const books = toTaxBooks(documents, purchases, otherExpenses);
   const income = invoiceDocs.map((d): LedgerEntry => ({ date: d.issuedOn, ...documentTotals(d) }));
+  for (const e of books.recoveries ?? [])
+    income.push({ date: e.date, base: e.amount, vat: cents(0), withholding: cents(0) });
   const expenses = [
     ...purchases.map((p) => ({ supplier: supplierOf(p).name, date: p.bookedOn, ...deductible(p) })),
     // Investment goods count through their quarterly amortization
@@ -187,7 +190,7 @@ export function buildHomeData(
   const previousProfit = cents(previousTotals.income - previousTotals.expenses);
 
   // The same returns the tax pages show, so both add up
-  const returns = yearReturns(toTaxBooks(documents, purchases, otherExpenses));
+  const returns = yearReturns(books);
   const quarters = (results: Cents[]) => (period.quarter ? [results[period.quarter - 1]!] : results);
   const vat = sumCents(quarters(returns(period.year).vat));
 
@@ -257,7 +260,8 @@ export function buildHomeData(
     /** Self-employed fees of the period not booked as expenses yet, at the monthly fee in the settings. */
     socialSecurityEstimate,
     /** No fee booked in the period and none in the settings to estimate it with. */
-    socialSecurityFeeMissing: selfEmployed && monthlyFee === 0 && !feesBookedOn.some((date) => isInPeriod(date, period)),
+    socialSecurityFeeMissing:
+      selfEmployed && monthlyFee === 0 && !feesBookedOn.some((date) => isInPeriod(date, period)),
     economicallyDependent: isEconomicallyDependent(clients),
     collection: collectionStatus(periodInvoices),
   };

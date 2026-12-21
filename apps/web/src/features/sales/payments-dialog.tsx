@@ -1,9 +1,9 @@
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { amountOutstanding, newId, toIsoDate, type Cents } from "@cuentalibre/core";
-import type { Payment } from "@cuentalibre/contracts";
+import { amountOutstanding, cents, newId, toIsoDate, type Cents } from "@cuentalibre/core";
+import type { LateClaim, Payment } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import {
   Dialog,
@@ -15,6 +15,7 @@ import {
 } from "@cuentalibre/ui/components/dialog";
 import { Input } from "@cuentalibre/ui/components/input";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { cn } from "@cuentalibre/ui/lib/cn";
 import { Notice } from "@/components/page";
 import { defaultPaymentMethodId, paymentMethodName, paymentMethodOptions } from "@/features/settings/settings-model";
 import { MethodDialog } from "@/features/settings/method-dialog";
@@ -24,6 +25,22 @@ import { Field, GroupedSelect } from "./form-fields";
 
 /** Collections of an issued invoice, or payments of a received one: only the wording changes. */
 export type PaymentSide = "collection" | "payment";
+
+type Collection = Extract<LateClaim["entries"][number], { kind: "collection" }>;
+
+// Join only the two parts of the same receipt. Charges never reduce the invoice balance.
+function paymentRows(payments: Payment[], collections: Collection[]) {
+  const byId = new Map(collections.map((entry) => [entry.id, entry]));
+  const rows = payments.map((payment) => {
+    const entry = byId.get(payment.id);
+    byId.delete(payment.id);
+    return { payment, entry };
+  });
+  if (!collections.length) return rows;
+  return [...rows, ...Array.from(byId.values(), (entry) => ({ payment: undefined, entry }))].sort((a, b) =>
+    (a.payment ?? a.entry).date.localeCompare((b.payment ?? b.entry).date),
+  );
+}
 
 const WORDS: Record<
   PaymentSide,
@@ -90,6 +107,9 @@ export function PaymentsDialog({
   status,
   onChange,
   onOpenChange,
+  validatePayment,
+  lateCollections = [],
+  removeCollection,
   children,
 }: {
   side: PaymentSide;
@@ -100,11 +120,16 @@ export function PaymentsDialog({
   status: ReactNode;
   onChange: (payments: Payment[]) => void;
   onOpenChange: (open: boolean) => void;
+  validatePayment?: (date: string, amount: Cents) => string | undefined;
+  lateCollections?: Collection[];
+  removeCollection?: (entry: Collection) => void;
   /** More about the invoice, after the payments. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const words = WORDS[side];
+  const breakdown = lateCollections.length > 0;
+  const rows = paymentRows(payments, lateCollections);
   const pending = amountOutstanding(
     total,
     payments.map((p) => p.amount),
@@ -121,7 +146,7 @@ export function PaymentsDialog({
       ? t("sales.paymentsDialog.error.message", { lowerCase: words.amount.toLowerCase() })
       : Math.sign(parsed) !== Math.sign(total) || Math.abs(parsed) > Math.abs(pending)
         ? t("sales.paymentsDialog.error.pending", { noun: words.noun, eUR: formatEUR(pending) })
-        : undefined;
+        : validatePayment?.(date, parsed);
 
   const save = (next: Payment[]) => {
     onChange(next);
@@ -205,11 +230,12 @@ export function PaymentsDialog({
                     <Button
                       type="button"
                       variant="secondary"
+                      title={t("sales.paymentsDialog.newMethod")}
                       className="shrink-0 px-2.5"
                       onClick={() => setCreatingMethod(true)}
                     >
                       <Plus aria-hidden="true" />
-                      {t("sales.paymentsDialog.newMethod")}
+                      <span className="sr-only">{t("sales.paymentsDialog.newMethod")}</span>
                     </Button>
                   </div>
                 )}
@@ -230,49 +256,114 @@ export function PaymentsDialog({
           <h3 id="pagos-realizados" className="m-0 border-b border-border px-3 py-2.5 text-sm font-semibold">
             {words.list}
           </h3>
-          {payments.length === 0 ? (
+          {rows.length === 0 ? (
             <p className="m-0 px-3 py-4 text-center text-sm text-muted-foreground">{words.none}</p>
           ) : (
             <table className="w-full border-collapse text-sm">
               <thead className="bg-muted text-xs text-foreground">
                 <tr>
-                  <th className="border-l border-border px-3 py-2 text-left font-semibold first:border-l-0">
+                  <th
+                    className={
+                      breakdown
+                        ? "hidden px-3 py-2 text-left font-semibold sm:table-cell"
+                        : "px-3 py-2 text-left font-semibold"
+                    }
+                  >
                     {t("common.date")}
                   </th>
+                  {breakdown && (
+                    <th className="border-border px-3 py-2 text-left font-semibold sm:border-l">
+                      {t("common.concept")}
+                    </th>
+                  )}
                   <th className="border-l border-border px-3 py-2 text-right font-semibold first:border-l-0">
                     {t("sales.paymentsDialog.quantity")}
                   </th>
-                  <th className="border-l border-border px-3 py-2 text-left font-semibold first:border-l-0">
+                  <th className="hidden border-l border-border px-3 py-2 text-left font-semibold sm:table-cell">
                     {words.method}
                   </th>
-                  <th className="w-12 border-l border-border px-3 py-2 first:border-l-0">
+                  <th className="w-12 px-3 py-2">
                     <span className="sr-only">{t("sales.paymentsDialog.operations")}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {payments.map((p) => (
-                  <tr key={p.id} className="border-t border-border">
-                    <td className="border-l border-border px-3 py-1.5 first:border-l-0">{formatDate(p.date)}</td>
-                    <td className="border-l border-border px-3 py-1.5 text-right amount first:border-l-0">
-                      {formatEUR(p.amount)}
-                    </td>
-                    <td className="border-l border-border px-3 py-1.5 first:border-l-0">
-                      {paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod")}
-                    </td>
-                    <td className="px-1.5 py-1 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t("sales.paymentsDialog.remove", { noun: words.noun, date: formatDate(p.date) })}
-                        onClick={() => save(payments.filter((x) => x.id !== p.id))}
-                        className="hover:text-destructive"
-                      >
-                        <Trash2 strokeWidth={1.8} aria-hidden="true" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                {rows.map(({ payment, entry }) => {
+                  const p = payment ?? entry;
+                  const amount = cents((payment?.amount ?? 0) + (entry?.interest ?? 0) + (entry?.recovery ?? 0));
+                  const method = paymentMethodName(p.paymentMethodId) ?? t("sales.paymentsDialog.withoutMethod");
+                  const dateLabel = formatDate(p.date);
+                  const lines = entry
+                    ? [
+                        { label: t("claim.invoice"), value: payment?.amount ?? cents(0) },
+                        { label: t("claim.interest"), value: entry.interest },
+                        { label: t("sales.lateInterest.recovery"), value: entry.recovery },
+                      ].filter((line) => line.value)
+                    : [];
+                  return (
+                    <Fragment key={p.id}>
+                      {breakdown && (
+                        <tr className="border-t border-border bg-muted/50 sm:hidden">
+                          <td colSpan={3} className="px-3 py-2 text-xs">
+                            <span className="font-medium">{dateLabel}</span> ·{" "}
+                            <span className="wrap-anywhere text-muted-foreground">{method}</span>
+                          </td>
+                        </tr>
+                      )}
+                      <tr className="border-t border-border">
+                        <td
+                          rowSpan={lines.length + 1}
+                          className={
+                            breakdown ? "hidden px-3 py-2.5 align-top whitespace-nowrap sm:table-cell" : "px-3 py-1.5"
+                          }
+                        >
+                          {dateLabel}
+                          {!breakdown && (
+                            <div className="text-xs wrap-anywhere text-muted-foreground sm:hidden">{method}</div>
+                          )}
+                        </td>
+                        {breakdown && (
+                          <td className="border-border px-3 py-2.5 align-top font-medium sm:border-l">
+                            {entry ? t(payment ? "common.total" : "claim.short") : t("claim.invoice")}
+                          </td>
+                        )}
+                        <td
+                          className={cn(
+                            "border-l border-border px-3 text-right amount",
+                            breakdown ? "py-2.5 align-top font-medium" : "py-1.5",
+                          )}
+                        >
+                          {formatEUR(amount)}
+                        </td>
+                        <td
+                          rowSpan={lines.length + 1}
+                          className="hidden border-l border-border px-3 py-2.5 align-top wrap-anywhere sm:table-cell"
+                        >
+                          {method}
+                        </td>
+                        <td rowSpan={lines.length + 1} className="px-1.5 py-1 text-right align-top">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("sales.paymentsDialog.remove", { noun: words.noun, date: dateLabel })}
+                            onClick={() =>
+                              entry ? removeCollection?.(entry) : save(payments.filter((x) => x.id !== p.id))
+                            }
+                            className="hover:text-destructive"
+                          >
+                            <Trash2 strokeWidth={1.8} aria-hidden="true" />
+                          </Button>
+                        </td>
+                      </tr>
+                      {lines.map(({ label, value }) => (
+                        <tr key={label} className="text-xs text-muted-foreground">
+                          <td className="border-border pr-3 pb-2 pl-6 whitespace-nowrap sm:border-l">{label}</td>
+                          <td className="border-l border-border px-3 pb-2 text-right amount">{formatEUR(value)}</td>
+                        </tr>
+                      ))}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           )}

@@ -1,5 +1,7 @@
 import { localizedOption, sourceT, t, type LocalizedOption, type LocalizedOptionGroup } from "@/i18n";
 import {
+  lateInterest,
+  claimRevision,
   INVOICE_VAT_RATES,
   newId,
   SURCHARGE_RATES,
@@ -323,7 +325,8 @@ export const STATUS: Record<StatusKey, { label: string; sourceLabel: string; ton
 
 export function displayStatus(doc: SalesDocument, today: Date): StatusKey {
   if (doc.kind === "draft") return "draft";
-  if (doc.kind === "invoice" && isOverdue(doc.dueOn, doc.status === "paid", documentTotals(doc).total, today)) return "overdue";
+  if (doc.kind === "invoice" && isOverdue(doc.dueOn, doc.status === "paid", documentTotals(doc).total, today))
+    return "overdue";
   if (doc.kind === "invoice" && doc.status === "pending" && doc.payments?.length) return "partial";
   return doc.status;
 }
@@ -878,3 +881,22 @@ export const SURCHARGE_OPTIONS: Option[] = SURCHARGE_RATES.map((r) => ({
     return SURCHARGE_HINTS[r];
   },
 }));
+
+export function currentClaim(doc: SalesDocument, claim: NonNullable<SalesDocument["lateClaim"]>, rectified: boolean) {
+  if (rectified) return claim;
+  const latest = claim.revisions.at(-1)!;
+  const revision = claimRevision(
+    lateInterest({
+      ...doc,
+      total: documentTotals(doc).total,
+      today: new Date(),
+      confirmedBusiness: true,
+      singleDeadline: true,
+      agreedRate: claim.agreedRate,
+      includeRecovery: !!latest.recovery,
+    }),
+  );
+  return revision && revision.interest > latest.interest
+    ? { ...claim, revisions: [...claim.revisions, revision] }
+    : claim;
+}

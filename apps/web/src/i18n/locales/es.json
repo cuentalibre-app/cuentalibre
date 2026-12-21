@@ -3353,6 +3353,30 @@
       "66": "Gastos financieros"
     }
   },
+  "claim": {
+    "partial": "Parcialmente saldada",
+    "paid": "Cobrada",
+    "waived": "Cerrada con condonación",
+    "short": "Demora",
+    "pendingBadge": "Demora pendiente",
+    "collectedBadge": "Con demora",
+    "invoice": "Factura",
+    "pending": "Total pendiente",
+    "interest": "Intereses",
+    "collect": "Cobrar con demora",
+    "undo": "Deshacer",
+    "undoWaiver": "Deshacer condonación",
+    "undoSingle": "Se eliminará el registro de {{amount}} del {{date}}. Los cobros de la factura se conservarán.",
+    "undoAmount": "Deshacer · {{amount}}",
+    "collection": "Cobro de demora",
+    "waiver": "Condonación",
+    "sum": "Total · {{amount}}",
+    "reduceClaim": "Deshaz primero los movimientos de demora. Este cobro reduce la demora ya liquidada.",
+    "invalidDate": "Elige una fecha posterior al vencimiento, desde el último movimiento hasta hoy.",
+    "invalid": "Revisa la fecha y los importes. Incluye intereses o costes sin superar el saldo.",
+    "save": "Confirmar",
+    "gains": "Intereses de demora · {{amount}}. Inclúyelos en Renta WEB como otras ganancias patrimoniales de la base general."
+  },
   "sales": {
     "sampleDocument": {
       "client": "Cliente de Ejemplo S.L.",
@@ -3387,11 +3411,9 @@
     },
     "lateInterest": {
       "title": "Intereses de demora",
-      "scope": "Estimación para ventas entre profesionales en España. No cambia la factura ni el saldo. Si hay plazos, concurso o dudas sobre el vencimiento, revisa el caso por separado.",
+      "scope": "Para ventas a empresas y autónomos en España.",
       "confirm": "El cliente compró para su negocio o actividad profesional, no como particular. Cumplí lo acordado, el retraso es culpa del cliente y el único vencimiento fue el {{date}}.",
-      "rate": "Tipo anual pactado (%)",
-      "legal": "Legal",
-      "include": "Incluir los 40 € si aún no se han reclamado por esta operación",
+      "include": "Incluir los 40 € de costes de cobro",
       "asOf": "A {{date}}",
       "days_one": "{{count}} día de demora",
       "days_other": "{{count}} días de demora",
@@ -3401,8 +3423,8 @@
       "total": "Total estimado",
       "daily": "Por día al {{rate}}",
       "detail": "Ver cálculo",
-      "method": "Se cuentan desde el día siguiente al vencimiento, sobre lo que queda por cobrar, al tipo legal de cada semestre o al que pactaste. Los 40 € se suman una sola vez.",
-      "legalSource": "Es el tipo legal de demora de este semestre: el del Banco Central Europeo más 8 puntos (Ley 3/2004, art. 7). Se publica en el BOE cada enero y julio.",
+      "method": "Se cuentan desde el día siguiente al vencimiento, sobre lo que queda por cobrar, al tipo legal de cada semestre. Los 40 € se suman una sola vez.",
+      "legalSource": "Es el tipo legal de demora de este semestre (Ley 3/2004, art. 7). Se publica en el BOE cada enero y julio.",
       "notice": "Ver en el BOE",
       "deadlineLaw": "Ver la ley (art. 4)",
       "rateTable": "Ver tabla de tipos de demora",
@@ -3411,7 +3433,7 @@
       "deadline": "Falta un vencimiento válido. Comprueba el plazo aplicable antes de calcular intereses.",
       "noDueDate": "Esta factura no tiene fecha de vencimiento. Añádela para estimar los intereses. Si no pactaste un plazo, la ley da 30 días desde la entrega.",
       "payments": "Revisa el importe y los cobros. No se admiten saldos negativos, devoluciones ni fechas futuras.",
-      "invalidRate": "Introduce un porcentaje positivo con hasta dos decimales o deja el campo vacío para usar el tipo legal.",
+      "invalidRate": "El tipo pactado no es válido.",
       "missingRate": "Falta el tipo legal aplicable el {{date}}. No se puede estimar el total."
     },
     "documentDetail": {
@@ -5002,7 +5024,7 @@
         "rows2": "Exceso de amortización de elementos con libertad de amortización (DA 30ª LIRPF)",
         "rows3": "Si has vendido elementos que se amortizaron con libertad de amortización, ajusta esta casilla a mano.",
         "totalIncome": "Total ingresos computables ([0171] a [0179])",
-        "boxes": "Las casillas 0172 a 0179 no se calculan con tus facturas: si tienes ingresos de ese tipo, ajústalas en Renta WEB.",
+        "boxes": "Los 40 € por costes de cobro se anotan en la casilla 0178 una sola vez por operación, con fecha del primer día de mora. Revisa los demás importes de las casillas 0172 a 0179 en Renta WEB.",
         "expenses": "Gastos fiscalmente deducibles",
         "expensesType": "Si tienes gastos de este tipo, ajusta esta casilla a mano.",
         "expenses2": "Suma de gastos",

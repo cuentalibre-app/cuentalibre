@@ -129,7 +129,7 @@ import { SendDialog, sendWithMailClient } from "./document-dialogs";
 import { IssuedNotice } from "./issued-notice";
 import { IssuerDialog } from "./issuer-dialog";
 import { IssuerNotice } from "./issuer-notice";
-import { salesStore } from "./sales-store";
+import { salesStore, useSalesDocuments } from "./sales-store";
 
 const DUE_TERMS = [30, 60, 90] as const;
 const SETTINGS_PATH = "/configuracion/facturas";
@@ -294,7 +294,8 @@ export function SalesFormPage({ kind: routeKind }: { kind: SalesKind }) {
   const { t } = useTranslation();
   const { id } = useParams();
   const [params] = useSearchParams();
-  const existing = id ? salesStore.get(id) : undefined;
+  const documents = useSalesDocuments();
+  const existing = id ? documents.find((d) => d.id === id) : undefined;
 
   if (id && !existing) {
     const config = KINDS[routeKind];

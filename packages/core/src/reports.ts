@@ -94,6 +94,7 @@ export function profitAndLoss(books: TaxBooks, from: string, to: string): Profit
       sumBy(s.vatBreakdown, (r) => r.base),
     );
   }
+  for (const entry of books.recoveries ?? []) if (inRange(entry.date, from, to)) add("75", entry.amount);
   for (const p of books.purchases.filter((p) => inRange(p.date, from, to))) add(p.account, p.expense);
   for (const e of books.expenses.filter((e) => inRange(e.date, from, to))) add(e.account, e.expense);
 

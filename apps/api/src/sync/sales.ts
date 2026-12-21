@@ -5,6 +5,11 @@ import {
   type IssuedSnapshot,
 } from "@cuentalibre/contracts";
 import {
+  lateIncome,
+  supportsAssessment,
+  assessmentAt,
+  SPAIN,
+  toIsoDate,
   DEFAULT_RECTIFICATION,
   WITHHOLDING_RATES,
   correctedLines,
@@ -30,7 +35,7 @@ import { contact, salesDocument, salesLine, salesPayment } from "../db/schema";
 import { ApiError } from "../errors";
 import { checkQuarterOpen } from "./closing";
 import { checkAttachments } from "./files";
-import { alreadyExists, mergeChanges, parseOr, repeatedId, touchedFields } from "./records";
+import { canonical, alreadyExists, mergeChanges, parseOr, repeatedId, touchedFields } from "./records";
 import { readSettings } from "./settings";
 import type { ViesChecks } from "../vies";
 
@@ -60,7 +65,7 @@ export const LINE_FIELDS = [
 ] as const;
 
 /** What can still change once an invoice is issued: its collections and the app's own bookkeeping. */
-const MUTABLE_WHEN_ISSUED = new Set<string>(["status", "payments", "tags", "attachments", "privateNotes"]);
+const MUTABLE_WHEN_ISSUED = new Set<string>(["status", "payments", "tags", "attachments", "privateNotes", "lateClaim"]);
 /** What never changes on an issued invoice, even where it can be revised: its place in the numbering. */
 const FIXED_WHEN_REVISED = new Set<string>(["kind", "number", "series", "seriesId", "rectifiesId", "rectification"]);
 
@@ -233,6 +238,7 @@ async function checkClient(tx: Tx, organizationId: string, clientId: string) {
 /** Drafts, quotes and delivery notes. Invoices are only created by issuing them. */
 export async function createSalesDocument(tx: Tx, organizationId: string, data: unknown) {
   const { issued: _, ...record } = parse(data);
+  if (record.lateClaim) invalid("lateClaim: only on an already issued invoice.");
   if (record.kind === "invoice") invalid("kind: invoices are created by issuing them.");
   if (record.payments?.length) invalid("payments: only invoices are collected.");
   await checkClient(tx, organizationId, record.clientId);
@@ -266,8 +272,17 @@ export async function updateSalesDocument(
   const { issued: _, ...record } = parse(mergeChanges(storedSalesDocumentSchema, current, changes));
   await checkAttachments(tx, organizationId, record.attachments, current.attachments);
 
+  if ("lateClaim" in changes || ("payments" in changes && record.lateClaim))
+    await checkClaim(tx, organizationId, current, record);
   if (current.kind === "invoice") {
     const touched = touchedFields<StoredSalesDocument>(current, record, changes);
+    if (
+      record.lateClaim &&
+      touched.some((field) =>
+        ["clientId", "issuedOn", "dueOn", "operationType", "lines", "supplies", "withholding"].includes(field),
+      )
+    )
+      invalid("lateClaim: remove the claim before changing its basis.");
     if (touched.some((field) => !MUTABLE_WHEN_ISSUED.has(field))) {
       await reviseInvoice(tx, organizationId, current, record, touched);
       return;
@@ -279,6 +294,7 @@ export async function updateSalesDocument(
         status: collectionStatus(row.total!, record.payments),
         tags: record.tags ?? null,
         attachments: record.attachments ?? null,
+        lateClaim: record.lateClaim ?? null,
         privateNotes: record.privateNotes,
       })
       .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, id)));
@@ -359,6 +375,7 @@ export async function deleteSalesDocument(tx: Tx, organizationId: string, id: st
   if (!row) notFound();
   if (row.kind === "invoice") {
     const settings = await readSettings(tx, organizationId);
+    if (row.lateClaim?.entries.length) invalid("lateClaim: remove claim entries before deleting the invoice.");
     await checkQuarterOpen(tx, organizationId, row.issuedOn);
     const series = invoiceSeriesOf(
       { series: row.series, seriesId: row.seriesId ?? undefined },
@@ -404,6 +421,7 @@ export async function issueInvoice(
   viesChecks: ViesChecks = new Map(),
 ) {
   const { issued: _, ...record } = parse(data);
+  if (record.lateClaim) invalid("lateClaim: only on an already issued invoice.");
   const existing = await liveRow(tx, organizationId, record.id);
   if (existing?.kind === "invoice") throw new ApiError(409, "already_issued", "This invoice is already issued.");
   if (existing && existing.kind !== "draft")
@@ -655,4 +673,99 @@ export async function salesDocumentsById(tx: Tx, organizationId: string, ids: st
     deleted: row.deletedAt !== null,
     record: toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []),
   }));
+}
+
+async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDocument, next: StoredSalesDocument) {
+  const old = current.lateClaim,
+    claim = next.lateClaim;
+  const previousIncome = lateIncome(old);
+  const nextIncome = lateIncome(claim);
+  const previousRows = new Set(previousIncome.map(canonical));
+  const nextRows = new Set(nextIncome.map(canonical));
+  const affected = [
+    ...previousIncome.filter((row) => !nextRows.has(canonical(row))),
+    ...nextIncome.filter((row) => !previousRows.has(canonical(row))),
+  ];
+  if (affected.length > 2) invalid("lateClaim: change one entry at a time.");
+  for (const date of new Set(affected.map((row) => row.date))) await checkQuarterOpen(tx, organizationId, date);
+  if (!claim) {
+    if ((old?.entries.length ?? 0) > 1) invalid("lateClaim: remove one entry at a time.");
+    return;
+  }
+  if (current.kind !== "invoice" || !current.issued || !current.dueOn)
+    invalid("lateClaim: expected an issued invoice with a due date.");
+  const invoice = { ...next, total: current.issued.totals.total };
+  const before = old?.entries ?? [];
+  const after = claim.entries;
+  const previousEntries = new Set(before.map(canonical));
+  const nextEntries = new Set(after.map(canonical));
+  const changed = [
+    ...before.filter((e) => !nextEntries.has(canonical(e))),
+    ...after.filter((e) => !previousEntries.has(canonical(e))),
+  ];
+  if (changed.length > 1) invalid("lateClaim: change one entry at a time.");
+  const history = old?.revisions ?? [];
+  const added = claim.revisions.length - history.length;
+  if (
+    added < 0 ||
+    added > 1 ||
+    canonical(history) !== canonical(claim.revisions.slice(0, history.length)) ||
+    (old && old.agreedRate !== claim.agreedRate)
+  )
+    invalid("lateClaim: invalid revision history.");
+  const today = toIsoDate(new Date());
+  if (added) {
+    if (
+      current.series === "rectifying" ||
+      current.operationType !== "national" ||
+      countryOf(current.issued.client) !== SPAIN
+    )
+      invalid("lateClaim: unsupported invoice.");
+    const [credit] = await tx
+      .select({ id: salesDocument.id })
+      .from(salesDocument)
+      .where(
+        and(
+          eq(salesDocument.organizationId, organizationId),
+          eq(salesDocument.rectifiesId, current.id),
+          eq(salesDocument.kind, "invoice"),
+          isNull(salesDocument.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (credit) invalid("lateClaim: rectified invoice.");
+    const r = claim.revisions.at(-1)!;
+    const previous = history.at(-1);
+    if (
+      r.asOf > today ||
+      (previous && (previous.asOf >= r.asOf || previous.recovery !== r.recovery || previous.interest >= r.interest))
+    )
+      invalid("lateClaim: invalid assessment.");
+    const entry = changed[0];
+    const combinedId =
+      entry?.kind === "collection" && after.includes(entry) && entry.date === r.asOf ? entry.id : undefined;
+    const expected = assessmentAt({
+      ...invoice,
+      // The revision precedes the principal part of the same collection.
+      payments: next.payments?.filter((p) => p.id !== combinedId || p.date !== r.asOf),
+      today: new Date(r.asOf + "T12:00:00"),
+      confirmedBusiness: true,
+      singleDeadline: true,
+      agreedRate: claim.agreedRate,
+      includeRecovery: r.recovery > 0,
+    });
+    if (canonical(expected) !== canonical(r)) invalid("lateClaim: calculation mismatch.");
+  }
+  for (const entry of changed) {
+    if (entry.date > today || entry.date <= current.dueOn) invalid("lateClaim: invalid entry date.");
+    if (after.includes(entry) && before.some((e) => e.date > entry.date))
+      invalid("lateClaim: entries must be chronological.");
+    if (
+      entry.kind === "collection" &&
+      entry.agreedOn &&
+      (!entry.interest || entry.agreedOn <= current.dueOn || entry.agreedOn > entry.date)
+    )
+      invalid("lateClaim: invalid interest agreement date.");
+  }
+  if (!supportsAssessment(invoice, claim)) invalid("lateClaim: exceeds accrued charges at settlement.");
 }

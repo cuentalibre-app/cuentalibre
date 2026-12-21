@@ -12,7 +12,7 @@ import {
   type RecordBook,
   type RecordBookEntries,
 } from "./record-books";
-import { EXPENSE_BOXES_100, model100 } from "./tax-returns";
+import { EXPENSE_BOXES_100, model130, model303, model390, model100 } from "./tax-returns";
 
 const eur = eurosToCents;
 const activity = { type: "A05", code: "763" };
@@ -468,4 +468,27 @@ describe("recordBooks: investment goods", () => {
     const [row] = book(books({ investments: [camera] }, 2025), "BIENES-INVERSIÓN").rows;
     expect([col(row!, "F"), col(row!, "G"), col(row!, "L"), col(row!, "M")]).toEqual(["22", "1234ABC", "08", 32]);
   });
+});
+
+it("books confirmed collection costs once, outside VAT and operating sales", () => {
+  const books = {
+    ...nobody,
+    recoveries: [
+      {
+        date: "2026-07-01",
+        amount: eur(40),
+        client: { name: "Test", taxId: "12345678Z", country: "ES" },
+        number: "2025-01",
+      },
+    ],
+  };
+  const row = recordBooks(books, 2026, activity)[0]!.rows[0]!;
+  expect(row).toHaveLength(36);
+  expect(row.slice(5, 8)).toEqual(["SF", "I07", 40]);
+  expect(col(row, "V")).toBeNull();
+  expect(model130(books, 2026, 2, { simplified: false }).boxes["01"]).toBe(0);
+  expect(model130(books, 2026, 3, { simplified: false }).boxes["01"]).toBe(4000);
+  expect(model100(books, 2026, { simplified: false }).boxes).toMatchObject({ "0171": 0, "0178": 4000, "0180": 4000 });
+  expect(model303(books, 2026, 3)).toEqual(model303(nobody, 2026, 3));
+  expect(model390(books, 2026)).toEqual(model390(nobody, 2026));
 });

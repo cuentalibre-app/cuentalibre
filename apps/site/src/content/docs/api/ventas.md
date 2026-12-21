@@ -54,6 +54,15 @@ Los borradores, los presupuestos y los albaranes se crean y se cambian librement
 
 Los totales de una factura emitida (`issued.totals`) van en céntimos: `base`, `vat`, `surcharge`, `withholding`, `supplies`, `total` y `vatBreakdown` (base y cuota por tipo de IVA). El total es base + IVA + recargo − retención + suplidos.
 
+El campo opcional `lateClaim` registra una reclamación indemnizatoria de la Ley 3/2004. Solo se añade al actualizar una factura nacional ordinaria ya emitida, entre profesionales, con un vencimiento y sin rectificativas. Confirma los requisitos antes de escribir. Envía el objeto completo.
+
+- `agreedRate` es el porcentaje anual pactado como texto o una cadena vacía para el legal.
+- `revisions` contiene liquidaciones acumuladas con `asOf`, `balance`, `interest`, `recovery` (0 o 4000) y `segments` con `start`, `end`, `principal`, `bps`, `days`, `yearDays` e `interest`. El servidor verifica el cálculo. Solo puedes añadir una revisión posterior con más intereses sin cambiar el tipo pactado ni la indemnización.
+- `entries` contiene al menos un movimiento con `id`, `date`, `interest`, `recovery` y `kind`. Usa `collection` con `paymentMethodId` para cobros o `waiver` para condonaciones. En cobros con intereses, `agreedOn` indica la fecha opcional del acuerdo posterior al vencimiento y anterior o igual al cobro. Añade o quita un movimiento por actualización, en orden cronológico y sin superar los intereses a esa fecha. El principal va en `payments`.
+- El IRPF se deriva automáticamente. Los 40 € incluidos se anotan una vez al inicio de la mora y los intereses en `agreedOn` o, en su defecto, en `date` del cobro. Los periodos afectados deben estar abiertos.
+- Si se emite una rectificativa, puedes cobrar o condonar el saldo ya liquidado sin añadir revisiones. Para movimientos posteriores a la última liquidación no hace falta conocer los tipos posteriores.
+- Con los cobros de principal de la misma actualización se comprueba que los intereses cobrados y condonados hasta cada fecha no superen los devengados entonces. Si una corrección reduce la demora por debajo de lo liquidado, deshaz primero los movimientos de demora. Envía `lateClaim: null` para quitar el último.
+
 El estado de una factura sigue a sus cobros: es `paid` cuando los `payments` cubren el total y `pending` mientras no. Para marcarla como cobrada, añade el cobro.
 
 ## Líneas
@@ -136,7 +145,7 @@ Una factura emitida se puede editar con `PATCH` y borrar con `DELETE` mientras s
 
 Al editarla se recalculan sus totales y, si cambias el cliente, sus datos fiscales. Lo que no cambia nunca es su sitio en la numeración: `kind`, `number`, `series`, `seriesId` y `rectifiesId` (`400`). La fecha puede moverse, pero sin salir del año (que forma parte del número), sin entrar en un trimestre cerrado y sin quedar desordenada respecto a las otras facturas de la serie (`409 date_out_of_order`). Al borrar una factura, su número queda libre para la siguiente.
 
-Con el trimestre cerrado responde `409 quarter_closed`, y la factura solo admite cambios en `status`, `payments`, `tags`, `attachments` y `privateNotes`. Para corregir otra cosa hay que emitir una rectificativa.
+Con el trimestre cerrado responde `409 quarter_closed`, y la factura admite cambios en `lateClaim` (con los límites de su propio trimestre), `status`, `payments`, `tags`, `attachments` y `privateNotes`. Para corregir otra cosa hay que emitir una rectificativa.
 
 ## Rectificar una factura
 
