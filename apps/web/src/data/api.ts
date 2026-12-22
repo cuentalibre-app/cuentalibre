@@ -232,7 +232,6 @@ export function createApiBackend(
       pdfUrl: (invoiceId) => `${baseUrl}/v1/billing/invoices/${encodeURIComponent(invoiceId)}/pdf`,
     },
 
-    verifactuResponses: (id) => `${baseUrl}/v1/sales-documents/${encodeURIComponent(id)}/verifactu-responses`,
     canIssue: () => request("/v1/verifactu/issuance", {}, true),
     declarations: (action) =>
       request("/v1/verifactu/declarations", action ? { method: "POST", body: JSON.stringify(action) } : {}, true),

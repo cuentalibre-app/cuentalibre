@@ -55,7 +55,7 @@
     "census_unavailable": "El censo de la AEAT no está disponible. Inténtalo más tarde."
   },
   "certificate": {
-    "title": "Certificado de VERI*FACTU",
+    "title": "Certificado",
     "help": "Usa un certificado cualificado de la empresa o de su representante. El certificado de representante debe incluir el NIF de la empresa representada. Instalarlo no activa los envíos.",
     "holder": "Titular",
     "nif": "NIF de la empresa",
@@ -88,7 +88,6 @@
     "invalid": "Comprueba los datos que la AEAT te ha pedido corregir.",
     "stale": "El registro ha cambiado. Vuelve a abrir la factura para ver la última respuesta.",
     "aeat": "AEAT",
-    "csv": "CSV {{csv}}",
     "registered": "Registro VERI*FACTU",
     "locked": "La factura emitida no se puede modificar ni eliminar.",
     "paused": "Envío pausado",
@@ -130,7 +129,8 @@
     "foreignId": "Número fiscal",
     "support": {
       "contact": "Contactar con soporte",
-      "invoice": "Factura {{number}}"
+      "invoice": "Factura {{number}}",
+      "csv": "CSV {{csv}}"
     },
     "correct": "Subsanar registro",
     "explain": {
@@ -139,7 +139,6 @@
     },
     "submit": "Enviar subsanación",
     "ownTaxId": "El NIF del cliente no puede ser el tuyo.",
-    "download": "Descargar respuestas de la AEAT",
     "census": {
       "check": "Comprobar NIF en la AEAT",
       "checking": "Comprobando…",
