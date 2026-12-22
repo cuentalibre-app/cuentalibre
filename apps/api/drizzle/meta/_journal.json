@@ -281,6 +281,13 @@
       "when": 1797892420174,
       "tag": "0039_verifactu_issuer_certificates",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797954268685,
+      "tag": "0040_verifactu_drop_sii",
+      "breakpoints": true
     }
   ]
 }
