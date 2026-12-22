@@ -17,6 +17,8 @@ import {
 } from "../test/harness";
 import { currentDeclaration, renew, subscribe, localProfile, template, declarations } from "./declarations";
 import { loadEnv } from "../env";
+import { user as users } from "../db/schema";
+import { eq } from "drizzle-orm";
 import type { Declarations } from "@cuentalibre/contracts";
 import { verifactuToday } from "@cuentalibre/core";
 
@@ -25,7 +27,7 @@ const place = { date: "2026-01-02", town: "Madrid", country: "España" };
 
 it("isolates deployment archives and requires the installation administrator and exact reviewed version", async () => {
   await clearDeclarations();
-  const config = { ...env, VERIFACTU_ADMIN_USER_ID: "" };
+  const config = env;
   const authority: Authority = {
     deployment: "selfHosted",
     environment: "test",
@@ -53,6 +55,7 @@ it("isolates deployment archives and requires the installation administrator and
     storage,
     mailer: null,
   });
+  await signUp("Earlier", app);
   const user = await signUp("Admin", app);
   const { id: organizationId } = await createOrganization(user, "First");
   const path = "/v1/verifactu/declarations";
@@ -67,7 +70,12 @@ it("isolates deployment archives and requires the installation administrator and
   const document = { ...initial.template, ...place, producer };
   const input = { organizationId, revision: null, document, confirm: true as const };
   expect((await post(input)).status).toBe(403);
-  config.VERIFACTU_ADMIN_USER_ID = ((await (await user.request("/v1/me")).json()) as { user: { id: string } }).user.id;
+  // The first account of the installation administers it
+  await db
+    .update(users)
+    .set({ createdAt: new Date(0) })
+    .where(eq(users.email, user.email));
+  expect((await read()).editable).toBe(true);
   expect((await post(input, "https://wrong.example")).status).toBe(403);
   expect((await post({ ...input, document: { ...document, version: "old" } })).status).toBe(403);
   expect((await post(input)).status).toBe(200);

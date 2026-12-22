@@ -8,7 +8,7 @@ import { RetryLater } from "../outbox/worker";
 import { applyCommands, lockOrganization } from "../sync/write";
 import { db } from "../test/harness";
 import { client, document, issuer, line, workspace } from "../test/sync";
-import type { Authority, Credential } from "./authority";
+import { AuthorityError, type Authority, type Credential } from "./authority";
 import { checkCensus } from "./census";
 import { deliveryHandler } from "./worker";
 import { dispatch } from "./dispatch";
@@ -722,6 +722,8 @@ it("checks issuer identity with production VNifV2 only and refuses unidentified 
   credential.environment = "production";
   await expect(verifyIssuer(db, id, cloud, seller)).rejects.toMatchObject({ code: "issuer_unidentified" });
   expect(census).toHaveBeenCalledOnce();
+  census.mockRejectedValueOnce(new AuthorityError());
+  await expect(verifyIssuer(db, id, cloud, seller)).rejects.toMatchObject({ code: "certificate_rejected" });
 });
 
 it("only applies the scheduled exit after a real submission carries the year-end date", async () => {

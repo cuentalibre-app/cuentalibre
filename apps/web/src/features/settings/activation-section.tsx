@@ -54,9 +54,9 @@ export function ActivationSection({ dirty }: { dirty: boolean }) {
       set(await api!(action ? { organizationId, issuer, region, revision, action } : undefined));
       ask(null);
     } catch (e) {
-      const code = (["issuer_unidentified", "verifactu_pending", "census_unavailable"] as const).find(
-        (c) => e instanceof ApiError && e.code === c,
-      );
+      const code = (
+        ["certificate_rejected", "issuer_unidentified", "verifactu_pending", "census_unavailable"] as const
+      ).find((c) => e instanceof ApiError && e.code === c);
       fail(t(`activation.${code ?? "failed"}`));
     } finally {
       wait(false);

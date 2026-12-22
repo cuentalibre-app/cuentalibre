@@ -33,8 +33,13 @@ export async function verifyIssuer(db: Db, org: string, authority: Authority, pa
   const { credential } = await issuerCredential(db, authority, org, pair.taxId);
   // The transport exposes no census endpoint in PRE. Never route fixtures to production.
   if (credential.environment === "test") return;
-  if (!credential.census || (await lookup(credential.census, [pair]))[0]?.result !== "identified")
-    throw new ApiError(400, "issuer_unidentified", "Issuer not identified.");
+  if (!credential.census) denied();
+  const [answer] = await lookup(credential.census, [pair]).catch((error: unknown) => {
+    if (error instanceof AuthorityError)
+      throw new ApiError(400, "certificate_rejected", "The AEAT does not accept the certificate.");
+    throw error;
+  });
+  if (answer?.result !== "identified") throw new ApiError(400, "issuer_unidentified", "Issuer not identified.");
 }
 
 export async function censusAvailable(db: Db, org: string, authority: Authority | null) {

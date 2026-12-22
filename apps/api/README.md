@@ -107,11 +107,10 @@ Integration tests run against a real Postgres: the `cuentalibre_test` database o
 
 ## VERI*FACTU certificates
 
-Every business uploads its own certificate, in Cloud and self-hosted. Configure HTTPS and OpenSSL 3 or later (included in the image), and set these runtime variables together. Cloud also needs the three `VERIFACTU_PRODUCER_*`.
+Every business uploads its own certificate, in Cloud and self-hosted. Configure HTTPS and OpenSSL 3 or later (included in the image), and set this runtime variable. Cloud also needs the three `VERIFACTU_PRODUCER_*`.
 
 - `VERIFACTU_CERTIFICATE_KEY` is a fresh 32-byte key from `openssl rand -base64 32`. Back it up separately from PostgreSQL. Replacing it requires re-enrolling each certificate. Keep it out of images and source control.
-- `VERIFACTU_TRUSTED_ISSUERS` is the path to a PEM bundle of approved **direct issuing CA certificates**. Mount it read-only in the application container, for example `/srv/cuentalibre/issuers.pem:/run/verifactu/issuers.pem:ro`. Do not use the system web trust store or uploaded certificates.
-- `VERIFACTU_QUALIFIED_POLICIES` lists the comma-separated numeric policy OIDs approved for qualified holders or representatives under those issuers. Check the provider's policies and the trusted list before adding them. Maintain these pins as issuers change. Verification checks the local trust configuration and validity, without fetching a live trust list or revocation status.
+  The upload checks the file, its password, the dates and that the holder's NIF is the business's. Whether the issuer and the kind of certificate are acceptable is for the AEAT to say: when activating in production, through the census, and on every submission. A rejection pauses that business's submissions until it replaces the certificate.
 
 The session-only `/v1/verifactu/certificate` route accepts one PKCS#12 certificate and matching private key per business. Only the leaf and key are sealed with AES-256-GCM and the organization ID as associated data. A replacement must pass the same checks. Keep request body logging off at the reverse proxy. Configure SMTP for owner reminders. The optional `HA_AVISOS_WEBHOOK` receives the reminder job's success or failure without customer data.
 
@@ -125,7 +124,7 @@ Trial exit requires reconciliation first. After the trial, an exit needs a real 
 
 ### Installation declarations
 
-`GET /v1/verifactu/declarations` is session-only. On self-hosted installations, set `VERIFACTU_ADMIN_USER_ID` to the verified administrator's user UUID to allow same-origin POST. Profile replacement and subscription are atomic. Retain the database across upgrades. Bump the system version in src/verifactu/record.ts for each release before signing: the AEAT treats every version, however small the change, as a different product with its own declaration. Cloud deploys renew it on their own once an operator has subscribed the first one (`src/verifactu/renew-cli.ts`, see [deploy/cloud](../../deploy/cloud/README.md)).
+`GET /v1/verifactu/declarations` is session-only. On self-hosted installations, only the first account created can POST, from the same origin. Profile replacement and subscription are atomic. Retain the database across upgrades. Bump the system version in src/verifactu/record.ts for each release before signing: the AEAT treats every version, however small the change, as a different product with its own declaration. Cloud deploys renew it on their own once an operator has subscribed the first one (`src/verifactu/renew-cli.ts`, see [deploy/cloud](../../deploy/cloud/README.md)).
 
 Until the producer subscribes the declaration of the running version, no business can issue under VERI*FACTU. Once subscribed, active businesses continue without activating again, as long as the producer's NIF is the same. With another NIF, each business has to activate again.
 

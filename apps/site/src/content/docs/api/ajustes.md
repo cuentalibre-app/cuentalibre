@@ -88,7 +88,7 @@ Cada negocio usa su propio certificado. Solo está disponible si `GET /v1/sign-i
 - `PUT /v1/verifactu/certificate` instala o sustituye el certificado mediante `multipart/form-data` con `organizationId`, `file` (.p12 o .pfx de hasta 512 KB) y `password`. Un fallo conserva el anterior.
 - `DELETE /v1/verifactu/certificate?organizationId=…` retira el certificado y conserva los registros pendientes.
 
-Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el mismo estado que la consulta. Si la validación falla, el error 400 distingue `certificate_file`, `certificate_password`, `certificate_key`, `certificate_future`, `certificate_expired`, `certificate_qualification` y `certificate_holder`. El error 503 `certificate_service` indica que no se pudo ejecutar la comprobación. La respuesta nunca incluye la contraseña ni la clave privada.
+Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el mismo estado que la consulta. Si la validación falla, el error 400 distingue `certificate_file`, `certificate_password`, `certificate_key`, `certificate_future`, `certificate_expired` y `certificate_holder`. El error 503 `certificate_service` indica que no se pudo ejecutar la comprobación. La respuesta nunca incluye la contraseña ni la clave privada.
 
 ## Activación de VERI*FACTU
 
@@ -97,7 +97,7 @@ En instalaciones configuradas, solo el propietario o un administrador con sesió
 - `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región y el estado (`inactive`, `active`, `suspended`, `scheduled` u `outside`). `ready` indica si se puede activar: hace falta un certificado vigente con el NIF del emisor y la declaración de la versión (`declared`).
 - `POST /v1/verifactu/activation` requiere el origen de la aplicación y los valores actuales de `organizationId`, `revision`, `issuer` y `region`. La acción `activate` confirma la emisión a partir de la próxima factura. `exit` solicita la baja. La respuesta tiene la misma forma que la consulta.
 
-Si el censo no identifica al emisor se devuelve `400 issuer_unidentified`. Si no responde, `503 census_unavailable`. El rechazo de autorización `403 verifactu_unauthorized` puede impedir la emisión antes de asignar número. Ante un rechazo 4112 de la AEAT hay que sustituir el certificado.
+Si la AEAT no acepta el certificado se devuelve `400 certificate_rejected`. Si el censo no identifica al emisor, `400 issuer_unidentified`. Si no responde, `503 census_unavailable`. El rechazo de autorización `403 verifactu_unauthorized` puede impedir la emisión antes de asignar número. Ante un rechazo 4112 de la AEAT hay que sustituir el certificado.
 
 Durante las pruebas hay que resolver los envíos pendientes antes de salir (`409 verifactu_pending`). Para la baja anual, `exit` indica la fecha prevista y `notified` si se ha comunicado en una remisión. Sin un nuevo envío no se presupone la baja.
 
