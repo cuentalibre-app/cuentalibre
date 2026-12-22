@@ -66,7 +66,6 @@ export interface Backend {
     /** Where an invoice's PDF opens, in the browser's viewer. */
     pdfUrl(invoiceId: string): string;
   };
-  verifactuResponses?(id: string): string;
   canIssue?: () => Promise<{ allowed: boolean; verifactu: boolean }>;
   declarations?: (action?: DeclarationAction) => Promise<Declarations>;
   activation?: (action?: ActivationAction) => Promise<ActivationStatus>;

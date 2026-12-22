@@ -8,8 +8,7 @@ import { ActivationPanel } from "./activation-panel";
 import { CertificatePanel } from "./certificate-panel";
 import { CertificateContext } from "./certificate-status";
 import { useSettings } from "./settings-store";
-import logoDark from "./logos/verifactu-dark.webp";
-import logo from "./logos/verifactu.webp";
+import { VerifactuLogo } from "./verifactu-logo";
 
 /** Everything about VERI*FACTU in one place: its activation and the certificate it needs. */
 export function VerifactuSection({ revision, dirty }: { revision: number; dirty: boolean }) {
@@ -36,14 +35,7 @@ export function VerifactuSection({ revision, dirty }: { revision: number; dirty:
   return (
     <Section
       index={3}
-      // The logo's blue is too dark for the dark theme: there a copy with a lighter blue replaces it
-      title={
-        <>
-          <img src={logo} alt="" width={360} height={85} className="h-7 w-auto dark:hidden" />
-          <img src={logoDark} alt="" width={360} height={85} className="hidden h-7 w-auto dark:block" />
-          <span className="sr-only">{t("activation.title")}</span>
-        </>
-      }
+      title={<VerifactuLogo label={t("activation.title")} className="h-7" />}
       action={<HelpTip>{t("activation.help")}</HelpTip>}
     >
       {activation && <ActivationPanel data={activation} set={setActivation} dirty={dirty} />}

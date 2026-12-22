@@ -1,13 +1,13 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, CircleX, Clock3, Download, ExternalLink, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleX, Clock3, ExternalLink, TriangleAlert } from "lucide-react";
 import { checkSpanishTaxId, normalizeTaxId, validVerifactuName } from "@cuentalibre/core";
 import type { SalesDocument, VerifactuState } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { currentBackend } from "@/data/backend";
 import { useSettings } from "@/features/settings/settings-store";
+import { VerifactuLogo } from "@/features/settings/verifactu-logo";
 import { salesStore } from "./sales-store";
 import { Field } from "./form-fields";
 
@@ -40,8 +40,7 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
   const { t } = useTranslation();
   const record = doc.verifactu;
   if (!record) return null;
-  const { code, description, correction, pause, revision, csv } = record;
-  const download = currentBackend().verifactuResponses?.(doc.id);
+  const { code, description, correction, pause, revision } = record;
   const message = pause
     ? t(`verifactu.pause.${pause}`)
     : correction
@@ -54,29 +53,19 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
   return (
     <section className="flex min-w-0 gap-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="m-0 text-md font-semibold">{t("verifactu.title")}</h3>
-          <RecordStatus record={record} />
-        </div>
+        <h3 className="m-0">
+          <VerifactuLogo label={t("verifactu.title")} className="h-6" />
+        </h3>
+        <RecordStatus record={record} />
         {message && <p className="m-0">{message}</p>}
         {(description || code) && (
           <p className="m-0 break-words text-muted-foreground">
             {t("verifactu.aeat")} {code} {description}
           </p>
         )}
-        {csv && <span className="break-all text-muted-foreground">{t("verifactu.csv", { csv })}</span>}
         {correction && <Correction key={revision} doc={doc} target={correction} />}
-        {download && record.hasResponse && (
-          <a
-            className={cn(buttonVariants({ variant: "link", size: "sm" }), "inline-flex self-start px-0")}
-            href={download}
-          >
-            <Download aria-hidden />
-            {t("verifactu.download")}
-          </a>
-        )}
         <a
-          className={cn(buttonVariants({ variant: "link", size: "sm" }), "inline-flex self-start px-0")}
+          className={cn(buttonVariants({ variant: "link", size: "sm" }), "mt-auto inline-flex self-start px-0")}
           href={record.qrUrl}
           target="_blank"
           rel="noreferrer"
