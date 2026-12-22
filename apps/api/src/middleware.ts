@@ -118,6 +118,18 @@ export const requireVerifiedEmail = createMiddleware<AppEnv>(async (c, next) => 
   await next();
 });
 
+/**
+ * For the business's certificate and its VERI*FACTU activation, after `requireOrganization`: only its
+ * owners and administrators, and changes only from the app's own pages. Nothing it answers is cached.
+ */
+export const requireAdministrator = (webOrigin: string) =>
+  createMiddleware<AppEnv>(async (c, next) => {
+    if (c.get("role") === "member" || (c.req.method !== "GET" && c.req.header("origin") !== new URL(webOrigin).origin))
+      return errorResponse(c, 403, "forbidden", "Only the organization's owners and administrators, from the app.");
+    c.header("Cache-Control", "private, no-store");
+    await next();
+  });
+
 /** The OpenAPI entry for the routes behind `requireWritable`. */
 export const readOnlyError = {
   402: errorContent("The organization's trial or subscription has ended: it can only read and export"),
