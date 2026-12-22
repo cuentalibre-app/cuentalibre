@@ -1,16 +1,11 @@
 name: Promote to production
 
 # Sends what runs on staging to production, API and web app together, and publishes that commit
-# as the next version for self-hosters (`v<version>`, see .github/scripts/publish-version.sh).
+# for self-hosters as the version its code declares (`v<version>`, see .github/scripts/next-version.sh):
+# merge a pull request that raises it before promoting.
 # Run from `main` to promote; run from an older `v*` tag to roll back to it, which publishes nothing.
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: Next version (ignored when rolling back)
-        type: choice
-        options: [patch, minor, major]
-        default: patch
 
 permissions:
   contents: write # the version's tag, release and changelog commit
@@ -47,6 +42,9 @@ jobs:
           commit=$(git log -1 --first-parent --format=%H "$GITHUB_SHA" -- . ':(exclude)CHANGELOG.md')
           conclusion=$(gh run list --workflow ci.yml --commit "$commit" --event push --json conclusion --jq '.[0].conclusion')
           [ "$conclusion" = success ] || { echo "CI on $commit is '${conclusion:-not run}', so staging may not show it yet" >&2; exit 1; }
+      - name: Check the version can be published
+        if: github.ref == 'refs/heads/main'
+        run: .github/scripts/next-version.sh "$GITHUB_SHA"
       - name: Set up SSH
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -177,6 +175,9 @@ jobs:
           done
           ssh "deploy@$DEPLOY_HOST" 'cd /opt/cuentalibre && docker compose logs --tail 50 api'
           exit 1
+      # Until then no business can issue under VERI*FACTU: each version needs its own declaration.
+      - name: Subscribe the version's VERI*FACTU declaration
+        run: ssh "deploy@$DEPLOY_HOST" 'cd /opt/cuentalibre && docker compose exec -T api node dist/verifactu/renew-cli.js'
 
   # After the API, so the app never calls endpoints that aren't live yet
   promote-web:
@@ -204,7 +205,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           else
-            echo "version=$(.github/scripts/next-version.sh "${{ inputs.version }}" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+            echo "version=$(.github/scripts/next-version.sh "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
           fi
       # The API's address is baked into the build, so production builds its own
       - run: pnpm exec turbo run build --filter=@cuentalibre/web
@@ -238,7 +239,7 @@ jobs:
         id: publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/publish-version.sh "${{ inputs.version }}" "$GITHUB_SHA"
+        run: .github/scripts/publish-version.sh "$GITHUB_SHA"
 
   # A draft of what's new, for the maintainer to review and post on Discord and Reddit. It goes to a
   # private Discord channel: the repository and its logs are public, so the script never prints it.

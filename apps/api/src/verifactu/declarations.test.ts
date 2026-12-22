@@ -6,9 +6,10 @@ import { expect, it, vi } from "vitest";
 import { createApp } from "../app";
 import { createAuth } from "../auth";
 import { env, db, accountMailer, storage, signUp, addOrganization, createOrganization } from "../test/harness";
-import { currentDeclaration, subscribe, localProfile, template, declarations } from "./declarations";
+import { currentDeclaration, renew, subscribe, localProfile, template, declarations } from "./declarations";
 import { loadEnv } from "../env";
 import type { Declarations } from "@cuentalibre/contracts";
+import { verifactuToday } from "@cuentalibre/core";
 
 const producer = { name: "Empresa de prueba", taxId: "B12345674", address: "Calle Mayor 1, 28001 Madrid, España" };
 const place = { date: "2026-01-02", town: "Madrid", country: "España" };
@@ -134,8 +135,28 @@ it("isolates deployment archives and requires the installation administrator and
   expect(loadEnv({ VERIFACTU_PRODUCER_NAME: producer.name }).VERIFACTU_PRODUCER_NAME).toBeUndefined();
   expect((await declarations(db, "cloud", cloud, organizationId, "other")).history).toHaveLength(0);
   const cloudInput = { ...input, document: { ...document, ...template("cloud") } };
+  const renewCloud = (config = cloud) => db.transaction((tx) => renew(tx, config));
+  expect(await renewCloud()).toBe("none");
   await expect(db.transaction((tx) => subscribe(tx, "cloud", cloud, cloudInput, "owner"))).rejects.toThrow();
   await db.transaction((tx) => subscribe(tx, "cloud", cloud, cloudInput, null));
   expect(await currentDeclaration(db, "cloud", cloud)).toBeTruthy();
   expect(await currentDeclaration(db, "cloud", { ...cloud, VERIFACTU_PRODUCER_ADDRESS: "Otra" })).toBeNull();
+  expect(await renewCloud()).toBe("current");
+  const archived = async () => (await declarations(db, "cloud", cloud, organizationId, "other")).history;
+  try {
+    Object.assign(system, { version: "next" });
+    expect(await renewCloud({ ...cloud, VERIFACTU_PRODUCER_NIF: "12345678Z" })).toBe("otherProducer");
+    expect(await archived()).toHaveLength(1);
+    expect(await renewCloud()).toBe("renewed");
+    expect(await currentDeclaration(db, "cloud", cloud)).toMatchObject({ version: "next" });
+    const [renewed, ...older] = await archived();
+    expect(renewed).toMatchObject({ version: "next", producer, town: place.town, country: place.country });
+    expect(renewed?.date).toBe(verifactuToday(new Date()));
+    expect(older).toHaveLength(1);
+  } finally {
+    Object.assign(system, { version });
+  }
+  // Rolling back declares the older version again
+  expect(await renewCloud()).toBe("renewed");
+  expect(await currentDeclaration(db, "cloud", cloud)).toMatchObject({ version });
 });
