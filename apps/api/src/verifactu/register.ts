@@ -69,7 +69,8 @@ async function append(
 /**
  * A correction appends one link and keeps the previous response. A recipient
  * correction also rewrites the invoice's frozen client, so the invoice and the
- * record the AEAT holds name the same recipient. Only records the AEAT has not
+ * record the AEAT holds name the same recipient. A resend repeats the same data
+ * with the current time. Only records the AEAT has not
  * accepted cleanly can be corrected, so an accepted invoice never changes.
  */
 export async function registerCorrection(
@@ -91,16 +92,17 @@ export async function registerCorrection(
   const target = verifactuCorrection(result, !!data.recipient.other);
   const issuerName = "issuerName" in changes ? changes.issuerName : data.issuer.name;
   const recipient = "recipient" in changes ? changes.recipient : data.recipient;
-  if (
-    "issuerName" in changes
-      ? target !== "issuer" || !validVerifactuName(issuerName) || issuerName === data.issuer.name
-      : target !== "recipient" ||
-        !validVerifactuName(recipient.name) ||
-        !checkSpanishTaxId(recipient.taxId).valid ||
-        recipient.taxId === data.issuer.taxId ||
-        (recipient.name === data.recipient.name && recipient.taxId === data.recipient.taxId)
-  )
-    throw new ApiError(400, "verifactu_correction", "Only the affected identity may be corrected.");
+  const allowed =
+    "resend" in changes
+      ? target === "resend"
+      : "issuerName" in changes
+        ? target === "issuer" && validVerifactuName(issuerName) && issuerName !== data.issuer.name
+        : target === "recipient" &&
+          validVerifactuName(recipient.name) &&
+          checkSpanishTaxId(recipient.taxId).valid &&
+          recipient.taxId !== data.issuer.taxId &&
+          (recipient.name !== data.recipient.name || recipient.taxId !== data.recipient.taxId);
+  if (!allowed) throw new ApiError(400, "verifactu_correction", "The change does not match the AEAT error.");
   const invoice: VerifactuInvoice = {
     ...data,
     issuer: { ...data.issuer, name: issuerName },
