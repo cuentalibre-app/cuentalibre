@@ -1,11 +1,13 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, CircleX, Clock3, ExternalLink, TriangleAlert } from "lucide-react";
-import { checkSpanishTaxId, normalizeTaxId, validVerifactuName } from "@cuentalibre/core";
+import { CircleCheck, CircleX, Clock3, ExternalLink, LifeBuoy, RefreshCw, TriangleAlert } from "lucide-react";
+import { normalizeTaxId, validVerifactuName, verifactuRecipientTaxId } from "@cuentalibre/core";
 import type { SalesDocument, VerifactuState } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
+import { APP_VERSION } from "@/lib/app-version";
+import { supportLink } from "@/lib/support";
 import { useSettings } from "@/features/settings/settings-store";
 import { VerifactuLogo } from "@/features/settings/verifactu-logo";
 import { salesStore } from "./sales-store";
@@ -40,16 +42,20 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
   const { t } = useTranslation();
   const record = doc.verifactu;
   if (!record) return null;
-  const { code, description, correction, pause, revision } = record;
+  const { code, description, correction, pause, revision, csv } = record;
+  const failed = record.status === "warnings" || record.status === "rejected" ? record.status : undefined;
   const message = pause
     ? t(`verifactu.pause.${pause}`)
-    : correction
-      ? t(`verifactu.fix.${correction.target}`)
-      : record.status === "pending"
-        ? t("verifactu.sending")
-        : record.status !== "accepted"
-          ? t("verifactu.review")
-          : null;
+    : correction?.target === "resend"
+      ? t(`verifactu.fix.resend.${failed ?? "warnings"}`)
+      : correction
+        ? t(`verifactu.fix.${correction.target === "recipient" && correction.other ? "foreign" : correction.target}`)
+        : failed
+          ? t(`verifactu.review.${failed}`)
+          : record.status === "pending"
+            ? t("verifactu.sending")
+            : null;
+  const needsSupport = pause === "fault" || (!pause && failed && !correction);
   return (
     <section className="flex min-w-0 gap-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -63,7 +69,35 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
             {t("verifactu.aeat")} {code} {description}
           </p>
         )}
-        {correction && <Correction key={revision} doc={doc} target={correction} />}
+        {correction?.target === "resend" ? (
+          <Button
+            type="button"
+            className="self-start"
+            size="sm"
+            onClick={() => salesStore.correct(doc, { resend: true })}
+          >
+            <RefreshCw aria-hidden />
+            {t("verifactu.resend")}
+          </Button>
+        ) : (
+          correction && <Correction key={revision} doc={doc} target={correction} />
+        )}
+        {needsSupport && (
+          <a
+            className={cn(buttonVariants({ variant: "primary", size: "sm" }), "self-start")}
+            href={supportLink(["VERI*FACTU", code].filter(Boolean).join(" "), [
+              t("verifactu.support.invoice", { number: doc.number }),
+              ...(code ? [`${t("verifactu.aeat")} ${code} ${description ?? ""}`.trim()] : []),
+              ...(csv ? [t("verifactu.support.csv", { csv })] : []),
+              ...(APP_VERSION ? [t("help.version", { version: APP_VERSION })] : []),
+            ])}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <LifeBuoy aria-hidden />
+            {t("verifactu.support.contact")}
+          </a>
+        )}
         <a
           className={cn(buttonVariants({ variant: "link", size: "sm" }), "mt-auto inline-flex self-start px-0")}
           href={record.qrUrl}
@@ -81,7 +115,9 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
   );
 }
 
-function Correction({ doc, target }: { doc: SalesDocument; target: NonNullable<VerifactuState["correction"]> }) {
+type Identity = Exclude<NonNullable<VerifactuState["correction"]>, { target: "resend" }>;
+
+function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(target.name);
@@ -89,10 +125,10 @@ function Correction({ doc, target }: { doc: SalesDocument; target: NonNullable<V
   const { profile } = useSettings();
   // The API refuses an invoice addressed to the issuer itself
   const ownTaxId = target.target === "recipient" && !!taxId && normalizeTaxId(taxId) === normalizeTaxId(profile.taxId);
-  const invalid =
-    !validVerifactuName(name.trim()) ||
-    (target.target === "recipient" && (!checkSpanishTaxId(taxId).valid || ownTaxId));
-  const unchanged = name.trim() === target.name && (target.target === "issuer" || taxId === target.taxId);
+  const other = target.target === "recipient" ? target.other : undefined;
+  const recipientId = verifactuRecipientTaxId(taxId, other);
+  const invalid = !validVerifactuName(name.trim()) || (target.target === "recipient" && (!recipientId || ownTaxId));
+  const unchanged = name.trim() === target.name && (target.target === "issuer" || recipientId === target.taxId);
   if (!open)
     return (
       <Button type="button" className="self-start" size="sm" onClick={() => setOpen(true)}>
@@ -107,9 +143,17 @@ function Correction({ doc, target }: { doc: SalesDocument; target: NonNullable<V
           {(p) => <Input {...p} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         {target.target === "recipient" && (
-          <Field label={t("common.taxId")} error={ownTaxId ? t("verifactu.ownTaxId") : undefined}>
+          <Field
+            label={t(other ? "verifactu.foreignId" : "common.taxId")}
+            error={ownTaxId ? t("verifactu.ownTaxId") : undefined}
+          >
             {(p) => (
-              <Input {...p} value={taxId} maxLength={9} onChange={(e) => setTaxId(e.target.value.toUpperCase())} />
+              <Input
+                {...p}
+                value={taxId}
+                maxLength={other ? 20 : 9}
+                onChange={(e) => setTaxId(e.target.value.toUpperCase())}
+              />
             )}
           </Field>
         )}
@@ -122,7 +166,9 @@ function Correction({ doc, target }: { doc: SalesDocument; target: NonNullable<V
           onClick={() =>
             salesStore.correct(
               doc,
-              target.target === "issuer" ? { issuerName: name.trim() } : { recipient: { name: name.trim(), taxId } },
+              target.target === "issuer"
+                ? { issuerName: name.trim() }
+                : { recipient: { name: name.trim(), taxId: recipientId ?? taxId } },
             )
           }
         >

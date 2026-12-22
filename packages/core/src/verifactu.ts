@@ -1,5 +1,5 @@
 import { aeatFiler, filerTaxId, type FilerProfile } from "./aeat-files";
-import { COUNTRY_CODES, checkSpanishTaxId, countryOf, SPAIN } from "./contacts";
+import { COUNTRY_CODES, EU_VAT_PREFIXES, checkSpanishTaxId, countryOf, SPAIN } from "./contacts";
 import {
   addDays,
   invoiceTotals,
@@ -89,6 +89,17 @@ function recipientId(client: { taxId: string; country?: string | null }, type: O
   const code = COUNTRY_CODES[country];
   if (!code || !(type === "export" || type === "notSubject") || !validText(client.taxId.trim(), 20)) return null;
   return { taxId: client.taxId.trim(), other: { country: code, type: "04" } } as const;
+}
+
+/** A corrected recipient ID as the record writes it, or null if it isn't valid. A foreign
+ * recipient keeps its country and kind of ID (02, EU VAT number; 04, issued by its country). */
+export function verifactuRecipientTaxId(taxId: string, other?: { country: string; type: string }) {
+  const id = taxId.trim();
+  if (!other) return checkSpanishTaxId(id).valid ? filerTaxId(id) : null;
+  if (other.type !== "02") return validText(id, 20) ? id : null;
+  const country = Object.keys(EU_VAT_PREFIXES).find((name) => COUNTRY_CODES[name] === other.country);
+  const vat = country && viesNumber(id, country);
+  return vat ? viesVatNumber(vat) : null;
 }
 
 /** AEAT validations §3.1.3.1. Run before numbering with the server's issuer and client. */
@@ -195,17 +206,25 @@ export function verifactuAmounts(totals: InvoiceTotals) {
 export type VerifactuInvoice = NonNullable<ReturnType<typeof prepareVerifactuInvoice>["data"]> &
   NonNullable<ReturnType<typeof verifactuAmounts>> & { id: string; number: string; issuedAt: Date };
 
-/** AEAT error catalogue (tikeV1.0/cont/ws/errores.properties). Only allow identity
- * fixes. Changing the issuer NIF would change the invoice key and its chain. */
+/** Errors about when the record was sent, or a technical failure at the AEAT: the
+ * same invoice in a new record, generated now, can pass. */
+const resendable = ["1112", "1241", "1243", "1256", "1288", "2004"];
+
+/** What the user can do about an AEAT answer (tikeV1.0/cont/ws/errores.properties):
+ * fix an identity or send the record again. Anything else needs support, because the
+ * same data would fail again. Changing the issuer NIF would change the invoice key and
+ * its chain. */
 export function verifactuCorrection(result: { status: string; code?: string; description?: string }, foreign: boolean) {
   if (result.status === "Correcto" || !result.code) return;
+  if (resendable.includes(result.code)) return "resend";
   if (result.status === "Incorrecto" && result.code === "1282") return "issuer";
   if (["1109", "1110", "1123"].includes(result.code)) {
     if (/SistemaInformatico|Tercero|Generador|Representante/i.test(result.description ?? "")) return;
     if (/ObligadoEmision|NombreRazonEmisor|\bemisor\b/i.test(result.description ?? ""))
       return result.status === "Incorrecto" ? "issuer" : undefined;
   }
-  if (!foreign && ["1109", "1110", "1123", "1149", "1193", "1239", "2001"].includes(result.code)) return "recipient";
+  if (foreign) return ["1103", "1121", "1222", "1239"].includes(result.code) ? "recipient" : undefined;
+  if (["1109", "1110", "1123", "1149", "1193", "1239", "2001"].includes(result.code)) return "recipient";
 }
 
 export function validVerifactuName(name: string) {

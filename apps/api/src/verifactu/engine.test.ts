@@ -471,6 +471,72 @@ it("only accepts identity changes matching the latest warning and leaves the iss
   expect(after.verifactu).toMatchObject({ revision: 1, status: "pending" });
 });
 
+it("resends the same invoice after a late record and refuses it for other errors", async () => {
+  const { id, cloud, scope, issue, send, ready, chain, user } = await setup();
+  const actor = { ...scope, authority: cloud };
+  const resend = (revision: number) =>
+    applyCommands(db, actor, [{ type: "correctVerifactu", id: first.id, revision, changes: { resend: true } }]);
+  await issue();
+  const first = (await chain())[0]!.data;
+  send.mockResolvedValueOnce(answer("AceptadoConErrores", "2004"));
+  await dispatch(db, id, cloud);
+  const before = (await workspace(user)).salesDocuments[0]!;
+  expect(before.verifactu).toMatchObject({ status: "warnings", correction: { target: "resend" } });
+  await resend(0);
+  const { generatedAt, ...second } = (await chain())[1]!.data;
+  expect(second).toMatchObject({
+    number: first.number,
+    issuedOn: first.issuedOn,
+    issuer: first.issuer,
+    recipient: first.recipient,
+    total: first.total,
+    correction: "N",
+    previous: { hash: first.hash },
+  });
+  expect(Date.parse(generatedAt)).toBeGreaterThanOrEqual(Date.parse(first.generatedAt));
+  await ready();
+  send.mockResolvedValueOnce(answer("AceptadoConErrores", "2005"));
+  await dispatch(db, id, cloud);
+  const after = (await workspace(user)).salesDocuments[0]!;
+  expect(after.issued).toEqual(before.issued);
+  expect(after.verifactu).toMatchObject({ revision: 1, status: "warnings", code: "2005" });
+  expect(after.verifactu?.correction).toBeUndefined();
+  await expect(resend(1)).rejects.toMatchObject({ code: "verifactu_correction" });
+});
+
+it("corrects a foreign client's VAT number and keeps its country", async () => {
+  const { id, cloud, scope, issue, send, chain, user } = await setup();
+  const german = client({ name: "Nordlicht GmbH", taxId: "DE123456789", country: "Alemania" });
+  await applyCommands(db, scope, [{ type: "create", entity: "clients", data: german }]);
+  await issue(document(german.id, { operationType: "intraEu", lines: [line({ vatRate: 0 })] }));
+  const first = (await chain())[0]!.data;
+  send.mockResolvedValueOnce(answer("Incorrecto", "1103"));
+  await dispatch(db, id, cloud);
+  const other = { country: "DE", type: "02" };
+  expect((await workspace(user)).salesDocuments[0]?.verifactu?.correction).toEqual({
+    target: "recipient",
+    name: "Nordlicht GmbH",
+    taxId: "DE123456789",
+    other,
+  });
+  const correct = (taxId: string) =>
+    applyCommands(db, { ...scope, authority: cloud }, [
+      {
+        type: "correctVerifactu",
+        id: first.id,
+        revision: 0,
+        changes: { recipient: { name: "Nordlicht GmbH", taxId } },
+      },
+    ]);
+  await expect(correct("123456789")).rejects.toMatchObject({ code: "verifactu_correction" });
+  await correct("987 654 321");
+  expect((await chain())[1]!.data).toMatchObject({
+    correction: "X",
+    recipient: { name: "Nordlicht GmbH", taxId: "DE987654321", other },
+  });
+  expect((await workspace(user)).salesDocuments[0]?.issued?.client?.taxId).toBe("DE987654321");
+});
+
 it("checks sender credentials and caches pairs per organization, refreshing misses after a day", async () => {
   const a = await setup(),
     b = await setup();

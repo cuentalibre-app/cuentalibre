@@ -22,7 +22,14 @@ export const verifactuStateSchema = z.object({
   correction: z
     .discriminatedUnion("target", [
       z.object({ target: z.literal("issuer"), name: z.string() }),
-      z.object({ target: z.literal("recipient"), name: z.string(), taxId: z.string() }),
+      z.object({
+        target: z.literal("recipient"),
+        name: z.string(),
+        taxId: z.string(),
+        /** Only for foreign clients: country code and AEAT kind of ID, which a correction keeps. */
+        other: z.object({ country: z.string(), type: z.string() }).optional(),
+      }),
+      z.object({ target: z.literal("resend") }),
     ])
     .optional(),
 });
@@ -34,7 +41,14 @@ export const correctVerifactuSchema = z.strictObject({
   revision: z.int().nonnegative(),
   changes: z.union([
     z.strictObject({ issuerName: z.string().trim().min(1).max(120) }),
-    z.strictObject({ recipient: censusPairSchema }),
+    z.strictObject({
+      recipient: z.strictObject({
+        taxId: z.string().trim().min(1).max(30),
+        name: z.string().trim().min(1).max(120),
+      }),
+    }),
+    /** The same data in a new record, for errors that don't come from the invoice. */
+    z.strictObject({ resend: z.literal(true) }),
   ]),
 });
 export type CorrectVerifactu = z.infer<typeof correctVerifactuSchema>;

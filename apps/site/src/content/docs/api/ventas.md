@@ -162,7 +162,7 @@ La activación sigue en preparación. Cuando una factura tiene registro, el camp
 - `pause` distingue una comprobación en curso (`reconciling`), la falta de autorización (`authorization`) y un problema del envío completo (`fault`). Un duplicado pendiente de comprobar sigue como `pending`. No vuelvas a emitir la factura.
 - Si `hasResponse` es verdadero, `GET /v1/sales-documents/{id}/verifactu-responses` descarga las respuestas en JSON, con `revision`, `receivedAt` y `xml`. Cada respuesta conserva la cabecera del lote y omite las líneas de otras facturas. Sin respuestas devuelve `404`.
 
-Una factura con registro conserva sus datos fiscales y su número incluso con el trimestre abierto. Si el error está en el registro y aparece `correction`, puedes enviar una subsanación con `POST /v1/commands`. Usa el identificador de la factura y la última revisión. Para `target: "recipient"`, indica el NIF y el nombre del cliente; también sustituyen el nombre y el NIF de `issued.client`, para que la factura y el registro coincidan.
+Una factura con registro conserva sus datos fiscales y su número incluso con el trimestre abierto. Si el error está en el registro y aparece `correction`, puedes enviar una subsanación con `POST /v1/commands`. Usa el identificador de la factura y la última revisión. Para `target: "recipient"`, indica el NIF y el nombre del cliente; también sustituyen el nombre y el NIF de `issued.client`, para que la factura y el registro coincidan. Si el cliente es extranjero, `correction` incluye `other`, con el país y el tipo de identificación (`02`, NIF-IVA; `04`, documento de su país). La subsanación los conserva: solo cambian el número y el nombre.
 
 ```json
 {
@@ -177,6 +177,10 @@ Una factura con registro conserva sus datos fiscales y su número incluso con el
 }
 ```
 
-Para `target: "issuer"`, envía solo `changes: { "issuerName": "Nombre fiscal" }`. El NIF del emisor identifica la cadena y no se puede cambiar. Se añade un registro y se conserva la factura. Si hay que corregir la propia factura, consulta [Rectificar una factura](#rectificar-una-factura).
+Para `target: "issuer"`, envía solo `changes: { "issuerName": "Nombre fiscal" }`. El NIF del emisor identifica la cadena y no se puede cambiar. Se añade un registro y se conserva la factura.
+
+Para `target: "resend"`, envía `changes: { "resend": true }`. Aparece cuando el error no está en los datos, por ejemplo si el registro llegó tarde a la AEAT (`2004`). Se añade un registro con los mismos datos y la hora actual, y la factura no cambia.
+
+Si la respuesta tiene un error y no aparece `correction`, no se puede resolver con una subsanación desde la API. Si hay que corregir la propia factura, consulta [Rectificar una factura](#rectificar-una-factura).
 
 La API devuelve `400 verifactu_correction` si la modificación no corresponde al error, `409 verifactu_stale` si falta el registro, está pendiente o ha cambiado la revisión, y `403 verifactu_unauthorized` si falta autorización.

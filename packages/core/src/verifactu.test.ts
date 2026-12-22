@@ -9,6 +9,7 @@ import {
   verifactuPeriod,
   verifactuNeedsAttention,
   verifactuCorrection,
+  verifactuRecipientTaxId,
   validVerifactuName,
   prepareVerifactuInvoice,
   verifactuAmounts,
@@ -247,7 +248,7 @@ describe("VERI*FACTU classification", () => {
 });
 
 describe("VERI*FACTU delivery", () => {
-  it("only allows identity corrections and distinguishes previous registrations", () => {
+  it("only allows identity corrections and resends, and distinguishes previous registrations", () => {
     const status = "Incorrecto";
     expect(verifactuCorrection({ status, code: "1193" }, false)).toBe("recipient");
     expect(verifactuCorrection({ status, code: "1193" }, true)).toBeUndefined();
@@ -256,7 +257,10 @@ describe("VERI*FACTU delivery", () => {
     );
     expect(verifactuCorrection({ status, code: "1109", description: "NIF del emisor" }, false)).toBe("issuer");
     expect(verifactuCorrection({ status: "AceptadoConErrores", code: "2001" }, false)).toBe("recipient");
-    for (const code of ["2000", "3000", "1176", "1108"])
+    expect(verifactuCorrection({ status: "AceptadoConErrores", code: "2004" }, false)).toBe("resend");
+    expect(verifactuCorrection({ status, code: "1243" }, true)).toBe("resend");
+    expect(verifactuCorrection({ status: "Correcto", code: "2004" }, false)).toBeUndefined();
+    for (const code of ["2000", "2005", "3000", "1176", "1108"])
       expect(verifactuCorrection({ status, code }, false)).toBeUndefined();
     expect([
       priorRejection(true),
@@ -266,6 +270,21 @@ describe("VERI*FACTU delivery", () => {
       priorRejection(true, "S"),
     ]).toEqual(["X", "X", "N", "S", "S"]);
     expect(validVerifactuName("Mal\u0000")).toBe(false);
+  });
+  it("corrects a foreign recipient's ID within its country and kind", () => {
+    const status = "Incorrecto";
+    for (const code of ["1103", "1121", "1222", "1239"])
+      expect(verifactuCorrection({ status, code }, true)).toBe("recipient");
+    expect(verifactuCorrection({ status, code: "1103" }, false)).toBeUndefined();
+    const german = { country: "DE", type: "02" };
+    expect(verifactuRecipientTaxId("de 123 456 789", german)).toBe("DE123456789");
+    expect(verifactuRecipientTaxId("123456789", german)).toBe("DE123456789");
+    expect(verifactuRecipientTaxId("EL123456789", { country: "GR", type: "02" })).toBe("EL123456789");
+    expect(verifactuRecipientTaxId("?", german)).toBeNull();
+    expect(verifactuRecipientTaxId(" 12-3456789 ", { country: "US", type: "04" })).toBe("12-3456789");
+    expect(verifactuRecipientTaxId("1".repeat(21), { country: "US", type: "04" })).toBeNull();
+    expect(verifactuRecipientTaxId("b12345674")).toBe("B12345674");
+    expect(verifactuRecipientTaxId("DE123456789")).toBeNull();
   });
   it("uses the operation period and flags pending work after an hour", () => {
     expect(verifactuPeriod({ issuedOn: today, operationOn: "2025-12-31" })).toEqual({ year: "2025", month: "12" });

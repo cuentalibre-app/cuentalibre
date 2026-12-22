@@ -110,17 +110,32 @@
     },
     "fix": {
       "issuer": "La AEAT no ha identificado al emisor. Comprueba el nombre fiscal de tu negocio.",
-      "recipient": "Comprueba que el NIF y el nombre del cliente coincidan con los del censo de la AEAT."
+      "recipient": "Comprueba que el NIF y el nombre del cliente coincidan con los del censo de la AEAT.",
+      "foreign": "La AEAT no admite la identificación del cliente. Comprueba su número fiscal y su nombre.",
+      "resend": {
+        "warnings": "La factura está registrada en la AEAT, pero la hora del registro no era válida. Vuelve a enviarlo. La factura no cambia.",
+        "rejected": "La AEAT no ha podido registrar la factura por un problema puntual. Vuelve a enviar el registro. La factura no cambia."
+      }
     },
     "name": {
       "issuer": "Nombre fiscal del emisor",
       "recipient": "Nombre fiscal del cliente"
     },
-    "review": "Revisa la respuesta de la AEAT y consulta con soporte antes de modificar la factura.",
+    "review": {
+      "warnings": "La factura está registrada en la AEAT, pero el registro tiene un error que no puedes corregir desde aquí. Contacta con soporte antes de rectificarla.",
+      "rejected": "La AEAT ha rechazado el registro y la factura no consta allí. No la vuelvas a emitir. Contacta con soporte para resolverlo."
+    },
+    "resend": "Volver a enviar",
+    "foreignId": "Número fiscal",
+    "support": {
+      "contact": "Contactar con soporte",
+      "invoice": "Factura {{number}}",
+      "csv": "CSV {{csv}}"
+    },
     "correct": "Subsanar registro",
     "explain": {
       "issuer": "Se enviará un nuevo registro a la AEAT. Corrige también el nombre fiscal en los datos de la empresa.",
-      "recipient": "Se enviará un nuevo registro a la AEAT y la factura mostrará el nombre y el NIF corregidos."
+      "recipient": "Se enviará un nuevo registro a la AEAT y la factura mostrará los datos corregidos."
     },
     "submit": "Enviar subsanación",
     "ownTaxId": "El NIF del cliente no puede ser el tuyo.",
