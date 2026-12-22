@@ -566,29 +566,6 @@ it("checks the census before activation and rechecks the certificate on cache hi
   expect(census).toHaveBeenCalledOnce();
 });
 
-it("keeps background alerts free of fiscal data and ignores monitoring outages", async () => {
-  const { id, cloud, issue, send, ready, chain } = await setup();
-  await issue();
-  const [job] = await db.select().from(jobs).where(eq(jobs.organizationId, id));
-  const webhook = vi
-    .spyOn(globalThis, "fetch")
-    .mockRejectedValueOnce(new Error("offline"))
-    .mockResolvedValueOnce(new Response());
-  const run = deliveryHandler(db, cloud, "https://monitor.example.test");
-  try {
-    send.mockRejectedValueOnce(new Error("offline"));
-    await expect(run(job!)).rejects.toBeInstanceOf(RetryLater);
-    await ready();
-    send.mockResolvedValueOnce(consultation((await chain())[0]!.data));
-    await run(job!);
-    expect(webhook.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).estado)).toEqual(["error", "ok"]);
-    expect(JSON.stringify(webhook.mock.calls)).not.toContain(id);
-    expect(JSON.stringify(webhook.mock.calls)).not.toContain(sellerId);
-  } finally {
-    webhook.mockRestore();
-  }
-});
-
 it.each(["cloud", "self"] as const)(
   "pauses issuance and pending deliveries until the certificate is renewed (%s)",
   async (deployment) => {

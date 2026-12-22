@@ -59,10 +59,9 @@ const app = createApp({
   },
 });
 
-const stopReminders =
-  certificates && accountMailer ? startReminders(db, accountMailer, env.HA_AVISOS_WEBHOOK) : async () => {};
+const stopReminders = certificates && accountMailer ? startReminders(db, accountMailer) : async () => {};
 const stopWorker = startWorker(db, {
-  verifactu: deliveryHandler(db, authority, env.HA_AVISOS_WEBHOOK),
+  verifactu: deliveryHandler(db, authority),
   email: emailHandler(db, storage, mailer),
 });
 
