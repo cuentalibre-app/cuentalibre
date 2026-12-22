@@ -112,7 +112,7 @@ Every business uploads its own certificate, in Cloud and self-hosted. Configure 
 - `VERIFACTU_CERTIFICATE_KEY` is a fresh 32-byte key from `openssl rand -base64 32`. Back it up separately from PostgreSQL. Replacing it requires re-enrolling each certificate. Keep it out of images and source control.
   The upload checks the file, its password, the dates and that the holder's NIF is the business's. Whether the issuer and the kind of certificate are acceptable is for the AEAT to say: when activating in production, through the census, and on every submission. A rejection pauses that business's submissions until it replaces the certificate.
 
-The session-only `/v1/verifactu/certificate` route accepts one PKCS#12 certificate and matching private key per business. Only the leaf and key are sealed with AES-256-GCM and the organization ID as associated data. A replacement must pass the same checks. Keep request body logging off at the reverse proxy. Configure SMTP for owner reminders. The optional `HA_AVISOS_WEBHOOK` receives the reminder job's success or failure without customer data.
+The session-only `/v1/verifactu/certificate` route accepts one PKCS#12 certificate and matching private key per business. Only the leaf and key are sealed with AES-256-GCM and the organization ID as associated data. A replacement must pass the same checks. Keep request body logging off at the reverse proxy. Configure SMTP for owner reminders.
 
 Submission requires verified activation and a current producer declaration. Census checks use the business's certificate and don't need an activation. Test mode never sends census requests.
 
