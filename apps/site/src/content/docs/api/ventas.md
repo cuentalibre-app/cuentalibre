@@ -162,7 +162,7 @@ La activación sigue en preparación. Cuando una factura tiene registro, el camp
 - `pause` distingue una comprobación en curso (`reconciling`), la falta de autorización (`authorization`) y un problema del envío completo (`fault`). Un duplicado pendiente de comprobar sigue como `pending`. No vuelvas a emitir la factura.
 - Si `hasResponse` es verdadero, `GET /v1/sales-documents/{id}/verifactu-responses` descarga las respuestas en JSON, con `revision`, `receivedAt` y `xml`. Cada respuesta conserva la cabecera del lote y omite las líneas de otras facturas. Sin respuestas devuelve `404`.
 
-Una factura con registro conserva sus datos fiscales y su número incluso con el trimestre abierto. Si el error está en el registro y aparece `correction`, puedes enviar una subsanación con `POST /v1/commands`. Usa el identificador de la factura y la última revisión. Para `target: "recipient"`, indica el NIF y el nombre del cliente; también sustituyen el nombre y el NIF de `issued.client`, para que la factura y el registro coincidan.
+Una factura con registro conserva sus datos fiscales y su número incluso con el trimestre abierto. Si el error está en el registro y aparece `correction`, puedes enviar una subsanación con `POST /v1/commands`. Usa el identificador de la factura y la última revisión. Para `target: "recipient"`, indica el NIF y el nombre del cliente; también sustituyen el nombre y el NIF de `issued.client`, para que la factura y el registro coincidan. Si el cliente es extranjero, `correction` incluye `other`, con el país y el tipo de identificación (`02`, NIF-IVA; `04`, documento de su país). La subsanación los conserva: solo cambian el número y el nombre.
 
 ```json
 {
