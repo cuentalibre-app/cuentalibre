@@ -1,4 +1,4 @@
-import { checkIssuance } from "./issuance";
+import { checkIssuance, registrationProblem } from "./issuance";
 import { IssueConfirmDialog, type IssueSummary } from "./issue-confirm-dialog";
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
@@ -996,13 +996,17 @@ type IssueResult =
   | { problem: "later"; later: SalesDocument }
   | { problem: "vies"; client: Contact }
   | { problem: "changed" }
+  | { problem: "unregistrable"; reason: string }
   | { problem: "rejected" };
 
 /**
  * Issues a draft with the next number of its series, unless an invoice of that series is dated
  * later, or VIES rejects the intra-EU client (the server would refuse it). Check the issuer's data first.
  */
-async function issueNow(current: SalesDocument, confirmIssue: (summary: IssueSummary) => Promise<boolean>): Promise<IssueResult> {
+async function issueNow(
+  current: SalesDocument,
+  confirmIssue: (summary: IssueSummary) => Promise<boolean>,
+): Promise<IssueResult> {
   // Drafts don't show their series: one deactivated since goes to the default series of its type
   const own = seriesOf(current);
   const draft = own.active === false ? { ...current, ...seriesRefOf(defaultSeries(own.type)) } : current;
@@ -1022,6 +1026,9 @@ async function issueNow(current: SalesDocument, confirmIssue: (summary: IssueSum
   const number = () => nextNumber("invoice", draft, current.issuedOn, salesStore.all());
   const proposed = number();
   if (issuance.verifactu) {
+    const original = draft.rectifiesId ? salesStore.get(draft.rectifiesId) : undefined;
+    const reason = client && registrationProblem(draft, client, original);
+    if (reason) return { problem: "unregistrable", reason };
     const confirmed = await confirmIssue({
       number: proposed,
       issuedOn: draft.issuedOn,
@@ -1141,6 +1148,8 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     } else if (result.problem === "vies") {
       if (window.confirm(i18n.t("vies.issue.openDraft", { name: result.client.name })))
         navigate(`${config.path}/${current.id}`);
+    } else if (result.problem === "unregistrable") {
+      window.alert(result.reason);
     } else if (result.problem === "rejected" || result.problem === "cancelled") {
       return;
     } else if (result.problem === "changed") {
@@ -1270,7 +1279,9 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       <SendDialog doc={doc} onOpenChange={close} />
     ) : dialog === "issuer" ? (
       <IssuerDialog open issues onOpenChange={close} onSaved={() => void issueDraft()} />
-    ) : confirmation;
+    ) : (
+      confirmation
+    );
 
   // Phones open on the everyday few; the rest stays behind "Más acciones"
   const essentials: Action[] = [
@@ -1385,7 +1396,7 @@ function SalesBulkActions({
           current = salesStore.get(doc.id);
         }
         if (result.problem === "cancelled") break;
-        if (result.problem === "later" || result.problem === "vies" || result.problem === "rejected") {
+        if (result.problem !== null && result.problem !== "changed") {
           const reason =
             result.problem === "later"
               ? t("sales.salesList.issueDraft.issueInvoice", {
@@ -1394,7 +1405,9 @@ function SalesBulkActions({
                 })
               : result.problem === "vies"
                 ? t("sales.selection.actions.issueVies", { name: result.client.name })
-                : t("sales.selection.actions.issueRejected");
+                : result.problem === "unregistrable"
+                  ? result.reason
+                  : t("sales.selection.actions.issueRejected");
           window.alert(
             t("sales.selection.actions.issueStopped", { done, count: docs.length, draft: doc.number ?? "", reason }),
           );

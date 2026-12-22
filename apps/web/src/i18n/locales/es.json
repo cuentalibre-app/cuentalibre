@@ -3,7 +3,7 @@
     "title": "Declaración responsable",
     "missing": "VERI*FACTU {{version}} · Pendiente de declarar",
     "history": "Declaraciones anteriores",
-    "renew": "Al suscribir una nueva declaración, cada negocio activo tendrá que confirmar de nuevo el alta para poder emitir.",
+    "renew": "Los negocios activos siguen activos. Si cambia el NIF del productor, cada negocio tendrá que activar VERI*FACTU de nuevo para poder emitir.",
     "start": "Preparar declaración",
     "pdf": "Descargar PDF",
     "scope": "Como productor, respondes del cumplimiento técnico de esta versión para todos los negocios de la instalación. Comprueba la dirección completa y revisa el anexo antes de suscribir la declaración por escrito.",
@@ -84,6 +84,19 @@
   },
   "verifactu": {
     "title": "VERI*FACTU",
+    "problem": {
+      "message": "No se puede emitir con VERI*FACTU. {{reason}} Puedes dejarla en borrador.",
+      "invoiceType": "Aún no se admiten facturas a clientes varios ni rectificativas de facturas con recargo de equivalencia.",
+      "operationType": "Revisa el tipo de operación: no encaja con el IVA de las líneas o con el país del cliente.",
+      "regime": "Aún no se admiten los alquileres, el recargo de equivalencia ni los regímenes especiales de IVA, salvo el criterio de caja.",
+      "issuer": "Completa el nombre, el NIF y la dirección en Datos de la empresa.",
+      "recipient": "Revisa el nombre, el país y el número fiscal del cliente.",
+      "issuedOn": "La fecha de la factura no puede ser futura.",
+      "operationOn": "La fecha de operación no puede ser posterior a la de la factura.",
+      "vatRate": "Una línea tiene un tipo de IVA que no se admite.",
+      "amount": "El importe es demasiado alto o lleva recargo de equivalencia.",
+      "description": "Los conceptos de las líneas no pueden estar vacíos ni sumar más de 500 caracteres."
+    },
     "unauthorized": "Revisa la activación de VERI*FACTU en Datos de la empresa.",
     "invalid": "Comprueba los datos que la AEAT te ha pedido corregir.",
     "stale": "El registro ha cambiado. Vuelve a abrir la factura para ver la última respuesta.",
@@ -105,7 +118,7 @@
     "sending": "El registro está pendiente de envío a la AEAT. Se enviará automáticamente.",
     "pause": {
       "authorization": "El envío está en pausa. Revisa la activación de VERI*FACTU en Datos de la empresa. Conservamos todos los registros pendientes.",
-      "fault": "La AEAT no ha confirmado el envío. Contacta con soporte para revisar el envío.",
+      "fault": "La AEAT ha devuelto un error general y el envío no se ha completado. Lo reintentamos automáticamente y conservamos los registros. Si sigue así, contacta con soporte.",
       "reconciling": "Estamos comprobando si la AEAT recibió el registro. No tienes que volver a emitir la factura."
     },
     "fix": {
