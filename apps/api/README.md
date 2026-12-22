@@ -125,7 +125,7 @@ Trial exit requires reconciliation first. After the trial, an exit needs a real 
 
 ### Installation declarations
 
-`GET /v1/verifactu/declarations` is session-only. On self-hosted installations, set `VERIFACTU_ADMIN_USER_ID` to the verified administrator's user UUID to allow same-origin POST. Profile replacement and subscription are atomic. Retain the database across upgrades. Bump the system version in src/verifactu/record.ts for each release before signing: the AEAT treats every version, however small the change, as a different product with its own declaration.
+`GET /v1/verifactu/declarations` is session-only. On self-hosted installations, set `VERIFACTU_ADMIN_USER_ID` to the verified administrator's user UUID to allow same-origin POST. Profile replacement and subscription are atomic. Retain the database across upgrades. Bump the system version in src/verifactu/record.ts for each release before signing: the AEAT treats every version, however small the change, as a different product with its own declaration. Cloud deploys renew it on their own once an operator has subscribed the first one (`src/verifactu/renew-cli.ts`, see [deploy/cloud](../../deploy/cloud/README.md)).
 
 Until the producer subscribes the declaration of the running version, no business can issue under VERI*FACTU. Once subscribed, active businesses continue without activating again, as long as the producer's NIF is the same. With another NIF, each business has to activate again.
 

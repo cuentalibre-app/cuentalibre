@@ -235,6 +235,8 @@ jobs:
           done
           ssh "deploy@$DEPLOY_HOST" 'cd /opt/cuentalibre && docker compose logs --tail 50 api'
           exit 1
+      - name: Subscribe the version's VERI*FACTU declaration
+        run: ssh "deploy@$DEPLOY_HOST" 'cd /opt/cuentalibre && docker compose exec -T api node dist/verifactu/renew-cli.js'
       - name: Seed an empty database
         run: ssh "deploy@$DEPLOY_HOST" 'cd /opt/cuentalibre && docker compose exec -T api node dist/db/seed-cli.js'
 

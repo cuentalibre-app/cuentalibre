@@ -7,6 +7,10 @@ import {
   type VerifactuLink,
 } from "@cuentalibre/core";
 
+/**
+ * The version each release is published as: promoting reads it from here (.github/scripts/next-version.sh).
+ * Changing it, `template` or its annex changes what the producer declares, so review them together.
+ */
 export const system = { name: "cuentalibre", id: "CL", version: "1.5.0" } as const;
 
 export type { Producer };
