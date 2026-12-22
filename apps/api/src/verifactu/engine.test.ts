@@ -250,13 +250,36 @@ it("recovers a dead sender's lease and ignores a late reply from the old attempt
   expect(send.mock.calls[2]![0]).toContain("<sf:Incidencia>S");
 });
 
-it("stops a whole-message fault without consuming records", async () => {
-  const { id, cloud, issue, send, receipts } = await setup();
+it("retries a whole-message fault later and lifts it from every pending invoice once it works", async () => {
+  const { id, user, cloud, issue, send, ready, receipts } = await setup();
   await issue();
+  await issue();
+  const pauses = async () => (await workspace(user)).salesDocuments.map((d) => d.verifactu?.pause);
   send.mockResolvedValueOnce(fault);
   expect(await dispatch(db, id, cloud)).toBe("fault");
-  expect((await receipts())[0]?.answeredAt).toBeNull();
+  expect(await pauses()).toEqual(["fault", "fault"]);
+  // Not before the wait
   expect(await dispatch(db, id, cloud)).toBe("idle");
+  await ready();
+  send.mockResolvedValueOnce(consultation());
+  expect(await dispatch(db, id, cloud)).toBe("absent");
+  send.mockResolvedValueOnce(consultation().replaceAll("2026-0001", "2026-0002"));
+  expect(await dispatch(db, id, cloud)).toBe("absent");
+  // Failing again waits longer
+  send.mockResolvedValueOnce(fault);
+  expect(await dispatch(db, id, cloud)).toBe("fault");
+  const [state] = await db.select().from(flow).where(eq(flow.organizationId, id));
+  expect(state).toMatchObject({ failures: 2, fault: "Invalid header" });
+  expect(state!.nextAt!.getTime()).toBeGreaterThan(Date.now() + 100_000);
+  await ready();
+  send.mockResolvedValueOnce(consultation()).mockResolvedValueOnce(consultation());
+  await dispatch(db, id, cloud);
+  await dispatch(db, id, cloud);
+  const line = /<tikR:RespuestaLinea>[\s\S]*<\/tikR:RespuestaLinea>/.exec(accepted)![0];
+  send.mockResolvedValueOnce(accepted.replace(line, line + line.replace("2026-0001", "2026-0002")));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect((await receipts()).every((r) => r.answeredAt)).toBe(true);
+  expect(await pauses()).toEqual([undefined, undefined]);
 });
 
 it("never sends one business's records with another's certificate, even with identical issuer NIFs", async () => {
