@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { APP_VERSION } from "@/lib/app-version";
-import { supportLink } from "@/lib/support";
+import { SUPPORT_EMAIL, supportLink } from "@/lib/support";
 import { editContactPath } from "@/features/contacts/contacts-model";
 import { useSettings } from "@/features/settings/settings-store";
 import { VerifactuLogo } from "@/features/settings/verifactu-logo";
@@ -47,13 +47,15 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
   const { code, description, correction, pause, revision, csv } = record;
   const failed = record.status === "warnings" || record.status === "rejected" ? record.status : undefined;
   const message = pause
-    ? t(`verifactu.pause.${pause}`)
+    ? t(`verifactu.pause.${pause}`, { email: SUPPORT_EMAIL })
     : correction?.target === "resend"
       ? t(`verifactu.fix.resend.${failed ?? "warnings"}`)
       : correction
         ? t(`verifactu.fix.${correction.target === "recipient" && correction.other ? "foreign" : correction.target}`)
         : failed
-          ? t(`verifactu.review.${failed === "rejected" && code === "3000" ? "duplicate" : failed}`)
+          ? t(`verifactu.review.${failed === "rejected" && code === "3000" ? "duplicate" : failed}`, {
+              email: SUPPORT_EMAIL,
+            })
           : record.status === "pending"
             ? t("verifactu.sending")
             : null;
@@ -93,8 +95,6 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
               ...(csv ? [t("verifactu.support.csv", { csv })] : []),
               ...(APP_VERSION ? [t("help.version", { version: APP_VERSION })] : []),
             ])}
-            target="_blank"
-            rel="noreferrer"
           >
             <LifeBuoy aria-hidden />
             {t("verifactu.support.contact")}
