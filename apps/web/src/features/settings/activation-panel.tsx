@@ -92,6 +92,7 @@ export function ActivationPanel({
                       : "activation.trial",
                 )}
               </div>
+              {confirm === "activate" && <div>{t("activation.limits")}</div>}
               <div className="flex flex-wrap gap-2">
                 <Button disabled={busy} onClick={() => void act(confirm)}>
                   {t("activation.confirm")}
