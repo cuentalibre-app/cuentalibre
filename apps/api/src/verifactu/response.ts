@@ -166,16 +166,21 @@ function consultation(body: Element, record: RecordData) {
   if (!line || outcome !== "ConDatos") invalid();
   const id = required(line, "IDFactura", uri);
   const data = required(line, "DatosRegistroFacturacion", uri);
-  const system = required(data, "SistemaInformatico", uri);
+  const system = child(data, "SistemaInformatico", uri);
   if (
     value(id, "IDEmisorFactura", info) !== record.issuer.taxId ||
     value(id, "NumSerieFactura", info) !== record.number ||
-    value(id, "FechaExpedicionFactura", info) !== verifactuDate(record.issuedOn) ||
-    value(system, "NumeroInstalacion", info) !== record.installation ||
-    value(system, "IdSistemaInformatico", info) !== record.system.id ||
-    value(system, "NIF", info) !== record.producer.taxId
+    value(id, "FechaExpedicionFactura", info) !== verifactuDate(record.issuedOn)
   )
     invalid();
+  // Another program, or another installation, already registered this number and date
+  if (
+    !system ||
+    child(system, "NumeroInstalacion", info)?.text.trim() !== record.installation ||
+    child(system, "IdSistemaInformatico", info)?.text.trim() !== record.system.id ||
+    child(system, "NIF", info)?.text.trim() !== record.producer.taxId
+  )
+    return { kind: "foreign" } as const;
   const hash = value(data, "Huella", uri);
   const state = required(line, "EstadoRegistro", uri);
   const status = value(state, "EstadoRegistro", uri);

@@ -53,7 +53,7 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
       : correction
         ? t(`verifactu.fix.${correction.target === "recipient" && correction.other ? "foreign" : correction.target}`)
         : failed
-          ? t(`verifactu.review.${failed}`)
+          ? t(`verifactu.review.${failed === "rejected" && code === "3000" ? "duplicate" : failed}`)
           : record.status === "pending"
             ? t("verifactu.sending")
             : null;

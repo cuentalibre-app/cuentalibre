@@ -136,7 +136,8 @@
     },
     "review": {
       "warnings": "La factura está registrada en la AEAT, pero el registro tiene un error que no puedes corregir desde aquí. Contacta con soporte antes de rectificarla.",
-      "rejected": "La AEAT ha rechazado el registro y la factura no consta allí. No la vuelvas a emitir. Contacta con soporte para resolverlo."
+      "rejected": "La AEAT ha rechazado el registro y la factura no consta allí. No la vuelvas a emitir. Contacta con soporte para resolverlo.",
+      "duplicate": "La AEAT ya tiene otra factura tuya con este número y esta fecha, y no ha registrado esta. Suele pasar si usas la misma numeración en otro programa: crea una serie distinta para las próximas facturas. Contacta con soporte para resolver esta."
     },
     "resend": "Volver a enviar",
     "foreignId": "Número fiscal",
