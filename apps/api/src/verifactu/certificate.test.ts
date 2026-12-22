@@ -12,10 +12,9 @@ import { accountEmails, db, env, storage, signUp, createOrganization, accountMai
 import { client, document, send, workspace, ISSUER_PROFILE } from "../test/sync";
 import { issuerCertificate, outbox } from "../db/schema";
 import { applyCommands } from "../sync/write";
-import { changeActivation, status, storedActivation } from "./activation";
+import { changeActivation, status } from "./activation";
 import type { Authority } from "./authority";
 import { dispatch } from "./dispatch";
-import { system } from "./record";
 import { certificateConfig, issuerCertificates } from "./certificate";
 import { rejectsCertificate } from "./transport";
 
@@ -170,18 +169,12 @@ it("resumes pending deliveries when the certificate is replaced, unless the iden
   const authority: Authority = {
     deployment: "selfHosted",
     environment: config.environment,
-    activation: async () => null,
     declaration: async () => ({
       id: "00000000-0000-4000-8000-000000000001",
       producer,
-      systemId: system.id,
-      systemName: system.name,
-      version: String(system.version),
     }),
-    producer: async () => producer,
     certificate: issuerCertificates(config),
   };
-  authority.activation = storedActivation(authority);
   const owner = await signUp("Ana", createApp({ db, mailer: null, env: settings, auth, storage, authority }));
   const { id } = await createOrganization(owner, "Ana");
   const scope = { organizationId: id, userId: null, authority };

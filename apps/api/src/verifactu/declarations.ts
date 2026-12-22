@@ -40,7 +40,7 @@ async function latest(tx: Tx, mode: Deployment) {
   const [row] = await tx.select().from(profile).where(eq(profile.deployment, mode)).for("share");
   return row;
 }
-export async function localProfile(tx: Tx) {
+async function localProfile(tx: Tx) {
   return (await latest(tx, "selfHosted"))?.producer ?? null;
 }
 export async function currentDeclaration(tx: Tx, mode: Deployment, env: Env) {
@@ -59,7 +59,7 @@ export async function currentDeclaration(tx: Tx, mode: Deployment, env: Env) {
     !isDeepStrictEqual(producer, mode === "cloud" ? cloudProducer(env) : row.producer)
   )
     return null;
-  return { id: entry.id, producer, systemId, systemName, version };
+  return { id: entry.id, producer };
 }
 
 /** Whoever set up a self-hosted installation: its first account. The app has no way to delete accounts. */

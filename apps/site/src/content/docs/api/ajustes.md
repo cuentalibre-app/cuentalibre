@@ -92,7 +92,7 @@ Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el
 
 ## Activación de VERI*FACTU
 
-En instalaciones configuradas, solo el propietario o un administrador con sesión puede gestionar el alta desde **Datos de la empresa**. Las claves de API no dan acceso a estas operaciones.
+En instalaciones configuradas, solo el propietario o un administrador con sesión puede gestionar el alta desde **Datos de la empresa**. Las claves de API no dan acceso a estas operaciones. Sin ese permiso, o al escribir desde otro origen, se devuelve `403 forbidden`.
 
 - `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región y el estado (`inactive`, `active`, `suspended` o `scheduled`). `ready` indica si se puede activar: hace falta un certificado vigente con el NIF del emisor y la declaración de la versión (`declared`).
 - `POST /v1/verifactu/activation` requiere el origen de la aplicación y los valores actuales de `organizationId`, `revision`, `issuer` y `region`. La acción `activate` confirma la emisión a partir de la próxima factura. `exit` solicita la baja. La respuesta tiene la misma forma que la consulta.
