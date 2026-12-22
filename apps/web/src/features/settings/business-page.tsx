@@ -1,5 +1,4 @@
 import { DeclarationSection } from "./declaration-section";
-import { ActivationSection } from "./activation-section";
 import { useTranslation, Trans } from "react-i18next";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -20,7 +19,7 @@ import {
   profileErrors,
 } from "./settings-model";
 import { settingsStore, useSettings } from "./settings-store";
-import { CertificateSection } from "./certificate-section";
+import { VerifactuSection } from "./verifactu-section";
 import { Page } from "@/components/page";
 
 /** How the issuer block of an invoice will look with the current draft. */
@@ -230,8 +229,7 @@ export function BusinessPage() {
                 </Field>
               </div>
             </Section>
-            <CertificateSection dirty={dirty} />
-            <ActivationSection key={revision} dirty={dirty} />
+            <VerifactuSection revision={revision} dirty={dirty} />
             <DeclarationSection onSigned={() => refresh((r) => r + 1)} />
           </div>
 
