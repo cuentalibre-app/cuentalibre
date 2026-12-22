@@ -1,4 +1,3 @@
-import { cloudProducer, currentDeclaration, localProfile } from "./verifactu/declarations";
 import { serve } from "@hono/node-server";
 import { createAiProvider, createChatProvider } from "./ai";
 import { loadHelpPrompt } from "./ai/help-guide";
@@ -11,9 +10,9 @@ import { createAccountMailer, createMailer } from "./email/mailer";
 import { emailHandler } from "./email/messages";
 import { loadEnv } from "./env";
 import { handleUncaughtErrors, startErrorReporting, stopErrorReporting } from "./error-reporting";
-import { storedActivation } from "./verifactu/activation";
 import type { Authority } from "./verifactu/authority";
 import { certificateConfig, issuerCertificates } from "./verifactu/certificate";
+import { currentDeclaration } from "./verifactu/declarations";
 import { startReminders } from "./verifactu/reminders";
 import { deliveryHandler } from "./verifactu/worker";
 import { startWorker } from "./outbox/worker";
@@ -36,11 +35,8 @@ const authority: Authority | null = certificates && {
   deployment,
   environment: certificates.environment,
   certificate: issuerCertificates(certificates),
-  producer: deployment === "cloud" ? async () => cloudProducer(env) : localProfile,
   declaration: (tx) => currentDeclaration(tx, deployment, env),
-  activation: async () => null,
 };
-if (authority) authority.activation = storedActivation(authority);
 const app = createApp({
   authority,
   db,

@@ -1,5 +1,5 @@
 import { system } from "./record";
-import { status, storedActivation, issuance } from "./activation";
+import { status, issuance } from "./activation";
 import type { Authority } from "./authority";
 import { send, ISSUER_PROFILE } from "../test/sync";
 import { expect, it, vi } from "vitest";
@@ -15,7 +15,7 @@ import {
   createOrganization,
   clearDeclarations,
 } from "../test/harness";
-import { currentDeclaration, renew, subscribe, localProfile, template, declarations } from "./declarations";
+import { currentDeclaration, renew, subscribe, template, declarations } from "./declarations";
 import { loadEnv } from "../env";
 import { user as users } from "../db/schema";
 import { eq } from "drizzle-orm";
@@ -31,9 +31,7 @@ it("isolates deployment archives and requires the installation administrator and
   const authority: Authority = {
     deployment: "selfHosted",
     environment: "test",
-    producer: localProfile,
     declaration: (tx) => currentDeclaration(tx, "selfHosted", config),
-    activation: async () => null,
     certificate: async (_, organizationId) => ({
       organizationId,
       fingerprint: "first",
@@ -46,7 +44,6 @@ it("isolates deployment archives and requires the installation administrator and
       },
     }),
   };
-  authority.activation = storedActivation(authority);
   const app = createApp({
     db,
     authority,
@@ -166,8 +163,8 @@ it("isolates deployment archives and requires the installation administrator and
     expect(await renewCloud({ ...cloud, VERIFACTU_PRODUCER_NIF: "12345678Z" })).toBe("otherProducer");
     expect(await archived()).toHaveLength(1);
     expect(await renewCloud()).toBe("renewed");
-    expect(await currentDeclaration(db, "cloud", cloud)).toMatchObject({ version: "next" });
     const [renewed, ...older] = await archived();
+    expect(await currentDeclaration(db, "cloud", cloud)).toEqual({ id: renewed?.id, producer });
     expect(renewed).toMatchObject({ version: "next", producer, town: place.town, country: place.country });
     expect(renewed?.date).toBe(verifactuToday(new Date()));
     expect(older).toHaveLength(1);
@@ -176,5 +173,7 @@ it("isolates deployment archives and requires the installation administrator and
   }
   // Rolling back declares the older version again
   expect(await renewCloud()).toBe("renewed");
-  expect(await currentDeclaration(db, "cloud", cloud)).toMatchObject({ version });
+  const [restored] = await archived();
+  expect(restored).toMatchObject({ version });
+  expect(await currentDeclaration(db, "cloud", cloud)).toEqual({ id: restored?.id, producer });
 });
