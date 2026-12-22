@@ -7,7 +7,7 @@ import { loadEnv } from "../env";
 import { RetryLater } from "../outbox/worker";
 import { applyCommands, lockOrganization } from "../sync/write";
 import { db } from "../test/harness";
-import { client, document, issuer, line, workspace } from "../test/sync";
+import { client, document, issuer, ISSUER_PROFILE, line, workspace } from "../test/sync";
 import { AuthorityError, type Authority, type Credential } from "./authority";
 import { checkCensus } from "./census";
 import { deliveryHandler } from "./worker";
@@ -760,4 +760,88 @@ it("only applies the scheduled exit after a real submission carries the year-end
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("flags records sent past the AEAT's margin behind a crashed batch or a suspension, but not recent ones", async () => {
+  const a = await setup();
+  const now = Date.now();
+  const at = (seconds: number) => vi.setSystemTime(new Date(now + seconds * 1000));
+  const sent = (call: number) => a.send.mock.calls[call]![0];
+  try {
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    await a.issue();
+    // The API dies with the batch claimed: its records stay uncertain and the reply never arrives
+    a.send.mockImplementationOnce(() => new Promise(() => {}));
+    void dispatch(db, a.id, a.cloud);
+    await vi.waitFor(() => expect(a.send).toHaveBeenCalledOnce());
+    at(10);
+    await a.issue();
+    at(300);
+    await a.issue();
+    a.send.mockResolvedValueOnce(consultation());
+    expect(await dispatch(db, a.id, a.cloud)).toBe("absent");
+    expect(await dispatch(db, a.id, a.cloud)).toBe("answered");
+    expect(sent(2)).toContain("<sf:Incidencia>S");
+    await a.ready();
+    a.send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0002"));
+    expect(await dispatch(db, a.id, a.cloud)).toBe("answered");
+    expect(sent(3)).toContain("<sf:Incidencia>S");
+    expect(sent(3)).not.toContain("2026-0003");
+    await a.ready();
+    a.send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0003"));
+    expect(await dispatch(db, a.id, a.cloud)).toBe("answered");
+    expect(sent(4)).not.toContain("<sf:Incidencia>");
+
+    await a.issue();
+    await a.ready();
+    a.activation.suspended = true;
+    expect(await dispatch(db, a.id, a.cloud)).toBe("suspended");
+    a.activation.suspended = false;
+    at(600);
+    a.send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0004"));
+    expect(await dispatch(db, a.id, a.cloud)).toBe("answered");
+    expect(sent(5)).toContain("<sf:Incidencia>S");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("resumes pending deliveries as soon as the business reactivates", async () => {
+  const { storedActivation, status, changeActivation } = await import("./activation");
+  const a = await setup();
+  const authority = a.cloud;
+  authority.activation = storedActivation(authority);
+  authority.declaration = async () => a.activation.declaration;
+  const activate = async () => {
+    const { issuer, region, organizationId, revision } = await status(db, a.id, authority);
+    const input = { issuer, region, organizationId, revision, action: "activate" as const };
+    await applyCommands(
+      db,
+      { ...a.scope, activationChange: (tx) => changeActivation(tx, authority, input, "owner") },
+      [],
+    );
+  };
+  const job = async () => (await db.select().from(jobs).where(eq(jobs.organizationId, a.id)))[0]!;
+  const pause = async () => (await workspace(a.user)).salesDocuments[0]?.verifactu?.pause;
+  await activate();
+  await applyCommands(db, { ...a.scope, authority }, [{ type: "issue", data: document(a.buyer.id) }]);
+  const profile = (lastName: string) =>
+    applyCommands(db, a.scope, [
+      { type: "saveSettings", section: "businessProfile", data: { ...ISSUER_PROFILE, lastName } },
+    ]);
+  await profile("Otro");
+  const run = deliveryHandler(db, authority);
+  const retry = await run(await job()).catch((error: unknown) => error);
+  expect(retry).toBeInstanceOf(RetryLater);
+  await db
+    .update(jobs)
+    .set({ runAfter: (retry as RetryLater).at })
+    .where(eq(jobs.organizationId, a.id));
+  expect((await job()).runAfter.getTime()).toBeGreaterThan(Date.now() + 200_000);
+  expect(await pause()).toBe("authorization");
+  await activate();
+  expect((await job()).runAfter.getTime()).toBeLessThanOrEqual(Date.now());
+  expect(await pause()).toBeUndefined();
+  await run(await job());
+  expect(a.send).toHaveBeenCalledOnce();
 });
