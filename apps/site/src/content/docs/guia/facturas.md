@@ -139,6 +139,8 @@ Abre la factura para leer el motivo de una incidencia. Según el error, verás u
 - **Volver a enviar**: el problema no está en los datos, por ejemplo porque el registro llegó tarde. Se envía un registro nuevo y la factura no cambia.
 - **Contactar con soporte**: el error no se puede corregir desde la factura. No la vuelvas a emitir.
 
+Si facturas también con otro programa, usa una serie distinta en cada uno. La AEAT rechaza una factura cuando ya tiene otra tuya con el mismo número y la misma fecha. Las demás se siguen enviando.
+
 Si el envío se interrumpe, cuentalibre comprueba qué recibió la AEAT antes de repetirlo. Si aparece **Envío pausado**, revisa la activación de VERI*FACTU en los datos de la empresa: puede faltar un certificado vigente o haber cambiado el nombre o el NIF del negocio. Los registros pendientes se conservan y se envían en cuanto la activación vuelve a estar en orden.
 
 Cuando el negocio tiene permiso para consultar el censo, **Comprobar NIF en la AEAT** está disponible en la ficha del cliente y al preparar la factura.
