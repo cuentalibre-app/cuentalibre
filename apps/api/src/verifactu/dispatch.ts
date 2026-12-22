@@ -3,14 +3,18 @@ import { activation } from "../db/schema";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client";
-import { changeLog, verifactuFlow as flow, verifactuRecord as records, verifactuResponse } from "../db/schema";
+import { verifactuFlow as flow, verifactuRecord as records, verifactuResponse } from "../db/schema";
 import { lockOrganization } from "../sync/write";
 import { authorize, AuthorityError, denied, type Authority } from "./authority";
+import { publish } from "./flow";
 import type { RecordData } from "./record";
 import { parseResponse } from "./response";
 import { queryRecord, submission } from "./xml";
 
 const limit = 1000;
+/** The AEAT accepts records generated up to 240 seconds ago; later ones need Incidencia.
+ * Stay below that, because sending can take 30 seconds. */
+const lateAfter = 180_000;
 const release = { lease: null, lockedUntil: null };
 
 async function check(tx: Tx, authority: Authority | null, org: string, data: RecordData[], blocked: string | null) {
@@ -29,22 +33,6 @@ async function check(tx: Tx, authority: Authority | null, org: string, data: Rec
   )
     denied();
   return current;
-}
-
-// A pause affects all pending invoices. Publish under the same lock as /commands.
-async function publish(tx: Tx, org: string, ids?: string[]) {
-  const pending =
-    ids ??
-    (
-      await tx
-        .select({ id: records.invoiceId })
-        .from(records)
-        .where(and(eq(records.organizationId, org), isNull(records.answeredAt)))
-    ).map((r) => r.id);
-  if (pending.length)
-    await tx.execute(sql`
-    insert into ${changeLog} (organization_id, entity, record_id, op)
-    select ${org}::uuid, 'sales_document', id, 'update' from jsonb_array_elements_text(${JSON.stringify(pending)}::jsonb) as ids(id)`);
 }
 
 /** Mark deliveries uncertain before leaving Postgres. A crash even before the first
@@ -73,8 +61,13 @@ async function claim(db: Db, org: string, authority: Authority | null) {
       )
       .orderBy(records.position)
       .limit(limit);
-    // Incidencia belongs to the message header, so do not mix the outage backlog with new invoices.
-    const boundary = candidates.findIndex((row) => row.incident !== candidates[0]?.incident);
+    const started = Date.now();
+    const isIncident = (row: (typeof candidates)[number]) =>
+      row.incident || started - Date.parse(row.data.generatedAt) > lateAfter;
+    // Incidencia belongs to the message header, so do not mix late records with new invoices.
+    // A frozen range was sent as one message and stays whole, even if only part of it is late by now.
+    const boundary =
+      state.batchEnd === null ? candidates.findIndex((row) => isIncident(row) !== isIncident(candidates[0]!)) : -1;
     const pending = boundary < 0 ? candidates : candidates.slice(0, boundary);
     if (
       !pending.length ||
@@ -99,7 +92,6 @@ async function claim(db: Db, org: string, authority: Authority | null) {
       return "suspended" as const;
     }
     const lease = randomUUID();
-    const started = Date.now();
     const positions = rows.map((r) => r.position);
     if (!uncertain)
       await tx
@@ -124,7 +116,7 @@ async function claim(db: Db, org: string, authority: Authority | null) {
       data,
       positions,
       uncertain,
-      incident: state.incident || pending[0]!.incident,
+      incident: state.incident || isIncident(pending[0]!),
       remaining: pending.length - 1,
       state,
       ...current,
