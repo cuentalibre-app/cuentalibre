@@ -133,7 +133,11 @@ La activación está en preparación. En las facturas con registro, junto al nú
 
 Cada factura con registro lleva arriba, en el PDF, el código QR tributario con la leyenda VERI*FACTU. Tu cliente puede escanearlo para comprobar la factura en la AEAT. El QR se genera al emitir y no espera la respuesta de la AEAT. En la factura lo ves junto al estado, con **Comprobar en la AEAT**.
 
-Abre la factura para leer el motivo y **Descargar respuestas de la AEAT**. Si aparece **Subsanar registro**, comprueba los datos fiscales y pulsa **Enviar subsanación**. Si corriges el NIF o el nombre del cliente, la factura y su PDF muestran también los datos corregidos.
+Abre la factura para leer el motivo y **Descargar respuestas de la AEAT**. Según el error, verás una de estas opciones:
+
+- **Subsanar registro**: el nombre o el NIF no coinciden con los de la AEAT. Comprueba los datos y pulsa **Enviar subsanación**. Si corriges el NIF o el nombre del cliente, la factura y su PDF muestran también los datos corregidos.
+- **Volver a enviar**: el problema no está en los datos, por ejemplo porque el registro llegó tarde. Se envía un registro nuevo y la factura no cambia.
+- **Contactar con soporte**: el error no se puede corregir desde la factura. No la vuelvas a emitir.
 
 Si el envío se interrumpe, cuentalibre comprueba qué recibió la AEAT antes de repetirlo. Si aparece **Envío pausado**, revisa la activación de VERI*FACTU en los datos de la empresa: puede faltar un certificado vigente o haber cambiado el nombre o el NIF del negocio. Los registros pendientes se conservan y se envían en cuanto la activación vuelve a estar en orden.
 

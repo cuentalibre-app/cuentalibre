@@ -177,6 +177,10 @@ Una factura con registro conserva sus datos fiscales y su número incluso con el
 }
 ```
 
-Para `target: "issuer"`, envía solo `changes: { "issuerName": "Nombre fiscal" }`. El NIF del emisor identifica la cadena y no se puede cambiar. Se añade un registro y se conserva la factura. Si hay que corregir la propia factura, consulta [Rectificar una factura](#rectificar-una-factura).
+Para `target: "issuer"`, envía solo `changes: { "issuerName": "Nombre fiscal" }`. El NIF del emisor identifica la cadena y no se puede cambiar. Se añade un registro y se conserva la factura.
+
+Para `target: "resend"`, envía `changes: { "resend": true }`. Aparece cuando el error no está en los datos, por ejemplo si el registro llegó tarde a la AEAT (`2004`). Se añade un registro con los mismos datos y la hora actual, y la factura no cambia.
+
+Si la respuesta tiene un error y no aparece `correction`, no se puede resolver con una subsanación desde la API. Si hay que corregir la propia factura, consulta [Rectificar una factura](#rectificar-una-factura).
 
 La API devuelve `400 verifactu_correction` si la modificación no corresponde al error, `409 verifactu_stale` si falta el registro, está pendiente o ha cambiado la revisión, y `403 verifactu_unauthorized` si falta autorización.

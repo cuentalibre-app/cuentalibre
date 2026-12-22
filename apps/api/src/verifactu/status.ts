@@ -61,7 +61,9 @@ export async function invoiceStates(tx: Tx, org: string, ids?: string[]) {
               ? { target, name: r.issuerName }
               : target === "recipient"
                 ? { target, name: recipient.name, taxId: recipient.taxId }
-                : undefined,
+                : target === "resend"
+                  ? { target }
+                  : undefined,
         },
       ];
     }),

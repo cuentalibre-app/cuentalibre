@@ -23,6 +23,7 @@ export const verifactuStateSchema = z.object({
     .discriminatedUnion("target", [
       z.object({ target: z.literal("issuer"), name: z.string() }),
       z.object({ target: z.literal("recipient"), name: z.string(), taxId: z.string() }),
+      z.object({ target: z.literal("resend") }),
     ])
     .optional(),
 });
@@ -35,6 +36,8 @@ export const correctVerifactuSchema = z.strictObject({
   changes: z.union([
     z.strictObject({ issuerName: z.string().trim().min(1).max(120) }),
     z.strictObject({ recipient: censusPairSchema }),
+    /** The same data in a new record, for errors that don't come from the invoice. */
+    z.strictObject({ resend: z.literal(true) }),
   ]),
 });
 export type CorrectVerifactu = z.infer<typeof correctVerifactuSchema>;
