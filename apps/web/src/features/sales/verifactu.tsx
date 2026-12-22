@@ -20,6 +20,7 @@ import { SUPPORT_EMAIL, supportLink } from "@/lib/support";
 import { editContactPath } from "@/features/contacts/contacts-model";
 import { useSettings } from "@/features/settings/settings-store";
 import { VerifactuLogo } from "@/features/settings/verifactu-logo";
+import { useVerifactuOff } from "./issuance";
 import { KINDS } from "./sales-model";
 import { salesStore } from "./sales-store";
 import { Field } from "./form-fields";
@@ -86,21 +87,7 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
             {t("verifactu.aeat")} {code} {description}
           </p>
         )}
-        {correction?.target === "resend" ? (
-          <Button
-            type="button"
-            className="self-start"
-            size="sm"
-            onClick={() => salesStore.correct(doc, { resend: true })}
-          >
-            <RefreshCw aria-hidden />
-            {t("verifactu.resend")}
-          </Button>
-        ) : correction?.target === "void" ? (
-          <VoidInvoice doc={doc} />
-        ) : (
-          correction && <Correction key={revision} doc={doc} target={correction} />
-        )}
+        {correction && <Remedy key={revision} doc={doc} correction={correction} />}
         {needsSupport && (
           <a
             className={cn(buttonVariants({ variant: "primary", size: "sm" }), "self-start")}
@@ -137,11 +124,38 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
   );
 }
 
+/** What the user can do about the AEAT's error. All of it sends a record, so VERI*FACTU has to be on. */
+function Remedy({ doc, correction }: { doc: SalesDocument; correction: NonNullable<VerifactuState["correction"]> }) {
+  const { t } = useTranslation();
+  const off = useVerifactuOff();
+  return (
+    <>
+      {correction.target === "resend" ? (
+        <Button
+          type="button"
+          className="self-start"
+          size="sm"
+          disabled={off}
+          onClick={() => salesStore.correct(doc, { resend: true })}
+        >
+          <RefreshCw aria-hidden />
+          {t("verifactu.resend")}
+        </Button>
+      ) : correction.target === "void" ? (
+        <VoidInvoice doc={doc} off={off} />
+      ) : (
+        <Correction doc={doc} target={correction} off={off} />
+      )}
+      {off && <p className="m-0 text-muted-foreground">{t("verifactu.activateFirst")}</p>}
+    </>
+  );
+}
+
 /**
  * The AEAT holds another invoice with this number and date. Either it is the same sale, issued
  * with another program, or this one has to be issued again with a number of its own.
  */
-function VoidInvoice({ doc }: { doc: SalesDocument }) {
+function VoidInvoice({ doc, off }: { doc: SalesDocument; off: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [asking, setAsking] = useState<"sameSale" | "otherSale" | null>(null);
@@ -159,10 +173,16 @@ function VoidInvoice({ doc }: { doc: SalesDocument }) {
       <p className="m-0 font-medium">{t("verifactu.void.question")}</p>
       {collected && <p className="m-0 text-muted-foreground">{t("verifactu.void.collected")}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={collected} onClick={() => setAsking("otherSale")}>
+        <Button type="button" size="sm" disabled={collected || off} onClick={() => setAsking("otherSale")}>
           {t("verifactu.void.reissue")}
         </Button>
-        <Button type="button" size="sm" variant="secondary" disabled={collected} onClick={() => setAsking("sameSale")}>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={collected || off}
+          onClick={() => setAsking("sameSale")}
+        >
           {t("verifactu.void.void")}
         </Button>
       </div>
@@ -190,7 +210,7 @@ function VoidInvoice({ doc }: { doc: SalesDocument }) {
 
 type Identity = Exclude<NonNullable<VerifactuState["correction"]>, { target: "resend" | "void" }>;
 
-function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
+function Correction({ doc, target, off }: { doc: SalesDocument; target: Identity; off: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(target.name);
@@ -204,7 +224,7 @@ function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
   const unchanged = name.trim() === target.name && (target.target === "issuer" || recipientId === target.taxId);
   if (!open)
     return (
-      <Button type="button" className="self-start" size="sm" onClick={() => setOpen(true)}>
+      <Button type="button" className="self-start" size="sm" disabled={off} onClick={() => setOpen(true)}>
         {t("verifactu.correct")}
       </Button>
     );
@@ -246,7 +266,7 @@ function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
         <Button
           type="button"
           size="sm"
-          disabled={invalid || unchanged}
+          disabled={invalid || unchanged || off}
           onClick={() =>
             salesStore.correct(
               doc,
