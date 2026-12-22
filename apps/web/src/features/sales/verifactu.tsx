@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { CircleCheck, CircleX, Clock3, ExternalLink, LifeBuoy, RefreshCw, TriangleAlert } from "lucide-react";
 import { normalizeTaxId, validVerifactuName, verifactuRecipientTaxId } from "@cuentalibre/core";
 import type { SalesDocument, VerifactuState } from "@cuentalibre/contracts";
@@ -8,6 +9,7 @@ import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { APP_VERSION } from "@/lib/app-version";
 import { supportLink } from "@/lib/support";
+import { editContactPath } from "@/features/contacts/contacts-model";
 import { useSettings } from "@/features/settings/settings-store";
 import { VerifactuLogo } from "@/features/settings/verifactu-logo";
 import { salesStore } from "./sales-store";
@@ -138,6 +140,17 @@ function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
   return (
     <div className="flex flex-col gap-3 border-t border-divider pt-3">
       <p className="m-0">{t(`verifactu.explain.${target.target}`)}</p>
+      {target.target === "recipient" && (
+        // In a new tab, to keep what is already typed here
+        <Link
+          to={editContactPath("client", doc.clientId)}
+          target="_blank"
+          className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start")}
+        >
+          <ExternalLink aria-hidden />
+          {t("verifactu.editClient")}
+        </Link>
+      )}
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <Field label={t(`verifactu.name.${target.target}`)}>
           {(p) => <Input {...p} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
