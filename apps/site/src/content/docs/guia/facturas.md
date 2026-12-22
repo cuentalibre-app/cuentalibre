@@ -137,7 +137,7 @@ Abre la factura para leer el motivo de una incidencia. Según el error, verás u
 
 - **Subsanar registro**: la AEAT no reconoce el nombre o el NIF, o el número fiscal de un cliente extranjero. Comprueba los datos y pulsa **Enviar subsanación**. Si corriges el NIF o el nombre del cliente, la factura y su PDF muestran también los datos corregidos. La ficha del cliente no cambia sola: ábrela con **Editar cliente** y corrígela para las próximas facturas.
 - **Volver a enviar**: el problema no está en los datos, por ejemplo porque el registro llegó tarde. Se envía un registro nuevo y la factura no cambia.
-- **Contactar con soporte**: el error no se puede corregir desde la factura. No la vuelvas a emitir.
+- **Contactar con soporte**: el error no se puede corregir desde la factura y el botón abre un correo a soporte@cuentalibre.es con los datos del error. No la vuelvas a emitir.
 
 Si facturas también con otro programa, usa una serie distinta en cada uno. La AEAT rechaza una factura cuando ya tiene otra tuya con el mismo número y la misma fecha. Las demás se siguen enviando.
 

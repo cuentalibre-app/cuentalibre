@@ -120,7 +120,7 @@
     "sending": "El registro está pendiente de envío a la AEAT. Se enviará automáticamente.",
     "pause": {
       "authorization": "El envío está en pausa. Revisa la activación de VERI*FACTU en Datos de la empresa. Conservamos todos los registros pendientes.",
-      "fault": "La AEAT ha devuelto un error general y el envío no se ha completado. Lo reintentamos automáticamente y conservamos los registros. Si sigue así, contacta con soporte.",
+      "fault": "La AEAT ha devuelto un error general y el envío no se ha completado. Lo reintentamos automáticamente y conservamos los registros. Si sigue así, escribe a {{email}}.",
       "reconciling": "Estamos comprobando si la AEAT recibió el registro. No tienes que volver a emitir la factura."
     },
     "fix": {
@@ -137,9 +137,9 @@
       "recipient": "Nombre fiscal del cliente"
     },
     "review": {
-      "warnings": "La factura está registrada en la AEAT, pero el registro tiene un error que no puedes corregir desde aquí. Contacta con soporte antes de rectificarla.",
-      "rejected": "La AEAT ha rechazado el registro y la factura no consta allí. No la vuelvas a emitir. Contacta con soporte para resolverlo.",
-      "duplicate": "La AEAT ya tiene otra factura tuya con este número y esta fecha, y no ha registrado esta. Suele pasar si usas la misma numeración en otro programa: crea una serie distinta para las próximas facturas. Contacta con soporte para resolver esta."
+      "warnings": "La factura está registrada en la AEAT, pero el registro tiene un error que no puedes corregir desde aquí. Escribe a {{email}} antes de rectificarla.",
+      "rejected": "La AEAT ha rechazado el registro y la factura no consta allí. No la vuelvas a emitir. Escribe a {{email}} para resolverlo.",
+      "duplicate": "La AEAT ya tiene otra factura tuya con este número y esta fecha, y no ha registrado esta. Suele pasar si usas la misma numeración en otro programa: crea una serie distinta para las próximas facturas. Escribe a {{email}} para resolver esta."
     },
     "resend": "Volver a enviar",
     "foreignId": "Número fiscal",
