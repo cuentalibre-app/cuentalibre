@@ -34,6 +34,32 @@ export function useIssuance() {
   return issuance;
 }
 
+/**
+ * Whether the API would refuse to correct or void a record because VERI*FACTU is off. False until
+ * it answers. Checked again on focus: the user may activate it in another tab.
+ */
+export function useVerifactuOff() {
+  const [off, set] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    function refresh() {
+      currentBackend()
+        .canIssue?.()
+        .then(({ verifactu }) => {
+          if (alive) set(!verifactu);
+        })
+        .catch(() => undefined);
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  return off;
+}
+
 type Registrable = Omit<Parameters<typeof prepareVerifactuInvoice>[0], "lines"> & Pick<SalesDocument, "lines">;
 
 /** Why the AEAT record of an invoice can't be made, as the API checks before numbering it. */
