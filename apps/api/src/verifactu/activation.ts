@@ -14,6 +14,7 @@ import { activation as table, verifactuFlow, verifactuRecord } from "../db/schem
 import { readSettings } from "../sync/settings";
 import { ApiError } from "../errors";
 import { authorize, AuthorityError, denied, issuerCredential, type Authority, type Activation } from "./authority";
+import { resume } from "./flow";
 import { system } from "./record";
 
 export const tenant = (id: string) => eq(table.organizationId, id);
@@ -118,6 +119,13 @@ async function evaluate(tx: Tx, id: string, a: Authority) {
   return { status: result, row, flow, declaration };
 }
 
+const sending = ({ state }: ActivationStatus) => state === "active" || state === "scheduled";
+
+/** A new certificate only lifts the suspension if nothing else keeps the business from sending. */
+export async function resumeIfActive(tx: Tx, id: string, a: Authority) {
+  if (sending(await status(tx, id, a))) await resume(tx, id);
+}
+
 export async function changeActivation(tx: Tx, a: Authority, input: ActivationAction, userId: string) {
   const { organizationId: id, issuer, region, action } = input;
   const { status: current, row, flow, declaration } = await evaluate(tx, id, a);
@@ -187,7 +195,8 @@ export async function changeActivation(tx: Tx, a: Authority, input: ActivationAc
     .values({ ...values, organizationId: id })
     .onConflictDoUpdate({ target: table.organizationId, set: values });
   const result = await status(tx, id, a);
-  if (result.state !== "active" && result.state !== "scheduled") denied();
+  if (!sending(result)) denied();
+  await resume(tx, id);
 }
 
 export async function invalidateIdentity(tx: Tx, id: string) {
@@ -213,8 +222,7 @@ export async function issuance(tx: Tx, id: string, a: Authority | null) {
   let allowed = policy === "legacy";
   if (policy === "outside") allowed = !!row && (await currentIdentity(tx, row));
   else if (policy === "adapted" && a) {
-    const { state } = await status(tx, id, a);
-    allowed = state === "active" || state === "scheduled";
+    allowed = sending(await status(tx, id, a));
   }
   return { allowed, verifactu: allowed && policy === "adapted" };
 }

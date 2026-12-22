@@ -5,6 +5,7 @@ import type { AppEnv } from "../context";
 import { ApiError, errorContent } from "../errors";
 import { requireOrganization, requireSession, scopeOf } from "../middleware";
 import { applyCommands } from "../sync/write";
+import { resumeIfActive } from "../verifactu/activation";
 import { certificateConfig, certificateStatus, prepareCertificate, storeCertificate } from "../verifactu/certificate";
 
 export function certificateRoutes(config: NonNullable<ReturnType<typeof certificateConfig>>, origin: string) {
@@ -60,9 +61,16 @@ export function certificateRoutes(config: NonNullable<ReturnType<typeof certific
         const { file, password, organizationId } = c.req.valid("form");
         if (organizationId !== c.get("organizationId")) throw new ApiError(403, "forbidden", "Organization changed.");
         const prepared = await prepareCertificate(file, password ?? "", config);
+        const authority = c.get("authority");
         await applyCommands(
           c.get("db"),
-          { ...scopeOf(c), certificateChange: (tx) => storeCertificate(tx, organizationId, config, prepared) },
+          {
+            ...scopeOf(c),
+            certificateChange: async (tx) => {
+              await storeCertificate(tx, organizationId, config, prepared);
+              if (authority) await resumeIfActive(tx, organizationId, authority);
+            },
+          },
           [],
         );
         return c.json(await certificateStatus(c.get("db"), organizationId), 200);
