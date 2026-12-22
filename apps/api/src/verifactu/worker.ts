@@ -25,7 +25,7 @@ export function deliveryHandler(db: Db, authority: Authority | null): Handler {
         return;
       }
       const [state] = await tx.select().from(verifactuFlow).where(eq(verifactuFlow.organizationId, org));
-      if (state?.fault || state?.suspended) return new Date(Date.now() + 300_000);
+      if (state?.suspended) return new Date(Date.now() + 300_000);
       return new Date(Math.max(Date.now(), state?.lockedUntil?.getTime() ?? 0, state?.nextAt?.getTime() ?? 0));
     });
     if (next) throw new RetryLater("Pending VERI*FACTU records", next);

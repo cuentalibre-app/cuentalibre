@@ -1,6 +1,6 @@
 import { LateInterest } from "./late-interest";
 import { ClientTypeField, clientTypeLabel } from "@/features/contacts/client-type";
-import { useIssuance } from "./issuance";
+import { registrationProblem, useIssuance } from "./issuance";
 import { t } from "@/i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -665,6 +665,16 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
     // A record sent to the AEAT can only be rectified: show what it will say first
     if (asKind === "invoice" && !issued && issuance.verifactu && !confirmed) {
+      const invoice = {
+        ...form,
+        operationOn: form.operationOn || null,
+        lines: booked(toLines(form.lines), totals.supplies).lines,
+      };
+      const problem = client && registrationProblem(invoice, client, rectified);
+      if (problem) {
+        window.alert(problem);
+        return;
+      }
       setConfirming({
         summary: {
           number: invoiceNumber(asKind)!,

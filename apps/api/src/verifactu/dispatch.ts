@@ -3,6 +3,8 @@ import { activation } from "../db/schema";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client";
+import { reportError } from "../error-reporting";
+import { logError } from "../errors";
 import { verifactuFlow as flow, verifactuRecord as records, verifactuResponse } from "../db/schema";
 import { lockOrganization } from "../sync/write";
 import { authorize, AuthorityError, denied, type Authority } from "./authority";
@@ -42,7 +44,7 @@ async function claim(db: Db, org: string, authority: Authority | null) {
     await lockOrganization(tx, org);
     const tenant = eq(flow.organizationId, org);
     const [state] = await tx.select().from(flow).where(tenant).for("update");
-    if (!state || state.fault || (state.lockedUntil && state.lockedUntil > new Date())) return;
+    if (!state || (state.lockedUntil && state.lockedUntil > new Date())) return;
     const candidates = await tx
       .select({
         incident: records.incident,
@@ -183,23 +185,36 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
       await publish(tx, org);
       return "suspended";
     }
+    const seconds = Math.max(state.waitSeconds, Math.min(3600, 60 * 2 ** Math.min(state.failures, 6)));
+    const retry = { failures: state.failures + 1, nextAt: new Date(Date.now() + seconds * 1000) };
     if (!response) {
-      const seconds = Math.max(state.waitSeconds, Math.min(3600, 60 * 2 ** Math.min(state.failures, 6)));
       if (!state.incident)
         await tx
           .update(records)
           .set({ incident: true })
           .where(and(eq(records.organizationId, org), isNull(records.answeredAt)));
-      await update({ incident: true, failures: state.failures + 1, nextAt: new Date(Date.now() + seconds * 1000) });
+      await update({ incident: true, ...retry });
       if (!state.failures) await publish(tx, org, ids);
       return "interrupted";
     }
-    async function stop(fault: string) {
-      await update({ fault });
-      await publish(tx, org);
+    // Nothing in the app can fix these, so the operator hears about each one. Keep trying at the
+    // same pace as an outage: the queue moves again once the cause is gone.
+    async function stop(fault: string, reported = fault) {
+      await update({ fault, ...retry });
+      if (state.fault !== fault) {
+        await publish(tx, org);
+        const error = new Error(`VERI*FACTU delivery fault: ${reported}`);
+        logError("VERI*FACTU:", error);
+        reportError(error);
+      }
       return "fault" as const;
     }
-    if (response.kind === "fault") return stop(response.fault);
+    // The AEAT's text can carry tax IDs: report its code only
+    if (response.kind === "fault") return stop(response.fault, response.fault.match(/\b\d{4}\b/)?.[0] ?? "no code");
+    // Every pending invoice showed the fault
+    const recovered = async () => {
+      if (state.fault) await publish(tx, org);
+    };
     if (response.kind === "absent" || response.kind === "found") {
       const found = response.kind === "found" && response.hash === first.hash;
       if (!found && uncertain?.result?.code === "3000") return stop("Unresolved duplicate");
@@ -232,7 +247,9 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
         incident: !done && (state.incident || !!state.lease),
         nextAt: null,
         ...(done && { failures: 0 }),
+        ...(found && { fault: null }),
       });
+      if (found) await recovered();
       await publish(tx, org, ids);
       return found ? "answered" : "absent";
     }
@@ -254,10 +271,12 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
     await update({
       batchEnd: answers.some((a) => a.duplicate) ? positions.at(-1) : null,
       incident: false,
+      fault: null,
       failures: 0,
       waitSeconds: response.seconds,
       nextAt: new Date(batch.started + 1000 * response.seconds),
     });
+    await recovered();
     await publish(tx, org, ids);
     return "answered";
   });
