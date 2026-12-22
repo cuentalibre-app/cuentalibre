@@ -1045,6 +1045,15 @@ it("uses the assigned number, server identities and VAT frozen from the stored p
   });
 });
 
+it("records the rental of business premises under its own regime key", async () => {
+  const { buyer, issue, chain } = await setup();
+  await issue(document(buyer.id, { rental: true, rentalLocation: "spain", cadastralRef: "9872023VH5797S0001WX" }));
+  const [record] = await chain();
+  const xml = submission([record!.data]);
+  expect(xml).toContain("<sf:ClaveRegimen>11</sf:ClaveRegimen>");
+  expect(xml).toContain("<sf:TipoImpositivo>21.00</sf:TipoImpositivo>");
+});
+
 it("leaves drafts and imports alone and rolls back a failed registration without a gap", async () => {
   const { user, buyer, scope, cloud, declaration, issue, chain } = await setup();
   const draft = document(buyer.id);
@@ -1053,9 +1062,9 @@ it("leaves drafts and imports alone and rolls back a failed registration without
     { type: "issue", data: document(buyer.id, { cashBasis: true }), number: "2026-0005" },
   ]);
   const before = await workspace(user);
-  await expect(issue({ ...draft, rental: true })).rejects.toMatchObject({
+  await expect(issue({ ...draft, rental: true, rentalLocation: "abroad" })).rejects.toMatchObject({
     code: "invalid_document",
-    message: expect.stringContaining("regime"),
+    message: expect.stringContaining("rental"),
   });
   cloud.declaration = async () => {
     throw new Error("record write failed");
