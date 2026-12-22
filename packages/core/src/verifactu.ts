@@ -12,6 +12,7 @@ import {
   type IssuerProfile,
   type OperationType,
 } from "./invoices";
+import type { RentalLocation } from "./informative-returns";
 import { DEFAULT_RECTIFICATION, type Rectification } from "./rectifying";
 import { viesNumber, viesVatNumber } from "./vies";
 import { cents, type Cents } from "./money";
@@ -27,6 +28,7 @@ interface InvoiceInput {
   operationType: OperationType;
   cashBasis: boolean;
   rental: boolean;
+  rentalLocation?: RentalLocation | null;
   lines: readonly (InvoiceLine & { concept: string })[];
 }
 
@@ -76,6 +78,27 @@ function operation(invoice: InvoiceInput) {
     case "export":
       return "E2";
   }
+}
+
+/**
+ * Whether a rental's operation type and VAT agree with its property. Property abroad is not subject to
+ * Spanish VAT (article 70.1.1 of the VAT Act). In Spain it is taxed at 21 %, the only rate the AEAT takes
+ * for business premises (error 1206), exempt (dwellings), or not subject where VAT doesn't apply (Canarias).
+ */
+function rentalFits(invoice: InvoiceInput, lines: InvoiceInput["lines"]) {
+  if (invoice.operationType === "notSubject") return true;
+  if (invoice.rentalLocation === "abroad") return false;
+  return (
+    invoice.operationType === "exempt" ||
+    (invoice.operationType === "national" && lines.every((line) => line.vatRate === 0.21))
+  );
+}
+
+/** Cash basis goes first: a record's line takes a single key, and 07 decides when its VAT is due. */
+function regimeKey(invoice: InvoiceInput) {
+  if (invoice.cashBasis) return "07";
+  if (invoice.operationType === "export") return "02";
+  return invoice.rental && invoice.operationType === "national" ? "11" : "01";
 }
 
 function recipientId(client: { taxId: string; country?: string | null }, type: OperationType) {
@@ -129,10 +152,14 @@ export function prepareVerifactuInvoice(
     taxSetup.region !== "peninsula" ||
     (taxSetup.vatRegime !== "general" && !(taxSetup.vatRegime === "cashBasis" && cash)) ||
     (cash && qualification !== "S1" && qualification !== "E1") ||
-    invoice.rental ||
     invoice.lines.some((line) => line.surchargeRate)
   )
     return { problem: "regime" } as const;
+  const rectification = invoice.series === "rectifying" ? (invoice.rectification ?? DEFAULT_RECTIFICATION) : undefined;
+  const replacement = rectification?.method === "substitution";
+  // The record of a substitution carries only the corrected lines
+  const recorded = invoice.lines.slice(replacement ? original!.lineCount : 0);
+  if (invoice.rental && !rentalFits(invoice, recorded)) return { problem: "rental" } as const;
 
   const filer = aeatFiler(profile);
   if (!filer || missingIssuerFields(profile).length || !checkSpanishTaxId(profile.taxId).valid)
@@ -153,10 +180,7 @@ export function prepareVerifactuInvoice(
   if (invoice.lines.some((line) => !VAT_RATES.some((rate) => rate === line.vatRate)))
     return { problem: "vatRate" } as const;
   if (!verifactuAmounts(invoiceTotals([...invoice.lines]))) return { problem: "amount" } as const;
-  const rectification = invoice.series === "rectifying" ? (invoice.rectification ?? DEFAULT_RECTIFICATION) : undefined;
-  const replacement = rectification?.method === "substitution";
-  const description = invoice.lines
-    .slice(replacement ? original!.lineCount : 0)
+  const description = recorded
     .map((line) => line.concept.trim())
     .filter(Boolean)
     .join(", ");
@@ -173,7 +197,7 @@ export function prepareVerifactuInvoice(
       ...(operationOn && operationOn !== issuedOn && { operationOn }),
       description,
       tax: "01",
-      regimeKey: cash ? "07" : invoice.operationType === "export" ? "02" : "01",
+      regimeKey: regimeKey(invoice),
       qualification,
     },
   } as const;
