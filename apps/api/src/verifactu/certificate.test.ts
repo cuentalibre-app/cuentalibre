@@ -9,8 +9,13 @@ import { eq } from "drizzle-orm";
 import { createAuth } from "../auth";
 import { createApp } from "../app";
 import { accountEmails, db, env, storage, signUp, createOrganization, accountMailer } from "../test/harness";
-import { send, ISSUER_PROFILE } from "../test/sync";
-import { issuerCertificate } from "../db/schema";
+import { client, document, send, workspace, ISSUER_PROFILE } from "../test/sync";
+import { issuerCertificate, outbox } from "../db/schema";
+import { applyCommands } from "../sync/write";
+import { changeActivation, status, storedActivation } from "./activation";
+import type { Authority } from "./authority";
+import { dispatch } from "./dispatch";
+import { system } from "./record";
 import { certificateConfig, issuerCertificates } from "./certificate";
 import { rejectsCertificate } from "./transport";
 
@@ -145,6 +150,69 @@ it("validates the password and holder, isolates tenants and replaces or removes 
   expect((await local(db, a.id))!.fingerprint).not.toBe(first!.fingerprint);
   expect((await owner.request(path + "?organizationId=" + a.id, { method: "DELETE", headers })).status).toBe(200);
   expect(await local(db, a.id)).toBeNull();
+});
+
+it("resumes pending deliveries when the certificate is replaced, unless the identity changed", async () => {
+  const config = certificateConfig(settings)!;
+  const producer = { name: "Fabricante de prueba", taxId: "B12345674", address: "Calle Mayor 1" };
+  const authority: Authority = {
+    deployment: "selfHosted",
+    environment: config.environment,
+    activation: async () => null,
+    declaration: async () => ({
+      id: "00000000-0000-4000-8000-000000000001",
+      producer,
+      systemId: system.id,
+      systemName: system.name,
+      version: String(system.version),
+    }),
+    producer: async () => producer,
+    certificate: issuerCertificates(config),
+  };
+  authority.activation = storedActivation(authority);
+  const owner = await signUp("Ana", createApp({ db, mailer: null, env: settings, auth, storage, authority }));
+  const { id } = await createOrganization(owner, "Ana");
+  const scope = { organizationId: id, userId: null, authority };
+  const saveProfile = (lastName: string) =>
+    send(owner, [{ type: "saveSettings", section: "businessProfile", data: { ...ISSUER_PROFILE, lastName } }]);
+  const install = async () => {
+    const form = new FormData();
+    form.set("organizationId", id);
+    form.set("password", "synthetic");
+    form.set("file", new File([new Uint8Array(issue(ISSUER_PROFILE.taxId))], "test.pfx"));
+    expect((await owner.request(path, { method: "PUT", form, headers })).status).toBe(200);
+  };
+  const later = new Date(Date.now() + 300_000);
+  const suspend = async () => {
+    await owner.request(path + "?organizationId=" + id, { method: "DELETE", headers });
+    expect(await dispatch(db, id, authority)).toBe("suspended");
+    await db.update(outbox).set({ runAfter: later }).where(eq(outbox.organizationId, id));
+  };
+  const state = async () => {
+    const [job] = await db.select().from(outbox).where(eq(outbox.organizationId, id));
+    const pause = (await workspace(owner)).salesDocuments[0]?.verifactu?.pause;
+    return { due: job!.runAfter <= new Date(), pause };
+  };
+  await saveProfile(ISSUER_PROFILE.lastName);
+  await install();
+  const { issuer, region, revision } = await status(db, id, authority);
+  const input = { issuer, region, revision, organizationId: id, action: "activate" as const };
+  await applyCommands(db, { ...scope, activationChange: (tx) => changeActivation(tx, authority, input, "owner") }, []);
+  const buyer = client();
+  await applyCommands(db, scope, [
+    { type: "create", entity: "clients", data: buyer },
+    { type: "issue", data: document(buyer.id) },
+  ]);
+
+  await suspend();
+  expect(await state()).toEqual({ due: false, pause: "authorization" });
+  await install();
+  expect(await state()).toEqual({ due: true, pause: undefined });
+
+  await suspend();
+  await saveProfile("Otro");
+  await install();
+  expect(await state()).toEqual({ due: false, pause: "authorization" });
 });
 
 it("tells a certificate the AEAT rejects from an outage", () => {

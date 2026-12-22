@@ -84,7 +84,7 @@
   },
   "verifactu": {
     "title": "VERI*FACTU",
-    "unauthorized": "Revisa el certificado de VERI*FACTU en Datos de la empresa.",
+    "unauthorized": "Revisa la activación de VERI*FACTU en Datos de la empresa.",
     "invalid": "Comprueba los datos que la AEAT te ha pedido corregir.",
     "stale": "El registro ha cambiado. Vuelve a abrir la factura para ver la última respuesta.",
     "aeat": "AEAT",
@@ -105,7 +105,7 @@
     "all": "Ver todas",
     "sending": "El registro está pendiente de envío a la AEAT. Se enviará automáticamente.",
     "pause": {
-      "authorization": "El envío está en pausa. Revisa el certificado de VERI*FACTU en Datos de la empresa. Conservamos todos los registros pendientes.",
+      "authorization": "El envío está en pausa. Revisa la activación de VERI*FACTU en Datos de la empresa. Conservamos todos los registros pendientes.",
       "fault": "La AEAT no ha confirmado el envío. Contacta con soporte para revisar el envío.",
       "reconciling": "Estamos comprobando si la AEAT recibió el registro. No tienes que volver a emitir la factura."
     },
