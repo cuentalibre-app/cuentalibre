@@ -107,7 +107,7 @@ Integration tests run against a real Postgres: the `cuentalibre_test` database o
 
 ## VERI*FACTU certificates
 
-Every business uploads its own certificate, in Cloud and self-hosted. Configure HTTPS and OpenSSL 3 or later (included in the image), and set this runtime variable. Cloud also needs the three `VERIFACTU_PRODUCER_*`.
+Every business uploads its own certificate, in Cloud and self-hosted. Configure HTTPS and OpenSSL 3 or later (included in the image), and set this runtime variable. Cloud also needs the three `VERIFACTU_PRODUCER_*`. `localhost` works without HTTPS, and so does any other name in development (`NODE_ENV=development`) with `VERIFACTU_ENV=test`.
 
 - `VERIFACTU_CERTIFICATE_KEY` is a fresh 32-byte key from `openssl rand -base64 32`. Back it up separately from PostgreSQL. Replacing it requires re-enrolling each certificate. Keep it out of images and source control.
   The upload checks the file, its password, the dates and that the holder's NIF is the business's. Whether the issuer and the kind of certificate are acceptable is for the AEAT to say: when activating in production, through the census, and on every submission. A rejection pauses that business's submissions until it replaces the certificate.
