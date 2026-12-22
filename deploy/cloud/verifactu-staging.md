@@ -33,6 +33,6 @@ Review the producer, version, full text and annex. Fill in `date` (YYYY-MM-DD), 
 
 ## Apply a reviewed change
 
-A dry run exercises the write in a transaction and rolls it back. To commit an authorized operation, repeat **only its command** with `--apply` in place of `--dry-run`. Check the resulting declaration in the app before continuing. On a stale revision or uncertain SSH result, inspect the current state and prepare fresh input before retrying. Each business still has to install its certificate and confirm its own activation. Remove private working copies after use.
+A dry run exercises the write in a transaction and rolls it back. To commit an authorized operation, repeat **only its command** with `--apply` in place of `--dry-run`. Check the resulting declaration in the app before continuing. On a stale revision or uncertain SSH result, inspect the current state and prepare fresh input before retrying. Each business still has to install its certificate and confirm its own activation. Businesses already active stay active when the same producer (same NIF) subscribes a new declaration. Remove private working copies after use.
 
 See [issuer activation](../../apps/api/README.md#issuer-activation) for the next step.

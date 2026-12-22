@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { declarationText, type DeclarationAction, type Declarations, type Producer } from "@cuentalibre/contracts";
 import { checkSpanishTaxId, newId, verifactuToday } from "@cuentalibre/core";
 import type { Tx } from "../db/client";
-import { producerProfile as profile, signedDeclaration as archive } from "../db/schema";
+import { activation, producerProfile as profile, signedDeclaration as archive } from "../db/schema";
 import type { Env } from "../env";
 import { denied } from "./authority";
 import { system, type Installation } from "./record";
@@ -98,7 +98,8 @@ export async function subscribe(tx: Tx, mode: Deployment, env: Env, input: Decla
   )
     denied();
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('verifactu:producer', 1))`);
-  if (((await latest(tx, mode))?.revision ?? null) !== revision) denied();
+  const previous = await latest(tx, mode);
+  if ((previous?.revision ?? null) !== revision) denied();
   const id = newId();
   await tx.insert(archive).values({
     id,
@@ -111,4 +112,8 @@ export async function subscribe(tx: Tx, mode: Deployment, env: Env, input: Decla
     .insert(profile)
     .values({ deployment: mode, producer, revision: id })
     .onConflictDoUpdate({ target: profile.deployment, set: { producer, revision: id } });
+  // A new version or address from the same producer keeps every business active. Another producer
+  // needs each business to activate again. Runs last, so it also sees activations that held the lock.
+  if (previous?.producer.taxId === producer.taxId)
+    await tx.update(activation).set({ declarationId: id }).where(eq(activation.declarationId, previous.revision));
 }
