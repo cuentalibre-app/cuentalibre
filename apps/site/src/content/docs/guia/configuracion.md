@@ -68,4 +68,6 @@ Cada negocio envía sus registros a la AEAT con su propio certificado. Si la fun
 
 Antes de activar VERI*FACTU, comprueba qué facturas emites. Mientras esté activo, cuentalibre aún no permite emitir facturas de alquiler de inmuebles, a clientes varios ni con recargo de equivalencia: puedes guardarlas en borrador, pero no emitirlas. Tampoco admite otros regímenes especiales de IVA, salvo el criterio de caja.
 
+Si este año ya has emitido facturas con otro programa, crea antes una serie nueva en **Configuración › Facturas** y márcala por defecto. Así no repites números que ya has usado. Haz lo mismo si vas a seguir facturando con los dos.
+
 Verás el titular, el NIF y la fecha de caducidad. La aplicación avisa cuando quedan 30 y 7 días. Si la instalación tiene correo configurado, también avisa a los propietarios por correo. **Sustituir** conserva el certificado anterior si el nuevo falla. **Retirar** pide confirmación. Si el certificado caduca o se retira, la emisión con VERI*FACTU y los envíos se pausan. Los registros pendientes se conservan para reanudarlos en orden.
