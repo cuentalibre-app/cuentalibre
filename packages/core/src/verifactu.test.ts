@@ -9,6 +9,7 @@ import {
   verifactuPeriod,
   verifactuNeedsAttention,
   verifactuCorrection,
+  verifactuRecipientTaxId,
   validVerifactuName,
   prepareVerifactuInvoice,
   verifactuAmounts,
@@ -269,6 +270,21 @@ describe("VERI*FACTU delivery", () => {
       priorRejection(true, "S"),
     ]).toEqual(["X", "X", "N", "S", "S"]);
     expect(validVerifactuName("Mal\u0000")).toBe(false);
+  });
+  it("corrects a foreign recipient's ID within its country and kind", () => {
+    const status = "Incorrecto";
+    for (const code of ["1103", "1121", "1222", "1239"])
+      expect(verifactuCorrection({ status, code }, true)).toBe("recipient");
+    expect(verifactuCorrection({ status, code: "1103" }, false)).toBeUndefined();
+    const german = { country: "DE", type: "02" };
+    expect(verifactuRecipientTaxId("de 123 456 789", german)).toBe("DE123456789");
+    expect(verifactuRecipientTaxId("123456789", german)).toBe("DE123456789");
+    expect(verifactuRecipientTaxId("EL123456789", { country: "GR", type: "02" })).toBe("EL123456789");
+    expect(verifactuRecipientTaxId("?", german)).toBeNull();
+    expect(verifactuRecipientTaxId(" 12-3456789 ", { country: "US", type: "04" })).toBe("12-3456789");
+    expect(verifactuRecipientTaxId("1".repeat(21), { country: "US", type: "04" })).toBeNull();
+    expect(verifactuRecipientTaxId("b12345674")).toBe("B12345674");
+    expect(verifactuRecipientTaxId("DE123456789")).toBeNull();
   });
   it("uses the operation period and flags pending work after an hour", () => {
     expect(verifactuPeriod({ issuedOn: today, operationOn: "2025-12-31" })).toEqual({ year: "2025", month: "12" });

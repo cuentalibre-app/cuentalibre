@@ -504,6 +504,39 @@ it("resends the same invoice after a late record and refuses it for other errors
   await expect(resend(1)).rejects.toMatchObject({ code: "verifactu_correction" });
 });
 
+it("corrects a foreign client's VAT number and keeps its country", async () => {
+  const { id, cloud, scope, issue, send, chain, user } = await setup();
+  const german = client({ name: "Nordlicht GmbH", taxId: "DE123456789", country: "Alemania" });
+  await applyCommands(db, scope, [{ type: "create", entity: "clients", data: german }]);
+  await issue(document(german.id, { operationType: "intraEu", lines: [line({ vatRate: 0 })] }));
+  const first = (await chain())[0]!.data;
+  send.mockResolvedValueOnce(answer("Incorrecto", "1103"));
+  await dispatch(db, id, cloud);
+  const other = { country: "DE", type: "02" };
+  expect((await workspace(user)).salesDocuments[0]?.verifactu?.correction).toEqual({
+    target: "recipient",
+    name: "Nordlicht GmbH",
+    taxId: "DE123456789",
+    other,
+  });
+  const correct = (taxId: string) =>
+    applyCommands(db, { ...scope, authority: cloud }, [
+      {
+        type: "correctVerifactu",
+        id: first.id,
+        revision: 0,
+        changes: { recipient: { name: "Nordlicht GmbH", taxId } },
+      },
+    ]);
+  await expect(correct("123456789")).rejects.toMatchObject({ code: "verifactu_correction" });
+  await correct("987 654 321");
+  expect((await chain())[1]!.data).toMatchObject({
+    correction: "X",
+    recipient: { name: "Nordlicht GmbH", taxId: "DE987654321", other },
+  });
+  expect((await workspace(user)).salesDocuments[0]?.issued?.client?.taxId).toBe("DE987654321");
+});
+
 it("checks sender credentials and caches pairs per organization, refreshing misses after a day", async () => {
   const a = await setup(),
     b = await setup();

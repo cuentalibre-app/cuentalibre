@@ -1,8 +1,8 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import {
-  checkSpanishTaxId,
   priorRejection,
   verifactuCorrection,
+  verifactuRecipientTaxId,
   validVerifactuName,
   type VerifactuInvoice,
 } from "@cuentalibre/core";
@@ -91,7 +91,15 @@ export async function registerCorrection(
   const { data, result } = prior;
   const target = verifactuCorrection(result, !!data.recipient.other);
   const issuerName = "issuerName" in changes ? changes.issuerName : data.issuer.name;
-  const recipient = "recipient" in changes ? changes.recipient : data.recipient;
+  const { other } = data.recipient;
+  const recipient =
+    "recipient" in changes
+      ? {
+          name: changes.recipient.name,
+          taxId: verifactuRecipientTaxId(changes.recipient.taxId, other) ?? "",
+          ...(other && { other }),
+        }
+      : data.recipient;
   const allowed =
     "resend" in changes
       ? target === "resend"
@@ -99,7 +107,7 @@ export async function registerCorrection(
         ? target === "issuer" && validVerifactuName(issuerName) && issuerName !== data.issuer.name
         : target === "recipient" &&
           validVerifactuName(recipient.name) &&
-          checkSpanishTaxId(recipient.taxId).valid &&
+          !!recipient.taxId &&
           recipient.taxId !== data.issuer.taxId &&
           (recipient.name !== data.recipient.name || recipient.taxId !== data.recipient.taxId);
   if (!allowed) throw new ApiError(400, "verifactu_correction", "The change does not match the AEAT error.");

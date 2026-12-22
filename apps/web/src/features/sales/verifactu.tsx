@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleCheck, CircleX, Clock3, Download, ExternalLink, LifeBuoy, RefreshCw, TriangleAlert } from "lucide-react";
-import { checkSpanishTaxId, normalizeTaxId, validVerifactuName } from "@cuentalibre/core";
+import { normalizeTaxId, validVerifactuName, verifactuRecipientTaxId } from "@cuentalibre/core";
 import type { SalesDocument, VerifactuState } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
@@ -50,7 +50,7 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
     : correction?.target === "resend"
       ? t(`verifactu.fix.resend.${failed ?? "warnings"}`)
       : correction
-        ? t(`verifactu.fix.${correction.target}`)
+        ? t(`verifactu.fix.${correction.target === "recipient" && correction.other ? "foreign" : correction.target}`)
         : failed
           ? t(`verifactu.review.${failed}`)
           : record.status === "pending"
@@ -136,10 +136,10 @@ function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
   const { profile } = useSettings();
   // The API refuses an invoice addressed to the issuer itself
   const ownTaxId = target.target === "recipient" && !!taxId && normalizeTaxId(taxId) === normalizeTaxId(profile.taxId);
-  const invalid =
-    !validVerifactuName(name.trim()) ||
-    (target.target === "recipient" && (!checkSpanishTaxId(taxId).valid || ownTaxId));
-  const unchanged = name.trim() === target.name && (target.target === "issuer" || taxId === target.taxId);
+  const other = target.target === "recipient" ? target.other : undefined;
+  const recipientId = verifactuRecipientTaxId(taxId, other);
+  const invalid = !validVerifactuName(name.trim()) || (target.target === "recipient" && (!recipientId || ownTaxId));
+  const unchanged = name.trim() === target.name && (target.target === "issuer" || recipientId === target.taxId);
   if (!open)
     return (
       <Button type="button" className="self-start" size="sm" onClick={() => setOpen(true)}>
@@ -154,9 +154,17 @@ function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
           {(p) => <Input {...p} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         {target.target === "recipient" && (
-          <Field label={t("common.taxId")} error={ownTaxId ? t("verifactu.ownTaxId") : undefined}>
+          <Field
+            label={t(other ? "verifactu.foreignId" : "common.taxId")}
+            error={ownTaxId ? t("verifactu.ownTaxId") : undefined}
+          >
             {(p) => (
-              <Input {...p} value={taxId} maxLength={9} onChange={(e) => setTaxId(e.target.value.toUpperCase())} />
+              <Input
+                {...p}
+                value={taxId}
+                maxLength={other ? 20 : 9}
+                onChange={(e) => setTaxId(e.target.value.toUpperCase())}
+              />
             )}
           </Field>
         )}
@@ -169,7 +177,9 @@ function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
           onClick={() =>
             salesStore.correct(
               doc,
-              target.target === "issuer" ? { issuerName: name.trim() } : { recipient: { name: name.trim(), taxId } },
+              target.target === "issuer"
+                ? { issuerName: name.trim() }
+                : { recipient: { name: name.trim(), taxId: recipientId ?? taxId } },
             )
           }
         >
