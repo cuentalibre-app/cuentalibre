@@ -117,3 +117,22 @@ export async function subscribe(tx: Tx, mode: Deployment, env: Env, input: Decla
   if (previous?.producer.taxId === producer.taxId)
     await tx.update(activation).set({ declarationId: id }).where(eq(activation.declarationId, previous.revision));
 }
+
+/**
+ * Subscribes the running version's declaration in Cloud, dated today. The place comes from the last
+ * one, which an operator subscribed after reviewing it: without it there is nothing to renew.
+ */
+export async function renew(tx: Tx, env: Env) {
+  const previous = await latest(tx, "cloud");
+  if (!previous) return "none";
+  if (await currentDeclaration(tx, "cloud", env)) return "current";
+  const producer = cloudProducer(env);
+  // Another producer would suspend every business, so an operator has to subscribe it
+  if (producer?.taxId !== previous.producer.taxId) return "otherProducer";
+  const [last] = await tx.select().from(archive).where(eq(archive.id, previous.revision));
+  if (!last) denied();
+  const { town, country } = last.document;
+  const document = { ...template("cloud"), producer, date: verifactuToday(new Date()), town, country };
+  await subscribe(tx, "cloud", env, { organizationId: "", revision: previous.revision, document, confirm: true }, null);
+  return "renewed";
+}

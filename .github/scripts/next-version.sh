@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# Prints the version <commit> is published as: the last version bumped by <patch|minor|major>,
-# or the last version itself when <commit> changes nothing since it (promoting again what's out).
+# Prints the version <commit> is published as: the one its code declares for VERI*FACTU, in
+# apps/api/src/verifactu/record.ts. Fails unless it is newer than the last version, or the last
+# version itself when <commit> changes nothing since it (promoting again what's out).
 #
-#   .github/scripts/next-version.sh <patch|minor|major> <commit>
+#   .github/scripts/next-version.sh <commit>
 set -euo pipefail
 
-bump=${1:?usage: next-version.sh <patch|minor|major> <commit>}
-commit=${2:?usage: next-version.sh <patch|minor|major> <commit>}
+commit=${1:?usage: next-version.sh <commit>}
+source=apps/api/src/verifactu/record.ts
+
+version=$(git show "$commit:$source" | sed -nE 's/^export const system = .*version: "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p')
+[ -n "$version" ] || { echo "No version found in $source" >&2; exit 1; }
 
 git fetch --quiet --tags origin
 last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
-if git diff --quiet "$last" "$commit" -- . ':(exclude)CHANGELOG.md'; then
-  echo "${last#v}"
-  exit 0
+if [ "v$version" = "$last" ]; then
+  git diff --quiet "$last" "$commit" -- . ':(exclude)CHANGELOG.md' ||
+    { echo "$last is already out: merge a pull request that raises the version in $source" >&2; exit 1; }
+elif [ "$(printf '%s\n' "$last" "v$version" | sort -V | tail -n1)" = "$last" ]; then
+  echo "$version is older than $last: merge a pull request that raises the version in $source" >&2
+  exit 1
 fi
-IFS=. read -r major minor patch <<<"${last#v}"
-case $bump in
-  major) echo "$((major + 1)).0.0" ;;
-  minor) echo "$major.$((minor + 1)).0" ;;
-  patch) echo "$major.$minor.$((patch + 1))" ;;
-  *) echo "Unknown bump: $bump" >&2; exit 1 ;;
-esac
+echo "$version"
