@@ -1,10 +1,18 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { CircleCheck, CircleX, Clock3, ExternalLink, LifeBuoy, RefreshCw, TriangleAlert } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import { Ban, CircleCheck, CircleX, Clock3, ExternalLink, LifeBuoy, RefreshCw, TriangleAlert } from "lucide-react";
 import { normalizeTaxId, validVerifactuName, verifactuRecipientTaxId } from "@cuentalibre/core";
 import type { SalesDocument, VerifactuState } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@cuentalibre/ui/components/dialog";
 import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { APP_VERSION } from "@/lib/app-version";
@@ -12,6 +20,7 @@ import { SUPPORT_EMAIL, supportLink } from "@/lib/support";
 import { editContactPath } from "@/features/contacts/contacts-model";
 import { useSettings } from "@/features/settings/settings-store";
 import { VerifactuLogo } from "@/features/settings/verifactu-logo";
+import { KINDS } from "./sales-model";
 import { salesStore } from "./sales-store";
 import { Field } from "./form-fields";
 
@@ -23,6 +32,7 @@ const styles = {
   accepted: [CircleCheck, "text-success"],
   warnings: [TriangleAlert, "text-warning"],
   rejected: [CircleX, "text-destructive"],
+  voided: [Ban, "text-muted-foreground"],
 } as const;
 
 export function RecordStatus({ record, compact = false }: { record: VerifactuState; compact?: boolean }) {
@@ -46,19 +56,22 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
   if (!record) return null;
   const { code, description, correction, pause, revision, csv } = record;
   const failed = record.status === "warnings" || record.status === "rejected" ? record.status : undefined;
+  const voided = doc.status === "voided";
   const message = pause
     ? t(`verifactu.pause.${pause}`, { email: SUPPORT_EMAIL })
     : correction?.target === "resend"
       ? t(`verifactu.fix.resend.${failed ?? "warnings"}`)
-      : correction
+      : correction && correction.target !== "void"
         ? t(`verifactu.fix.${correction.target === "recipient" && correction.other ? "foreign" : correction.target}`)
         : failed
-          ? t(`verifactu.review.${failed === "rejected" && code === "3000" ? "duplicate" : failed}`, {
+          ? t(`verifactu.review.${voided ? "voided" : correction ? "duplicate" : failed}`, {
               email: SUPPORT_EMAIL,
             })
           : record.status === "pending"
-            ? t("verifactu.sending")
-            : null;
+            ? t(voided ? "verifactu.void.sending" : "verifactu.sending")
+            : record.status === "voided"
+              ? t("verifactu.void.done")
+              : null;
   const needsSupport = pause === "fault" || (!pause && failed && !correction);
   return (
     <section className="flex min-w-0 gap-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
@@ -68,7 +81,7 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
         </h3>
         <RecordStatus record={record} />
         {message && <p className="m-0">{message}</p>}
-        {(description || code) && (
+        {record.status !== "voided" && (description || code) && (
           <p className="m-0 break-words text-muted-foreground">
             {t("verifactu.aeat")} {code} {description}
           </p>
@@ -83,6 +96,8 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
             <RefreshCw aria-hidden />
             {t("verifactu.resend")}
           </Button>
+        ) : correction?.target === "void" ? (
+          <VoidInvoice doc={doc} />
         ) : (
           correction && <Correction key={revision} doc={doc} target={correction} />
         )}
@@ -100,24 +115,80 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
             {t("verifactu.support.contact")}
           </a>
         )}
-        <a
-          className={cn(buttonVariants({ variant: "link", size: "sm" }), "mt-auto inline-flex self-start px-0")}
-          href={record.qrUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <ExternalLink aria-hidden />
-          {t("verifactu.qr.check")}
-        </a>
+        {/* The AEAT would answer for the other invoice with this number */}
+        {!voided && (
+          <a
+            className={cn(buttonVariants({ variant: "link", size: "sm" }), "mt-auto inline-flex self-start px-0")}
+            href={record.qrUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <ExternalLink aria-hidden />
+            {t("verifactu.qr.check")}
+          </a>
+        )}
       </div>
-      <Suspense fallback={<div className="size-24 shrink-0" />}>
-        <VerifactuQrCode url={record.qrUrl} label={t("verifactu.qr.label")} />
-      </Suspense>
+      {!voided && (
+        <Suspense fallback={<div className="size-24 shrink-0" />}>
+          <VerifactuQrCode url={record.qrUrl} label={t("verifactu.qr.label")} />
+        </Suspense>
+      )}
     </section>
   );
 }
 
-type Identity = Exclude<NonNullable<VerifactuState["correction"]>, { target: "resend" }>;
+/**
+ * The AEAT holds another invoice with this number and date. Either it is the same sale, issued
+ * with another program, or this one has to be issued again with a number of its own.
+ */
+function VoidInvoice({ doc }: { doc: SalesDocument }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [asking, setAsking] = useState<"sameSale" | "otherSale" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const collected = !!doc.payments?.length || !!doc.lateClaim?.entries.length;
+  const confirm = async () => {
+    setBusy(true);
+    const voided = await salesStore.voidInvoice(doc);
+    setBusy(false);
+    setAsking(null);
+    if (voided && asking === "otherSale") navigate(`${KINDS.invoice.newPath}?desde=${doc.id}`);
+  };
+  return (
+    <>
+      <p className="m-0 font-medium">{t("verifactu.void.question")}</p>
+      {collected && <p className="m-0 text-muted-foreground">{t("verifactu.void.collected")}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" disabled={collected} onClick={() => setAsking("otherSale")}>
+          {t("verifactu.void.reissue")}
+        </Button>
+        <Button type="button" size="sm" variant="secondary" disabled={collected} onClick={() => setAsking("sameSale")}>
+          {t("verifactu.void.void")}
+        </Button>
+      </div>
+      {asking && (
+        <Dialog open onOpenChange={(open) => !open && !busy && setAsking(null)}>
+          <DialogContent className="max-w-md">
+            <DialogTitle>{t("verifactu.void.title", { number: doc.number })}</DialogTitle>
+            <DialogDescription>{t(`verifactu.void.${asking}`)}</DialogDescription>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="secondary" disabled={busy}>
+                  {t("common.cancel")}
+                </Button>
+              </DialogClose>
+              <Button variant="destructive" disabled={busy} onClick={() => void confirm()}>
+                {t("verifactu.void.confirm")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+type Identity = Exclude<NonNullable<VerifactuState["correction"]>, { target: "resend" | "void" }>;
 
 function Correction({ doc, target }: { doc: SalesDocument; target: Identity }) {
   const { t } = useTranslation();

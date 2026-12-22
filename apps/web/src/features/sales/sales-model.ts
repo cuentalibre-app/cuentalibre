@@ -34,6 +34,7 @@ import {
   type WithholdingKind,
 } from "@cuentalibre/core";
 import {
+  countsAsInvoice,
   invoiceSeriesList as allInvoiceSeries,
   invoiceSeriesOf,
   isBuiltInSeries,
@@ -113,7 +114,7 @@ export const KINDS: Record<SalesKind, KindConfig> = {
     get clientPlaceholder() {
       return t("sales.sales.kinds.invoiceClientPlaceholder");
     },
-    statuses: ["pending", "partial", "overdue", "paid"],
+    statuses: ["pending", "partial", "overdue", "paid", "voided"],
   },
   draft: {
     get title() {
@@ -275,6 +276,15 @@ export const STATUS: Record<StatusKey, { label: string; sourceLabel: string; ton
     },
     tone: "success",
   },
+  voided: {
+    get label() {
+      return t("verifactu.status.voided");
+    },
+    get sourceLabel() {
+      return sourceT("verifactu.status.voided");
+    },
+    tone: "neutral",
+  },
   created: {
     get label() {
       return t("sales.sales.status.createdLabel");
@@ -325,6 +335,7 @@ export const STATUS: Record<StatusKey, { label: string; sourceLabel: string; ton
 
 export function displayStatus(doc: SalesDocument, today: Date): StatusKey {
   if (doc.kind === "draft") return "draft";
+  if (doc.status === "voided") return "voided";
   if (doc.kind === "invoice" && isOverdue(doc.dueOn, doc.status === "paid", documentTotals(doc).total, today))
     return "overdue";
   if (doc.kind === "invoice" && doc.status === "pending" && doc.payments?.length) return "partial";
@@ -422,9 +433,9 @@ export function printedDocument(doc: SalesDocument, original: SalesDocument | un
   return { ...doc, lines, supplies, ...(doc.issued && { issued: { ...doc.issued, totals } }) };
 }
 
-/** The issued rectifying invoices of an original, leaving out `except` (the one being edited). */
+/** The issued rectifying invoices of an original that aren't voided, leaving out `except` (the one being edited). */
 export function rectifyingInvoicesOf(originalId: string, docs: SalesDocument[], except?: string) {
-  return docs.filter((d) => d.kind === "invoice" && d.rectifiesId === originalId && d.id !== except);
+  return docs.filter((d) => countsAsInvoice(d) && d.rectifiesId === originalId && d.id !== except);
 }
 
 /**
@@ -432,9 +443,9 @@ export function rectifyingInvoicesOf(originalId: string, docs: SalesDocument[], 
  * rectifying invoice, its original, since rectifying invoices are never rectified.
  */
 export function originalToRectify(invoice: SalesDocument, docs: SalesDocument[]): SalesDocument | undefined {
-  if (invoice.kind !== "invoice") return undefined;
+  if (!countsAsInvoice(invoice)) return undefined;
   if (invoice.series === "normal") return invoice;
-  return docs.find((d) => d.kind === "invoice" && d.series === "normal" && d.id === invoice.rectifiesId);
+  return docs.find((d) => countsAsInvoice(d) && d.series === "normal" && d.id === invoice.rectifiesId);
 }
 
 /** Whether the rectifying invoices of an original leave nothing of it to rectify. */

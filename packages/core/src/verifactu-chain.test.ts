@@ -12,7 +12,7 @@ const first = {
   issuedAt: new Date("2024-01-01T18:20:30Z"),
 } as const;
 
-it("matches both AEAT registration examples byte for byte", async () => {
+it("matches the AEAT examples of registering and voiding byte for byte", async () => {
   const link = await chainVerifactuInvoice(first, null);
   expect(link.hash).toBe("3C464DAF61ACB827C65FDA19F352A4E3BDC2C640E9E9FC4CC058073F38F12F60");
   const next = await chainVerifactuInvoice(
@@ -20,6 +20,13 @@ it("matches both AEAT registration examples byte for byte", async () => {
     { taxId: first.issuer.taxId, number: first.number, issuedOn: first.issuedOn, hash: link.hash },
   );
   expect(next.hash).toBe("F7B94CFD8924EDFF273501B01EE5153E4CE8F259766F88CF6ACB8935802A2B97");
+  const voided = { ...first, number: "12345679/G34" };
+  const last = await chainVerifactuInvoice(
+    { ...voided, issuedAt: new Date("2024-01-01T18:20:40Z") },
+    { taxId: first.issuer.taxId, number: voided.number, issuedOn: first.issuedOn, hash: next.hash },
+    true,
+  );
+  expect(last.hash).toBe("177547C0D57AC74748561D054A9CEC14B4C4EA23D1BEFD6F2E69E3A388F90C68");
 });
 it("distinguishes the two 02:30s in Madrid and encodes the QR fields", () => {
   expect(verifactuTimestamp(new Date("2026-10-25T00:30:00Z"))).toBe("2026-10-25T02:30:00+02:00");

@@ -280,6 +280,7 @@ export async function updateSalesDocument(
   if ("lateClaim" in changes || ("payments" in changes && record.lateClaim))
     await checkClaim(tx, organizationId, current, record);
   if (current.kind === "invoice") {
+    const voided = current.status === "voided";
     const touched = touchedFields<StoredSalesDocument>(current, record, changes);
     if (
       record.lateClaim &&
@@ -288,6 +289,8 @@ export async function updateSalesDocument(
       )
     )
       invalid("lateClaim: remove the claim before changing its basis.");
+    if (voided && touched.some((field) => field === "payments" || field === "lateClaim"))
+      invalid("status: a voided invoice is not collected.");
     if (touched.some((field) => !MUTABLE_WHEN_ISSUED.has(field))) {
       await reviseInvoice(tx, organizationId, current, record, touched);
       return;
@@ -296,7 +299,7 @@ export async function updateSalesDocument(
       .update(salesDocument)
       .set({
         // Follows the collections, whatever status was sent
-        status: collectionStatus(row.total!, record.payments),
+        status: voided ? "voided" : collectionStatus(row.total!, record.payments),
         tags: record.tags ?? null,
         attachments: record.attachments ?? null,
         lateClaim: record.lateClaim ?? null,
@@ -423,6 +426,40 @@ export async function deleteSalesDocument(tx: Tx, organizationId: string, id: st
     .set({ deletedAt: new Date() })
     .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, id)));
 }
+
+/**
+ * Voids an issued invoice the AEAT refused because another one, issued elsewhere, holds its
+ * number and date. It keeps its number and stays listed, but counts nowhere. Its collections
+ * would count without it, so they go first.
+ */
+export async function voidInvoice(tx: Tx, organizationId: string, id: string) {
+  const row = await liveRow(tx, organizationId, id);
+  if (row?.kind !== "invoice" || row.status === "voided") notFound();
+  await checkQuarterOpen(tx, organizationId, row.issuedOn);
+  const payments = (await detailsOf(tx, organizationId, [id])).payments.get(id);
+  if (payments?.length || row.lateClaim?.entries.length)
+    throw new ApiError(409, "invoice_collected", "Remove the invoice's collections before voiding it.");
+  const [rectifying] = await tx
+    .select({ number: salesDocument.number })
+    .from(salesDocument)
+    .where(rectifyingOf(organizationId, id))
+    .limit(1);
+  if (rectifying) throw new ApiError(409, "in_use", `Rectifying invoice ${rectifying.number} corrects this one.`);
+  await tx
+    .update(salesDocument)
+    .set({ status: "voided" })
+    .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, id)));
+}
+
+/** The rectifying invoices of an original that count: neither deleted nor voided. */
+const rectifyingOf = (organizationId: string, originalId: string) =>
+  and(
+    eq(salesDocument.organizationId, organizationId),
+    eq(salesDocument.rectifiesId, originalId),
+    eq(salesDocument.kind, "invoice"),
+    ne(salesDocument.status, "voided"),
+    isNull(salesDocument.deletedAt),
+  );
 
 /** Writes the record in the invoice transaction. Only the server can supply this writer. */
 export type RegisterVerifactuInvoice = (tx: Tx, organizationId: string, invoice: VerifactuInvoice) => Promise<void>;
@@ -622,20 +659,12 @@ async function checkRectified(tx: Tx, organizationId: string, record: StoredSale
     .select()
     .from(salesDocument)
     .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, record.rectifiesId)));
-  if (original?.kind !== "invoice" || original.series !== "normal")
+  if (original?.kind !== "invoice" || original.series !== "normal" || original.status === "voided")
     invalid("rectifiesId: must be an issued invoice of the normal series.");
   const others = await tx
     .select({ id: salesDocument.id, number: salesDocument.number })
     .from(salesDocument)
-    .where(
-      and(
-        eq(salesDocument.organizationId, organizationId),
-        eq(salesDocument.rectifiesId, original.id),
-        eq(salesDocument.kind, "invoice"),
-        ne(salesDocument.id, record.id),
-        isNull(salesDocument.deletedAt),
-      ),
-    );
+    .where(and(rectifyingOf(organizationId, original.id), ne(salesDocument.id, record.id)));
   const stored = (await detailsOf(tx, organizationId, [original.id, ...others.map((other) => other.id)])).lines;
   const linesOf = (id: string) =>
     (stored.get(id) ?? []).map((line) => ({ ...line, surchargeRate: line.surchargeRate ?? undefined }));
@@ -773,14 +802,7 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
     const [credit] = await tx
       .select({ id: salesDocument.id })
       .from(salesDocument)
-      .where(
-        and(
-          eq(salesDocument.organizationId, organizationId),
-          eq(salesDocument.rectifiesId, current.id),
-          eq(salesDocument.kind, "invoice"),
-          isNull(salesDocument.deletedAt),
-        ),
-      )
+      .where(rectifyingOf(organizationId, current.id))
       .limit(1);
     if (credit) invalid("lateClaim: rectified invoice.");
     const r = claim.revisions.at(-1)!;

@@ -2,7 +2,7 @@ import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
 import { useCallback, useMemo } from "react";
 import { rankCounterparties, type CounterpartyRanking, type PnlLine } from "@cuentalibre/core";
-import type { ExpenseType } from "@cuentalibre/contracts";
+import { countsAsInvoice, type ExpenseType } from "@cuentalibre/contracts";
 import { deductibleOf, payeeOf } from "@/features/purchases/expenses-model";
 import { useExpenses } from "@/features/purchases/expenses-store";
 import { deductible, expenseTypeShortLabel, supplierOf } from "@/features/purchases/purchases-model";
@@ -52,7 +52,7 @@ export function useReportSources() {
   /** Who and what makes up the income and expenses of a range, on the report's basis. */
   const breakdowns = useCallback(
     (range: Range, limit = 5): Breakdowns => {
-      const invoices = documents.filter((d) => d.kind === "invoice" && inRange(d.issuedOn, range));
+      const invoices = documents.filter((d) => countsAsInvoice(d) && inRange(d.issuedOn, range));
       const bought = purchases.filter((p) => inRange(p.bookedOn, range));
       const spent = expenses.filter((e) => inRange(e.date, range));
       // Investment goods count through the amortization of the range, not when bought

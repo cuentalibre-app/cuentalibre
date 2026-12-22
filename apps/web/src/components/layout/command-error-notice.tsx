@@ -19,6 +19,9 @@ const MESSAGES: Record<string, string> = {
   get verifactu_stale() {
     return t("verifactu.stale");
   },
+  get invoice_collected() {
+    return t("verifactu.void.collected");
+  },
   get quarter_closed() {
     return t("common.commandErrorNotice.messages.quarterDateClosed");
   },
