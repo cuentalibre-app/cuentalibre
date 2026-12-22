@@ -83,7 +83,6 @@ describe("VERI*FACTU domestic F1 before numbering", () => {
   it.each([
     [{ series: "rectifying" }, "invoiceType"],
     [{ cashBasis: true, operationType: "reverseCharge", lines: [{ ...line, vatRate: 0 }] }, "regime"],
-    [{ rental: true }, "regime"],
     [{ lines: [{ ...line, surchargeRate: 0.052 }] }, "regime"],
     [{ lines: [{ ...line, vatRate: 0.05 }] }, "vatRate"],
     [{ lines: [{ ...line, unitPrice: 900_000_000_000 }] }, "amount"],
@@ -282,6 +281,43 @@ describe("VERI*FACTU classification", () => {
     expect(
       prepareVerifactuInvoice({ ...zero, cashBasis: true, operationType: "export" }, settings, client, today).problem,
     ).toBe("regime");
+  });
+  it.each([
+    ["business premises", {}, "S1", "11"],
+    ["business premises on cash basis", { cashBasis: true }, "S1", "07"],
+    ["a dwelling", { operationType: "exempt", lines: zero.lines }, "E1", "01"],
+    ["property abroad", { operationType: "notSubject", rentalLocation: "abroad", lines: zero.lines }, "N2", "01"],
+  ] as const)("classifies the rental of %s", (_, changes, qualification, regimeKey) => {
+    const sale = { ...invoice, rental: true, ...changes };
+    expect(prepareVerifactuInvoice(sale, settings, client, today).data).toMatchObject({ qualification, regimeKey });
+  });
+  it.each([
+    ["a national rate other than 21 %", { lines: [line, { ...line, vatRate: 0.1 }] }],
+    ["Spanish VAT on property abroad", { rentalLocation: "abroad" }],
+    ["an exemption on property abroad", { operationType: "exempt", rentalLocation: "abroad", lines: zero.lines }],
+    ["a reverse charge", { operationType: "reverseCharge", lines: zero.lines }],
+  ] as const)("rejects a rental with %s", (_, changes) => {
+    const sale = { ...invoice, rental: true, ...changes };
+    expect(prepareVerifactuInvoice(sale, settings, client, today)).toEqual({ problem: "rental" });
+  });
+  it("checks only the corrected lines when a substitution fixes a rental's VAT", () => {
+    const wrong = { ...line, vatRate: 0.1 };
+    const original = {
+      number: "F1",
+      issuedOn: "2026-03-01",
+      base: cents(10000),
+      vat: cents(1000),
+      surcharge: cents(0),
+      lineCount: 1,
+    };
+    const sale = {
+      ...invoice,
+      rental: true,
+      series: "rectifying",
+      rectification: { reason: "R1", method: "substitution" },
+      lines: [{ ...wrong, quantity: -1 }, line],
+    } as const;
+    expect(prepareVerifactuInvoice(sale, settings, client, today, original).data?.regimeKey).toBe("11");
   });
   it.each(["R1", "R2", "R3", "R4"] as const)("infers %s from a rectifying invoice", (reason) => {
     const original = {

@@ -66,7 +66,7 @@ Si usas cuentalibre en tu propio servidor, no hay planes de pago: lo usas gratis
 
 Cada negocio envía sus registros a la AEAT con su propio certificado. Si la función está disponible en tu cuentalibre, los propietarios y administradores pueden abrir **Datos de la empresa** y buscar **Certificado** en el apartado VERI*FACTU, junto al estado de la activación. Guarda primero el NIF de la empresa. Pulsa **Añadir certificado**, selecciona el archivo .p12 o .pfx, escribe su contraseña y pulsa **Instalar**. El NIF del titular o de la empresa representada debe coincidir con el de la ficha. Instalar el certificado por sí solo no activa los envíos.
 
-Antes de activar VERI*FACTU, comprueba qué facturas emites. Mientras esté activo, cuentalibre aún no permite emitir facturas de alquiler de inmuebles, a clientes varios ni con recargo de equivalencia: puedes guardarlas en borrador, pero no emitirlas. Tampoco admite otros regímenes especiales de IVA, salvo el criterio de caja.
+Antes de activar VERI*FACTU, comprueba qué facturas emites. Mientras esté activo, cuentalibre aún no permite emitir facturas a clientes varios ni con recargo de equivalencia: puedes guardarlas en borrador, pero no emitirlas. Tampoco admite otros regímenes especiales de IVA, salvo el criterio de caja.
 
 Si este año ya has emitido facturas con otro programa, crea antes una serie nueva en **Configuración › Facturas** y márcala por defecto. Así no repites números que ya has usado. Haz lo mismo si vas a seguir facturando con los dos.
 
