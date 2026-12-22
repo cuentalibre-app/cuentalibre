@@ -12,6 +12,7 @@ import {
   verifactuRecipientTaxId,
   validVerifactuName,
   prepareVerifactuInvoice,
+  saleOfGoods,
   verifactuAmounts,
   verifactuToday,
 } from "./verifactu";
@@ -183,6 +184,61 @@ describe("VERI*FACTU domestic F1 amounts", () => {
       { year: 2026, months: [0, 1, 2] },
     );
     expect(report.operations).toEqual([]);
+  });
+
+  it.each([
+    ["exempt", undefined, "E1", undefined, undefined],
+    ["notSubject", undefined, "N2", "120", undefined],
+    ["reverseCharge", undefined, "S2", "122", undefined],
+    ["export", undefined, "E2", "60", undefined],
+    ["intraEu", "700", "E5", "59", "E"],
+    ["intraEu", "705", "N2", "59", "S"],
+  ] as const)("matches %s (%s) with forms 303 and 349", (operationType, incomeType, qualification, box, key) => {
+    const lines = [
+      { ...line, unitPrice: 33.335, vatRate: 0 },
+      { ...line, quantity: 3, vatRate: 0 },
+    ];
+    const buyer =
+      operationType === "intraEu" ? { name: "Essai", country: "Francia", taxId: "40303265045" } : { ...client };
+    const sale = { ...invoice, lines, operationType, incomeType };
+    const totals = invoiceTotals(lines);
+    const data = prepareVerifactuInvoice(sale, settings, buyer, today).data!;
+    const record = verifactuAmounts(totals)!;
+    expect(data.qualification).toBe(qualification);
+    expect(record).toMatchObject({ total: totals.base, totalTax: 0 });
+
+    const common = { id: "sale", date: today, operation: operationType, rental: false, withholding: cents(0) };
+    const { boxes } = model303(
+      { sales: [{ ...common, rectifying: false, vatBreakdown: totals.vatBreakdown }], purchases: [] },
+      2026,
+      1,
+    );
+    for (const each of ["59", "60", "120", "122"])
+      expect(boxes[each] ?? 0, `box ${each}`).toBe(each === box ? record.total : 0);
+    expect(boxes["27"]).toBe(record.totalTax);
+    expect(boxes["150"] ?? 0).toBe(0);
+
+    const { operations } = model349(
+      [
+        {
+          ...common,
+          ...buyer,
+          side: "sale",
+          contactId: sale.clientId,
+          abroad: operationType === "intraEu",
+          goods: saleOfGoods(incomeType ?? "705"),
+          base: totals.base,
+          total: record.total,
+          withholdingRate: 0,
+          account: incomeType ?? "705",
+          cash: cents(0),
+        },
+      ],
+      { year: 2026, months: [0, 1, 2] },
+    );
+    expect(operations.map((o) => [o.key, `${o.code}${o.number}`, o.base])).toEqual(
+      key ? [[key, data.recipient.taxId, record.total]] : [],
+    );
   });
 
   it("marks the absolute macrodata threshold in cents", () => {
