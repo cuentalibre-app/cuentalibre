@@ -1,6 +1,6 @@
 {
-  "id": "b263015b-4137-4420-b1c9-5328de0d16dd",
-  "prevId": "48327858-86ed-4842-8268-cf7f9d088aa4",
+  "id": "6adc461e-817f-45ea-a19c-fa4736195f45",
+  "prevId": "b263015b-4137-4420-b1c9-5328de0d16dd",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4687,13 +4687,6 @@
         },
         "notified": {
           "name": "notified",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "sii": {
-          "name": "sii",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

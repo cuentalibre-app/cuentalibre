@@ -266,8 +266,7 @@ export function verifactuExit(today: string) {
   return today < verifactuDeadline ? null : today.slice(0, 4) + "-12-31";
 }
 
-export function issuanceMode(today: string, active: boolean, sii: boolean, exit: string | null, notified: boolean) {
-  if (sii) return "outside";
+export function issuanceMode(today: string, active: boolean, exit: string | null, notified: boolean) {
   if (active && !(exit && notified && today > exit)) return "adapted";
   return today < verifactuDeadline ? "legacy" : "blocked";
 }
