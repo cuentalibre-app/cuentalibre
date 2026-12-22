@@ -77,7 +77,9 @@ async function claim(db: Db, org: string, authority: Authority | null) {
       (state.nextAt && state.nextAt > new Date() && (pending.length < limit || state.batchEnd !== null))
     )
       return;
-    const uncertain = pending.find((r) => r.uncertain);
+    // A lost record that voids an invoice just goes out again: the AEAT keeps no trace of one it
+    // refused, and refuses the second if it took the first
+    const uncertain = pending.find((r) => r.uncertain && !r.data.voids);
     const rows = uncertain ? [uncertain] : pending;
     const data = rows.map((r) => r.data);
     let current;
@@ -272,7 +274,8 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
     const answers = response.results.map((result, i) => ({
       position: positions[i],
       result,
-      duplicate: result.code === "3000",
+      // Expected when voiding: the number is another invoice's
+      duplicate: result.code === "3000" && !data[i]!.voids,
     }));
     await tx.execute(sql`
       update ${records} as pending set result=answer.result, csv=coalesce(${response.csv},pending.csv),

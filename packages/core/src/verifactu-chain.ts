@@ -38,8 +38,9 @@ type HashFields = Pick<
   "issuer" | "number" | "issuedOn" | "invoiceType" | "totalTax" | "total" | "issuedAt"
 >;
 
-/** AEAT, hash specification §6. The amounts and timestamp must be identical to the XML. */
-export async function chainVerifactuInvoice(invoice: HashFields, previous: VerifactuLink | null) {
+/** AEAT, hash specification §6. The amounts and timestamp must be identical to the XML.
+ * A record that voids the invoice (RegistroAnulacion) names it with other fields and has no amounts. */
+export async function chainVerifactuInvoice(invoice: HashFields, previous: VerifactuLink | null, voids = false) {
   if (
     !invoice.number.trim() ||
     [...invoice.number].length > 60 ||
@@ -48,13 +49,18 @@ export async function chainVerifactuInvoice(invoice: HashFields, previous: Verif
   )
     throw new Error("Invalid VERI*FACTU invoice number");
   const generatedAt = verifactuTimestamp(invoice.issuedAt);
+  const suffix = voids ? "Anulada=" : "=";
   const input = [
-    "IDEmisorFactura=" + invoice.issuer.taxId,
-    "NumSerieFactura=" + invoice.number,
-    "FechaExpedicionFactura=" + verifactuDate(invoice.issuedOn),
-    "TipoFactura=" + invoice.invoiceType,
-    "CuotaTotal=" + verifactuAmount(invoice.totalTax),
-    "ImporteTotal=" + verifactuAmount(invoice.total),
+    "IDEmisorFactura" + suffix + invoice.issuer.taxId,
+    "NumSerieFactura" + suffix + invoice.number,
+    "FechaExpedicionFactura" + suffix + verifactuDate(invoice.issuedOn),
+    ...(voids
+      ? []
+      : [
+          "TipoFactura=" + invoice.invoiceType,
+          "CuotaTotal=" + verifactuAmount(invoice.totalTax),
+          "ImporteTotal=" + verifactuAmount(invoice.total),
+        ]),
     "Huella=" + (previous?.hash ?? ""),
     "FechaHoraHusoGenRegistro=" + generatedAt,
   ].join("&");

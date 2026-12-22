@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { FileDown, Pencil } from "lucide-react";
 import { quarterOfDate } from "@cuentalibre/core";
-import type { SalesDocument } from "@cuentalibre/contracts";
+import { countsAsInvoice, type SalesDocument } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@cuentalibre/ui/components/dialog";
@@ -170,7 +170,7 @@ export function SalesDocumentDialog({
           <TotalsList totals={documentTotals(printed)} />
         </DetailSection>
 
-        {isInvoice && (
+        {countsAsInvoice(current) && (
           <DetailSection title={t("sales.documentDetail.salesDocumentDialog.collections")}>
             <PaymentsTable
               payments={current.payments ?? []}
@@ -179,7 +179,7 @@ export function SalesDocumentDialog({
           </DetailSection>
         )}
 
-        {isInvoice && <LateInterest key={current.id} doc={current} />}
+        {countsAsInvoice(current) && <LateInterest key={current.id} doc={current} />}
 
         <AttachmentsSection attachments={current.attachments} />
 

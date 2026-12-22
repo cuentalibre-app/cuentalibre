@@ -9,6 +9,7 @@ import {
   verifactuPeriod,
   verifactuNeedsAttention,
   verifactuCorrection,
+  verifactuVoided,
   verifactuRecipientTaxId,
   validVerifactuName,
   prepareVerifactuInvoice,
@@ -316,7 +317,11 @@ describe("VERI*FACTU delivery", () => {
     expect(verifactuCorrection({ status: "AceptadoConErrores", code: "2004" }, false)).toBe("resend");
     expect(verifactuCorrection({ status, code: "1243" }, true)).toBe("resend");
     expect(verifactuCorrection({ status: "Correcto", code: "2004" }, false)).toBeUndefined();
-    for (const code of ["2000", "2005", "3000", "1176", "1108"])
+    expect(verifactuCorrection({ status, code: "3000" }, false)).toBe("void");
+    expect(verifactuVoided({ status, code: "3000" })).toBe(true);
+    expect(verifactuVoided({ status: "Correcto" })).toBe(true);
+    expect(verifactuVoided({ status, code: "1109" })).toBe(false);
+    for (const code of ["2000", "2005", "1176", "1108"])
       expect(verifactuCorrection({ status, code }, false)).toBeUndefined();
     expect([
       priorRejection(true),

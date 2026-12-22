@@ -14,7 +14,7 @@ export const verifactuStateSchema = z.object({
   /** The AEAT checker link the invoice's QR code encodes, fixed when the record was generated. */
   qrUrl: z.string(),
   hasResponse: z.boolean(),
-  status: z.enum(["pending", "accepted", "warnings", "rejected"]),
+  status: z.enum(["pending", "accepted", "warnings", "rejected", "voided"]),
   pause: z.enum(["authorization", "fault", "reconciling"]).optional(),
   code: z.string().optional(),
   description: z.string().optional(),
@@ -30,6 +30,8 @@ export const verifactuStateSchema = z.object({
         other: z.object({ country: z.string(), type: z.string() }).optional(),
       }),
       z.object({ target: z.literal("resend") }),
+      /** The AEAT holds another invoice with this number and date, so this one can only be voided. */
+      z.object({ target: z.literal("void") }),
     ])
     .optional(),
 });
@@ -49,6 +51,7 @@ export const correctVerifactuSchema = z.strictObject({
     }),
     /** The same data in a new record, for errors that don't come from the invoice. */
     z.strictObject({ resend: z.literal(true) }),
+    z.strictObject({ void: z.literal(true) }),
   ]),
 });
 export type CorrectVerifactu = z.infer<typeof correctVerifactuSchema>;

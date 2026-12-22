@@ -14,7 +14,14 @@ import {
   type Cents,
   type InvoiceLine,
 } from "@cuentalibre/core";
-import type { Contact, Expense, PurchaseInvoice, SalesDocument, SalesLine } from "@cuentalibre/contracts";
+import {
+  countsAsInvoice,
+  type Contact,
+  type Expense,
+  type PurchaseInvoice,
+  type SalesDocument,
+  type SalesLine,
+} from "@cuentalibre/contracts";
 import { deductibleOf, EXPENSE_STATUS, expenseStatus, payeeOf } from "@/features/purchases/expenses-model";
 import {
   assetCategoryLabel,
@@ -108,7 +115,7 @@ const describe = (lines: SalesLine[]) =>
 
 const issuedInvoices = (documents: SalesDocument[], range: DateRange) =>
   documents
-    .filter((d) => d.kind === "invoice" && inRange(d.issuedOn, range))
+    .filter((d) => countsAsInvoice(d) && inRange(d.issuedOn, range))
     .sort((a, b) => a.issuedOn.localeCompare(b.issuedOn) || (a.number ?? "").localeCompare(b.number ?? ""));
 
 const receivedInvoices = (purchases: PurchaseInvoice[], range: DateRange, assets: boolean) =>

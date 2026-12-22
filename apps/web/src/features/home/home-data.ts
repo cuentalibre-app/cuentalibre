@@ -23,7 +23,7 @@ import {
   type TaxBooks,
   type YearTotals,
 } from "@cuentalibre/core";
-import type { Expense, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
+import { countsAsInvoice, type Expense, type PurchaseInvoice, type SalesDocument } from "@cuentalibre/contracts";
 import { deductibleOf, payeeOf } from "@/features/purchases/expenses-model";
 import { deductible, supplierOf } from "@/features/purchases/purchases-model";
 import { clientOf, displayStatus, documentTotals } from "@/features/sales/sales-model";
@@ -137,9 +137,7 @@ export function buildHomeData(
   purchases: PurchaseInvoice[],
   otherExpenses: Expense[],
 ) {
-  const invoiceDocs = documents
-    .filter((d) => d.kind === "invoice")
-    .sort((a, b) => b.issuedOn.localeCompare(a.issuedOn));
+  const invoiceDocs = documents.filter(countsAsInvoice).sort((a, b) => b.issuedOn.localeCompare(a.issuedOn));
   const issued = invoiceDocs.map((d) => summarize(d, today));
   const books = toTaxBooks(documents, purchases, otherExpenses);
   const income = invoiceDocs.map((d): LedgerEntry => ({ date: d.issuedOn, ...documentTotals(d) }));

@@ -7,7 +7,13 @@ import {
   type TaxableSale,
   type TaxBooks,
 } from "@cuentalibre/core";
-import type { Expense, ExpenseType, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
+import {
+  countsAsInvoice,
+  type Expense,
+  type ExpenseType,
+  type PurchaseInvoice,
+  type SalesDocument,
+} from "@cuentalibre/contracts";
 import { deductibleOf } from "@/features/purchases/expenses-model";
 import { useFiledBoxes } from "@/features/closing/closing-store";
 import { useExpenses } from "@/features/purchases/expenses-store";
@@ -77,7 +83,7 @@ export function amortizationExpenses(doc: PurchaseInvoice): TaxableExpense[] {
 
 export function claimIncome(documents: SalesDocument[]) {
   return documents.flatMap((doc) =>
-    doc.kind === "invoice" ? lateIncome(doc.lateClaim).map((e) => ({ ...e, id: doc.id + "-" + e.id, doc })) : [],
+    countsAsInvoice(doc) ? lateIncome(doc.lateClaim).map((e) => ({ ...e, id: doc.id + "-" + e.id, doc })) : [],
   );
 }
 
@@ -86,7 +92,7 @@ export function toTaxBooks(documents: SalesDocument[], purchases: PurchaseInvoic
     recoveries: claimIncome(documents)
       .filter((e) => e.recovery)
       .map((e) => ({ date: e.date, amount: e.recovery })),
-    sales: documents.filter((d) => d.kind === "invoice").map(taxableSale),
+    sales: documents.filter(countsAsInvoice).map(taxableSale),
     purchases: purchases.map(taxablePurchase),
     expenses: [...expenses.map(taxableExpense), ...purchases.flatMap(amortizationExpenses)],
   };

@@ -124,7 +124,7 @@ export function parseResponse(xml: string, records: RecordData[], query = false)
   const wait = value(response, "TiempoEsperaEnvio");
   if (!/^\d{1,6}$/.test(wait)) invalid();
   const key = (taxId: string, number: string, date: string) => JSON.stringify([taxId, number, date]);
-  const lines = new Map<string, LineResult>();
+  const lines = new Map<string, LineResult & { operation: string }>();
   for (const line of response.children.filter((c) => c.uri === reply && c.name === "RespuestaLinea")) {
     const id = required(line, "IDFactura");
     const k = key(
@@ -132,13 +132,14 @@ export function parseResponse(xml: string, records: RecordData[], query = false)
       value(id, "NumSerieFactura", info),
       value(id, "FechaExpedicionFactura", info),
     );
-    if (lines.has(k) || value(required(line, "Operacion"), "TipoOperacion", info) !== "Alta") invalid();
-    lines.set(k, lineResult(line));
+    if (lines.has(k)) invalid();
+    lines.set(k, { ...lineResult(line), operation: value(required(line, "Operacion"), "TipoOperacion", info) });
   }
   if (lines.size !== records.length) invalid();
   const results = records.map((r) => {
     const k = key(r.issuer.taxId, r.number, verifactuDate(r.issuedOn));
-    const result = lines.get(k) ?? invalid();
+    const { operation, ...result } = lines.get(k) ?? invalid();
+    if (operation !== (r.voids ? "Anulacion" : "Alta")) invalid();
     lines.delete(k);
     return result;
   });

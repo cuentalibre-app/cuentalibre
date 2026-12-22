@@ -110,7 +110,8 @@
       "pending": "Pendiente",
       "accepted": "Aceptada",
       "warnings": "Aceptada con errores",
-      "rejected": "Rechazada"
+      "rejected": "Rechazada",
+      "voided": "Anulada"
     },
     "attention_one": "VERI*FACTU · 1 factura por revisar",
     "attention_other": "VERI*FACTU · {{count}} facturas por revisar",
@@ -139,9 +140,22 @@
     "review": {
       "warnings": "La factura está registrada en la AEAT, pero el registro tiene un error que no puedes corregir desde aquí. Escribe a {{email}} antes de rectificarla.",
       "rejected": "La AEAT ha rechazado el registro y la factura no consta allí. No la vuelvas a emitir. Escribe a {{email}} para resolverlo.",
-      "duplicate": "La AEAT ya tiene otra factura tuya con este número y esta fecha, y no ha registrado esta. Suele pasar si usas la misma numeración en otro programa: crea una serie distinta para las próximas facturas. Escribe a {{email}} para resolver esta."
+      "duplicate": "La AEAT ya tiene otra factura tuya con este número y esta fecha, y no ha registrado esta. Suele pasar si usas la misma numeración en otro programa: crea una serie distinta para las próximas facturas.",
+      "voided": "La factura está anulada en cuentalibre, pero la AEAT no ha aceptado el registro de anulación. Escribe a {{email}} para resolverlo."
     },
     "resend": "Volver a enviar",
+    "void": {
+      "question": "¿Es la misma venta que ya facturaste con el otro programa?",
+      "reissue": "No, emitir con otro número",
+      "void": "Sí, anular",
+      "collected": "Elimina antes los cobros de esta factura.",
+      "title": "¿Anular la factura {{number}}?",
+      "sameSale": "Seguirá en la lista con su número, pero no contará en tus ingresos ni en tus impuestos. Si llevas la contabilidad en cuentalibre, esta venta dejará de aparecer en tus libros. No se puede deshacer.",
+      "otherSale": "Seguirá en la lista con su número, pero no contará en tus ingresos ni en tus impuestos. Después podrás emitir una factura nueva con los mismos datos: elige otra serie y, si ya enviaste esta al cliente, mándale la nueva. No se puede deshacer.",
+      "confirm": "Anular factura",
+      "sending": "La factura está anulada. El registro de anulación se enviará a la AEAT automáticamente.",
+      "done": "La factura está anulada y no cuenta en tus ingresos ni en tus impuestos."
+    },
     "foreignId": "Número fiscal",
     "support": {
       "contact": "Contactar con soporte",

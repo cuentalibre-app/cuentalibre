@@ -56,15 +56,17 @@ export const salesStore = {
     syncDocumentStock(issued, before && before.kind !== invoice.kind ? before.kind : origin);
   },
 
-  correct(doc: SalesDocument, changes: CorrectVerifactu["changes"]) {
+  /** Settles once the server has answered. */
+  async correct(doc: SalesDocument, changes: CorrectVerifactu["changes"]) {
     if (!doc.verifactu?.correction) return;
     const {
       id,
       verifactu: { revision },
     } = doc;
-    void documents.write(
+    await documents.write(
       {
         ...doc,
+        ...("void" in changes && { status: "voided" as const }),
         // The invoice names the corrected recipient, like the record sent to the AEAT
         ...("recipient" in changes && doc.issued
           ? { issued: { ...doc.issued, client: { ...doc.issued.client, ...changes.recipient } } }
@@ -79,6 +81,13 @@ export const salesStore = {
       },
       [{ type: "correctVerifactu", id, revision, changes }],
     );
+  },
+  /** Voids an invoice the AEAT refused as a duplicate. Answers whether the server took it: only then does it give its stock back. */
+  async voidInvoice(doc: SalesDocument) {
+    await salesStore.correct(doc, { void: true });
+    const voided = documents.get(doc.id)?.status === "voided";
+    if (voided) releaseDocumentStock(doc);
+    return voided;
   },
   remove: (id: string) => {
     const doc = documents.get(id);

@@ -1,3 +1,4 @@
+import { countsAsInvoice } from "@cuentalibre/contracts";
 import { useMemo } from "react";
 import { model347 } from "@cuentalibre/core";
 import { useExpenses } from "@/features/purchases/expenses-store";
@@ -39,7 +40,7 @@ export function useFormsInUse(): (year: number) => FormsInUse {
         withholdings: yearPurchases.some((p) => !p.rental && purchaseTotals(p).withholding !== 0),
         rentals: yearPurchases.some((p) => p.rental) || expenses.some((e) => inYear(e.date) && e.rental),
         intraEu:
-          documents.some((d) => d.kind === "invoice" && inYear(d.issuedOn) && d.operationType === "intraEu") ||
+          documents.some((d) => countsAsInvoice(d) && inYear(d.issuedOn) && d.operationType === "intraEu") ||
           yearPurchases.some((p) => p.operationType === "intraEu"),
         thirdParties: model347(party.ops, year, party.excludedFrom347).declared.length > 0,
       };

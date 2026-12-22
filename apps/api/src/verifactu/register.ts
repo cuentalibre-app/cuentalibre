@@ -11,7 +11,7 @@ import { ApiError } from "../errors";
 import { enqueue } from "../outbox/outbox";
 import type { Tx } from "../db/client";
 import { salesDocument, verifactuFlow, verifactuRecord as records } from "../db/schema";
-import type { RegisterVerifactuInvoice } from "../sync/sales";
+import { voidInvoice, type RegisterVerifactuInvoice } from "../sync/sales";
 import { authorize, enrollment, mode } from "./activation";
 import { denied, type Authority } from "./authority";
 import { makeRecord } from "./record";
@@ -38,6 +38,7 @@ async function append(
   invoice: VerifactuInvoice,
   revision: number,
   correction?: "X" | "N" | "S",
+  voids?: true,
 ) {
   const { installation, verificationId } = await authorize(
     tx,
@@ -69,6 +70,7 @@ async function append(
     installation,
     prev ? { taxId: prev.issuer.taxId, number: prev.number, issuedOn: prev.issuedOn, hash: prev.hash } : null,
     correction,
+    voids,
   );
   await tx
     .insert(records)
@@ -81,7 +83,8 @@ async function append(
  * A correction appends one link and keeps the previous response. A recipient
  * correction also rewrites the invoice's frozen client, so the invoice and the
  * record the AEAT holds name the same recipient. A resend repeats the same data
- * with the current time. Only records the AEAT has not
+ * with the current time. An invoice whose number another one holds at the AEAT is
+ * voided, here and with its own record. Only records the AEAT has not
  * accepted cleanly can be corrected, so an accepted invoice never changes.
  */
 export async function registerCorrection(
@@ -101,6 +104,7 @@ export async function registerCorrection(
     throw new ApiError(409, "verifactu_stale", "The record is missing, pending or already corrected.");
   const { data, result } = prior;
   const target = verifactuCorrection(result, !!data.recipient.other);
+  const voids = "void" in changes || data.voids;
   const issuerName = "issuerName" in changes ? changes.issuerName : data.issuer.name;
   const { other } = data.recipient;
   const recipient =
@@ -112,8 +116,8 @@ export async function registerCorrection(
         }
       : data.recipient;
   const allowed =
-    "resend" in changes
-      ? target === "resend"
+    "resend" in changes || "void" in changes
+      ? target === ("resend" in changes ? "resend" : "void") && !("void" in changes && data.voids)
       : "issuerName" in changes
         ? target === "issuer" && validVerifactuName(issuerName) && issuerName !== data.issuer.name
         : target === "recipient" &&
@@ -128,13 +132,15 @@ export async function registerCorrection(
     recipient,
     issuedAt: new Date(),
   };
+  if ("void" in changes) await voidInvoice(tx, organizationId, id);
   await append(
     tx,
     authority,
     organizationId,
     invoice,
     revision + 1,
-    priorRejection(result.status === "Incorrecto", data.correction),
+    voids ? undefined : priorRejection(result.status === "Incorrecto", data.correction),
+    voids,
   );
   if ("recipient" in changes)
     await tx

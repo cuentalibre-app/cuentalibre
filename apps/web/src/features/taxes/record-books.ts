@@ -8,7 +8,13 @@ import {
   type RecordBook,
   type RecordBookEntries,
 } from "@cuentalibre/core";
-import type { EconomicActivity, Expense, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
+import {
+  countsAsInvoice,
+  type EconomicActivity,
+  type Expense,
+  type PurchaseInvoice,
+  type SalesDocument,
+} from "@cuentalibre/contracts";
 import { payeeOf } from "@/features/purchases/expenses-model";
 import { assetOf, purchaseTotals, supplierOf } from "@/features/purchases/purchases-model";
 import { clientOf } from "@/features/sales/sales-model";
@@ -76,7 +82,7 @@ export function recordBookEntries(
     recoveries: claimIncome(documents)
       .filter((e) => e.recovery)
       .map((e) => ({ date: e.date, amount: e.recovery, client: clientOf(e.doc), number: e.doc.number ?? "" })),
-    sales: documents.filter((d) => d.kind === "invoice").map(incomeEntry),
+    sales: documents.filter(countsAsInvoice).map(incomeEntry),
     purchases: purchases.map(purchaseEntry),
     expenses: [...expenses.map(expenseEntry), ...purchases.flatMap(amortizationEntries)],
     investments: purchases.filter((p) => p.asset).map(investmentEntry),

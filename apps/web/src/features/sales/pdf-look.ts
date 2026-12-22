@@ -156,6 +156,7 @@ export function pdfFormat(locale: DocumentLocale): PdfFormat {
 export interface PdfLabels {
   kinds: Record<SalesKind, string>;
   rectifyingInvoice: string;
+  voidedInvoice: string;
   /** "Número de factura". */
   numberOf: Record<SalesKind, string>;
   date: string;
@@ -207,6 +208,7 @@ export const PDF_LABELS: Record<string, PdfLabels> = {
   es: {
     kinds: { invoice: "Factura", draft: "Factura borrador", quote: "Presupuesto", deliveryNote: "Albarán" },
     rectifyingInvoice: "Factura rectificativa",
+    voidedInvoice: "Factura anulada",
     numberOf: {
       invoice: "Número de factura",
       draft: "Número de borrador",
@@ -259,6 +261,7 @@ export const PDF_LABELS: Record<string, PdfLabels> = {
   ca: {
     kinds: { invoice: "Factura", draft: "Factura esborrany", quote: "Pressupost", deliveryNote: "Albarà" },
     rectifyingInvoice: "Factura rectificativa",
+    voidedInvoice: "Factura anul·lada",
     numberOf: {
       invoice: "Número de factura",
       draft: "Número d'esborrany",
@@ -311,6 +314,7 @@ export const PDF_LABELS: Record<string, PdfLabels> = {
   gl: {
     kinds: { invoice: "Factura", draft: "Factura borrador", quote: "Orzamento", deliveryNote: "Albará" },
     rectifyingInvoice: "Factura rectificativa",
+    voidedInvoice: "Factura anulada",
     numberOf: {
       invoice: "Número de factura",
       draft: "Número de borrador",
@@ -363,6 +367,7 @@ export const PDF_LABELS: Record<string, PdfLabels> = {
   eu: {
     kinds: { invoice: "Faktura", draft: "Faktura zirriborroa", quote: "Aurrekontua", deliveryNote: "Albarana" },
     rectifyingInvoice: "Faktura zuzentzailea",
+    voidedInvoice: "Faktura baliogabetua",
     numberOf: {
       invoice: "Faktura zenbakia",
       draft: "Zirriborro zenbakia",
@@ -415,6 +420,7 @@ export const PDF_LABELS: Record<string, PdfLabels> = {
   en: {
     kinds: { invoice: "Invoice", draft: "Draft invoice", quote: "Quote", deliveryNote: "Delivery note" },
     rectifyingInvoice: "Corrective invoice",
+    voidedInvoice: "Voided invoice",
     numberOf: {
       invoice: "Invoice number",
       draft: "Draft number",
@@ -467,6 +473,7 @@ export const PDF_LABELS: Record<string, PdfLabels> = {
   de: {
     kinds: { invoice: "Rechnung", draft: "Rechnungsentwurf", quote: "Angebot", deliveryNote: "Lieferschein" },
     rectifyingInvoice: "Korrekturrechnung",
+    voidedInvoice: "Stornierte Rechnung",
     numberOf: {
       invoice: "Rechnungsnummer",
       draft: "Entwurfsnummer",
@@ -519,6 +526,7 @@ export const PDF_LABELS: Record<string, PdfLabels> = {
   fr: {
     kinds: { invoice: "Facture", draft: "Brouillon de facture", quote: "Devis", deliveryNote: "Bon de livraison" },
     rectifyingInvoice: "Facture rectificative",
+    voidedInvoice: "Facture annulée",
     numberOf: {
       invoice: "Numéro de facture",
       draft: "Numéro de brouillon",

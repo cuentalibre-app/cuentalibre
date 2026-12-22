@@ -117,7 +117,8 @@ function render(stored: SalesDocument, sample?: { client: Contact; options: Prin
   };
 
   paintPaper(s);
-  s.qrEnd = drawVerifactuQr(s, stored.verifactu?.qrUrl);
+  // On a voided invoice the AEAT would answer for the other one with its number
+  s.qrEnd = drawVerifactuQr(s, stored.status === "voided" ? undefined : stored.verifactu?.qrUrl);
   s.y = drawLogo(s);
   HEADERS[s.style.family](s);
   drawLines(s);
@@ -194,6 +195,7 @@ function newPage(s: Sheet) {
 
 /** "Factura", "Factura rectificativa", "Presupuesto"… */
 function kindName({ doc, t }: Sheet) {
+  if (doc.status === "voided") return t.voidedInvoice;
   return doc.series === "rectifying" ? t.rectifyingInvoice : t.kinds[doc.kind];
 }
 

@@ -8,14 +8,42 @@ export const escapeXml = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\r", "&#13;");
 export const field = (name: string, value: string) => `<sf:${name}>${escapeXml(value)}</sf:${name}>`;
 export const person = ({ name, taxId }: RecordData["issuer"]) => field("NombreRazon", name) + field("NIF", taxId);
-const id = (taxId: string, number: string, issuedOn: string) =>
-  field("IDEmisorFactura", taxId) + field("NumSerieFactura", number) + field("FechaExpedicionFactura", date(issuedOn));
+const id = (taxId: string, number: string, issuedOn: string, suffix = "") =>
+  field("IDEmisorFactura" + suffix, taxId) +
+  field("NumSerieFactura" + suffix, number) +
+  field("FechaExpedicionFactura" + suffix, date(issuedOn));
 
-function registration(r: RecordData) {
-  const { previous, system, recipient, rectified } = r;
+/** How every record ends: its place in the chain, the system that made it and its fingerprint. */
+function trace(r: RecordData) {
+  const { previous, system } = r;
   const chain = previous
     ? `<sf:RegistroAnterior>${id(previous.taxId, previous.number, previous.issuedOn)}${field("Huella", previous.hash)}</sf:RegistroAnterior>`
     : field("PrimerRegistro", "S");
+  return `<sf:Encadenamiento>${chain}</sf:Encadenamiento>
+ <sf:SistemaInformatico>${person(r.producer)}
+ ${field("NombreSistemaInformatico", system.name)}${field("IdSistemaInformatico", system.id)}${field("Version", system.version)}
+ ${field("NumeroInstalacion", r.installation)}
+ <sf:TipoUsoPosibleSoloVerifactu>S</sf:TipoUsoPosibleSoloVerifactu>
+ <sf:TipoUsoPosibleMultiOT>S</sf:TipoUsoPosibleMultiOT>
+ ${field("IndicadorMultiplesOT", r.multiple ? "S" : "N")}</sf:SistemaInformatico>
+ ${field("FechaHoraHusoGenRegistro", r.generatedAt)}
+ <sf:TipoHuella>01</sf:TipoHuella>${field("Huella", r.hash)}`;
+}
+
+/** Voids an invoice the AEAT refused to register. SinRegistroPrevio is what protects the other
+ * invoice with the same number: without it, this would void the one the AEAT does hold. */
+function voiding(r: RecordData) {
+  return `<lr:RegistroFactura><sf:RegistroAnulacion>
+ <sf:IDVersion>1.0</sf:IDVersion>
+ <sf:IDFactura>${id(r.issuer.taxId, r.number, r.issuedOn, "Anulada")}</sf:IDFactura>
+ ${field("SinRegistroPrevio", "S")}
+ ${trace(r)}
+ </sf:RegistroAnulacion></lr:RegistroFactura>`;
+}
+
+function registration(r: RecordData) {
+  if (r.voids) return voiding(r);
+  const { recipient, rectified } = r;
   const recipientId = recipient.other
     ? `<sf:IDOtro>${field("CodigoPais", recipient.other.country)}${field("IDType", recipient.other.type)}${field("ID", recipient.taxId)}</sf:IDOtro>`
     : field("NIF", recipient.taxId);
@@ -50,15 +78,7 @@ function registration(r: RecordData) {
  <sf:Destinatarios><sf:IDDestinatario>${field("NombreRazon", recipient.name)}${recipientId}</sf:IDDestinatario></sf:Destinatarios>
  <sf:Desglose>${details}</sf:Desglose>
  ${field("CuotaTotal", amount(r.totalTax))}${field("ImporteTotal", amount(r.total))}
- <sf:Encadenamiento>${chain}</sf:Encadenamiento>
- <sf:SistemaInformatico>${person(r.producer)}
- ${field("NombreSistemaInformatico", system.name)}${field("IdSistemaInformatico", system.id)}${field("Version", system.version)}
- ${field("NumeroInstalacion", r.installation)}
- <sf:TipoUsoPosibleSoloVerifactu>S</sf:TipoUsoPosibleSoloVerifactu>
- <sf:TipoUsoPosibleMultiOT>S</sf:TipoUsoPosibleMultiOT>
- ${field("IndicadorMultiplesOT", r.multiple ? "S" : "N")}</sf:SistemaInformatico>
- ${field("FechaHoraHusoGenRegistro", r.generatedAt)}
- <sf:TipoHuella>01</sf:TipoHuella>${field("Huella", r.hash)}
+ ${trace(r)}
  </sf:RegistroAlta></lr:RegistroFactura>`;
 }
 

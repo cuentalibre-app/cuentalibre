@@ -29,16 +29,17 @@ import {
   type WithholdingKind,
   viesCheckIsCurrent,
 } from "@cuentalibre/core";
-import type {
-  Contact,
-  IncomeType,
-  InvoiceSeries,
-  InvoiceSeriesDefinition,
-  NoteBlock,
-  RentalLocation,
-  SalesDocument,
-  SalesKind,
-  SalesLine,
+import {
+  countsAsInvoice,
+  type Contact,
+  type IncomeType,
+  type InvoiceSeries,
+  type InvoiceSeriesDefinition,
+  type NoteBlock,
+  type RentalLocation,
+  type SalesDocument,
+  type SalesKind,
+  type SalesLine,
 } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import {
@@ -184,9 +185,10 @@ type AfterSave = "list" | "edit" | "send";
 /**
  * A copy of a rectifying invoice by substitution is a new invoice like the one
  * it issued: its original is already rectified, so it can't be replaced again.
+ * A voided one no longer rectifies it, and its copy takes its place.
  */
 const copiesSubstitution = (base: SalesDocument | undefined, isCopy: boolean, rectify: boolean) =>
-  isCopy && !rectify && base?.kind === "invoice" && base.rectification?.method === "substitution";
+  isCopy && !rectify && base && countsAsInvoice(base) && base.rectification?.method === "substitution";
 
 /**
  * Invoices and drafts keep the series they have; a new one, a rectifying one,
@@ -457,7 +459,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   };
   /** Whether another invoice already rectifies this one: then only by differences, as the server checks. */
   const alreadyRectified = (id: string) =>
-    salesStore.all().some((d) => d.kind === "invoice" && d.rectifiesId === id && d.id !== existing?.id);
+    salesStore.all().some((d) => countsAsInvoice(d) && d.rectifiesId === id && d.id !== existing?.id);
   const methods = RECTIFICATION_METHODS.map((o) =>
     o.value === "substitution" && rectified && alreadyRectified(rectified.id) ? { ...o, disabled: true } : o,
   );
@@ -502,7 +504,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
   const rectifiable = salesStore
     .all()
-    .filter((d) => d.kind === "invoice" && d.series === "normal" && d.id !== existing?.id);
+    .filter((d) => countsAsInvoice(d) && d.series === "normal" && d.id !== existing?.id);
   const title = existing
     ? `${config.singular} ${existing.number ?? t("sales.salesForm.title.withoutNumber")}`
     : rectify

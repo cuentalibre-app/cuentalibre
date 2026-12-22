@@ -1,3 +1,4 @@
+import { countsAsInvoice } from "@cuentalibre/contracts";
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
@@ -73,7 +74,7 @@ function useIncomeDocuments(year: number, lastMonth: number): DocumentGroup[] {
               amounts: [e.recovery, cents(0)],
             })),
           ...documents
-            .filter((d) => d.kind === "invoice" && within(d.issuedOn))
+            .filter((d) => countsAsInvoice(d) && within(d.issuedOn))
             .map((d) => {
               const totals = documentTotals(d);
               return {

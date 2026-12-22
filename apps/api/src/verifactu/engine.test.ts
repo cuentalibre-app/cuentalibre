@@ -455,12 +455,80 @@ it.each([
   expect(await dispatch(db, id, cloud)).toBe("answered");
   const states = (await workspace(user)).salesDocuments.map((d) => [d.number, d.verifactu]);
   expect(Object.fromEntries(states)["2026-0001"]).toMatchObject({ status: "rejected", code: "3000" });
-  expect(Object.fromEntries(states)["2026-0001"]).not.toHaveProperty("correction.target");
+  expect(Object.fromEntries(states)["2026-0001"]).toMatchObject({ correction: { target: "void" } });
   expect(Object.fromEntries(states)["2026-0002"]).toMatchObject({ status: "accepted" });
   await ready();
   send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0003"));
   expect(await dispatch(db, id, cloud)).toBe("answered");
   expect((await chain()).every((r) => r.answeredAt)).toBe(true);
+});
+
+it("voids an invoice whose number another one holds, without asking the AEAT to void that one", async () => {
+  const { id, user, cloud, scope, issue, send, ready, chain, buyer } = await setup();
+  const actor = { ...scope, authority: cloud };
+  const invoice = async (number: string) => (await workspace(user)).salesDocuments.find((d) => d.number === number)!;
+  const update = (changes: object) =>
+    applyCommands(db, scope, [{ type: "update", entity: "salesDocuments", id: first.id, changes: { ...changes } }]);
+  const voidIt = (revision: number) =>
+    applyCommands(db, actor, [{ type: "correctVerifactu", id: first.id, revision, changes: { void: true } }]);
+  const original = document(buyer.id);
+  await issue(original);
+  const first = (await chain())[0]!.data;
+  await expect(voidIt(0)).rejects.toMatchObject({ code: "verifactu_stale" });
+  send.mockResolvedValueOnce(duplicate);
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  await ready();
+  send.mockResolvedValueOnce(consultation({ hash: "B".repeat(64), installation: "other" }));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect((await invoice("2026-0001")).verifactu).toMatchObject({ status: "rejected", correction: { target: "void" } });
+
+  // Its collections would count without it
+  await update({ payments: [{ id: newId(), date: "2026-10-05", amount: 100, paymentMethodId: "transfer" }] });
+  await expect(voidIt(0)).rejects.toMatchObject({ code: "invoice_collected" });
+  await update({ payments: [] });
+  await voidIt(0);
+  expect(await invoice("2026-0001")).toMatchObject({ status: "voided", verifactu: { status: "pending", revision: 1 } });
+  await expect(
+    update({ payments: [{ id: newId(), date: "2026-10-05", amount: 100, paymentMethodId: "transfer" }] }),
+  ).rejects.toThrow("voided");
+  await update({ privateNotes: "Repetida" });
+  expect((await invoice("2026-0001")).status).toBe("voided");
+  await expect(issue(document(buyer.id, { series: "rectifying", rectifiesId: original.id }))).rejects.toThrow(
+    "rectifiesId",
+  );
+  // The number stays taken, and the chain goes on from the record that voids
+  await issue();
+  const rows = await chain();
+  expect(rows.map((r) => [r.data.number, r.data.voids])).toEqual([
+    ["2026-0001", undefined],
+    ["2026-0001", true],
+    ["2026-0002", undefined],
+  ]);
+  expect(rows[1]!.data.previous?.hash).toBe(first.hash);
+  expect(rows[2]!.data.previous?.hash).toBe(rows[1]!.data.hash);
+
+  // The first attempt is lost: it goes out again as it was, with nothing to look up
+  send.mockRejectedValueOnce(new Error("network"));
+  await ready();
+  expect(await dispatch(db, id, cloud)).toBe("interrupted");
+  await ready();
+  send.mockResolvedValueOnce(consultation().replaceAll("2026-0001", "2026-0002"));
+  expect(await dispatch(db, id, cloud)).toBe("absent");
+  const line = /<tikR:RespuestaLinea>[\s\S]*<\/tikR:RespuestaLinea>/;
+  const refused = duplicate.replace(">Alta<", ">Anulacion<");
+  const reply = refused.replace(line, (own) => own + line.exec(accepted)![0].replace("2026-0001", "2026-0002"));
+  expect(() => parseResponse(duplicate, [rows[1]!.data])).toThrow();
+  send.mockResolvedValueOnce(reply);
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  const sent = send.mock.lastCall![0];
+  expect(sent).toMatch(
+    /<sf:RegistroAnulacion>[\s\S]*<sf:NumSerieFacturaAnulada>2026-0001<[\s\S]*<sf:SinRegistroPrevio>S<[\s\S]*<\/sf:RegistroAnulacion>/,
+  );
+  expect((await chain()).every((r) => r.answeredAt)).toBe(true);
+  expect(await invoice("2026-0001")).toMatchObject({ status: "voided", verifactu: { status: "voided" } });
+  expect((await invoice("2026-0001")).verifactu).not.toHaveProperty("correction.target");
+  expect((await invoice("2026-0002")).verifactu).toMatchObject({ status: "accepted" });
+  await expect(voidIt(1)).rejects.toMatchObject({ code: "verifactu_correction" });
 });
 
 it("does not retry a denied request under the same verification, even after the clock advances", async () => {

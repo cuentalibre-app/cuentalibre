@@ -29,6 +29,8 @@ export async function makeRecord(
   installation: Installation,
   previous: VerifactuLink | null,
   correction?: "X" | "S" | "N",
+  /** A record that voids the invoice (RegistroAnulacion) instead of registering it. */
+  voids?: true,
 ) {
   const { issuedAt, ...fields } = invoice;
   return {
@@ -36,7 +38,8 @@ export async function makeRecord(
     ...installation,
     system,
     correction,
-    ...(await chainVerifactuInvoice(invoice, previous)),
+    voids,
+    ...(await chainVerifactuInvoice(invoice, previous, voids)),
     qrUrl: verifactuQrUrl(invoice, installation.environment),
   };
 }
