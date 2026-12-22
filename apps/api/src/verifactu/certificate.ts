@@ -17,8 +17,10 @@ export function certificateConfig(env: Env) {
   const { VERIFACTU_CERTIFICATE_KEY: key } = env;
   if (!key || (env.STRIPE_SECRET_KEY && !cloudProducer(env))) return null;
   const url = new URL(env.WEB_ORIGIN);
-  if (url.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
-    throw new Error("Certificate management requires HTTPS");
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  // Development against the AEAT's test environment may use a local name such as cuentalibre.local
+  const trial = env.NODE_ENV === "development" && env.VERIFACTU_ENV === "test";
+  if (url.protocol !== "https:" && !local && !trial) throw new Error("Certificate management requires HTTPS");
   if (key === env.BETTER_AUTH_SECRET) throw new Error("Use a separate certificate encryption key");
   return { key: Buffer.from(key, "base64"), environment: env.VERIFACTU_ENV };
 }
