@@ -1,7 +1,7 @@
-import { checkSpanishTaxId, type VerifactuEnvironment } from "@cuentalibre/core";
+import type { VerifactuEnvironment } from "@cuentalibre/core";
 import { ApiError } from "../errors";
 import type { Tx } from "../db/client";
-import { system, type Producer, type Installation } from "./record";
+import type { Producer, Installation } from "./record";
 
 /** A server-side credential handle. No keys or credentials are part of the sync protocol. */
 export interface Credential {
@@ -13,36 +13,23 @@ export interface Credential {
   send: (xml: string) => Promise<string>;
 }
 
-export interface Activation {
-  exit?: string | null;
-  /** Changes each time the business activates. */
-  verificationId: string;
-  organizationId: string;
-  issuer: string;
-  activeFrom: Date;
-  suspended: boolean;
-  installation: string;
-  multiple: boolean;
-  declaration: {
-    id: string;
-    producer: Producer;
-    version: string;
-    systemId: string;
-    systemName: string;
-  };
+/** The installation's signed declaration for the running version. */
+export interface Declaration {
+  id: string;
+  producer: Producer;
 }
 
-type Lookup<T> = (tx: Tx, organizationId: string) => Promise<T | null>;
-
-/** Supplied only by trusted server configuration and the stores of activations, certificates and declarations. */
+/** Supplied only by trusted server configuration and the stores of certificates and declarations. */
 export interface Authority {
   deployment: Installation["deployment"];
   environment: VerifactuEnvironment;
-  activation: Lookup<Activation>;
-  declaration?: Lookup<Activation["declaration"]>;
-  producer: (tx: Tx) => Promise<Producer | null>;
+  /** Null until the producer signs the running version with its current details. */
+  declaration: (tx: Tx) => Promise<Declaration | null>;
   /** The business's own certificate. Nothing else may authenticate its requests. */
-  certificate: Lookup<{ organizationId: string; credential: Credential; fingerprint: string }>;
+  certificate: (
+    tx: Tx,
+    organizationId: string,
+  ) => Promise<{ organizationId: string; credential: Credential; fingerprint: string } | null>;
 }
 
 export class AuthorityError extends ApiError {
@@ -68,48 +55,4 @@ export async function issuerCredential(tx: Tx, authority: Authority, organizatio
   )
     denied();
   return stored;
-}
-
-export async function authorize(tx: Tx, authority: Authority, organizationId: string, issuer: string, at: Date) {
-  const active = await authority.activation(tx, organizationId);
-  if (
-    !active ||
-    active.organizationId !== organizationId ||
-    active.issuer !== issuer ||
-    !active.verificationId ||
-    active.suspended ||
-    !(active.activeFrom <= at)
-  )
-    denied();
-  const { credential, fingerprint } = await issuerCredential(tx, authority, organizationId, issuer);
-  const producer = await authority.producer(tx);
-  const d = active.declaration;
-  if (
-    !producer ||
-    !producer.name.trim() ||
-    producer.name.length > 120 ||
-    !producer.address.trim() ||
-    !checkSpanishTaxId(producer.taxId).valid ||
-    !active.installation.trim() ||
-    active.installation.length > 100 ||
-    !d.id ||
-    d.systemId !== system.id ||
-    d.systemName !== system.name ||
-    d.version !== system.version ||
-    d.producer.taxId !== producer.taxId ||
-    d.producer.name !== producer.name ||
-    d.producer.address !== producer.address
-  )
-    denied();
-  const installation: Installation = {
-    deployment: authority.deployment,
-    installation: active.installation,
-    multiple: active.multiple,
-    declarationId: d.id,
-    producer,
-    environment: authority.environment,
-  };
-  // Replacing the certificate counts as a new verification, so it clears an AEAT denial
-  const verificationId = `${active.verificationId}/${fingerprint}`;
-  return { installation, credential, verificationId, exit: active.exit };
 }

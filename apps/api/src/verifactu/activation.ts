@@ -13,9 +13,9 @@ import type { Tx } from "../db/client";
 import { activation as table, verifactuFlow, verifactuRecord } from "../db/schema";
 import { readSettings } from "../sync/settings";
 import { ApiError } from "../errors";
-import { authorize, AuthorityError, denied, issuerCredential, type Authority, type Activation } from "./authority";
+import { AuthorityError, denied, issuerCredential, type Authority } from "./authority";
 import { resume } from "./flow";
-import { system } from "./record";
+import type { Installation } from "./record";
 
 export const tenant = (id: string) => eq(table.organizationId, id);
 export async function enrollment(tx: Tx, id: string) {
@@ -37,32 +37,32 @@ export function mode(row: Row | undefined) {
   return issuanceMode(verifactuToday(new Date()), !!row?.activeFrom, row?.exit ?? null, !!row?.notified);
 }
 
-/** The current declaration is supplied by the trusted installation, never the request. */
-export function storedActivation(a: Authority): Authority["activation"] {
-  return async (tx, id): Promise<Activation | null> => {
-    const row = await enrollment(tx, id);
-    if (!row?.activeFrom) return null;
-    const d = await a.declaration?.(tx, id);
-    if (
-      !row.verificationId ||
-      !d ||
-      d.id !== row.declarationId ||
-      row.environment !== a.environment ||
-      !(await currentIdentity(tx, row))
-    )
-      denied();
-    return {
-      organizationId: id,
-      issuer: row.issuer,
-      activeFrom: row.activeFrom,
-      verificationId: row.verificationId,
-      installation: id,
-      multiple: true,
-      suspended: false,
-      declaration: d,
-      exit: row.exit,
-    };
+/** Everything a record or a delivery needs, read on every use: nothing sends once any of it changes. */
+export async function authorize(tx: Tx, a: Authority, id: string, issuer: string, at: Date) {
+  const row = await enrollment(tx, id);
+  const declaration = await a.declaration(tx);
+  if (
+    !row?.activeFrom ||
+    !(row.activeFrom <= at) ||
+    !row.verificationId ||
+    !declaration ||
+    declaration.id !== row.declarationId ||
+    row.environment !== a.environment ||
+    row.issuer !== issuer ||
+    !(await currentIdentity(tx, row))
+  )
+    denied();
+  const { credential, fingerprint } = await issuerCredential(tx, a, id, issuer);
+  const installation: Installation = {
+    deployment: a.deployment,
+    installation: id,
+    multiple: true,
+    declarationId: declaration.id,
+    producer: declaration.producer,
+    environment: a.environment,
   };
+  // Replacing the certificate counts as a new verification, so it clears an AEAT denial
+  return { installation, credential, verificationId: `${row.verificationId}/${fingerprint}`, exit: row.exit };
 }
 
 export async function status(tx: Tx, id: string, a: Authority): Promise<ActivationStatus> {
@@ -74,8 +74,8 @@ async function evaluate(tx: Tx, id: string, a: Authority) {
   const current = await identity(tx, id);
   const { issuer, region } = current;
   const row = await enrollment(tx, id);
-  const declaration = await a.declaration?.(tx, id);
-  const declared = !!declaration && declaration.version === system.version;
+  const declaration = await a.declaration(tx);
+  const declared = !!declaration;
   const same = !!row && matches(row, current) && row.environment === a.environment;
   const [flow] = await tx.select().from(verifactuFlow).where(eq(verifactuFlow.organizationId, id));
   const now = new Date();

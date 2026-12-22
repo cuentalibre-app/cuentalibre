@@ -1,24 +1,22 @@
 import { activationActionSchema, activationStatusSchema } from "@cuentalibre/contracts";
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../context";
 import { errorContent } from "../errors";
-import { requireOrganization, requireSession, requireWritable, readOnlyError, scopeOf } from "../middleware";
+import {
+  requireAdministrator,
+  requireOrganization,
+  requireSession,
+  requireWritable,
+  readOnlyError,
+  scopeOf,
+} from "../middleware";
 import { applyCommands } from "../sync/write";
 import { changeActivation, status } from "../verifactu/activation";
 import { denied } from "../verifactu/authority";
 import { verifyIssuer } from "../verifactu/census";
 
 export function activationRoutes(origin: string) {
-  const guard = createMiddleware<AppEnv>(async (c, next) => {
-    if (
-      !["owner", "admin"].includes(c.get("role")) ||
-      (c.req.method !== "GET" && c.req.header("origin") !== new URL(origin).origin)
-    )
-      denied();
-    c.header("Cache-Control", "private, no-store");
-    await next();
-  });
+  const guard = requireAdministrator(origin);
   const common = {
     path: "/verifactu/activation",
     tags: ["Settings"],

@@ -2,7 +2,14 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { newId, substitutionLines } from "@cuentalibre/core";
-import { censusCheck, session, outbox as jobs, verifactuFlow as flow, verifactuRecord as records } from "../db/schema";
+import {
+  activation,
+  censusCheck,
+  session,
+  outbox as jobs,
+  verifactuFlow as flow,
+  verifactuRecord as records,
+} from "../db/schema";
 import { loadEnv } from "../env";
 import { RetryLater } from "../outbox/worker";
 import { applyCommands, lockOrganization } from "../sync/write";
@@ -12,8 +19,7 @@ import { AuthorityError, type Authority, type Credential } from "./authority";
 import { checkCensus } from "./census";
 import { deliveryHandler } from "./worker";
 import { dispatch } from "./dispatch";
-import { system } from "./record";
-import { recordWriter, registerCorrection } from "./register";
+import { registerCorrection } from "./register";
 import { parseResponse } from "./response";
 import { namespace, soap, submission } from "./xml";
 
@@ -59,41 +65,42 @@ const producer = { name: "Fabricante de prueba", taxId: "B12345674", address: "C
 const period = { validFrom: new Date(0), validUntil: new Date("2100-01-01") };
 const sellerId = "50123456Q";
 
-async function setup() {
+/** A business with a certificate, a declared installation and, unless told otherwise, VERI*FACTU active. */
+async function setup({ active = true } = {}) {
   const user = await issuer();
   const id = user.organizationId;
   const buyer = client();
-  const activation = {
-    verificationId: newId(),
-    organizationId: id,
-    issuer: sellerId,
-    activeFrom: new Date(0),
-    suspended: false,
-    installation: id,
-    multiple: true,
-    declaration: {
-      id: newId(),
-      producer,
-      systemId: system.id,
-      systemName: system.name,
-      version: String(system.version),
-    },
-  };
+  const declaration = { id: newId(), producer };
   const send = vi.fn<Credential["send"]>().mockResolvedValue(accepted);
   const credential: Credential = { holder: sellerId, environment: "test", send, ...period };
   const certificate = { organizationId: id, credential, fingerprint: "first" };
   const cloud: Authority = {
     deployment: "cloud",
     environment: "test",
-    activation: async () => activation,
-    producer: async () => activation.declaration.producer,
+    declaration: async () => declaration,
     certificate: async () => certificate,
   };
   const self: Authority = { ...cloud, deployment: "selfHosted" };
   const scope = { organizationId: id, userId: null };
   await applyCommands(db, scope, [{ type: "create", entity: "clients", data: buyer }]);
+  const enrolled = {
+    revision: newId(),
+    issuer: sellerId,
+    name: "Martín Sanz Lucía",
+    region: "peninsula",
+    environment: "test",
+    requestedBy: user.email,
+    verificationId: newId(),
+    activeFrom: new Date(0),
+    declarationId: declaration.id,
+  };
+  if (active) await db.insert(activation).values({ ...enrolled, organizationId: id });
+  const enroll = (changes: Partial<typeof activation.$inferInsert>) =>
+    db.update(activation).set(changes).where(eq(activation.organizationId, id));
+  const suspend = () => enroll({ verificationId: null });
+  const restore = () => enroll(enrolled);
   const issue = (data = document(buyer.id), authority: Authority = cloud) =>
-    applyCommands(db, { ...scope, registerVerifactu: recordWriter(authority) }, [{ type: "issue", data }]);
+    applyCommands(db, { ...scope, authority }, [{ type: "issue", data }]);
   const chain = () => db.select().from(records).where(eq(records.organizationId, id)).orderBy(records.position);
   const receipts = chain;
   const ready = () =>
@@ -105,7 +112,10 @@ async function setup() {
     user,
     id,
     buyer,
-    activation,
+    declaration,
+    enroll,
+    suspend,
+    restore,
     credential,
     certificate,
     send,
@@ -120,11 +130,11 @@ async function setup() {
 }
 
 it("serializes concurrent issuance, protects registered documents and commits nothing on failure", async () => {
-  const { issue, activation, user, buyer, chain, receipts, scope } = await setup();
-  activation.declaration.version = "older";
+  const { issue, cloud, declaration, user, buyer, chain, receipts, scope } = await setup();
+  cloud.declaration = async () => null;
   await expect(issue()).rejects.toThrow("authorization");
   expect((await workspace(user)).salesDocuments).toHaveLength(0);
-  activation.declaration.version = system.version;
+  cloud.declaration = async () => declaration;
   await Promise.all([issue(), issue(), issue()]);
   const rows = await chain();
   expect(rows.map((r) => [r.position, r.data.number, r.data.previous?.hash])).toEqual([
@@ -195,7 +205,7 @@ it("matches reordered replies by fiscal ID, saves each result and honors flow co
 });
 
 it("retries the frozen record after a lost response, rechecking the certificate and its replacement", async () => {
-  const { id, cloud, send, issue, credential, certificate, activation, chain, ready, receipts } = await setup();
+  const { id, cloud, send, issue, credential, certificate, declaration, chain, ready, receipts } = await setup();
   await issue();
   send.mockRejectedValueOnce(new Error("network"));
   expect(await dispatch(db, id, cloud)).toBe("interrupted");
@@ -214,7 +224,7 @@ it("retries the frozen record after a lost response, rechecking the certificate 
   const renewed = vi.fn<Credential["send"]>().mockResolvedValue(duplicate);
   certificate.credential = { ...credential, send: renewed };
   certificate.fingerprint = "renewed";
-  activation.declaration.producer = { ...producer, name: "New company" };
+  declaration.producer = { ...producer, name: "New company" };
   expect(await dispatch(db, id, cloud)).toBe("answered");
   expect(renewed.mock.calls[0]![0]).toContain("<sf:Incidencia>S</sf:Incidencia>");
   expect(renewed.mock.calls[0]![0]).toContain(producer.name);
@@ -339,19 +349,18 @@ it("rejects foreign, incomplete or malformed receipts and chains corrections as 
   expect(submission([rows[1]!.data])).toContain("Corrected &amp; checked");
 });
 
-it("blocks premature or suspended issuance, missing producers, mismatched credentials and oversized batches", async () => {
-  const { issue, activation, cloud, credential, chain, send } = await setup();
+it("blocks premature or suspended issuance, foreign declarations, mismatched credentials and oversized batches", async () => {
+  const { issue, enroll, suspend, restore, declaration, cloud, credential, chain, send } = await setup();
   expect(loadEnv({}).VERIFACTU_ENV).toBe("production");
   expect(() => loadEnv({ VERIFACTU_ENV: "off" })).toThrow();
-  activation.activeFrom = new Date("2100-01-01");
+  await enroll({ activeFrom: new Date("2100-01-01") });
   await expect(issue()).rejects.toThrow("authorization");
-  activation.activeFrom = new Date(0);
-  activation.suspended = true;
+  await suspend();
   await expect(issue()).rejects.toThrow("authorization");
-  activation.suspended = false;
-  cloud.producer = async () => null;
+  await restore();
+  cloud.declaration = async () => ({ ...declaration, id: newId() });
   await expect(issue()).rejects.toThrow("authorization");
-  cloud.producer = async () => producer;
+  cloud.declaration = async () => declaration;
   credential.environment = "production";
   await expect(issue()).rejects.toThrow("authorization");
   credential.environment = "test";
@@ -367,7 +376,7 @@ it("blocks premature or suspended issuance, missing producers, mismatched creden
 });
 
 it("suspends in flight, retains the receipt and reconciles before sending the next invoice", async () => {
-  const { id, user, activation, certificate, send, issue, ready, chain, receipts, cloud } = await setup();
+  const { id, user, suspend, restore, certificate, send, issue, ready, chain, receipts, cloud } = await setup();
   await issue();
   const first = (await chain())[0]!.data;
   send.mockImplementationOnce(async () => {
@@ -384,9 +393,9 @@ it("suspends in flight, retains the receipt and reconciles before sending the ne
   await ready();
   expect(await dispatch(db, id, cloud)).toBe("suspended");
   cloud.certificate = async () => certificate;
-  activation.suspended = true;
+  await suspend();
   expect(await dispatch(db, id, cloud)).toBe("suspended");
-  activation.suspended = false;
+  await restore();
   await issue();
   send.mockResolvedValueOnce(consultation(first));
   expect(await dispatch(db, id, cloud)).toBe("answered");
@@ -418,7 +427,7 @@ it("keeps a duplicate pending until the exact fingerprint is confirmed and prese
 });
 
 it("does not retry a denied request under the same verification, even after the clock advances", async () => {
-  const { id, cloud, issue, send, ready, activation, chain } = await setup();
+  const { id, cloud, issue, send, ready, enroll, chain } = await setup();
   await issue();
   send.mockResolvedValueOnce(fault.replace("Invalid header", "[4112]"));
   expect(await dispatch(db, id, cloud)).toBe("suspended");
@@ -426,7 +435,7 @@ it("does not retry a denied request under the same verification, even after the 
   expect(await dispatch(db, id, cloud)).toBe("suspended");
   expect(send).toHaveBeenCalledOnce();
   await expect(issue()).rejects.toThrow("authorization");
-  activation.verificationId = newId();
+  await enroll({ verificationId: newId() });
   send.mockResolvedValueOnce(consultation((await chain())[0]!.data));
   expect(await dispatch(db, id, cloud)).toBe("answered");
 });
@@ -643,8 +652,7 @@ it("blocks issuer changes outside an issuer rejection and never changes the chai
 });
 
 it("checks the census before activation and rechecks the certificate on cache hits", async () => {
-  const { cloud, id, credential, buyer } = await setup();
-  cloud.activation = async () => null;
+  const { cloud, id, credential, buyer } = await setup({ active: false });
   const census = vi.fn(async (xml: string) =>
     xml.replaceAll("VNifV2Ent", "VNifV2Sal").replace("</Nombre>", "</Nombre><Resultado>Identificado</Resultado>"),
   );
@@ -682,10 +690,10 @@ it.each(["cloud", "self"] as const)(
 );
 
 it("suspends an activated business on an AEAT denial until its certificate is replaced", async () => {
-  const { storedActivation, status, changeActivation } = await import("./activation");
-  const a = await setup();
+  const { status, changeActivation } = await import("./activation");
+  const a = await setup({ active: false });
   const authority = a.cloud;
-  authority.activation = storedActivation(authority);
+  authority.declaration = async () => null;
   const state = () => status(db, a.id, authority);
   const change = async (action: "activate" | "exit") => {
     const { issuer, region, organizationId, revision } = await state();
@@ -701,7 +709,7 @@ it("suspends an activated business on an AEAT denial until its certificate is re
   };
   expect(await state()).toMatchObject({ state: "inactive", declared: false, ready: false });
   await expect(change("activate")).rejects.toThrow("authorization");
-  authority.declaration = async () => a.activation.declaration;
+  authority.declaration = async () => a.declaration;
   authority.certificate = async () => null;
   expect(await state()).toMatchObject({ declared: true, ready: false });
   await expect(change("activate")).rejects.toThrow("authorization");
@@ -736,15 +744,12 @@ it("keeps the exit date and incident in a single voluntary submission header", a
 });
 
 it("enforces the session, origin, tenant and saved identity on local activation and trial exit", async () => {
-  const { storedActivation } = await import("./activation");
   const { createApp } = await import("../app");
   const { createAuth } = await import("../auth");
   const { signUp, createOrganization, storage, env, accountMailer } = await import("../test/harness");
   const { send, ISSUER_PROFILE } = await import("../test/sync");
-  const a = await setup();
+  const a = await setup({ active: false });
   const authority = a.self;
-  authority.activation = storedActivation(authority);
-  authority.declaration = async () => a.activation.declaration;
   const app = createApp({ db, env, authority, auth: createAuth(db, env, accountMailer), storage, mailer: null });
   const user = await signUp("Test", app);
   const org = await createOrganization(user, "Local");
@@ -793,11 +798,9 @@ it("checks issuer identity with production VNifV2 only and refuses unidentified 
 });
 
 it("only applies the scheduled exit after a real submission carries the year-end date", async () => {
-  const { storedActivation, status, changeActivation, issuance } = await import("./activation");
-  const a = await setup();
+  const { status, changeActivation, issuance } = await import("./activation");
+  const a = await setup({ active: false });
   const authority = a.self;
-  authority.activation = storedActivation(authority);
-  authority.declaration = async () => a.activation.declaration;
   const state = () => status(db, a.id, authority);
   const change = async (action: "activate" | "exit") => {
     const { issuer, region, organizationId, revision } = await state();
@@ -860,9 +863,9 @@ it("flags records sent past the AEAT's margin behind a crashed batch or a suspen
 
     await a.issue();
     await a.ready();
-    a.activation.suspended = true;
+    await a.suspend();
     expect(await dispatch(db, a.id, a.cloud)).toBe("suspended");
-    a.activation.suspended = false;
+    await a.restore();
     at(600);
     a.send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0004"));
     expect(await dispatch(db, a.id, a.cloud)).toBe("answered");
@@ -873,11 +876,9 @@ it("flags records sent past the AEAT's margin behind a crashed batch or a suspen
 });
 
 it("resumes pending deliveries as soon as the business reactivates", async () => {
-  const { storedActivation, status, changeActivation } = await import("./activation");
-  const a = await setup();
+  const { status, changeActivation } = await import("./activation");
+  const a = await setup({ active: false });
   const authority = a.cloud;
-  authority.activation = storedActivation(authority);
-  authority.declaration = async () => a.activation.declaration;
   const activate = async () => {
     const { issuer, region, organizationId, revision } = await status(db, a.id, authority);
     const input = { issuer, region, organizationId, revision, action: "activate" as const };
@@ -910,4 +911,54 @@ it("resumes pending deliveries as soon as the business reactivates", async () =>
   expect(await pause()).toBeUndefined();
   await run(await job());
   expect(a.send).toHaveBeenCalledOnce();
+});
+
+it("uses the assigned number, server identities and VAT frozen from the stored precision", async () => {
+  const { id, user, buyer, issue, chain } = await setup();
+  // At six decimals the stored unit price becomes 1.005 and rounds to 101 cents.
+  const data = document(buyer.id, { lines: [line({ unitPrice: 1.0049999 })] });
+  await issue(data);
+  const [invoice] = (await workspace(user)).salesDocuments;
+  const { totals, issuedAt } = invoice!.issued!;
+  expect(totals.base).toBe(101);
+  const [record] = await chain();
+  expect(Math.floor(Date.parse(record!.data.generatedAt) / 1000)).toBe(Math.floor(Date.parse(issuedAt!) / 1000));
+  expect(record!.data).toMatchObject({
+    id: data.id,
+    number: "2026-0001",
+    issuer: { name: "Martín Sanz Lucía", taxId: sellerId },
+    recipient: { name: buyer.name, taxId: buyer.taxId },
+    installation: id,
+    multiple: true,
+    deployment: "cloud",
+    environment: "test",
+    producer,
+    invoiceType: "F1",
+    breakdown: totals.vatBreakdown,
+    totalTax: totals.vat,
+    total: 122,
+  });
+});
+
+it("leaves drafts and imports alone and rolls back a failed registration without a gap", async () => {
+  const { user, buyer, scope, cloud, declaration, issue, chain } = await setup();
+  const draft = document(buyer.id);
+  await applyCommands(db, { ...scope, authority: cloud }, [
+    { type: "create", entity: "salesDocuments", data: draft },
+    { type: "issue", data: document(buyer.id, { cashBasis: true }), number: "2026-0005" },
+  ]);
+  const before = await workspace(user);
+  await expect(issue({ ...draft, rental: true })).rejects.toMatchObject({
+    code: "invalid_document",
+    message: expect.stringContaining("regime"),
+  });
+  cloud.declaration = async () => {
+    throw new Error("record write failed");
+  };
+  await expect(issue(draft)).rejects.toThrow("record write failed");
+  expect(await workspace(user)).toEqual(before);
+  expect(await chain()).toHaveLength(0);
+  cloud.declaration = async () => declaration;
+  await issue(draft);
+  expect((await chain()).map((r) => r.data.number)).toEqual(["2026-0006"]);
 });

@@ -12,11 +12,22 @@ import { enqueue } from "../outbox/outbox";
 import type { Tx } from "../db/client";
 import { salesDocument, verifactuFlow, verifactuRecord as records } from "../db/schema";
 import type { RegisterVerifactuInvoice } from "../sync/sales";
-import { authorize, denied, type Authority } from "./authority";
+import { authorize, enrollment, mode } from "./activation";
+import { denied, type Authority } from "./authority";
 import { makeRecord } from "./record";
 
-/** applyCommands holds the organization's numbering lock through commit. */
-export function recordWriter(authority: Authority): RegisterVerifactuInvoice {
+/**
+ * What registers a new invoice, or undefined while the business issues outside VERI*FACTU.
+ * applyCommands holds the organization's numbering lock through commit.
+ */
+export async function recordWriter(
+  tx: Tx,
+  organizationId: string,
+  authority: Authority | null | undefined,
+): Promise<RegisterVerifactuInvoice | undefined> {
+  const policy = mode(await enrollment(tx, organizationId));
+  if (policy === "legacy") return undefined;
+  if (policy === "blocked" || !authority) denied();
   return (tx, organizationId, invoice) => append(tx, authority, organizationId, invoice, 0);
 }
 

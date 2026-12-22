@@ -1,4 +1,3 @@
-import { enrollment, mode, invalidateIdentity } from "../verifactu/activation";
 import {
   ENTITY_ROLES,
   type Change,
@@ -7,38 +6,31 @@ import {
   type RecordEntity,
   type SyncCommand,
 } from "@cuentalibre/contracts";
-
-import { denied, type Authority } from "../verifactu/authority";
-import { recordWriter, registerCorrection } from "../verifactu/register";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client";
-import { verifactuFlow, changeLog, type LoggedEntity } from "../db/schema";
+import { changeLog, type LoggedEntity } from "../db/schema";
 import { closeQuarter, reopenQuarter } from "./closing";
 import { createContact, deleteContact, updateContact, type StoredContact } from "./contacts";
 import { createExpense, deleteExpense, updateExpense } from "./expenses";
 import { createPlain, deletePlain, loggedAs, PLAIN_ENTITIES, updatePlain } from "./plain";
 import { createPurchaseInvoice, deletePurchaseInvoice, updatePurchaseInvoice } from "./purchases";
 import { changesFor, type RecordRef } from "./read";
-import {
-  createSalesDocument,
-  deleteSalesDocument,
-  issueInvoice,
-  updateSalesDocument,
-  type RegisterVerifactuInvoice,
-} from "./sales";
+import { createSalesDocument, deleteSalesDocument, issueInvoice, updateSalesDocument } from "./sales";
 import { saveSettings } from "./settings";
+import { invalidateIdentity } from "../verifactu/activation";
+import { denied, type Authority } from "../verifactu/authority";
+import { recordWriter, registerCorrection } from "../verifactu/register";
 import type { ViesChecks } from "../vies";
 
 export interface Scope {
   organizationId: string;
   /** Null for work the server does by itself. */
   userId: string | null;
-  /** Server-side record writer for an enabled organization. Never part of a command. */
+  /** What VERI*FACTU records are signed and sent with. Never part of a command. */
   authority?: Authority | null;
   /** Private operation under the same lock as issuance, never serialized into the change feed. */
   activationChange?: (tx: Tx) => Promise<void>;
   certificateChange?: (tx: Tx) => Promise<void>;
-  registerVerifactu?: RegisterVerifactuInvoice;
 }
 
 /**
@@ -92,26 +84,8 @@ async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: Vie
       await registerCorrection(tx, scope.authority, organizationId, command);
       return [{ entity: "sales_document", id: command.id }];
     case "issue": {
-      const authority = scope.authority;
-      const row = !command.number ? await enrollment(tx, organizationId) : undefined;
-      const policy = mode(row);
-      if (!command.number && policy === "blocked") denied();
-      const active = !command.number && authority && (await authority.activation(tx, organizationId));
-      const writer = active && authority ? recordWriter(authority) : scope.registerVerifactu;
-      if (row?.activeFrom && policy === "adapted" && !writer) denied();
-      // Losing the provider must not silently take an existing chain out of VERI*FACTU.
-      if (
-        !writer &&
-        !(row && !row.activeFrom && policy === "legacy") &&
-        !command.number &&
-        (
-          await tx
-            .select({ id: verifactuFlow.organizationId })
-            .from(verifactuFlow)
-            .where(eq(verifactuFlow.organizationId, organizationId))
-        ).length
-      )
-        denied();
+      // An import already has its number and was issued outside this system.
+      const writer = command.number ? undefined : await recordWriter(tx, organizationId, scope.authority);
       await issueInvoice(tx, organizationId, command.data, command.number, viesChecks, writer);
       return [{ entity: "sales_document", id: command.data.id }];
     }

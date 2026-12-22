@@ -1,23 +1,14 @@
 import { certificateStatusSchema } from "@cuentalibre/contracts";
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../context";
 import { ApiError, errorContent } from "../errors";
-import { requireOrganization, requireSession, scopeOf } from "../middleware";
+import { requireAdministrator, requireOrganization, requireSession, scopeOf } from "../middleware";
 import { applyCommands } from "../sync/write";
 import { resumeIfActive } from "../verifactu/activation";
 import { certificateConfig, certificateStatus, prepareCertificate, storeCertificate } from "../verifactu/certificate";
 
 export function certificateRoutes(config: NonNullable<ReturnType<typeof certificateConfig>>, origin: string) {
-  const guard = createMiddleware<AppEnv>(async (c, next) => {
-    if (
-      !["owner", "admin"].includes(c.get("role")) ||
-      (c.req.method !== "GET" && c.req.header("origin") !== new URL(origin).origin)
-    )
-      throw new ApiError(403, "forbidden", "Business administrator session required.");
-    c.header("Cache-Control", "private, no-store");
-    await next();
-  });
+  const guard = requireAdministrator(origin);
   const common = {
     path: "/verifactu/certificate",
     tags: ["Settings"],
