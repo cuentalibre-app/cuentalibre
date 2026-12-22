@@ -1,4 +1,4 @@
-import { enrollment, mode, invalidateIdentity, currentIdentity } from "../verifactu/activation";
+import { enrollment, mode, invalidateIdentity } from "../verifactu/activation";
 import {
   ENTITY_ROLES,
   type Change,
@@ -95,15 +95,13 @@ async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: Vie
       const authority = scope.authority;
       const row = !command.number ? await enrollment(tx, organizationId) : undefined;
       const policy = mode(row);
-      if (!command.number && (policy === "blocked" || (row?.sii && !(await currentIdentity(tx, row))))) denied();
-      const active =
-        !command.number && policy !== "outside" && authority && (await authority.activation(tx, organizationId));
+      if (!command.number && policy === "blocked") denied();
+      const active = !command.number && authority && (await authority.activation(tx, organizationId));
       const writer = active && authority ? recordWriter(authority) : scope.registerVerifactu;
       if (row?.activeFrom && policy === "adapted" && !writer) denied();
       // Losing the provider must not silently take an existing chain out of VERI*FACTU.
       if (
         !writer &&
-        policy !== "outside" &&
         !(row && !row.activeFrom && policy === "legacy") &&
         !command.number &&
         (

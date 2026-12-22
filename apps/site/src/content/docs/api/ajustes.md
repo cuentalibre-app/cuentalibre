@@ -94,7 +94,7 @@ Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el
 
 En instalaciones configuradas, solo el propietario o un administrador con sesión puede gestionar el alta desde **Datos de la empresa**. Las claves de API no dan acceso a estas operaciones.
 
-- `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región y el estado (`inactive`, `active`, `suspended`, `scheduled` u `outside`). `ready` indica si se puede activar: hace falta un certificado vigente con el NIF del emisor y la declaración de la versión (`declared`).
+- `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región y el estado (`inactive`, `active`, `suspended` o `scheduled`). `ready` indica si se puede activar: hace falta un certificado vigente con el NIF del emisor y la declaración de la versión (`declared`).
 - `POST /v1/verifactu/activation` requiere el origen de la aplicación y los valores actuales de `organizationId`, `revision`, `issuer` y `region`. La acción `activate` confirma la emisión a partir de la próxima factura. `exit` solicita la baja. La respuesta tiene la misma forma que la consulta.
 
 Si la AEAT no acepta el certificado se devuelve `400 certificate_rejected`. Si el censo no identifica al emisor, `400 issuer_unidentified`. Si no responde, `503 census_unavailable`. El rechazo de autorización `403 verifactu_unauthorized` puede impedir la emisión antes de asignar número. Ante un rechazo 4112 de la AEAT hay que sustituir el certificado.
