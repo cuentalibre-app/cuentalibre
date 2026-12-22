@@ -1,7 +1,13 @@
 import { t } from "@/i18n";
 import { useMemo } from "react";
 import { cents, saleOfGoods, partyKey, SPAIN, sumBy, WITHHOLDING_RATES, type PartyOperation } from "@cuentalibre/core";
-import type { Contact, Expense, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
+import {
+  countsAsInvoice,
+  type Contact,
+  type Expense,
+  type PurchaseInvoice,
+  type SalesDocument,
+} from "@cuentalibre/contracts";
 import { useContacts } from "@/features/contacts/contacts-store";
 import { useExpenses } from "@/features/purchases/expenses-store";
 import { PURCHASES_PATH, purchaseTotals } from "@/features/purchases/purchases-model";
@@ -130,7 +136,7 @@ export function usePartyBooks(): PartyBooks {
   return useMemo(() => {
     const contacts = new Map([...clients, ...suppliers].map((c) => [c.id, c]));
     const cash = new Set(paymentMethods.filter((m) => m.type === "cash").map((m) => m.id));
-    const issued = documents.filter((d) => d.kind === "invoice");
+    const issued = documents.filter(countsAsInvoice);
     const ops = [
       ...issued.map((d) => fromSale(d, contacts, cash)),
       ...purchases.map((p) => fromPurchase(p, contacts, cash)),

@@ -211,12 +211,13 @@ export type VerifactuInvoice = NonNullable<ReturnType<typeof prepareVerifactuInv
 const resendable = ["1112", "1241", "1243", "1256", "1288", "2004"];
 
 /** What the user can do about an AEAT answer (tikeV1.0/cont/ws/errores.properties):
- * fix an identity or send the record again. Anything else needs support, because the
- * same data would fail again. Changing the issuer NIF would change the invoice key and
- * its chain. */
+ * fix an identity, send the record again, or void an invoice whose number and date the
+ * AEAT already holds for another one. Anything else needs support, because the same data
+ * would fail again. Changing the issuer NIF would change the invoice key and its chain. */
 export function verifactuCorrection(result: { status: string; code?: string; description?: string }, foreign: boolean) {
   if (result.status === "Correcto" || !result.code) return;
   if (resendable.includes(result.code)) return "resend";
+  if (result.status === "Incorrecto" && result.code === "3000") return "void";
   if (result.status === "Incorrecto" && result.code === "1282") return "issuer";
   if (["1109", "1110", "1123"].includes(result.code)) {
     if (/SistemaInformatico|Tercero|Generador|Representante/i.test(result.description ?? "")) return;
@@ -225,6 +226,15 @@ export function verifactuCorrection(result: { status: string; code?: string; des
   }
   if (foreign) return ["1103", "1121", "1222", "1239"].includes(result.code) ? "recipient" : undefined;
   if (["1109", "1110", "1123", "1149", "1193", "1239", "2001"].includes(result.code)) return "recipient";
+}
+
+/**
+ * What came of voiding an invoice the AEAT never registered. The record says so
+ * (SinRegistroPrevio), and the AEAT refuses it because another invoice holds that number
+ * and date: the other one stays as it was and ours was never there, so it is settled.
+ */
+export function verifactuVoided(result: { status: string; code?: string }) {
+  return result.status !== "Incorrecto" || result.code === "3000" || result.code === "3001";
 }
 
 export function validVerifactuName(name: string) {
@@ -243,6 +253,7 @@ export function verifactuPeriod(invoice: { issuedOn: string; operationOn?: strin
 export function verifactuNeedsAttention(record: { status: string; generatedAt: string; pause?: string }, now: number) {
   return (
     record.status !== "accepted" &&
+    record.status !== "voided" &&
     (record.status !== "pending" ||
       (!!record.pause && record.pause !== "reconciling") ||
       now - Date.parse(record.generatedAt) >= 60 * 60 * 1000)

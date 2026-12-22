@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { verifactuCorrection } from "@cuentalibre/core";
+import { verifactuCorrection, verifactuVoided } from "@cuentalibre/core";
 import type { VerifactuState } from "@cuentalibre/contracts";
 import type { Tx } from "../db/client";
 import { verifactuFlow as flow, verifactuRecord as records } from "../db/schema";
@@ -13,6 +13,7 @@ export async function invoiceStates(tx: Tx, org: string, ids?: string[]) {
       qrUrl: sql<string>`${records.data}->>'qrUrl'`,
       recipient: sql<typeof records.$inferSelect.data.recipient>`${records.data}->'recipient'`,
       issuerName: sql<string>`${records.data}->'issuer'->>'name'`,
+      voids: sql<boolean | null>`(${records.data}->>'voids')::boolean`,
       hasResponse: records.hasResponse,
       result: records.result,
       csv: records.csv,
@@ -28,14 +29,17 @@ export async function invoiceStates(tx: Tx, org: string, ids?: string[]) {
   return new Map(
     rows.map((r): [string, VerifactuState] => {
       const { result, revision, generatedAt, qrUrl, recipient } = r;
-      const target = result && r.answeredAt && verifactuCorrection(result, !!recipient.other);
+      const voided = !!r.voids && !!result && verifactuVoided(result);
+      const target = result && r.answeredAt && !voided && verifactuCorrection(result, !!recipient.other);
       const status = !r.answeredAt
         ? "pending"
-        : result?.status === "Correcto"
-          ? "accepted"
-          : result?.status === "AceptadoConErrores"
-            ? "warnings"
-            : "rejected";
+        : voided
+          ? "voided"
+          : result?.status === "Correcto"
+            ? "accepted"
+            : result?.status === "AceptadoConErrores"
+              ? "warnings"
+              : "rejected";
       return [
         r.id,
         {
@@ -61,7 +65,7 @@ export async function invoiceStates(tx: Tx, org: string, ids?: string[]) {
               ? { target, name: r.issuerName }
               : target === "recipient"
                 ? { target, ...recipient }
-                : target === "resend"
+                : target
                   ? { target }
                   : undefined,
         },

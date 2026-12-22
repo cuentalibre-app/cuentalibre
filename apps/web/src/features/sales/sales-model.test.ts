@@ -1,8 +1,16 @@
 import type { SalesDocument } from "@cuentalibre/contracts";
 import { reversedLine, substitutionLines } from "@cuentalibre/core";
 import { describe, expect, it } from "vitest";
+import { toTaxBooks } from "@/features/taxes/tax-books";
 import { initialSalesDocuments } from "@/mocks/sales";
-import { documentTotals, isFullyRectified, linesToRectify, originalToRectify, printedDocument } from "./sales-model";
+import {
+  displayStatus,
+  documentTotals,
+  isFullyRectified,
+  linesToRectify,
+  originalToRectify,
+  printedDocument,
+} from "./sales-model";
 
 const original = initialSalesDocuments.find((d) => d.kind === "invoice" && d.series === "normal" && !d.supplies)!;
 const corrected = [{ ...original.lines[0]!, id: "corrected", unitPrice: 10 }];
@@ -30,6 +38,22 @@ describe("printedDocument", () => {
     const differences = { ...substitution, rectification: { reason: "R4" as const, method: "differences" as const } };
     expect(printedDocument(differences, original)).toBe(differences);
     expect(printedDocument(original, undefined)).toBe(original);
+  });
+});
+
+describe("a voided invoice", () => {
+  const voided: SalesDocument = { ...original, status: "voided", dueOn: "2020-01-01" };
+
+  it("is never overdue, can't be rectified and leaves the books", () => {
+    expect(displayStatus(voided, new Date())).toBe("voided");
+    expect(originalToRectify(voided, [voided])).toBeUndefined();
+    expect(toTaxBooks([original], [], []).sales).toHaveLength(1);
+    expect(toTaxBooks([voided], [], []).sales).toHaveLength(0);
+  });
+
+  it("no longer rectifies its original", () => {
+    const gone: SalesDocument = { ...substitution, status: "voided" };
+    expect(linesToRectify(original, [original, gone])).toEqual(original.lines.map(reversedLine));
   });
 });
 

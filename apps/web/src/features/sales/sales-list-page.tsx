@@ -40,7 +40,7 @@ import {
   type Cents,
   type Period,
 } from "@cuentalibre/core";
-import type { Contact, SalesDocument, SalesKind } from "@cuentalibre/contracts";
+import { countsAsInvoice, type Contact, type SalesDocument, type SalesKind } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input, SearchField } from "@cuentalibre/ui/components/input";
@@ -185,7 +185,8 @@ function inPeriod(isoDate: string, period: Period): boolean {
 }
 
 function sum(rows: Row[], key: "base" | "vat" | "withholding" | "total" | "outstanding") {
-  return sumBy(rows, (r) => r[key]);
+  // Voided invoices are listed, but add up nowhere
+  return sumBy(rows, (r) => (r.status === "voided" ? cents(0) : r[key]));
 }
 
 const SETTINGS_PATHS: Record<SalesKind, string> = {
@@ -227,7 +228,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
           client: clientOf(doc),
           status: displayStatus(doc, today),
           ...documentTotals(doc),
-          outstanding: doc.kind === "invoice" ? outstandingOf(doc) : cents(0),
+          outstanding: countsAsInvoice(doc) ? outstandingOf(doc) : cents(0),
         })),
     [documents, kind, period, today, thisMonth, monthPrefix],
   );
@@ -643,7 +644,9 @@ function InvoiceSummary({ rows }: { rows: Row[] }) {
     {
       label: t("sales.salesList.stats.totalLabel"),
       value: total,
-      detail: t("sales.salesList.stats.totalDetail", { invoices: invoices(rows.length) }),
+      detail: t("sales.salesList.stats.totalDetail", {
+        invoices: invoices(rows.filter((r) => r.status !== "voided").length),
+      }),
     },
     {
       label: t("sales.salesList.stats.paidLabel"),
@@ -899,7 +902,7 @@ function StatusBadge({ doc, status }: { doc: SalesDocument; status: StatusKey })
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const badge = <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>;
-  if (doc.kind !== "invoice") return badge;
+  if (!countsAsInvoice(doc)) return badge;
   return (
     <>
       <button
@@ -1163,7 +1166,10 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
 
   const workflow = doc.kind === "quote" || doc.kind === "deliveryNote";
   let primary: Action | null = null;
-  if (doc.kind === "invoice") {
+  const voided = doc.status === "voided";
+  if (voided) {
+    primary = null;
+  } else if (doc.kind === "invoice") {
     primary = extras.payments;
   } else if (doc.kind === "draft") {
     primary = lockedQuarter
@@ -1229,7 +1235,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       },
     ],
     [...(primary ? [primary] : []), ...(changeStatus ? [changeStatus] : []), attach, extras.tags],
-    [pdf, ...(isInvoice ? [extras.facturae] : []), extras.send],
+    voided ? [pdf] : [pdf, ...(isInvoice ? [extras.facturae] : []), extras.send],
     // On a rectifying invoice it rectifies the original again, undoing this one
     original
       ? [
@@ -1287,7 +1293,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   const essentials: Action[] = [
     ...(primary ? [primary] : []),
     { ...extras.view, label: t("sales.salesList.extras.viewShort", { lowerCase: config.singular.toLowerCase() }) },
-    extras.send,
+    ...(voided ? [] : [extras.send]),
   ];
 
   return {
@@ -1362,6 +1368,7 @@ function SalesBulkActions({
   const { confirmIssue, confirmation } = useIssueConfirmation();
   const docs = rows.map((r) => r.doc);
   const pending = rows.filter((r) => r.outstanding > 0);
+  const sendable = docs.filter((d) => d.status !== "voided");
   const close = (open: boolean) => !open && setDialog(null);
 
   const downloadPdfs = async () => {
@@ -1454,6 +1461,7 @@ function SalesBulkActions({
           icon={Mail}
           text={t("sales.selection.actions.send")}
           label={t("sales.selection.actions.sendLabel")}
+          disabled={sendable.length === 0}
           onClick={() => setDialog("send")}
         />
       )}
@@ -1523,7 +1531,7 @@ function SalesBulkActions({
           onOpenChange={close}
         />
       )}
-      {dialog === "send" && <BulkSendDialog docs={docs} onDone={onDone} onOpenChange={close} />}
+      {dialog === "send" && <BulkSendDialog docs={sendable} onDone={onDone} onOpenChange={close} />}
       {confirmation}
       {dialog === "issuer" && <IssuerDialog open issues onOpenChange={close} onSaved={() => void issue()} />}
     </>

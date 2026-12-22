@@ -17,18 +17,32 @@ export type SalesKind = z.infer<typeof salesKindSchema>;
 /**
  * Stored status. Invoices are paid once their collections cover the total and
  * pending until then ("partial" and "overdue" are derived from the collections
- * and the due date); quotes and delivery notes follow their own workflow.
+ * and the due date); quotes and delivery notes follow their own workflow. A
+ * voided invoice keeps its number but counts nowhere (see `countsAsInvoice`).
  */
-export const salesStatusSchema = z.enum(["pending", "paid", "created", "sent", "accepted", "rejected", "invoiced"]);
+export const salesStatusSchema = z.enum([
+  "pending",
+  "paid",
+  "voided",
+  "created",
+  "sent",
+  "accepted",
+  "rejected",
+  "invoiced",
+]);
 export type SalesStatus = z.infer<typeof salesStatusSchema>;
 
 /** Statuses each kind of document can be in. */
 export const SALES_STATUSES_BY_KIND: Record<SalesKind, readonly SalesStatus[]> = {
-  invoice: ["pending", "paid"],
+  invoice: ["pending", "paid", "voided"],
   draft: ["pending", "paid"],
   quote: ["created", "sent", "accepted", "rejected", "invoiced"],
   deliveryNote: ["created", "sent", "accepted", "rejected", "invoiced"],
 };
+
+/** Whether a document is an issued invoice that counts in the books, taxes and totals. */
+export const countsAsInvoice = (doc: { kind: SalesKind; status: SalesStatus }) =>
+  doc.kind === "invoice" && doc.status !== "voided";
 
 export const invoiceSeriesSchema = z.enum(["normal", "rectifying"]);
 export type InvoiceSeries = z.infer<typeof invoiceSeriesSchema>;
