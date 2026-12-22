@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { testDatabaseUrl } from "../test/database";
+import { clearDeclarations } from "../test/harness";
 import { issuer } from "../test/sync";
 
 // Exercise the exact standalone entry points copied into the Cloud image.
@@ -27,14 +28,15 @@ const config = {
   VERIFACTU_PRODUCER_ADDRESS: "Calle Mayor 1",
 };
 
-function cli(mode: string, input: unknown, env = config) {
-  return spawnSync(process.execPath, [join(dist, "verifactu", "declare-cli.js"), "--staging", mode], {
+function run(name: string, args: string[], input: unknown, env = config) {
+  return spawnSync(process.execPath, [join(dist, "verifactu", name), ...args], {
     env,
     input: JSON.stringify(input),
     encoding: "utf8",
     timeout: 10000,
   });
 }
+const cli = (mode: string, input: unknown, env = config) => run("declare-cli.js", ["--staging", mode], input, env);
 
 it("checks staging without writing or printing configuration and rejects other targets", () => {
   const result = cli("--check", {});
@@ -59,3 +61,20 @@ it("prepares an unsigned declaration and rolls back a complete rehearsal", async
   expect(result.status, result.stderr).toBe(0);
   expect(prepare()).toBe(before);
 }, 30000);
+
+it("renews on deploy only what an operator subscribed first, without printing the producer", async () => {
+  await clearDeclarations();
+  const { organizationId } = await issuer();
+  const renew = (env = config) => run("renew-cli.js", [], {}, env);
+  const first = renew();
+  expect(first.status, first.stderr).toBe(0);
+  expect(first.stdout).toContain("No declaration to renew");
+  const draft = JSON.parse(cli("--prepare", { organizationId }).stdout);
+  Object.assign(draft.document, { date: "2026-01-01", town: "Madrid", country: "España" });
+  expect(cli("--apply", { ...draft, confirm: true }).status).toBe(0);
+  expect(renew().stdout).toContain("already subscribed");
+  const moved = renew({ ...config, VERIFACTU_PRODUCER_ADDRESS: "Calle Nueva 2" });
+  expect(moved.stdout).toMatch(/^Subscribed the declaration of [\d.]+\.\n$/);
+  expect(renew({ ...config, VERIFACTU_PRODUCER_NIF: "B12345674" }).status).toBe(1);
+  expect(renew({ ...config, STRIPE_SECRET_KEY: "" }).status).toBe(1);
+}, 60000);

@@ -18,6 +18,10 @@ See the [VERI*FACTU staging runbook](verifactu-staging.md) for the producer decl
 
 CI deploys every push to `main` to staging; the _Promote to production_ workflow sends it to production and publishes it as a new version.
 
+The version comes from `system.version` in `apps/api/src/verifactu/record.ts`. Before promoting, merge a pull request that raises it and review the VERI*FACTU declaration it produces (`template` in `declarations.ts`): promoting subscribes that declaration in the producer's name. It stops before changing production if the version is already out.
+
+After restarting the API, both workflows subscribe the running version's declaration, dated that day, with the configured producer and the place of the last one. Issuing under VERI*FACTU stops for the seconds in between. If the step fails, issuing stays stopped: fix the cause and run the workflow again. An operator still subscribes by hand the first declaration of each server and any with another producer NIF. Rolling back declares the older version again.
+
 To try a branch on staging, run CI from it by hand (`gh workflow run ci.yml --ref <branch>`): it deploys the API and web app, not the site, and the next push to `main` puts `main` back. Its migrations stay in staging's database, so a branch whose migrations change before merging leaves staging to fix by hand. While staging runs a commit that isn't on `main`, promoting refuses to run.
 
 ## VERI*FACTU certificates

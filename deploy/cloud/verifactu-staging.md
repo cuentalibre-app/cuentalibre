@@ -1,5 +1,7 @@
 # VERI*FACTU producer declaration in staging
 
+Only the first declaration, or one with another producer NIF, needs these steps. Deploys [renew it](README.md) for each new version.
+
 Run the helper from a trusted checkout on the operator workstation. It uses SSH as `deploy` and runs the CLI bundled with the running API under `/opt/cuentalibre`. Only the Cloud image contains it. PostgreSQL stays on the server. No database URL, certificate or producer secret is needed on the workstation.
 
 ## Check the deployment

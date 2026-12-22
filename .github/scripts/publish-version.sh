@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# Publishes the commit production now runs as the next version for self-hosters: tags it
-# `v<version>`, creates a GitHub Release with notes GitHub generates from the PRs merged since
+# Publishes the commit production now runs as the version its code declares, for self-hosters: tags
+# it `v<version>`, creates a GitHub Release with notes GitHub generates from the PRs merged since
 # the last version, and commits those notes to main as the version's section in CHANGELOG.md.
 # Pushes go through the release deploy key the checkout set up, the only actor besides the owner
 # that the rulesets on `main` and on version tags let through.
 #
-#   .github/scripts/publish-version.sh <patch|minor|major> <commit>
+#   .github/scripts/publish-version.sh <commit>
 set -euo pipefail
 
-bump=${1:?usage: publish-version.sh <patch|minor|major> <commit>}
-commit=${2:?usage: publish-version.sh <patch|minor|major> <commit>}
+commit=${1:?usage: publish-version.sh <commit>}
 scripts=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 
-version=$("$scripts/next-version.sh" "$bump" "$commit")
+version=$("$scripts/next-version.sh" "$commit")
 last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
 
 git config user.name "github-actions[bot]"
