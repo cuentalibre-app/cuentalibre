@@ -55,7 +55,7 @@
     "census_unavailable": "El censo de la AEAT no está disponible. Inténtalo más tarde."
   },
   "certificate": {
-    "title": "Certificado de VERI*FACTU",
+    "title": "Certificado",
     "help": "Usa un certificado cualificado de la empresa o de su representante. El certificado de representante debe incluir el NIF de la empresa representada. Instalarlo no activa los envíos.",
     "holder": "Titular",
     "nif": "NIF de la empresa",
