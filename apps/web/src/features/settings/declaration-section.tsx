@@ -53,7 +53,7 @@ export function DeclarationSection({ onSigned }: { onSigned: () => void }) {
   const entry = (item: Declarations["history"][number]) => (
     <details key={item.id} className="min-w-0">
       <summary className="cursor-pointer font-medium wrap-anywhere">
-        {item.systemName} {item.version} · {formatDate(item.date)} · {item.producer.name}
+        {item.systemName} {item.version} · {formatDate(item.date)}
       </summary>
       <p className="wrap-anywhere whitespace-pre-line">{item.written}</p>
       <Button
