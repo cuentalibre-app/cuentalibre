@@ -41,7 +41,7 @@ const duplicate = answer(
   "3000",
   `<tikR:RegistroDuplicado><tik:IdPeticionRegistroDuplicado>ABC</tik:IdPeticionRegistroDuplicado><tik:EstadoRegistroDuplicado>Correcta</tik:EstadoRegistroDuplicado></tikR:RegistroDuplicado>`,
 );
-function consultation(record?: { hash: string; installation: string }) {
+function consultation(record?: { hash: string; installation: string }, system = "CL") {
   return `<s:Envelope xmlns:s="${soap}" xmlns:i="${namespace}SuministroInformacion.xsd"><s:Body>
     <RespuestaConsultaFactuSistemaFacturacion xmlns="${namespace}RespuestaConsultaLR.xsd">
     <Cabecera><i:ObligadoEmision><i:NIF>50123456Q</i:NIF></i:ObligadoEmision></Cabecera>
@@ -54,7 +54,7 @@ function consultation(record?: { hash: string; installation: string }) {
     <IDFactura><i:IDEmisorFactura>50123456Q</i:IDEmisorFactura><i:NumSerieFactura>2026-0001</i:NumSerieFactura>
     <i:FechaExpedicionFactura>05-10-2026</i:FechaExpedicionFactura></IDFactura>
     <DatosRegistroFacturacion><SistemaInformatico><i:NumeroInstalacion>${record.installation}</i:NumeroInstalacion>
-    <i:IdSistemaInformatico>CL</i:IdSistemaInformatico><i:NIF>B12345674</i:NIF></SistemaInformatico>
+    <i:IdSistemaInformatico>${system}</i:IdSistemaInformatico><i:NIF>B12345674</i:NIF></SistemaInformatico>
     <Huella>${record.hash}</Huella></DatosRegistroFacturacion>
     <EstadoRegistro><EstadoRegistro>Correcto</EstadoRegistro></EstadoRegistro></RegistroRespuestaConsultaFactuSistemaFacturacion>`
         : ""
@@ -419,11 +419,48 @@ it("keeps a duplicate pending until the exact fingerprint is confirmed and prese
   expect((await receipts())[0]?.answeredAt).toBeNull();
   expect((await workspace(user)).salesDocuments[0]?.verifactu?.status).toBe("pending");
   await ready();
-  const record = (await chain())[0]!.data;
-  send.mockResolvedValueOnce(consultation({ ...record, hash: "B".repeat(64) }));
+  send.mockResolvedValueOnce(consultation());
   expect(await dispatch(db, id, cloud)).toBe("fault");
   expect((await receipts())[0]).toMatchObject({ answeredAt: null, csv: "TESTCSV123456789" });
   expect(await dispatch(db, id, cloud)).toBe("idle");
+  await ready();
+  send.mockResolvedValueOnce(consultation((await chain())[0]!.data));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect((await receipts())[0]).toMatchObject({ csv: "TESTCSV123456789", result: { status: "Correcto" } });
+});
+
+it.each([
+  ["another installation", { installation: "other" }, "CL"],
+  ["another program", {}, "XX"],
+  ["another invoice of this installation", {}, "CL"],
+])("rejects an invoice whose number belongs to %s and sends the rest", async (_, changes, system) => {
+  const { id, user, cloud, issue, send, ready, chain } = await setup();
+  await issue();
+  await issue();
+  const taken = consultation({ ...(await chain())[0]!.data, hash: "B".repeat(64), ...changes }, system);
+  // The first reply is lost, so the invoice is looked up before it goes out again
+  send.mockRejectedValueOnce(new Error("network"));
+  expect(await dispatch(db, id, cloud)).toBe("interrupted");
+  await ready();
+  send.mockResolvedValueOnce(taken);
+  expect(await dispatch(db, id, cloud)).toBe("absent");
+  send.mockResolvedValueOnce(consultation((await chain())[1]!.data).replace("2026-0001", "2026-0002"));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  await ready();
+  send.mockResolvedValueOnce(duplicate);
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  await ready();
+  await issue();
+  send.mockResolvedValueOnce(taken);
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  const states = (await workspace(user)).salesDocuments.map((d) => [d.number, d.verifactu]);
+  expect(Object.fromEntries(states)["2026-0001"]).toMatchObject({ status: "rejected", code: "3000" });
+  expect(Object.fromEntries(states)["2026-0001"]).not.toHaveProperty("correction.target");
+  expect(Object.fromEntries(states)["2026-0002"]).toMatchObject({ status: "accepted" });
+  await ready();
+  send.mockResolvedValueOnce(accepted.replace("2026-0001", "2026-0003"));
+  expect(await dispatch(db, id, cloud)).toBe("answered");
+  expect((await chain()).every((r) => r.answeredAt)).toBe(true);
 });
 
 it("does not retry a denied request under the same verification, even after the clock advances", async () => {

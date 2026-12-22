@@ -216,10 +216,15 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
     const recovered = async () => {
       if (state.fault) await publish(tx, org);
     };
-    if (response.kind === "absent" || response.kind === "found") {
+    if (response.kind !== "reply") {
       const found = response.kind === "found" && response.hash === first.hash;
-      if (!found && uncertain?.result?.code === "3000") return stop("Unresolved duplicate");
-      if (response.kind === "found" && !found) {
+      const other = response.kind !== "absent" && !found;
+      // The AEAT refused this invoice because another one holds its number and date. Asking again
+      // won't change that, so it ends as rejected and the rest of the queue moves on.
+      const taken = other && !first.correction && uncertain?.result?.code === "3000";
+      if (!found && !taken && uncertain?.result?.code === "3000") return stop("Unresolved duplicate");
+      // An original whose number is taken goes out again, for the AEAT to refuse it as a duplicate
+      if (other && first.correction) {
         // A lost correction can leave the last accepted revision visible in the register.
         const [prior] = await tx
           .select({ data: records.data })
@@ -234,25 +239,30 @@ export async function dispatch(db: Db, org: string, authority: Authority | null)
           )
           .orderBy(desc(records.revision))
           .limit(1);
-        if (prior?.data.hash !== response.hash) return stop("Conflicting record");
+        if (response.kind !== "found" || prior?.data.hash !== response.hash) return stop("Conflicting record");
       }
       if (response.kind === "absent" && (first.correction === "N" || first.correction === "S"))
         return stop("Missing original");
+      const answered = found || taken;
       await tx
         .update(records)
-        .set({ uncertain: false, ...(found && { result: response.result, answeredAt: new Date() }) })
+        .set({
+          uncertain: false,
+          ...(found && { result: response.result }),
+          ...(answered && { answeredAt: new Date() }),
+        })
         .where(selected);
-      const done = found && !batch.remaining;
+      const done = answered && !batch.remaining;
       await update({
         batchEnd: done ? null : state.batchEnd,
         incident: !done && (state.incident || !!state.lease),
         nextAt: null,
         ...(done && { failures: 0 }),
-        ...(found && { fault: null }),
+        ...(answered && { fault: null }),
       });
-      if (found) await recovered();
+      if (answered) await recovered();
       await publish(tx, org, ids);
-      return found ? "answered" : "absent";
+      return answered ? "answered" : "absent";
     }
     if (end && batch.exit && response.csv)
       await tx
