@@ -2,11 +2,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, expect, it, onTestFinished } from "vitest";
-import { producerProfile, signedDeclaration } from "../db/schema";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { testDatabaseUrl } from "../test/database";
-import { db } from "../test/harness";
+import { clearDeclarations } from "../test/harness";
 import { issuer } from "../test/sync";
 
 // Exercise the exact standalone entry points copied into the Cloud image.
@@ -65,11 +63,7 @@ it("prepares an unsigned declaration and rolls back a complete rehearsal", async
 }, 30000);
 
 it("renews on deploy only what an operator subscribed first, without printing the producer", async () => {
-  // The declaration covers the whole installation, and other test files share the database
-  onTestFinished(async () => {
-    await db.delete(producerProfile).where(eq(producerProfile.deployment, "cloud"));
-    await db.delete(signedDeclaration).where(eq(signedDeclaration.deployment, "cloud"));
-  });
+  await clearDeclarations();
   const { organizationId } = await issuer();
   const renew = (env = config) => run("renew-cli.js", [], {}, env);
   const first = renew();

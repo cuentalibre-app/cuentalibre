@@ -5,7 +5,16 @@ import { send, ISSUER_PROFILE } from "../test/sync";
 import { expect, it, vi } from "vitest";
 import { createApp } from "../app";
 import { createAuth } from "../auth";
-import { env, db, accountMailer, storage, signUp, addOrganization, createOrganization } from "../test/harness";
+import {
+  env,
+  db,
+  accountMailer,
+  storage,
+  signUp,
+  addOrganization,
+  createOrganization,
+  clearDeclarations,
+} from "../test/harness";
 import { currentDeclaration, renew, subscribe, localProfile, template, declarations } from "./declarations";
 import { loadEnv } from "../env";
 import type { Declarations } from "@cuentalibre/contracts";
@@ -15,6 +24,7 @@ const producer = { name: "Empresa de prueba", taxId: "B12345674", address: "Call
 const place = { date: "2026-01-02", town: "Madrid", country: "España" };
 
 it("isolates deployment archives and requires the installation administrator and exact reviewed version", async () => {
+  await clearDeclarations();
   const config = { ...env, VERIFACTU_ADMIN_USER_ID: "" };
   const authority: Authority = {
     deployment: "selfHosted",

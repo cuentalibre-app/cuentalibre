@@ -7,7 +7,7 @@ import { afterAll, expect, vi } from "vitest";
 import { createApp } from "../app";
 import { createAuth } from "../auth";
 import { createDb } from "../db/client";
-import { membership, organization } from "../db/schema";
+import { membership, organization, producerProfile, signedDeclaration } from "../db/schema";
 import type { Mailer, OutgoingEmail } from "../email/mailer";
 import { loadEnv } from "../env";
 import { diskStorage } from "../storage/disk";
@@ -24,6 +24,12 @@ export const env = loadEnv({
 });
 export const db = createDb(env.DATABASE_URL);
 export const storage = diskStorage(storageDir);
+
+/** Producer declarations cover the whole installation, so the ones from other test files would count. */
+export async function clearDeclarations() {
+  await db.delete(producerProfile);
+  await db.delete(signedDeclaration);
+}
 
 /** Emails the app sent, in order. */
 export const sentEmails: OutgoingEmail[] = [];
