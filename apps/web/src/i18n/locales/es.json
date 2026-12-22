@@ -100,6 +100,7 @@
       "description": "Los conceptos de las líneas no pueden estar vacíos ni sumar más de 500 caracteres."
     },
     "unauthorized": "Revisa la activación de VERI*FACTU en Datos de la empresa.",
+    "activateFirst": "VERI*FACTU no está activo. Actívalo en Datos de la empresa para poder enviar cambios a la AEAT.",
     "invalid": "Comprueba los datos que la AEAT te ha pedido corregir.",
     "stale": "El registro ha cambiado. Vuelve a abrir la factura para ver la última respuesta.",
     "aeat": "AEAT",
