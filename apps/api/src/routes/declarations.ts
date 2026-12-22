@@ -57,9 +57,7 @@ export function declarationRoutes(env: Env, cloud: boolean) {
         if (
           cloud ||
           input.organizationId !== scope.organizationId ||
-          c.req.header("origin") !== new URL(env.WEB_ORIGIN).origin ||
-          !scope.userId ||
-          env.VERIFACTU_ADMIN_USER_ID !== scope.userId
+          c.req.header("origin") !== new URL(env.WEB_ORIGIN).origin
         )
           denied();
         await applyCommands(

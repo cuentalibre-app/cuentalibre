@@ -14,20 +14,15 @@ import { certificateCredential } from "./transport";
 
 /** Both deployments keep each business's certificate encrypted; Cloud also needs its producer. */
 export function certificateConfig(env: Env) {
-  const {
-    VERIFACTU_CERTIFICATE_KEY: key,
-    VERIFACTU_TRUSTED_ISSUERS: issuers,
-    VERIFACTU_QUALIFIED_POLICIES: policies,
-  } = env;
-  if (!key || !issuers || !policies || (env.STRIPE_SECRET_KEY && !cloudProducer(env))) return null;
+  const { VERIFACTU_CERTIFICATE_KEY: key } = env;
+  if (!key || (env.STRIPE_SECRET_KEY && !cloudProducer(env))) return null;
   const url = new URL(env.WEB_ORIGIN);
   if (url.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
     throw new Error("Certificate management requires HTTPS");
   if (key === env.BETTER_AUTH_SECRET) throw new Error("Use a separate certificate encryption key");
-  return { key: Buffer.from(key, "base64"), issuers, policies: policies.split(","), environment: env.VERIFACTU_ENV };
+  return { key: Buffer.from(key, "base64"), environment: env.VERIFACTU_ENV };
 }
 type Config = NonNullable<ReturnType<typeof certificateConfig>>;
-type Validation = Omit<Config, "key">;
 function invalid(reason: string): never {
   throw new ApiError(400, "certificate_" + reason, "Certificate validation failed.");
 }
@@ -60,11 +55,7 @@ function openssl(args: string[], input: Buffer, password = "") {
         reject(
           new ApiError(
             400,
-            args[0] === "verify"
-              ? "certificate_qualification"
-              : /mac verify|invalid password|bad decrypt/i.test(diagnostic)
-                ? "certificate_password"
-                : "certificate_file",
+            /mac verify|invalid password|bad decrypt/i.test(diagnostic) ? "certificate_password" : "certificate_file",
             "Certificate validation failed.",
           ),
         );
@@ -72,30 +63,11 @@ function openssl(args: string[], input: Buffer, password = "") {
   });
 }
 
-async function verify(leaf: X509Certificate, config: Validation) {
-  const now = new Date();
-  if (leaf.validFromDate > now) invalid("future");
-  if (leaf.validToDate <= now) invalid("expired");
-  if (leaf.ca) invalid("qualification");
-  // Only the administrator's qualified issuing CAs and policy OIDs can establish trust.
-  await openssl(
-    [
-      "verify",
-      "-trusted",
-      config.issuers,
-      "-partial_chain",
-      "-purpose",
-      "sslclient",
-      "-explicit_policy",
-      "-inhibit_any",
-      "-inhibit_map",
-      ...config.policies.flatMap((p) => ["-policy", p]),
-    ],
-    Buffer.from(leaf.toString()),
-  );
-}
-
-export async function prepareCertificate(file: File, password: string, config: Validation) {
+/**
+ * Checks what the business can fix: the file, its password, the dates and whose it is. Who issued it
+ * is for the AEAT to accept or reject, when activating and on every submission.
+ */
+export async function prepareCertificate(file: File, password: string, config: Config) {
   if (!/\.(p12|pfx)$/i.test(file.name) || !file.size || file.size > 512 * 1024) invalid("file");
   if (/[\r\n\0]/.test(password) || Buffer.byteLength(password) > 512) invalid("password");
   const input = Buffer.from(await file.arrayBuffer());
@@ -116,7 +88,9 @@ export async function prepareCertificate(file: File, password: string, config: V
     .filter((c) => c.checkPrivateKey(privateKey));
   if (leaves.length !== 1) invalid("key");
   const leaf = leaves[0]!;
-  await verify(leaf, config);
+  const now = new Date();
+  if (leaf.validFromDate > now) invalid("future");
+  if (leaf.validToDate <= now) invalid("expired");
   const subject = leaf.toLegacyObject().subject;
   const holder = subject.CN;
   if (typeof holder !== "string" || !holder.trim()) invalid("holder");
@@ -177,7 +151,6 @@ export function issuerCertificates(config: Config) {
     decipher.setAuthTag(bytes.subarray(-16));
     const pem = Buffer.concat([decipher.update(bytes.subarray(12, -16)), decipher.final()]);
     const leaf = new X509Certificate(pem);
-    await verify(leaf, config);
     const key = pem.subarray(pem.indexOf("-----BEGIN PRIVATE KEY-----"));
     const credential = certificateCredential(config.environment, Buffer.from(leaf.toString()), key, row.fingerprint);
     return { organizationId, credential, fingerprint: row.fingerprint };

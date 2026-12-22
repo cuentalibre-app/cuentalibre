@@ -21,12 +21,6 @@ const envSchema = z
       .string()
       .regex(/^[A-Za-z0-9+\/]{43}=$/)
       .optional(),
-    VERIFACTU_TRUSTED_ISSUERS: z.string().min(1).optional(),
-    VERIFACTU_QUALIFIED_POLICIES: z
-      .string()
-      .regex(/^\d+(?:\.\d+)+(?:,\d+(?:\.\d+)+)*$/)
-      .optional(),
-    VERIFACTU_ADMIN_USER_ID: z.string().optional(),
     VERIFACTU_ENV: z.enum(["test", "production"]).default("production"),
     VERIFACTU_PRODUCER_NAME: z.string().trim().optional(),
     VERIFACTU_PRODUCER_NIF: z.string().trim().optional(),

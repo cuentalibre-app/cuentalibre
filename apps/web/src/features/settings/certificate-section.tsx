@@ -16,7 +16,6 @@ const failures = [
   "certificate_key",
   "certificate_future",
   "certificate_expired",
-  "certificate_qualification",
   "certificate_file",
   "certificate_service",
 ] as const;

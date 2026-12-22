@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sendReminders } from "./reminders";
@@ -12,25 +12,23 @@ import { accountEmails, db, env, storage, signUp, createOrganization, accountMai
 import { send, ISSUER_PROFILE } from "../test/sync";
 import { issuerCertificate } from "../db/schema";
 import { certificateConfig, issuerCertificates } from "./certificate";
+import { rejectsCertificate } from "./transport";
 
 const cwd = mkdtempSync(join(tmpdir(), "cl-certificate-"));
 afterAll(() => rmSync(cwd, { recursive: true, force: true }));
 function openssl(...args: string[]) {
   return execFileSync("openssl", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
 }
-const policy = "1.2.3.4";
 const settings = {
   ...env,
   WEB_ORIGIN: env.BETTER_AUTH_URL,
   VERIFACTU_CERTIFICATE_KEY: randomBytes(32).toString("base64"),
-  VERIFACTU_TRUSTED_ISSUERS: join(cwd, "ca.pem"),
-  VERIFACTU_QUALIFIED_POLICIES: policy,
 };
 const auth = createAuth(db, settings, accountMailer);
 const app = createApp({ db, mailer: null, env: settings, auth, storage });
 const path = "/v1/verifactu/certificate";
 const headers = { origin: settings.WEB_ORIGIN };
-function issue(id: string, oid = policy) {
+function issue(id: string) {
   openssl(
     "req",
     "-new",
@@ -46,10 +44,6 @@ function issue(id: string, oid = policy) {
     "-out",
     "csr",
   );
-  writeFileSync(
-    join(cwd, "ext"),
-    "basicConstraints=CA:FALSE\ncertificatePolicies=" + oid + "\nextendedKeyUsage=clientAuth\n",
-  );
   openssl(
     "x509",
     "-req",
@@ -60,8 +54,6 @@ function issue(id: string, oid = policy) {
     "-CAkey",
     "ca.key",
     "-CAcreateserial",
-    "-extfile",
-    "ext",
     "-days",
     "40",
     "-out",
@@ -102,7 +94,7 @@ it("accepts Cloud uploads only from a session and with the producer configured",
   };
   expect((await upload({ ...cloud, ...producer })).status).toBe(401);
 });
-it("validates the key, policy and issuer, isolates tenants and replaces or removes only the enrolled key", async () => {
+it("validates the password and holder, isolates tenants and replaces or removes only the enrolled key", async () => {
   const owner = await signUp("Ana", app);
   const a = await createOrganization(owner, "Ana");
   await send(owner, [{ type: "saveSettings", section: "businessProfile", data: ISSUER_PROFILE }]);
@@ -120,9 +112,6 @@ it("validates the key, policy and issuer, isolates tenants and replaces or remov
   const bytes = issue(ISSUER_PROFILE.taxId);
   expect(await upload(bytes, "wrong")).toMatchObject({ error: { code: "certificate_password" } });
   expect(await upload(issue("12345678Z"))).toMatchObject({ error: { code: "certificate_holder" } });
-  expect(await upload(issue(ISSUER_PROFILE.taxId, "1.2.3.5"))).toMatchObject({
-    error: { code: "certificate_qualification" },
-  });
   const representative = await upload(issue("12345678Z/organizationIdentifier=VATES-" + ISSUER_PROFILE.taxId));
   expect(representative).toMatchObject({ certificate: { taxId: ISSUER_PROFILE.taxId } });
   const result = await upload(bytes);
@@ -156,4 +145,15 @@ it("validates the key, policy and issuer, isolates tenants and replaces or remov
   expect((await local(db, a.id))!.fingerprint).not.toBe(first!.fingerprint);
   expect((await owner.request(path + "?organizationId=" + a.id, { method: "DELETE", headers })).status).toBe(200);
   expect(await local(db, a.id)).toBeNull();
+});
+
+it("tells a certificate the AEAT rejects from an outage", () => {
+  const page = (name: string) => "https://sede.agenciatributaria.gob.es/Sede/errores/" + name;
+  expect(rejectsCertificate(403)).toBe(true);
+  // What the AEAT's test environment answers to an unknown issuer and to no certificate
+  expect(rejectsCertificate(302, page("erro4011.html"))).toBe(true);
+  expect(rejectsCertificate(302, page("erro4033.html"))).toBe(true);
+  expect(rejectsCertificate(302, page("erro5000.html"))).toBe(false);
+  expect(rejectsCertificate(302)).toBe(false);
+  expect(rejectsCertificate(503)).toBe(false);
 });
