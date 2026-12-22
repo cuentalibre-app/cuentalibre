@@ -4,7 +4,7 @@
 # Both apply pending migrations, then serve on port 3000.
 
 FROM node:26-alpine AS build
-RUN npm install --global pnpm@12.8.2
+RUN npm install --global pnpm@12.27.0
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
