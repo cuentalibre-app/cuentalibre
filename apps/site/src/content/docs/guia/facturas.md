@@ -135,7 +135,7 @@ Cada factura con registro lleva arriba, en el PDF, el código QR tributario con 
 
 Abre la factura para leer el motivo de una incidencia. Según el error, verás una de estas opciones:
 
-- **Subsanar registro**: la AEAT no reconoce el nombre o el NIF, o el número fiscal de un cliente extranjero. Comprueba los datos y pulsa **Enviar subsanación**. Si corriges el NIF o el nombre del cliente, la factura y su PDF muestran también los datos corregidos.
+- **Subsanar registro**: la AEAT no reconoce el nombre o el NIF, o el número fiscal de un cliente extranjero. Comprueba los datos y pulsa **Enviar subsanación**. Si corriges el NIF o el nombre del cliente, la factura y su PDF muestran también los datos corregidos. La ficha del cliente no cambia sola: ábrela con **Editar cliente** y corrígela para las próximas facturas.
 - **Volver a enviar**: el problema no está en los datos, por ejemplo porque el registro llegó tarde. Se envía un registro nuevo y la factura no cambia.
 - **Contactar con soporte**: el error no se puede corregir desde la factura. No la vuelvas a emitir.
 
