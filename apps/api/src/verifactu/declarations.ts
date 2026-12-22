@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { declarationText, type DeclarationAction, type Declarations, type Producer } from "@cuentalibre/contracts";
 import { checkSpanishTaxId, newId, verifactuToday } from "@cuentalibre/core";
 import type { Tx } from "../db/client";
-import { activation, producerProfile as profile, signedDeclaration as archive } from "../db/schema";
+import { activation, producerProfile as profile, signedDeclaration as archive, user } from "../db/schema";
 import type { Env } from "../env";
 import { denied } from "./authority";
 import { system, type Installation } from "./record";
@@ -62,6 +62,12 @@ export async function currentDeclaration(tx: Tx, mode: Deployment, env: Env) {
   return { id: entry.id, producer, systemId, systemName, version };
 }
 
+/** Whoever set up a self-hosted installation: its first account. The app has no way to delete accounts. */
+async function isAdministrator(tx: Tx, userId: string) {
+  const [first] = await tx.select({ id: user.id }).from(user).orderBy(asc(user.createdAt), asc(user.id)).limit(1);
+  return first?.id === userId;
+}
+
 export async function declarations(
   tx: Tx,
   mode: Deployment,
@@ -73,7 +79,7 @@ export async function declarations(
   const history = await tx.select().from(archive).where(eq(archive.deployment, mode)).orderBy(desc(archive.createdAt));
   return {
     organizationId,
-    editable: mode === "selfHosted" && env.VERIFACTU_ADMIN_USER_ID === userId,
+    editable: mode === "selfHosted" && (await isAdministrator(tx, userId)),
     current: current?.id ?? null,
     template: template(mode),
     producer: mode === "selfHosted" ? await localProfile(tx) : null,
@@ -87,7 +93,7 @@ export async function subscribe(tx: Tx, mode: Deployment, env: Env, input: Decla
   if (
     mode === "cloud"
       ? userId !== null || !isDeepStrictEqual(producer, cloudProducer(env))
-      : !userId || env.VERIFACTU_ADMIN_USER_ID !== userId
+      : !userId || !(await isAdministrator(tx, userId))
   )
     denied();
   if (

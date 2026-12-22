@@ -28,8 +28,7 @@ To try a branch on staging, run CI from it by hand (`gh workflow run ci.yml --re
 
 Each business submits and queries with its own certificate, which it uploads in the app. The API keeps it encrypted in PostgreSQL ([how](../../apps/api/README.md#verifactu-certificates)). There is no operator certificate. Set up each server separately and never share its key with the other.
 
-1. In the matching GitHub environment set the variables `VERIFACTU_ENV` (`test` for staging, `production` for production) and `VERIFACTU_QUALIFIED_POLICIES`, the three `VERIFACTU_PRODUCER_*` secrets and the `VERIFACTU_CERTIFICATE_KEY` secret. Without all of them Cloud shows no VERI*FACTU settings.
+1. In the matching GitHub environment set the variable `VERIFACTU_ENV` (`test` for staging, `production` for production), the three `VERIFACTU_PRODUCER_*` secrets and the `VERIFACTU_CERTIFICATE_KEY` secret. Without all of them Cloud shows no VERI*FACTU settings.
 2. Keep a copy of the key apart from the database backups. A database restored without its key needs every business to upload its certificate again.
-3. On the server put the approved direct issuing CA certificates in `/etc/cuentalibre/verifactu/issuers.pem`, readable by the API container. Only the API mounts that directory, read-only at `/run/verifactu`. The certificates in it are public. Never put private keys there.
 
 Before setting the key in production, finish the custody and privacy review in [#265](https://github.com/cuentalibre-app/cuentalibre/issues/265).

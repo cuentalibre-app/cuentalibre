@@ -8,6 +8,11 @@ const endpoint = {
   production: "https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP",
 };
 
+/** The AEAT sends a certificate it doesn't accept to a page such as `/Sede/errores/erro4011.html`. */
+export function rejectsCertificate(status?: number, location = "") {
+  return status === 401 || status === 403 || (status === 302 && /\/errores\/erro40[13]\d*\.html/.test(location));
+}
+
 /** Read the current certificate and key from restricted server storage on every attempt.
  * The verified fingerprint pins the enrolled credential across rotation. */
 export function certificateCredential(
@@ -58,7 +63,11 @@ export function certificateCredential(
           // A SOAP fault can arrive with HTTP 500. Never redirect a client certificate.
           if (res.statusCode !== 200 && res.statusCode !== 500) {
             res.destroy();
-            reject([401, 403].includes(res.statusCode ?? 0) ? new AuthorityError() : new Error("AEAT unavailable"));
+            reject(
+              rejectsCertificate(res.statusCode, res.headers.location)
+                ? new AuthorityError()
+                : new Error("AEAT unavailable"),
+            );
             return;
           }
           let size = 0;

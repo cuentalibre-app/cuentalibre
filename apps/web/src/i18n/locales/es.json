@@ -49,6 +49,7 @@
     "dirty": "Guarda los cambios antes de continuar.",
     "unavailable": "La activación requiere un NIF válido, nombre fiscal y una región compatible.",
     "denied": "Revisa el certificado antes de reanudar los envíos.",
+    "certificate_rejected": "La AEAT no acepta el certificado. Usa uno cualificado y vigente de la empresa o de su representante.",
     "issuer_unidentified": "La AEAT no ha identificado el NIF y el nombre del emisor.",
     "verifactu_pending": "Resuelve los envíos pendientes antes de solicitar la baja.",
     "census_unavailable": "El censo de la AEAT no está disponible. Inténtalo más tarde."
@@ -79,7 +80,6 @@
     "certificate_future": "El certificado aún no es válido.",
     "certificate_expired": "El certificado ha caducado. Elige uno vigente.",
     "certificate_holder": "El NIF del titular o de la empresa representada debe coincidir con el NIF de tu empresa.",
-    "certificate_qualification": "No se ha podido verificar que el certificado sea cualificado. Revisa las entidades y políticas admitidas en tu instalación.",
     "certificate_service": "El servidor no ha podido comprobar el certificado. Contacta con el administrador de la instalación."
   },
   "verifactu": {
