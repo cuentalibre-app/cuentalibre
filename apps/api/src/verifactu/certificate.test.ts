@@ -152,6 +152,18 @@ it("validates the password and holder, isolates tenants and replaces or removes 
   expect(await local(db, a.id)).toBeNull();
 });
 
+it("requires HTTPS outside this computer, except in development against the test environment", () => {
+  const config = (WEB_ORIGIN: string, NODE_ENV: typeof env.NODE_ENV, VERIFACTU_ENV: typeof env.VERIFACTU_ENV) => () =>
+    certificateConfig({ ...settings, WEB_ORIGIN, NODE_ENV, VERIFACTU_ENV });
+  const name = "http://cuentalibre.local:5173";
+  expect(config(name, "development", "test")()).toMatchObject({ environment: "test" });
+  expect(config(name, "development", "production")).toThrow("HTTPS");
+  expect(config(name, "production", "test")).toThrow("HTTPS");
+  expect(config(name, "production", "production")).toThrow("HTTPS");
+  expect(config("https://app.example.com", "production", "production")()).toMatchObject({ environment: "production" });
+  expect(config("http://localhost:5173", "production", "production")()).toMatchObject({ environment: "production" });
+});
+
 it("resumes pending deliveries when the certificate is replaced, unless the identity changed", async () => {
   const config = certificateConfig(settings)!;
   const producer = { name: "Fabricante de prueba", taxId: "B12345674", address: "Calle Mayor 1" };
