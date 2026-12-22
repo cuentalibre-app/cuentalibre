@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { checkSpanishTaxId, verifactuExit, verifactuToday } from "@cuentalibre/core";
 import type { ActivationAction, ActivationStatus } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
@@ -7,7 +8,7 @@ import { currentBackend } from "@/data/backend";
 import { ApiError } from "@/data/api";
 import { sessionState } from "@/features/auth/session";
 import { formatDate } from "@/lib/format";
-import { regionLabel } from "./settings-model";
+import { INVOICE_SETTINGS_PATH, regionLabel } from "./settings-model";
 import { useSettings } from "./settings-store";
 
 /** Whether the business sends its records to the AEAT, inside the VERI*FACTU section. */
@@ -92,7 +93,20 @@ export function ActivationPanel({
                       : "activation.trial",
                 )}
               </div>
-              {confirm === "activate" && <div>{t("activation.limits")}</div>}
+              {confirm === "activate" && (
+                <>
+                  <div>{t("activation.limits")}</div>
+                  <div>
+                    {t("activation.series")}{" "}
+                    <Link
+                      to={`${INVOICE_SETTINGS_PATH}#series`}
+                      className="font-medium text-primary no-underline hover:text-primary-hover"
+                    >
+                      {t("activation.seriesLink")}
+                    </Link>
+                  </div>
+                </>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button disabled={busy} onClick={() => void act(confirm)}>
                   {t("activation.confirm")}
