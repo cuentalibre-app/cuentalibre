@@ -247,7 +247,7 @@ describe("VERI*FACTU classification", () => {
 });
 
 describe("VERI*FACTU delivery", () => {
-  it("only allows identity corrections and distinguishes previous registrations", () => {
+  it("only allows identity corrections and resends, and distinguishes previous registrations", () => {
     const status = "Incorrecto";
     expect(verifactuCorrection({ status, code: "1193" }, false)).toBe("recipient");
     expect(verifactuCorrection({ status, code: "1193" }, true)).toBeUndefined();
@@ -256,7 +256,10 @@ describe("VERI*FACTU delivery", () => {
     );
     expect(verifactuCorrection({ status, code: "1109", description: "NIF del emisor" }, false)).toBe("issuer");
     expect(verifactuCorrection({ status: "AceptadoConErrores", code: "2001" }, false)).toBe("recipient");
-    for (const code of ["2000", "3000", "1176", "1108"])
+    expect(verifactuCorrection({ status: "AceptadoConErrores", code: "2004" }, false)).toBe("resend");
+    expect(verifactuCorrection({ status, code: "1243" }, true)).toBe("resend");
+    expect(verifactuCorrection({ status: "Correcto", code: "2004" }, false)).toBeUndefined();
+    for (const code of ["2000", "2005", "3000", "1176", "1108"])
       expect(verifactuCorrection({ status, code }, false)).toBeUndefined();
     expect([
       priorRejection(true),

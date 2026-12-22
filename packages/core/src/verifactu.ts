@@ -195,10 +195,17 @@ export function verifactuAmounts(totals: InvoiceTotals) {
 export type VerifactuInvoice = NonNullable<ReturnType<typeof prepareVerifactuInvoice>["data"]> &
   NonNullable<ReturnType<typeof verifactuAmounts>> & { id: string; number: string; issuedAt: Date };
 
-/** AEAT error catalogue (tikeV1.0/cont/ws/errores.properties). Only allow identity
- * fixes. Changing the issuer NIF would change the invoice key and its chain. */
+/** Errors about when the record was sent, or a technical failure at the AEAT: the
+ * same invoice in a new record, generated now, can pass. */
+const resendable = ["1112", "1241", "1243", "1256", "1288", "2004"];
+
+/** What the user can do about an AEAT answer (tikeV1.0/cont/ws/errores.properties):
+ * fix an identity or send the record again. Anything else needs support, because the
+ * same data would fail again. Changing the issuer NIF would change the invoice key and
+ * its chain. */
 export function verifactuCorrection(result: { status: string; code?: string; description?: string }, foreign: boolean) {
   if (result.status === "Correcto" || !result.code) return;
+  if (resendable.includes(result.code)) return "resend";
   if (result.status === "Incorrecto" && result.code === "1282") return "issuer";
   if (["1109", "1110", "1123"].includes(result.code)) {
     if (/SistemaInformatico|Tercero|Generador|Representante/i.test(result.description ?? "")) return;
