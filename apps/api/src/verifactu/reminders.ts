@@ -4,7 +4,6 @@ import { ownerEmails } from "../billing/retention-job";
 import type { Db } from "../db/client";
 import { issuerCertificate as cert, organization } from "../db/schema";
 import type { Mailer } from "../email/mailer";
-import { notify } from "./worker";
 
 export async function sendReminders(db: Db, mailer: Mailer, now = new Date()) {
   // The SQL window includes both Madrid daylight-saving transitions.
@@ -56,15 +55,13 @@ export async function sendReminders(db: Db, mailer: Mailer, now = new Date()) {
   if (failed) throw new Error("Certificate notification failed");
 }
 
-export function startReminders(db: Db, mailer: Mailer, webhook?: string) {
+export function startReminders(db: Db, mailer: Mailer) {
   let pending: Promise<void> | undefined;
   async function check() {
     try {
       await sendReminders(db, mailer);
-      if (webhook) await notify(webhook, false, true);
     } catch {
       console.warn("Could not send certificate reminders");
-      if (webhook) await notify(webhook, true, true);
     }
   }
   function run() {

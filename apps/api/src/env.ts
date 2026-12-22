@@ -16,7 +16,6 @@ const BREVO_VARIABLES = ["BREVO_API_KEY", "BREVO_NEWS_LIST_ID", "BREVO_WEBHOOK_T
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    HA_AVISOS_WEBHOOK: z.url().optional(),
     VERIFACTU_CERTIFICATE_KEY: z
       .string()
       .regex(/^[A-Za-z0-9+\/]{43}=$/)
