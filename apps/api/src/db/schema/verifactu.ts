@@ -126,7 +126,6 @@ export const activation = pgTable("verifactu_activation", {
   declarationId: text(),
   exit: text(),
   notified: boolean().notNull().default(false),
-  sii: boolean().notNull().default(false),
 });
 
 // Installation-wide, independent of tenant lifecycle. Never cascade from an organization or user.

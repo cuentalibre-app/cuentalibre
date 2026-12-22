@@ -79,7 +79,7 @@ export const activationStatusSchema = z.object({
   revision: z.uuid().nullable(),
   issuer: z.object({ taxId: z.string(), name: z.string() }),
   region: z.string(),
-  state: z.enum(["inactive", "active", "suspended", "scheduled", "outside"]),
+  state: z.enum(["inactive", "active", "suspended", "scheduled"]),
   ready: z.boolean(),
   declared: z.boolean(),
   exit: z.string().nullable(),

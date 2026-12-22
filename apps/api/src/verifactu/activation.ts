@@ -30,18 +30,18 @@ async function identity(tx: Tx, id: string) {
 function matches(row: Row, current: Awaited<ReturnType<typeof identity>>) {
   return row.issuer === current.issuer.taxId && row.name === current.issuer.name && row.region === current.region;
 }
-export async function currentIdentity(tx: Tx, row: Row) {
+async function currentIdentity(tx: Tx, row: Row) {
   return matches(row, await identity(tx, row.organizationId));
 }
 export function mode(row: Row | undefined) {
-  return issuanceMode(verifactuToday(new Date()), !!row?.activeFrom, !!row?.sii, row?.exit ?? null, !!row?.notified);
+  return issuanceMode(verifactuToday(new Date()), !!row?.activeFrom, row?.exit ?? null, !!row?.notified);
 }
 
 /** The current declaration is supplied by the trusted installation, never the request. */
 export function storedActivation(a: Authority): Authority["activation"] {
   return async (tx, id): Promise<Activation | null> => {
     const row = await enrollment(tx, id);
-    if (!row?.activeFrom || row.sii) return null;
+    if (!row?.activeFrom) return null;
     const d = await a.declaration?.(tx, id);
     if (
       !row.verificationId ||
@@ -82,12 +82,7 @@ async function evaluate(tx: Tx, id: string, a: Authority) {
   let ready = false,
     active = false;
   try {
-    if (
-      checkSpanishTaxId(issuer.taxId).valid &&
-      validVerifactuName(issuer.name) &&
-      region === "peninsula" &&
-      !row?.sii
-    ) {
+    if (checkSpanishTaxId(issuer.taxId).valid && validVerifactuName(issuer.name) && region === "peninsula") {
       await issuerCredential(tx, a, id, issuer.taxId);
       ready = declared;
       if (row?.activeFrom && same) {
@@ -100,8 +95,7 @@ async function evaluate(tx: Tx, id: string, a: Authority) {
     if (!(error instanceof AuthorityError)) throw error;
   }
   let state: ActivationStatus["state"] = "inactive";
-  if (row?.sii) state = matches(row, current) ? "outside" : "suspended";
-  else if (row?.activeFrom) {
+  if (row?.activeFrom) {
     if (mode(row) !== "blocked") state = !active ? "suspended" : row.exit ? "scheduled" : "active";
   }
   const result: ActivationStatus = {
@@ -133,8 +127,7 @@ export async function changeActivation(tx: Tx, a: Authority, input: ActivationAc
     input.revision !== current.revision ||
     issuer.taxId !== current.issuer.taxId ||
     issuer.name !== current.issuer.name ||
-    region !== current.region ||
-    row?.sii
+    region !== current.region
   )
     denied();
   const revision = newId();
@@ -202,7 +195,6 @@ export async function changeActivation(tx: Tx, a: Authority, input: ActivationAc
 export async function invalidateIdentity(tx: Tx, id: string) {
   const r = await enrollment(tx, id);
   if (r && !(await currentIdentity(tx, r))) {
-    if (r.sii) denied();
     await tx
       .update(table)
       .set({
@@ -220,8 +212,7 @@ export async function issuance(tx: Tx, id: string, a: Authority | null) {
   const row = await enrollment(tx, id);
   const policy = mode(row);
   let allowed = policy === "legacy";
-  if (policy === "outside") allowed = !!row && (await currentIdentity(tx, row));
-  else if (policy === "adapted" && a) {
+  if (policy === "adapted" && a) {
     allowed = sending(await status(tx, id, a));
   }
   return { allowed, verifactu: allowed && policy === "adapted" };

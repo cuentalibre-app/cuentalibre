@@ -35,7 +35,7 @@ export function ActivationPanel({
   const today = verifactuToday(new Date());
   const valid = checkSpanishTaxId(issuer.taxId).valid && issuer.name && region === "peninsula";
   const canExit = state === "active" || (state === "scheduled" && !data.notified && !!data.exit && data.exit < today);
-  const setup = state !== "outside" && state !== "scheduled" && state !== "active";
+  const setup = state !== "scheduled" && state !== "active";
   async function act(action?: ActivationAction["action"]) {
     if (busy || dirty) return;
     wait(true);
