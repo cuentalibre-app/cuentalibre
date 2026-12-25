@@ -24,6 +24,9 @@ overrides:
   # drizzle-kit still loads the abandoned @esbuild-kit loader, pinned to esbuild 0.18 (GHSA-67mh-4wv8-2f99,
   # dev server only). Lift it to the esbuild drizzle-kit already uses; drop once drizzle-kit stops depending on it.
   "@esbuild-kit/core-utils>esbuild": "^0.25.12"
+  # css-select 6, through the site's build tooling (astro > svgo), asks for domutils 3, which has no patched
+  # version (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr). Drop once svgo moves to css-select 7.
+  "css-select@6>domutils": "^4.1.0"
 
 packageExtensions:
   # astro2tsx pins @emnapi/core 1.11.3 but leaves @emnapi/runtime to peer resolution, which picks rolldown's
