@@ -70,7 +70,7 @@ curl https://api.cuentalibre.es/v1/contacts \
 
 ## Comprobar el NIF y el nombre en la AEAT
 
-Esta función está en preparación. `GET /v1/census-checks` devuelve un booleano que indica si el negocio puede consultar VNifV2. Solo funciona en producción, con el certificado del negocio. No exige haber activado VERI*FACTU. Un resultado positivo no acredita representación.
+`GET /v1/census-checks` devuelve un booleano que indica si el negocio puede consultar VNifV2. Solo funciona en producción, con el certificado del negocio. No exige haber activado VERI*FACTU. Un resultado positivo no acredita representación.
 
 `POST /v1/census-checks` recibe un array de 1 a 100 pares como `{ "taxId": "B12345674", "name": "Estudio Norte SL" }`. Devuelve un array en el mismo orden con `identified`, `unknown`, `similar`, `inactive`, `revoked` o `unprocessed`. Cada negocio guarda los resultados por NIF y nombre. Si el resultado es distinto de `identified`, la siguiente consulta después de 24 horas lo comprueba de nuevo.
 

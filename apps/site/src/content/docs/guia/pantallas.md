@@ -27,7 +27,7 @@ Dirección: /ventas/facturas
 
 - Botones de arriba: «Configurar facturas emitidas»; «Nueva factura».
 - Menú de tres puntos de cada fila: «Ver los datos de la factura», «Crear por copia», «Gestionar el cobro», «Adjuntar documentos», «Gestionar etiquetas», «Descargar PDF», «Exportar Facturae», «Enviar factura», «Generar factura rectificativa», «Eliminar factura».
-- «Filtrar por estado», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip».
+- «Filtrar por estado», «Filtros», «Descargar en CSV», «Descargar los PDF en un .zip», «Revisar».
 
 ## Borradores
 
@@ -305,8 +305,9 @@ Dirección: /catalogo/productos/nuevo
 
 Dirección: /ventas/facturas/:id
 
-- Botones de arriba: «Volver a facturas emitidas»; «Configurar factura»; «Nuevo cliente»; «Guardar cambios».
-- Información de la factura: Dirección: Cliente (obligatorio), Tipo de cliente, Número (ayuda: Número que recibió al emitirse.), Serie (obligatorio), Fecha (obligatorio), Vencimiento, «30 días», «60 días», «90 días», «Sin fecha», Tipo de ingreso, Retención.
+- Botones de arriba: «Volver a facturas emitidas»; «Configurar factura».
+- VERI*FACTU: «Generar factura rectificativa».
+- Información de la factura: Dirección: Cliente (obligatorio), «Nuevo cliente», Tipo de cliente, Número (ayuda: Número que recibió al emitirse.), Serie (obligatorio), Fecha (obligatorio), Vencimiento, «30 días», «60 días», «90 días», «Sin fecha», Tipo de ingreso, Retención.
 - Conceptos: lo mismo que en Nueva factura.
 - Notas: Notas en la factura, Etiquetas, «Añadir etiqueta», «Nota privada».
 - Opciones avanzadas: Fecha de operación, Tipo de operación, Factura emitida en criterio de caja, Operación de arrendamiento de inmuebles.
@@ -348,7 +349,7 @@ Dirección: /ventas/borradores/nuevo
 Dirección: /ventas/borradores/:id
 
 - Botones de arriba: «Volver a borradores»; «Configurar factura borrador»; «Nuevo cliente»; «Emitir factura»; «Guardar cambios».
-- Información de la factura borrador: Dirección: Cliente, Tipo de cliente (ayuda: Elige cómo actúa el cliente en esta operación. Por ejemplo, un autónomo puede comprar como particular.), Número (obligatorio), «Obtener número», Serie (obligatorio), Fecha (obligatorio), Fecha de validez, «30 días», «60 días», «90 días», «Sin fecha», Retención.
+- Información de la factura borrador: Dirección: «Comprobar NIF en la AEAT», Cliente, Tipo de cliente (ayuda: Elige cómo actúa el cliente en esta operación. Por ejemplo, un autónomo puede comprar como particular.), Número (obligatorio), «Obtener número», Serie (obligatorio), Fecha (obligatorio), Fecha de validez, «30 días», «60 días», «90 días», «Sin fecha», Retención.
 - Conceptos: lo mismo que en Nueva factura.
 - Notas: lo mismo que en Nueva factura borrador.
 - Otros: Idioma, Formato numérico.
@@ -603,7 +604,7 @@ Dirección: /configuracion/empresa
 - Datos fiscales: «Autónomo», «Sociedad», NIF (obligatorio) (ayuda: Se comprueba la letra o el dígito de control. Es el que figura en tu alta censal (modelo 036 o 037).), Nombre (obligatorio), Primer apellido (obligatorio), Segundo apellido, Nombre a mostrar en las facturas.
 - Dirección fiscal: Dirección, Código postal, Población, Provincia, «Ver en el mapa».
 - Contacto: Email, Teléfono, Web.
-- VERI*FACTU: «Activar VERI*FACTU», «Configuración de facturas».
+- VERI*FACTU: «Solicitar baja»; Certificado: «Sustituir», «Retirar», «Configuración de facturas».
 
 ## Gestión de usuarios
 
@@ -680,7 +681,7 @@ Dirección: /configuracion/ayuda
 Dirección: /contactos/clientes/:id/editar
 
 - Botones de arriba: «Volver a la ficha»; «Guardar cambios».
-- Datos de facturación: NIF (obligatorio), Nombre o razón social (obligatorio), País, Tipo de cliente.
+- Datos de facturación: NIF (obligatorio), Nombre o razón social (obligatorio), País, Tipo de cliente, «Comprobar NIF en la AEAT».
 - Dirección: lo mismo que en Nuevo proveedor.
 - Datos de contacto: lo mismo que en Nuevo proveedor.
 - Condiciones por defecto: Descuento, Retención, Método de cobro, Notas predeterminadas, Protección de datos, Intereses de demora, Propiedad intelectual, Reserva de dominio, Pago por transferencia, Entrega intracomunitaria, Inversión del sujeto pasivo, Mantenimiento; Idioma y formato numérico de sus documentos: Idioma, Formato numérico.

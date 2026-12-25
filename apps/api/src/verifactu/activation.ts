@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { ActivationAction, ActivationStatus } from "@cuentalibre/contracts";
+import type { ActivationAction, ActivationBlocker, ActivationStatus, Issuance } from "@cuentalibre/contracts";
 import {
   checkSpanishTaxId,
   issuanceMode,
@@ -75,20 +75,27 @@ async function evaluate(tx: Tx, id: string, a: Authority) {
   const { issuer, region } = current;
   const row = await enrollment(tx, id);
   const declaration = await a.declaration(tx);
-  const declared = !!declaration;
   const same = !!row && matches(row, current) && row.environment === a.environment;
   const [flow] = await tx.select().from(verifactuFlow).where(eq(verifactuFlow.organizationId, id));
   const now = new Date();
-  let ready = false,
+  // The first thing left to fix, from the business's data to confirming the activation
+  let blocker: ActivationBlocker = "issuer",
     active = false;
+  const sameIssuer = !row?.activeFrom || row.issuer === issuer.taxId;
   try {
-    if (checkSpanishTaxId(issuer.taxId).valid && validVerifactuName(issuer.name) && region === "peninsula") {
+    if (
+      checkSpanishTaxId(issuer.taxId).valid &&
+      validVerifactuName(issuer.name) &&
+      region === "peninsula" &&
+      sameIssuer
+    ) {
+      blocker = declaration ? "certificate" : "declaration";
       await issuerCredential(tx, a, id, issuer.taxId);
-      ready = declared;
+      if (declaration) blocker = "activation";
       if (row?.activeFrom && same) {
         const auth = await authorize(tx, a, id, issuer.taxId, now);
         active = auth.verificationId !== flow?.deniedVerification;
-        if (!active) ready = false;
+        if (!active) blocker = "rejected";
       }
     }
   } catch (error) {
@@ -104,8 +111,7 @@ async function evaluate(tx: Tx, id: string, a: Authority) {
     issuer,
     region,
     state,
-    ready,
-    declared,
+    reason: sending(state) ? null : blocker,
     exit: row?.exit ?? null,
     notified: !!row?.notified,
     test: a.environment === "test",
@@ -113,11 +119,11 @@ async function evaluate(tx: Tx, id: string, a: Authority) {
   return { status: result, row, flow, declaration };
 }
 
-const sending = ({ state }: ActivationStatus) => state === "active" || state === "scheduled";
+const sending = (state: ActivationStatus["state"]) => state === "active" || state === "scheduled";
 
 /** A new certificate only lifts the suspension if nothing else keeps the business from sending. */
 export async function resumeIfActive(tx: Tx, id: string, a: Authority) {
-  if (sending(await status(tx, id, a))) await resume(tx, id);
+  if (sending((await status(tx, id, a)).state)) await resume(tx, id);
 }
 
 export async function changeActivation(tx: Tx, a: Authority, input: ActivationAction, userId: string) {
@@ -165,7 +171,7 @@ export async function changeActivation(tx: Tx, a: Authority, input: ActivationAc
   )
     denied();
   if (row?.activeFrom && (row.issuer !== issuer.taxId || row.environment !== a.environment)) denied();
-  if (!current.ready) denied();
+  if (current.reason !== "activation") denied();
   if (row?.verificationId) {
     const { fingerprint } = await issuerCredential(tx, a, id, issuer.taxId);
     if (flow?.deniedVerification === `${row.verificationId}/${fingerprint}`) denied();
@@ -188,7 +194,7 @@ export async function changeActivation(tx: Tx, a: Authority, input: ActivationAc
     .values({ ...values, organizationId: id })
     .onConflictDoUpdate({ target: table.organizationId, set: values });
   const result = await status(tx, id, a);
-  if (!sending(result)) denied();
+  if (!sending(result.state)) denied();
   await resume(tx, id);
 }
 
@@ -208,12 +214,10 @@ export async function invalidateIdentity(tx: Tx, id: string) {
 }
 
 /** Whether the business can issue a new invoice, and whether its record would go to the AEAT. */
-export async function issuance(tx: Tx, id: string, a: Authority | null) {
+export async function issuance(tx: Tx, id: string, a: Authority | null): Promise<Issuance> {
   const row = await enrollment(tx, id);
   const policy = mode(row);
-  let allowed = policy === "legacy";
-  if (policy === "adapted" && a) {
-    allowed = sending(await status(tx, id, a));
-  }
-  return { allowed, verifactu: allowed && policy === "adapted" };
+  if (policy === "legacy") return { allowed: true, verifactu: false, reason: null };
+  const reason = a ? (await status(tx, id, a)).reason : "activation";
+  return { allowed: !reason, verifactu: !reason, reason };
 }

@@ -25,6 +25,7 @@ describe("signInMethods", () => {
       ai: true,
       chat: true,
       newsletter: true,
+      certificates: true,
     });
     expect(fetch).not.toHaveBeenCalled();
   });

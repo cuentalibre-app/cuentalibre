@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { checkSpanishTaxId, verifactuExit, verifactuToday } from "@cuentalibre/core";
+import { verifactuExit, verifactuToday } from "@cuentalibre/core";
 import type { ActivationAction, ActivationStatus } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
 import { currentBackend } from "@/data/backend";
@@ -31,11 +31,10 @@ export function ActivationPanel({
   const [error, fail] = useState("");
   const demo = sessionState() === "demo";
   if (!api) return null;
-  const { organizationId, issuer, state, region, revision, ready } = data;
+  const { organizationId, issuer, state, region, revision, reason } = data;
   const today = verifactuToday(new Date());
-  const valid = checkSpanishTaxId(issuer.taxId).valid && issuer.name && region === "peninsula";
   const canExit = state === "active" || (state === "scheduled" && !data.notified && !!data.exit && data.exit < today);
-  const setup = state !== "scheduled" && state !== "active";
+  const ready = reason === "activation";
   async function act(action?: ActivationAction["action"]) {
     if (busy || dirty) return;
     wait(true);
@@ -69,12 +68,9 @@ export function ActivationPanel({
       </dl>
       {dirty ? (
         <div>{t("activation.dirty")}</div>
-      ) : !valid ? (
-        <div>{t("activation.unavailable")}</div>
       ) : (
         <>
-          {state === "suspended" && <div>{t("activation.denied")}</div>}
-          {setup && !ready && <div>{t(data.declared ? "activation.credential" : "activation.declaration")}</div>}
+          {reason && (!ready || state === "suspended") && <div>{t(`activation.reason.${reason}`)}</div>}
           {state === "scheduled" && data.exit && (
             <div>
               {t("activation.scheduledInfo", { date: formatDate(data.exit) })}{" "}
@@ -103,12 +99,12 @@ export function ActivationPanel({
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
-              {setup && !ready && state !== "inactive" && (
+              {state === "suspended" && !ready && (
                 <Button variant="secondary" disabled={busy} onClick={() => void act()}>
                   {t("activation.refresh")}
                 </Button>
               )}
-              {setup && ready && (
+              {ready && (
                 <Button disabled={busy} onClick={() => ask("activate")}>
                   {t("activation.activate")}
                 </Button>

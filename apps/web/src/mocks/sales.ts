@@ -1,5 +1,6 @@
 import { WITHHOLDING_RATES, addDays, cents, invoiceTotals } from "@cuentalibre/core";
 import type { SalesDocument, SalesKind, SalesLine, SalesStatus } from "@cuentalibre/contracts";
+import { registered } from "./verifactu";
 
 /** Sample sales documents until there is a backend. Figures are made up. */
 
@@ -48,12 +49,12 @@ const retainer = (month: string, fee = 2_400) => ln(`Diseño y mantenimiento web
 const intl = { withholding: "none", operationType: "intraEu" } as const;
 
 const invoices: SalesDocument[] = [
-  // November and December 2026 are ahead: issued in advance, not collected yet
+  // Not collected yet. None is dated after the demo's day: VERI*FACTU takes no future dates
   doc(
     "invoice",
     "2026-0052",
     "c6",
-    "2026-12-14",
+    "2026-11-13",
     [ln("Accessibility review · web platform", 2_400, 1, 0)],
     "pending",
     intl,
@@ -62,7 +63,7 @@ const invoices: SalesDocument[] = [
     "invoice",
     "2026-0051",
     "c1",
-    "2026-12-01",
+    "2026-11-13",
     [retainer("diciembre 2026"), ln("Horas de consultoría", 65, 14)],
     "pending",
     {
@@ -80,7 +81,7 @@ const invoices: SalesDocument[] = [
       ],
     },
   ),
-  doc("invoice", "2026-0050", "c4", "2026-11-23", [ln("Mantenimiento anual de servidores", 1_650)], "pending"),
+  doc("invoice", "2026-0050", "c4", "2026-11-13", [ln("Mantenimiento anual de servidores", 1_650)], "pending"),
   doc("invoice", "2026-0049", "c2", "2026-11-12", [ln("Campaña navideña: piezas gráficas", 1_400)], "pending"),
   doc(
     "invoice",
@@ -300,4 +301,9 @@ const collected = invoices.map((d) =>
     : d,
 );
 
-export const initialSalesDocuments: SalesDocument[] = [...collected, ...drafts, ...quotes, ...deliveryNotes];
+export const initialSalesDocuments: SalesDocument[] = [
+  ...collected.map(registered),
+  ...drafts,
+  ...quotes,
+  ...deliveryNotes,
+];

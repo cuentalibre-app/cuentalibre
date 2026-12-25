@@ -61,7 +61,7 @@ it("isolates deployment archives and requires the installation administrator and
     user.request(path, { method: "POST", headers: { origin }, body });
   await send(user, [{ type: "saveSettings", section: "businessProfile", data: ISSUER_PROFILE }]);
   const initial = await read();
-  expect((await status(db, organizationId, authority)).ready).toBe(false);
+  expect((await status(db, organizationId, authority)).reason).toBe("declaration");
   expect(initial.current).toBeNull();
   expect(initial.editable).toBe(false);
   const document = { ...initial.template, ...place, producer };

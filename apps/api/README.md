@@ -59,8 +59,8 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 - `GET /v1/workspace`, `GET /v1/sync`, `POST /v1/commands`: what the web app uses to load, follow and change the data.
 - `/v1/contacts`, `/v1/sales-documents`, `/v1/invoices`, `/v1/purchase-invoices`, `/v1/expenses`: the public API.
 - `/v1/census-checks`, `/v1/sales-documents/{id}/verifactu-responses`.
-- `/v1/verifactu/issuance` and `/v1/verifactu/activation` (activation requires an administrator session).
-- `/v1/verifactu/certificate` (installations configured for it).
+- `GET /v1/verifactu/issuance`: whether the business can issue, and if not, why.
+- `/v1/verifactu/activation`, `/v1/verifactu/certificate` (administrator session) and `/v1/verifactu/declarations` (member session), on installations with `VERIFACTU_CERTIFICATE_KEY`.
 - `/v1/files`, `/v1/emails`, `/v1/vies-checks`, `/v1/purchases/extract`, `/v1/help-chat`, `/v1/api-keys`, `/v1/billing`.
 
 ## How it works
@@ -69,7 +69,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 
 **Invoices.** Drafts, quotes and delivery notes are plain records. An invoice only exists through the `issue` command (`src/sync/sales.ts`), which gives it the next gapless number of its series, freezes the client's data and totals, and checks the client in VIES for intra-EU invoices (`src/vies.ts`). After that it is corrected with a rectifying invoice.
 
-**VERI\*FACTU (pending activation).** Both deployments send with the certificate of the business that issues, never another one. The API and the outbox worker check the activation, the producer declaration and the certificate before numbering, submitting, querying and retrying. If any is missing or invalid, only that business stops, and its pending records wait. A denial from the AEAT lasts until the certificate is replaced. The worker reconciles uncertain attempts by invoice, installation and fingerprint before retrying. `correctVerifactu` appends a record for an eligible identity error; a recipient correction also updates the invoice's frozen client. When the AEAT refuses an invoice because another one holds its number and date, it can also void it: the invoice stays with status `voided` and a RegistroAnulacion with SinRegistroPrevio goes to the AEAT, which leaves the other one alone. A fault of a whole message is reported as an error, with its code only, and retried with the same growing wait as an outage.
+**VERI\*FACTU.** Both deployments send with the certificate of the business that issues, never another one. The API and the outbox worker check the activation, the producer declaration and the certificate before numbering, submitting, querying and retrying. If any is missing or invalid, only that business stops, and its pending records wait; `reason` in the activation and issuance answers says what is missing (`activationBlockerSchema`). A denial from the AEAT lasts until the certificate is replaced. The worker reconciles uncertain attempts by invoice, installation and fingerprint before retrying. `correctVerifactu` appends a record for an eligible identity error; a recipient correction also updates the invoice's frozen client. When the AEAT refuses an invoice because another one holds its number and date, it can also void it: the invoice stays with status `voided` and a RegistroAnulacion with SinRegistroPrevio goes to the AEAT, which leaves the other one alone. A fault of a whole message is reported as an error, with its code only, and retried with the same growing wait as an outage.
 
 **Closed quarters.** Closing a quarter stores its filed returns (`filed_return`) and locks the documents in it: only payments, tags, attachments and private notes can change (`409 quarter_closed`).
 
@@ -107,7 +107,7 @@ Integration tests run against a real Postgres: the `cuentalibre_test` database o
 
 ## VERI*FACTU certificates
 
-Every business uploads its own certificate, in Cloud and self-hosted. Configure HTTPS and OpenSSL 3 or later (included in the image), and set this runtime variable. Cloud also needs the three `VERIFACTU_PRODUCER_*`. `localhost` works without HTTPS, and so does any other name in development (`NODE_ENV=development`) with `VERIFACTU_ENV=test`.
+Every business uploads its own certificate, in Cloud and self-hosted. Configure HTTPS and OpenSSL 3 or later (included in the image), and set this runtime variable. Cloud also needs the three `VERIFACTU_PRODUCER_*`; self-hosted installations name their producer in the app. `VERIFACTU_ENV` picks the AEAT's service: `production` by default, `test` in development and staging. Don't change it on an installation with real invoices. `localhost` works without HTTPS, and so does any other name in development (`NODE_ENV=development`) with `VERIFACTU_ENV=test`.
 
 - `VERIFACTU_CERTIFICATE_KEY` is a fresh 32-byte key from `openssl rand -base64 32`. Back it up separately from PostgreSQL. Replacing it requires re-enrolling each certificate. Keep it out of images and source control.
   The upload checks the file, its password, the dates and that the holder's NIF is the business's. Whether the issuer and the kind of certificate are acceptable is for the AEAT to say: when activating in production, through the census, and on every submission. A rejection pauses that business's submissions until it replaces the certificate.
