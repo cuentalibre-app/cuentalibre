@@ -1,5 +1,5 @@
 import { issuance } from "../verifactu/activation";
-import { censusPairSchema, censusResultSchema } from "@cuentalibre/contracts";
+import { censusPairSchema, censusResultSchema, issuanceSchema } from "@cuentalibre/contracts";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { AppEnv } from "../context";
@@ -69,14 +69,12 @@ export const verifactuRoutes = new OpenAPIHono<AppEnv>()
       method: "get",
       path: "/verifactu/issuance",
       tags: ["Sales"],
-      summary: "Can the business issue a new invoice?",
+      summary: "Can the business issue a new invoice, and if not, why?",
       middleware: [requireOrganization],
       responses: {
         200: {
           description: "Issuer eligibility",
-          content: {
-            "application/json": { schema: z.object({ allowed: z.boolean(), verifactu: z.boolean() }) },
-          },
+          content: { "application/json": { schema: issuanceSchema } },
         },
         ...access,
       },

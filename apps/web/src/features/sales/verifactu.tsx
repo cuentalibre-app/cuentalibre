@@ -17,6 +17,7 @@ import { Input } from "@cuentalibre/ui/components/input";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { APP_VERSION } from "@/lib/app-version";
 import { SUPPORT_EMAIL, supportLink } from "@/lib/support";
+import { sessionState } from "@/features/auth/session";
 import { editContactPath } from "@/features/contacts/contacts-model";
 import { useSettings } from "@/features/settings/settings-store";
 import { VerifactuLogo } from "@/features/settings/verifactu-logo";
@@ -40,13 +41,14 @@ export function RecordStatus({ record, compact = false }: { record: VerifactuSta
   const { t } = useTranslation();
   const stopped = record.pause === "authorization" || record.pause === "fault";
   const [Icon, color] = styles[stopped ? "warnings" : record.status];
+  const label = compact && record.status === "warnings" ? "warningsShort" : record.status;
   return (
     <span
       className={cn("flex items-center gap-1 font-medium whitespace-nowrap", compact ? "text-xs" : "text-sm", color)}
     >
       <Icon className="size-3.5 shrink-0" aria-hidden />
       {compact && <span>{t("verifactu.aeat")}</span>}
-      {stopped ? t("verifactu.paused") : t(`verifactu.status.${record.status}`)}
+      {stopped ? t("verifactu.paused") : t(`verifactu.status.${label}`)}
     </span>
   );
 }
@@ -102,8 +104,8 @@ export function RecordDetail({ doc }: { doc: SalesDocument }) {
             {t("verifactu.support.contact")}
           </a>
         )}
-        {/* The AEAT would answer for the other invoice with this number */}
-        {!voided && (
+        {/* The AEAT would answer for the other invoice with this number, and knows none of the demo's */}
+        {!voided && sessionState() !== "demo" && (
           <a
             className={cn(buttonVariants({ variant: "link", size: "sm" }), "mt-auto inline-flex self-start px-0")}
             href={record.qrUrl}

@@ -1,22 +1,22 @@
 import { useEffect, useState } from "react";
-import type { Contact, SalesDocument } from "@cuentalibre/contracts";
+import type { Contact, Issuance, SalesDocument } from "@cuentalibre/contracts";
 import { prepareVerifactuInvoice, verifactuToday } from "@cuentalibre/core";
 import { t } from "@/i18n";
 import { currentBackend } from "@/data/backend";
 import { settingsStore } from "@/features/settings/settings-store";
 import { documentTotals } from "./sales-model";
 
-/** Whether a new invoice can be issued, and whether its record goes to the AEAT. */
-export type Issuance = { allowed: boolean; verifactu: boolean };
-
-export async function checkIssuance(): Promise<Issuance> {
+export async function checkIssuance(): Promise<Pick<Issuance, "allowed" | "verifactu">> {
   const check = currentBackend().canIssue;
   return check ? check().catch(() => ({ allowed: false, verifactu: false })) : { allowed: true, verifactu: false };
 }
 
 /** Prefetch while editing. The API repeats the check under the numbering lock. */
 export function useIssuance() {
-  const [issuance, set] = useState<Issuance>({ allowed: !currentBackend().canIssue, verifactu: false });
+  const [issuance, set] = useState<Pick<Issuance, "allowed" | "verifactu">>({
+    allowed: !currentBackend().canIssue,
+    verifactu: false,
+  });
   useEffect(() => {
     let alive = true;
     function refresh() {

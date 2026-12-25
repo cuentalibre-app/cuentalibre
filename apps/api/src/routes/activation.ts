@@ -61,7 +61,7 @@ export function activationRoutes(origin: string) {
         if (input.action === "activate") {
           const current = await status(db, scope.organizationId, a);
           if (
-            !current.ready ||
+            current.reason !== "activation" ||
             current.issuer.name !== input.issuer.name ||
             current.issuer.taxId !== input.issuer.taxId
           )
