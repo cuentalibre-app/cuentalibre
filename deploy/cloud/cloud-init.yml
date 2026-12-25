@@ -1,8 +1,8 @@
 #cloud-config
 # Paste into "Cloud config" when creating the server (Ubuntu 24.04).
 # It creates the `deploy` user with the SSH keys chosen in the console, turns off
-# password and root logins, enables automatic security updates and installs Docker
-# and the tools for encrypted backups.
+# password and root logins, enables automatic security updates (with a reboot at night when one
+# needs it) and installs Docker and the tools for encrypted backups.
 # The Hetzner Cloud Firewall in front of it only allows 22: HTTP comes through the Cloudflare Tunnel.
 
 users:
@@ -30,6 +30,12 @@ write_files:
     content: |
       APT::Periodic::Update-Package-Lists "1";
       APT::Periodic::Unattended-Upgrade "1";
+  # Reboots only when an update needs it, after the nightly backup (server time is UTC).
+  - path: /etc/apt/apt.conf.d/52auto-reboot
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 
 runcmd:
   # The console's keys go to root; move them to `deploy`.
