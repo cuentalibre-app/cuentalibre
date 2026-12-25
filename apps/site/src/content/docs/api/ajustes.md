@@ -94,14 +94,28 @@ Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el
 
 En instalaciones configuradas, solo el propietario o un administrador con sesión puede gestionar el alta desde **Datos de la empresa**. Las claves de API no dan acceso a estas operaciones. Sin ese permiso, o al escribir desde otro origen, se devuelve `403 forbidden`.
 
-- `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región y el estado (`inactive`, `active`, `suspended` o `scheduled`). `ready` indica si se puede activar: hace falta un certificado vigente con el NIF del emisor y la declaración de la versión (`declared`).
+- `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región y el estado (`inactive`, `active`, `suspended` o `scheduled`). `reason` indica lo que falta para enviar, o es nulo si no falta nada.
 - `POST /v1/verifactu/activation` requiere el origen de la aplicación y los valores actuales de `organizationId`, `revision`, `issuer` y `region`. La acción `activate` confirma la emisión a partir de la próxima factura. `exit` solicita la baja. La respuesta tiene la misma forma que la consulta.
 
 Si la AEAT no acepta el certificado se devuelve `400 certificate_rejected`. Si el censo no identifica al emisor, `400 issuer_unidentified`. Si no responde, `503 census_unavailable`. El rechazo de autorización `403 verifactu_unauthorized` puede impedir la emisión antes de asignar número. Ante un rechazo 4112 de la AEAT hay que sustituir el certificado.
 
-Durante las pruebas hay que resolver los envíos pendientes antes de salir (`409 verifactu_pending`). Para la baja anual, `exit` indica la fecha prevista y `notified` si se ha comunicado en una remisión. Sin un nuevo envío no se presupone la baja.
+Hasta el 5 de octubre de 2028 hay que resolver los envíos pendientes antes de salir (`409 verifactu_pending`). Para la baja anual, `exit` indica la fecha prevista y `notified` si se ha comunicado en una remisión. Sin un nuevo envío no se presupone la baja.
 
-`GET /v1/verifactu/issuance` indica si el negocio puede emitir una nueva factura (`allowed`) y si su registro se enviará a la AEAT con VERI*FACTU (`verifactu`). La API vuelve a comprobarlo antes de asignar el número.
+`GET /v1/verifactu/issuance` admite claves de API. Indica si el negocio puede emitir una nueva factura (`allowed`), si su registro se enviará a la AEAT con VERI*FACTU (`verifactu`) y, si no puede emitir, el motivo (`reason`). La API vuelve a comprobarlo antes de asignar el número.
+
+```json
+{ "allowed": false, "verifactu": false, "reason": "certificate" }
+```
+
+| `reason`      | Qué falta                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `issuer`      | Un NIF y un nombre fiscal válidos, una región compatible o el mismo NIF con el que se activó.                   |
+| `declaration` | La declaración responsable de la versión instalada.                                                            |
+| `certificate` | Un certificado vigente con el NIF del negocio.                                                                 |
+| `rejected`    | Otro certificado: la AEAT ha rechazado el instalado (`4112`).                                                  |
+| `activation`  | Confirmar la activación, también si ha cambiado el nombre fiscal, la región o el productor.                    |
+
+Todos se resuelven en la aplicación, en **Datos de la empresa**. Los registros pendientes se conservan y se envían al reanudar: no vuelvas a emitir las facturas.
 
 ## Declaraciones de VERI*FACTU
 
