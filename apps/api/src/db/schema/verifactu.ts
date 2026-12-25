@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { RecordData } from "../../verifactu/record";
 import type { LineResult } from "../../verifactu/response";
-import { organization } from "./auth";
+import { organization, user } from "./auth";
 import { salesDocument } from "./sales";
 
 /** One row per record, appended in chain order. The invoice, system, generation time and
@@ -110,6 +110,22 @@ export const issuerCertificate = pgTable("verifactu_certificate", {
   sealed: text().notNull(),
   notified: integer(),
 });
+
+/** Who installed, replaced or removed a certificate and when. The fingerprint is public: never add secrets. */
+export const certificateEvent = pgTable(
+  "verifactu_certificate_event",
+  {
+    id: uuid().primaryKey(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    action: text().$type<"installed" | "replaced" | "removed">().notNull(),
+    fingerprint: text().notNull(),
+    userId: uuid().references(() => user.id, { onDelete: "set null" }),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.organizationId, t.at)],
+);
 
 export const activation = pgTable("verifactu_activation", {
   organizationId: uuid()

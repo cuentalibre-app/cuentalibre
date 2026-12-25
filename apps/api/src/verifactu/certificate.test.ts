@@ -5,17 +5,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sendReminders } from "./reminders";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { createAuth } from "../auth";
 import { createApp } from "../app";
 import { accountEmails, db, env, storage, signUp, createOrganization, accountMailer } from "../test/harness";
 import { client, document, send, workspace, ISSUER_PROFILE } from "../test/sync";
-import { issuerCertificate, outbox } from "../db/schema";
+import { certificateEvent, issuerCertificate, outbox } from "../db/schema";
 import { applyCommands } from "../sync/write";
 import { changeActivation, status } from "./activation";
 import type { Authority } from "./authority";
 import { dispatch } from "./dispatch";
-import { certificateConfig, issuerCertificates } from "./certificate";
+import { certificateConfig, issuerCertificates, prepareCertificate, storeCertificate } from "./certificate";
 import { rejectsCertificate } from "./transport";
 
 const cwd = mkdtempSync(join(tmpdir(), "cl-certificate-"));
@@ -149,6 +149,34 @@ it("validates the password and holder, isolates tenants and replaces or removes 
   expect((await local(db, a.id))!.fingerprint).not.toBe(first!.fingerprint);
   expect((await owner.request(path + "?organizationId=" + a.id, { method: "DELETE", headers })).status).toBe(200);
   expect(await local(db, a.id)).toBeNull();
+  // Removing nothing isn't an event
+  expect((await owner.request(path + "?organizationId=" + a.id, { method: "DELETE", headers })).status).toBe(200);
+  const events = await db
+    .select()
+    .from(certificateEvent)
+    .where(eq(certificateEvent.organizationId, a.id))
+    .orderBy(asc(certificateEvent.at));
+  expect(events.map((e) => e.action)).toEqual(["installed", "replaced", "replaced", "removed"]);
+  expect(events[3]!.fingerprint).toBe(events[2]!.fingerprint);
+  expect(new Set(events.map((e) => e.userId)).size).toBe(1);
+  expect(events[0]!.userId).not.toBeNull();
+  expect(Object.keys(events[0]!).sort()).toEqual(["action", "at", "fingerprint", "id", "organizationId", "userId"]);
+});
+
+it("can't use a certificate sealed with another key until it is uploaded again", async () => {
+  const owner = await signUp("Ana", app);
+  const { id } = await createOrganization(owner, "Ana");
+  await send(owner, [{ type: "saveSettings", section: "businessProfile", data: ISSUER_PROFILE }]);
+  const config = certificateConfig(settings)!;
+  const rotated = { ...config, key: randomBytes(32) };
+  const file = new File([new Uint8Array(issue(ISSUER_PROFILE.taxId))], "test.pfx");
+  const prepared = await prepareCertificate(file, "synthetic", config);
+  const read = issuerCertificates(rotated);
+  const scope = { organizationId: id, userId: null };
+  await db.transaction((tx) => storeCertificate(tx, scope, config, prepared));
+  await expect(read(db, id)).rejects.toThrow();
+  await db.transaction((tx) => storeCertificate(tx, scope, rotated, prepared));
+  expect((await read(db, id))?.credential.holder).toBe(ISSUER_PROFILE.taxId);
 });
 
 it("requires HTTPS outside this computer, except in development against the test environment", () => {
