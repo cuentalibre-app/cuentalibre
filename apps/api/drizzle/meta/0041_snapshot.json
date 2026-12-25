@@ -1,6 +1,6 @@
 {
-  "id": "6adc461e-817f-45ea-a19c-fa4736195f45",
-  "prevId": "b263015b-4137-4420-b1c9-5328de0d16dd",
+  "id": "d0b8b16b-5798-4377-89f8-62de146f8765",
+  "prevId": "6adc461e-817f-45ea-a19c-fa4736195f45",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4777,6 +4777,105 @@
           ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.verifactu_certificate_event": {
+      "name": "verifactu_certificate_event",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "verifactu_certificate_event_organization_id_at_index": {
+          "name": "verifactu_certificate_event_organization_id_at_index",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "verifactu_certificate_event_organization_id_organization_id_fk": {
+          "name": "verifactu_certificate_event_organization_id_organization_id_fk",
+          "tableFrom": "verifactu_certificate_event",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "verifactu_certificate_event_user_id_user_id_fk": {
+          "name": "verifactu_certificate_event_user_id_user_id_fk",
+          "tableFrom": "verifactu_certificate_event",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

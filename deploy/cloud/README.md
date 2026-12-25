@@ -29,6 +29,11 @@ To try a branch on staging, run CI from it by hand (`gh workflow run ci.yml --re
 Each business submits and queries with its own certificate, which it uploads in the app. The API keeps it encrypted in PostgreSQL ([how](../../apps/api/README.md#verifactu-certificates)). There is no operator certificate. Set up each server separately and never share its key with the other.
 
 1. In the matching GitHub environment set the variable `VERIFACTU_ENV` (`test` for staging, `production` for production), the three `VERIFACTU_PRODUCER_*` secrets and the `VERIFACTU_CERTIFICATE_KEY` secret. Without all of them Cloud shows no VERI*FACTU settings.
-2. Keep a copy of the key apart from the database backups. A database restored without its key needs every business to upload its certificate again.
+2. Changing the key makes every stored certificate unreadable: each business has to upload its own again.
+
+The backups leave the certificates out, so one that was removed can't come back. After restoring a backup:
+
+- Submissions stay paused until each business uploads its certificate again. Then the pending records go out in order, and the ones the AEAT already had are matched instead of sent twice.
+- Invoices issued after the backup are missing, but the AEAT may hold their records. Tell the businesses to start a new series before issuing again, so they don't reuse those numbers.
 
 Before setting the key in production, finish the custody and privacy review in [#265](https://github.com/cuentalibre-app/cuentalibre/issues/265).
