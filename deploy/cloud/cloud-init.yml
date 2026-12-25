@@ -43,6 +43,13 @@ write_files:
       Unattended-Upgrade::Allowed-Origins {
         "Docker:${distro_codename}";
       };
+  # Installs them at night: after the backup and before the reboot.
+  - path: /etc/systemd/system/apt-daily-upgrade.timer.d/night.conf
+    content: |
+      [Timer]
+      OnCalendar=
+      OnCalendar=*-*-* 04:00 UTC
+      RandomizedDelaySec=0
 
 runcmd:
   # The console's keys go to root; move them to `deploy`.
@@ -57,3 +64,4 @@ runcmd:
   - ufw --force enable
   - mkdir -p /opt/cuentalibre && chown -R deploy:deploy /opt/cuentalibre
   - systemctl restart ssh
+  - systemctl daemon-reload && systemctl restart apt-daily-upgrade.timer
