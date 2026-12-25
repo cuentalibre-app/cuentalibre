@@ -77,14 +77,27 @@ export const activationActionSchema = z.strictObject({
   region: z.string(),
 });
 export type ActivationAction = z.infer<typeof activationActionSchema>;
+/**
+ * What keeps the business from sending: its fiscal data, the producer's declaration, a valid
+ * certificate, the AEAT refusing that certificate, or only confirming the activation.
+ */
+export const activationBlockerSchema = z.enum(["issuer", "declaration", "certificate", "rejected", "activation"]);
+export type ActivationBlocker = z.infer<typeof activationBlockerSchema>;
+export const issuanceSchema = z.object({
+  allowed: z.boolean(),
+  verifactu: z.boolean(),
+  /** Null when it can issue. */
+  reason: activationBlockerSchema.nullable(),
+});
+export type Issuance = z.infer<typeof issuanceSchema>;
 export const activationStatusSchema = z.object({
   organizationId: z.uuid(),
   revision: z.uuid().nullable(),
   issuer: z.object({ taxId: z.string(), name: z.string() }),
   region: z.string(),
   state: z.enum(["inactive", "active", "suspended", "scheduled"]),
-  ready: z.boolean(),
-  declared: z.boolean(),
+  /** Null while the business sends. */
+  reason: activationBlockerSchema.nullable(),
   exit: z.string().nullable(),
   notified: z.boolean(),
   test: z.boolean(),

@@ -19,7 +19,7 @@ Dos contenedores, definidos en [`deploy/selfhost/compose.yml`](https://github.co
 | `cuentalibre` | La aplicación que abres en el navegador y la API que guarda los datos, calcula y emite las facturas. Todo en un puerto, el 3000 por defecto. |
 | `postgres`    | La base de datos.                                                                                                                                              |
 
-cuentalibre no se ocupa del HTTPS: lo dejas en manos de lo que ya uses para llegar a tus servicios (Cloudflare Tunnel, Tailscale, un proxy inverso…). Lo explicamos [más abajo](#ponlo-detras-de-https).
+cuentalibre no se ocupa del HTTPS: lo dejas en manos de lo que ya uses para llegar a tus servicios (Cloudflare Tunnel, Tailscale, un proxy inverso…). Lo explicamos [más abajo](#ponlo-detrás-de-https).
 
 ## Lo que necesitas
 
@@ -100,6 +100,7 @@ Todo se configura con variables en el `.env`. Están explicadas en [`apps/api/.e
 - **Entrar con Google** (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), con `<PUBLIC_URL>/v1/auth/callback/google` como URI de redirección.
 - **Archivos en un bucket S3** (`STORAGE_DRIVER=s3` y las variables `S3_*`): por defecto se guardan en el volumen `files`.
 - **IA** (`AI_MODEL`, `AI_API_KEY`, `AI_BASE_URL`): un solo modelo lee las facturas recibidas y los tickets que subes y responde en el asistente de ayuda las dudas sobre cómo usar cuentalibre, a partir de esta documentación. Sirve cualquier API compatible con la de OpenAI, también un modelo local con Ollama, o la de Anthropic; para leer fotos y escaneos tiene que admitir imágenes y PDF. Al asistente solo le llegan las preguntas y la documentación, nunca los datos de tu contabilidad. Sin `AI_MODEL`, ni la lectura ni el asistente aparecen.
+- **VERI*FACTU** (`VERIFACTU_CERTIFICATE_KEY`): para enviar los registros de facturación a la AEAT. Lo explicamos [más abajo](#verifactu).
 - **El puerto** (`PORT`): el del servidor en el que escucha cuentalibre, 3000 si no dices nada.
 
 Después de cambiar el `.env`, aplica los cambios con `docker compose up -d`.
@@ -156,12 +157,44 @@ Antes, la lectura de documentos y el asistente de ayuda tenían cada uno su mode
 
 Si usabas dos modelos distintos, quédate con el que lee documentos: tiene que admitir imágenes y PDF para leer fotos y escaneos. Los límites no cambian: `AI_SCAN_MONTHLY_DOCUMENTS` y `AI_CHAT_DAILY_QUESTIONS` siguen igual. Mientras sigan los nombres antiguos, cuentalibre funciona con normalidad, pero sin la lectura con IA ni el asistente, y el registro del servidor avisa de qué variables cambiar.
 
-## Declaración responsable de VERI*FACTU
+## VERI*FACTU
+
+Tu instalación puede enviar los registros de facturación a la AEAT sin depender de cuentalibre Cloud: cada negocio usa su certificado, que se queda en tu servidor. Es opcional y está apagado hasta que lo configuras.
+
+### Quién es el productor
 
 Si tu negocio compila el código fuente para uso interno y controla la instalación, el mantenimiento y las actualizaciones, actúa como productor, incluso si conserva el código original. Le corresponde verificar el cumplimiento técnico, suscribir y conservar una declaración por versión. Si un tercero proporciona la instalación o gestiona las actualizaciones, revisa quién asume esas obligaciones antes de continuar.
 
-1. Pon en el `.env` una clave para cifrar los certificados de los negocios, `VERIFACTU_CERTIFICATE_KEY`, y vuelve a arrancar. Genérala con `openssl rand -base64 32` y guarda una copia aparte de las de la base de datos: sin ella, cada negocio tendría que volver a subir su certificado. Hace falta HTTPS.
-2. Entra con la primera cuenta que se creó en la instalación: es la que la administra y la única que puede suscribir la declaración. Crea la tuya nada más instalar, antes de dar la dirección a nadie. Administrar un negocio por sí solo no da este permiso.
-3. En **Configuración › Datos de la empresa › Declaración responsable**, pulsa **Preparar declaración**. Indica el nombre legal, NIF y dirección postal completa del productor. Puedes confirmar una copia puntual de los datos guardados del negocio. Los datos del productor serán visibles para los usuarios de todos los negocios de esta instalación.
-4. Comprueba la fecha, localidad y país, revisa la declaración y el anexo técnico. Suscribe la declaración solo si has comprobado el cumplimiento de la versión instalada. Puedes descargar el PDF y firmarlo electrónicamente si quieres. Guarda también copias de seguridad de PostgreSQL, que contiene el historial.
-5. Cada negocio debe configurar su certificado y completar su propia activación. La declaración por sí sola no inicia envíos. Al cambiar de versión o de datos del productor, vuelve a declarar: los negocios activos siguen activos. Si cambia el NIF del productor, cada negocio tiene que activar de nuevo. Sin declaración vigente se bloquea la emisión adaptada. Siguen disponibles la contabilidad, los borradores, el histórico y las exportaciones.
+### Configurarlo
+
+1. Pon cuentalibre [detrás de HTTPS](#ponlo-detrás-de-https).
+2. Genera una clave con `openssl rand -base64 32`, distinta de las demás, y ponla en el `.env`:
+
+   ```sh
+   VERIFACTU_CERTIFICATE_KEY=otra-clave-distinta
+   ```
+
+   Cifra los certificados de los negocios. Guarda una copia aparte de las de la base de datos.
+3. Aplica el cambio con `docker compose up -d`.
+
+Los envíos van al servicio real de la AEAT. Para probar antes sin efectos fiscales, haz una instalación aparte con `VERIFACTU_ENV=test`, que usa el entorno de pruebas de la AEAT. No cambies esta variable en una instalación con facturas reales.
+
+Las variables `VERIFACTU_PRODUCER_*` son solo para cuentalibre Cloud. En tu instalación, el productor se indica en la aplicación.
+
+### Suscribir la declaración responsable
+
+1. Entra con la primera cuenta que se creó en la instalación: es la que la administra y la única que puede suscribir la declaración. Crea la tuya nada más instalar, antes de dar la dirección a nadie. Administrar un negocio por sí solo no da este permiso.
+2. En **Configuración › Datos de la empresa › Declaración responsable**, pulsa **Preparar declaración**. Indica el nombre legal, NIF y dirección postal completa del productor. Puedes confirmar una copia puntual de los datos guardados del negocio. Los datos del productor serán visibles para los usuarios de todos los negocios de esta instalación.
+3. Comprueba la fecha, localidad y país, revisa la declaración y el anexo técnico. Suscribe la declaración solo si has comprobado el cumplimiento de la versión instalada. Puedes descargar el PDF y firmarlo electrónicamente si quieres. Guarda también copias de seguridad de PostgreSQL, que contiene el historial.
+
+La declaración por sí sola no inicia envíos. Después, cada negocio [instala su certificado y activa VERI*FACTU](/docs/guia/configuracion#verifactu).
+
+### Al actualizar cuentalibre
+
+Vuelve a suscribir la declaración cada vez que cambies de versión o de datos del productor. Mientras falte, los negocios con VERI*FACTU activo no pueden emitir. Siguen disponibles la contabilidad, los borradores, el histórico y las exportaciones. Al suscribirla, siguen activos. Si cambia el NIF del productor, cada negocio tiene que activar de nuevo.
+
+### Renovar certificados y cambiar la clave
+
+Cada negocio renueva su certificado con **Sustituir**, sin tocar el servidor.
+
+Si cambias o pierdes `VERIFACTU_CERTIFICATE_KEY`, los certificados guardados dejan de poder leerse y los envíos se pausan. Cada negocio tiene que instalar el suyo otra vez. Después, los registros pendientes se envían en orden. Si sospechas que alguien ha accedido a la clave y a la base de datos, revoca también los certificados ante su emisor.

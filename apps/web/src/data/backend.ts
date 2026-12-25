@@ -18,6 +18,7 @@ import type {
   OrganizationMember,
   ExtractionUsage,
   HelpChatRequest,
+  Issuance,
   PurchaseExtraction,
   ViesCheck,
   ViesCheckRequest,
@@ -66,7 +67,7 @@ export interface Backend {
     /** Where an invoice's PDF opens, in the browser's viewer. */
     pdfUrl(invoiceId: string): string;
   };
-  canIssue?: () => Promise<{ allowed: boolean; verifactu: boolean }>;
+  canIssue?: () => Promise<Issuance>;
   declarations?: (action?: DeclarationAction) => Promise<Declarations>;
   activation?: (action?: ActivationAction) => Promise<ActivationStatus>;
   certificate?: {

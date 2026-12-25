@@ -129,7 +129,7 @@ El idioma y el formato de los números de cada factura siguen los de la ficha de
 
 ## Estado del registro VERI*FACTU
 
-La activación está en preparación. En las facturas con registro, junto al número se indica si la AEAT lo tiene pendiente, lo ha aceptado, lo ha aceptado con errores o lo ha rechazado. El cobro se muestra por separado. Pulsa **Revisar** para ver los registros del periodo con incidencias o pendientes desde hace una hora.
+Si has [activado VERI*FACTU](/docs/guia/configuracion#verifactu), cada factura que emites genera un registro para la AEAT. En las facturas con registro, junto al número se indica si la AEAT lo tiene pendiente, lo ha aceptado, lo ha aceptado con errores («Con errores» en el listado) o lo ha rechazado. El cobro se muestra por separado. Pulsa **Revisar** para ver los registros del periodo con incidencias o pendientes desde hace una hora.
 
 Cada factura con registro lleva arriba, en el PDF, el código QR tributario con la leyenda VERI*FACTU. Tu cliente puede escanearlo para comprobar la factura en la AEAT. El QR se genera al emitir y no espera la respuesta de la AEAT. En la factura lo ves junto al estado, con **Comprobar en la AEAT**.
 
@@ -142,6 +142,6 @@ Abre la factura para leer el motivo de una incidencia. Según el error, verás u
 
 Si facturas también con otro programa, usa una serie distinta en cada uno. La AEAT rechaza una factura cuando ya tiene otra tuya con el mismo número y la misma fecha. Las demás se siguen enviando.
 
-Si el envío se interrumpe, cuentalibre comprueba qué recibió la AEAT antes de repetirlo. Si aparece **Envío pausado**, revisa la activación de VERI*FACTU en los datos de la empresa: puede faltar un certificado vigente o haber cambiado el nombre o el NIF del negocio. Los registros pendientes se conservan y se envían en cuanto la activación vuelve a estar en orden.
+Si el envío se interrumpe, cuentalibre comprueba qué recibió la AEAT antes de repetirlo. Si aparece **Envío pausado**, abre VERI*FACTU en los datos de la empresa: ahí ves [qué falta para reanudarlo](/docs/guia/configuracion#si-aparece-suspendido). Los registros pendientes se conservan y se envían en cuanto la activación vuelve a estar en orden.
 
-Cuando el negocio tiene permiso para consultar el censo, **Comprobar NIF en la AEAT** está disponible en la ficha del cliente y al preparar la factura.
+Con el certificado del negocio instalado, **Comprobar NIF en la AEAT** está disponible en la ficha del cliente y al preparar la factura.

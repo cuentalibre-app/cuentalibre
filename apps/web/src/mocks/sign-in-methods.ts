@@ -6,4 +6,5 @@ export const demoSignInMethods = {
   ai: true,
   chat: true,
   newsletter: true,
+  certificates: true,
 };
