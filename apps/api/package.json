@@ -26,7 +26,7 @@
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "heic-decode": "2.1.0",
-    "hono": "^4.13.23",
+    "hono": "^4.13.26",
     "jpeg-js": "0.4.4",
     "nodemailer": "10.6.6",
     "pngjs": "7.0.0",
