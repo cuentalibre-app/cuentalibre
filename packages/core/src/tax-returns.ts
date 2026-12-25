@@ -561,17 +561,21 @@ export function annualVolume303(books: Pick<TaxBooks, "sales" | "purchases">, ye
 
 /* ───────────────────────── Income tax: forms 130 and 100 ───────────────────────── */
 
-/** Annual cap of the hard-to-justify expenses in simplified direct estimation: 2.000 €. */
-export const HARD_TO_JUSTIFY_CAP = cents(200_000);
-
-/** Share of the net income deductible as hard-to-justify expenses: 7 % in 2023, 5 % otherwise. */
-export function hardToJustifyRate(year: number): number {
-  return year === 2023 ? 0.07 : 0.05;
+/**
+ * Share of the net income deductible as hard-to-justify expenses in simplified direct estimation
+ * and its annual cap: 5 % up to 2.000 € (art. 30 RIRPF), 7 % in 2023, and 10 % up to 3.000 € in
+ * 2026 (LIRPF, additional provision 67, BOE-A-2026-24701). The 2026 rise came in November: among
+ * the installments only the fourth quarter's applies it, so pass the `quarter` of a form 130.
+ */
+export function hardToJustifyRule(year: number, quarter?: Quarter): { rate: number; cap: Cents } {
+  if (year === 2026 && (quarter ?? 4) === 4) return { rate: 0.1, cap: cents(300_000) };
+  return { rate: year === 2023 ? 0.07 : 0.05, cap: cents(200_000) };
 }
 
 /** Hard-to-justify expenses on a net income before them; nothing when it isn't positive. */
-export function hardToJustify(netBefore: Cents, year: number): Cents {
-  return cents(Math.min(HARD_TO_JUSTIFY_CAP, applyRate(cents(Math.max(0, netBefore)), hardToJustifyRate(year))));
+export function hardToJustify(netBefore: Cents, year: number, quarter?: Quarter): Cents {
+  const { rate, cap } = hardToJustifyRule(year, quarter);
+  return cents(Math.min(cap, applyRate(cents(Math.max(0, netBefore)), rate)));
 }
 
 /**
@@ -667,7 +671,7 @@ export function model130(
 ): Model130 {
   const lastMonth = periodMonths({ year, quarter })[2]!;
   const ytd = incomeTotals(books, (date) => inYear(date, year) && Number(date.slice(5, 7)) - 1 <= lastMonth);
-  const extra = options.simplified ? hardToJustify(cents(ytd.income - ytd.expenses), year) : cents(0);
+  const extra = options.simplified ? hardToJustify(cents(ytd.income - ytd.expenses), year, quarter) : cents(0);
 
   const expenses = cents(ytd.expenses + extra);
   const net = cents(ytd.income - expenses);
