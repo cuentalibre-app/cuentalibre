@@ -2,10 +2,10 @@ import { spawn } from "node:child_process";
 import { createCipheriv, createDecipheriv, createPrivateKey, randomBytes, X509Certificate } from "node:crypto";
 import type { Writable } from "node:stream";
 import { eq } from "drizzle-orm";
-import { certificateWarning, filerTaxId } from "@cuentalibre/core";
+import { certificateWarning, filerTaxId, newId } from "@cuentalibre/core";
 import type { CertificateStatus } from "@cuentalibre/contracts";
 import type { Tx } from "../db/client";
-import { issuerCertificate as certificates } from "../db/schema";
+import { certificateEvent, issuerCertificate as certificates } from "../db/schema";
 import type { Env } from "../env";
 import { ApiError } from "../errors";
 import { readSettings } from "../sync/settings";
@@ -109,12 +109,16 @@ export async function prepareCertificate(file: File, password: string, config: C
 
 export async function storeCertificate(
   tx: Tx,
-  organizationId: string,
+  { organizationId, userId }: { organizationId: string; userId: string | null },
   config: Config,
   prepared: Awaited<ReturnType<typeof prepareCertificate>> | null,
 ) {
+  const tenant = eq(certificates.organizationId, organizationId);
+  const log = (action: "installed" | "replaced" | "removed", fingerprint: string) =>
+    tx.insert(certificateEvent).values({ id: newId(), organizationId, action, fingerprint, userId });
   if (!prepared) {
-    await tx.delete(certificates).where(eq(certificates.organizationId, organizationId));
+    const [removed] = await tx.delete(certificates).where(tenant).returning({ fingerprint: certificates.fingerprint });
+    if (removed) await log("removed", removed.fingerprint);
     return;
   }
   const { key, cert, ...metadata } = prepared;
@@ -124,10 +128,12 @@ export async function storeCertificate(
   cipher.setAAD(Buffer.from(organizationId));
   const sealed = Buffer.concat([iv, cipher.update(cert + key), cipher.final(), cipher.getAuthTag()]).toString("base64");
   const values = { ...metadata, sealed, notified: null };
+  const [previous] = await tx.select({ taxId: certificates.taxId }).from(certificates).where(tenant);
   await tx
     .insert(certificates)
     .values({ organizationId, ...values })
     .onConflictDoUpdate({ target: certificates.organizationId, set: values });
+  await log(previous ? "replaced" : "installed", metadata.fingerprint);
 }
 
 export async function certificateStatus(tx: Tx, organizationId: string): Promise<CertificateStatus> {

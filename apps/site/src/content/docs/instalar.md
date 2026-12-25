@@ -120,6 +120,8 @@ Para restaurar la base de datos:
 docker compose exec -T postgres pg_restore -U cuentalibre -d cuentalibre --clean --if-exists < cuentalibre.dump
 ```
 
+La copia de la base de datos incluye, cifrados, los certificados de VERI*FACTU. Si retiraste alguno después de hacerla, vuelve a retirarlo al restaurar.
+
 El nombre del volumen lleva delante el de la carpeta (`selfhost_files` si no la has cambiado); compruébalo con `docker volume ls`. Como ejemplo de copia automática a un bucket, mira el script que usa cuentalibre Cloud, [`deploy/cloud/backup.sh`](https://github.com/cuentalibre-app/cuentalibre/blob/main/deploy/cloud/backup.sh).
 
 ## Actualizar
