@@ -55,7 +55,7 @@
   },
   "certificate": {
     "title": "Certificado",
-    "help": "Usa un certificado cualificado de la empresa o de su representante. El certificado de representante debe incluir el NIF de la empresa representada. Instalarlo no activa los envíos.",
+    "help": "Usa un certificado cualificado de la empresa o de su representante. El certificado de representante debe incluir el NIF de la empresa representada. Se guarda cifrado y solo se usa para enviar y consultar tus registros y comprobar datos en el censo de la AEAT. Instalarlo no activa los envíos.",
     "holder": "Titular",
     "nif": "NIF de la empresa",
     "expires": "Caduca el",

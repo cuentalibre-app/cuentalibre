@@ -6,6 +6,9 @@
 # before it leaves the server. The private key is kept off the server, so the
 # bucket keys alone can't read the backups.
 #
+# The businesses' VERI*FACTU certificates are left out: a removed one can't linger in a backup or
+# come back with a restore. After a restore each business has to upload its own again.
+#
 # With BACKUP_HEARTBEAT_URL set, it pings that URL after all uploads succeed and
 # `<url>/fail` when something fails, so a missed or failed night raises an alert.
 #
@@ -63,7 +66,8 @@ backup() {
 }
 
 backup "postgres/cuentalibre-$timestamp.dump.age" \
-  docker compose exec -T postgres pg_dump -U cuentalibre --format=custom cuentalibre
+  docker compose exec -T postgres pg_dump -U cuentalibre --format=custom \
+  --exclude-table-data=verifactu_certificate cuentalibre
 if [ -n "${BACKUP_FILES_BUCKET:-}" ]; then
   backup "files/cuentalibre-$timestamp.tar.age" python3 ./backup-files.py
 fi

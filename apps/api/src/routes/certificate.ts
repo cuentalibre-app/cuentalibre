@@ -58,7 +58,7 @@ export function certificateRoutes(config: NonNullable<ReturnType<typeof certific
           {
             ...scopeOf(c),
             certificateChange: async (tx) => {
-              await storeCertificate(tx, organizationId, config, prepared);
+              await storeCertificate(tx, scopeOf(c), config, prepared);
               if (authority) await resumeIfActive(tx, organizationId, authority);
             },
           },
@@ -79,7 +79,7 @@ export function certificateRoutes(config: NonNullable<ReturnType<typeof certific
         if (organizationId !== c.get("organizationId")) throw new ApiError(403, "forbidden", "Organization changed.");
         await applyCommands(
           c.get("db"),
-          { ...scopeOf(c), certificateChange: (tx) => storeCertificate(tx, organizationId, config, null) },
+          { ...scopeOf(c), certificateChange: (tx) => storeCertificate(tx, scopeOf(c), config, null) },
           [],
         );
         return c.json(await certificateStatus(c.get("db"), organizationId), 200);
