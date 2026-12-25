@@ -11,11 +11,11 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "^0.4.3",
+    "@astrojs/markdown-satteri": "^0.5.0",
     "@cuentalibre/ui": "workspace:*",
-    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.13",
+    "astro": "^7.5.1",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5"
   },
