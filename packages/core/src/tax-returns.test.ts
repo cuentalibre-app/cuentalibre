@@ -384,9 +384,24 @@ describe("model390", () => {
 
 describe("hardToJustify", () => {
   it("is 5 % of the net income, up to 2.000 €", () => {
-    expect(hardToJustify(eur(10_000), 2026)).toBe(eur(500));
-    expect(hardToJustify(eur(100_000), 2026)).toBe(eur(2_000));
-    expect(hardToJustify(eur(-500), 2026)).toBe(0);
+    for (const year of [2025, 2027]) {
+      expect(hardToJustify(eur(10_000), year)).toBe(eur(500));
+      expect(hardToJustify(eur(100_000), year)).toBe(eur(2_000));
+      expect(hardToJustify(eur(-500), year)).toBe(0);
+    }
+  });
+
+  it("is 10 % up to 3.000 € in 2026, for the year and the fourth quarter's installment", () => {
+    for (const quarter of [undefined, 4] as const) {
+      expect(hardToJustify(eur(10_000), 2026, quarter)).toBe(eur(1_000));
+      expect(hardToJustify(eur(30_000), 2026, quarter)).toBe(eur(3_000));
+      expect(hardToJustify(eur(100_000), 2026, quarter)).toBe(eur(3_000));
+      expect(hardToJustify(eur(-500), 2026, quarter)).toBe(0);
+    }
+    for (const quarter of [1, 2, 3] as const) {
+      expect(hardToJustify(eur(10_000), 2026, quarter)).toBe(eur(500));
+      expect(hardToJustify(eur(100_000), 2026, quarter)).toBe(eur(2_000));
+    }
   });
 
   it("was 7 % in 2023", () => {
@@ -425,6 +440,14 @@ describe("model130", () => {
     });
     expect(r.result).toBe(eur(1_520));
     expect(r.hardToJustify).toBe(eur(400));
+  });
+
+  it("applies the 2026 rise of the hard-to-justify expenses only from the fourth quarter", () => {
+    const b = books({ sales: [sale("2026-02-10", eur(10_000), { withholding: cents(0) })] });
+    const [, , q3, q4] = incomeTaxReturns(b, 2026, simplified);
+    expect(q3!.boxes).toMatchObject({ "02": eur(500), "03": eur(9_500), "04": eur(1_900) });
+    // 10 % of the whole year, so the return is negative: 1.800 € minus the 1.900 € already paid
+    expect(q4!.boxes).toMatchObject({ "02": eur(1_000), "03": eur(9_000), "04": eur(1_800), "19": eur(-100) });
   });
 
   it("subtracts withholdings and earlier installments", () => {
@@ -502,12 +525,12 @@ describe("model100", () => {
     expect(r.boxes).toMatchObject({
       "0218": eur(1_180),
       "0221": eur(39_820),
-      "0222": eur(1_991),
-      "0223": eur(3_171),
-      "0224": eur(37_829),
+      "0222": eur(3_000),
+      "0223": eur(4_180),
+      "0224": eur(36_820),
     });
     expect(r.boxes).toMatchObject({ "0598": eur(190), "0599": eur(1_000), "0604": eur(800) });
-    expect(r.netIncome).toBe(eur(37_829));
+    expect(r.netIncome).toBe(eur(36_820));
   });
 
   it("maps unknown accounts to other external services", () => {
