@@ -561,17 +561,20 @@ export function annualVolume303(books: Pick<TaxBooks, "sales" | "purchases">, ye
 
 /* ───────────────────────── Income tax: forms 130 and 100 ───────────────────────── */
 
-/** Annual cap of the hard-to-justify expenses in simplified direct estimation: 2.000 €. */
-export const HARD_TO_JUSTIFY_CAP = cents(200_000);
-
-/** Share of the net income deductible as hard-to-justify expenses: 7 % in 2023, 5 % otherwise. */
-export function hardToJustifyRate(year: number): number {
-  return year === 2023 ? 0.07 : 0.05;
+/** Omit the quarter for the annual return and the projected annual income. */
+export function hardToJustifyRule(year: number, quarter?: Quarter) {
+  // BOE-A-2026-24701, art. 2.2 (LIRPF DA 67.1 and 67.3): +5 points and €3,000 for 2026 and Q4.
+  if (year === 2026 && (quarter === undefined || quarter === 4)) {
+    return { rate: 0.1, cap: cents(300_000) };
+  }
+  return { rate: year === 2023 ? 0.07 : 0.05, cap: cents(200_000) };
 }
 
 /** Hard-to-justify expenses on a net income before them; nothing when it isn't positive. */
-export function hardToJustify(netBefore: Cents, year: number): Cents {
-  return cents(Math.min(HARD_TO_JUSTIFY_CAP, applyRate(cents(Math.max(0, netBefore)), hardToJustifyRate(year))));
+export function hardToJustify(netBefore: Cents, year: number, quarter?: Quarter): Cents {
+  if (netBefore <= 0) return cents(0);
+  const { rate, cap } = hardToJustifyRule(year, quarter);
+  return cents(Math.min(cap, applyRate(netBefore, rate)));
 }
 
 /**
@@ -667,7 +670,7 @@ export function model130(
 ): Model130 {
   const lastMonth = periodMonths({ year, quarter })[2]!;
   const ytd = incomeTotals(books, (date) => inYear(date, year) && Number(date.slice(5, 7)) - 1 <= lastMonth);
-  const extra = options.simplified ? hardToJustify(cents(ytd.income - ytd.expenses), year) : cents(0);
+  const extra = options.simplified ? hardToJustify(cents(ytd.income - ytd.expenses), year, quarter) : cents(0);
 
   const expenses = cents(ytd.expenses + extra);
   const net = cents(ytd.income - expenses);

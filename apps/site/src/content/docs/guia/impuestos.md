@@ -28,6 +28,12 @@ Cada apartado de **Impuestos** explica primero qué modelos incluye, quién los 
 
 Para ver el anual, elige el año entero en el selector de periodo.
 
+### Gastos de difícil justificación en 2026
+
+Si tributas en estimación directa simplificada, cuentalibre calcula las provisiones y los gastos de difícil justificación sobre la diferencia positiva entre ingresos y gastos deducibles. En 2026 se deduce el 10 % de esa diferencia, hasta 3.000 € al año. Con 20.000 € de rendimiento, por ejemplo, se deducen 2.000 €. A partir de 30.000 € se alcanza el máximo.
+
+El cálculo se aplica a la estimación anual del IRPF y a la casilla [0222] del modelo 100 de 2026. En el modelo 130, los tres primeros trimestres de 2026 mantienen el 5 % con un máximo de 2.000 €. En el cuarto trimestre se aplica el 10 % a lo acumulado desde enero, con el nuevo límite anual.
+
 ## Revisar y presentar un modelo
 
 La página de cada modelo tiene:

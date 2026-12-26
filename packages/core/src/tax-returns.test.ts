@@ -383,14 +383,25 @@ describe("model390", () => {
 });
 
 describe("hardToJustify", () => {
-  it("is 5 % of the net income, up to 2.000 €", () => {
-    expect(hardToJustify(eur(10_000), 2026)).toBe(eur(500));
-    expect(hardToJustify(eur(100_000), 2026)).toBe(eur(2_000));
-    expect(hardToJustify(eur(-500), 2026)).toBe(0);
+  it.each([
+    [-500, 0],
+    [0, 0],
+    [0.05, 0.01],
+    [10_000, 1_000],
+    [29_999.9, 2_999.99],
+    [30_000, 3_000],
+    [30_000.1, 3_000],
+  ])("deducts 10 % up to €3,000 in 2026 on €%s", (net, deduction) => {
+    expect(hardToJustify(eur(net), 2026)).toBe(eur(deduction));
   });
 
-  it("was 7 % in 2023", () => {
-    expect(hardToJustify(eur(10_000), 2023)).toBe(eur(700));
+  it.each([
+    [2023, 700],
+    [2025, 500],
+    [2027, 500],
+  ])("keeps the existing rate and €2,000 cap in %i", (year, deduction) => {
+    expect(hardToJustify(eur(10_000), year)).toBe(eur(deduction));
+    expect(hardToJustify(eur(50_000), year)).toBe(eur(2_000));
   });
 });
 
@@ -407,6 +418,15 @@ describe("installmentReduction", () => {
 
 describe("model130", () => {
   const simplified = { simplified: true };
+
+  it("applies the 2026 increase to the full year only in Q4", () => {
+    const b = books({
+      sales: [sale("2026-02-10", eur(10_000)), sale("2026-10-10", eur(25_000))],
+    });
+    const quarters = incomeTaxReturns(b, 2026, simplified);
+    expect(quarters.map((q) => q.hardToJustify)).toEqual([eur(500), eur(500), eur(500), eur(3_000)]);
+    expect(quarters[3]!.boxes["03"]).toBe(eur(32_000));
+  });
 
   it("works out the installment from the income and expenses since January", () => {
     const b = books({
@@ -479,6 +499,18 @@ describe("model130", () => {
 });
 
 describe("model100", () => {
+  it("deducts 10 % after expenses in simplified estimation only", () => {
+    const b = books({
+      sales: [sale("2026-02-10", eur(10_000))],
+      expenses: [expense("2026-03-01", eur(2_000))],
+    });
+    expect(model100(b, 2026, { simplified: true }).boxes).toMatchObject({
+      "0222": eur(800),
+      "0224": eur(7_200),
+    });
+    expect(model100(b, 2026, { simplified: false }).netIncome).toBe(eur(8_000));
+  });
+
   it("fills section D1 by expense type", () => {
     const b = books({
       sales: [
@@ -502,12 +534,12 @@ describe("model100", () => {
     expect(r.boxes).toMatchObject({
       "0218": eur(1_180),
       "0221": eur(39_820),
-      "0222": eur(1_991),
-      "0223": eur(3_171),
-      "0224": eur(37_829),
+      "0222": eur(3_000),
+      "0223": eur(4_180),
+      "0224": eur(36_820),
     });
     expect(r.boxes).toMatchObject({ "0598": eur(190), "0599": eur(1_000), "0604": eur(800) });
-    expect(r.netIncome).toBe(eur(37_829));
+    expect(r.netIncome).toBe(eur(36_820));
   });
 
   it("maps unknown accounts to other external services", () => {

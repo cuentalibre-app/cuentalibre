@@ -41,7 +41,15 @@ import {
   type ResultSummary,
 } from "./tax-form";
 import { recordBooksFile } from "./record-books";
-import { activityScope, answers100, layout130, layout100, onlyRecorded, quarterOf } from "./taxes-model";
+import {
+  activityScope,
+  answers100,
+  hardToJustifyParams,
+  layout130,
+  layout100,
+  onlyRecorded,
+  quarterOf,
+} from "./taxes-model";
 import { FormInfo } from "./form-info";
 import { ModuleBreadcrumb, TaxesBackLink } from "./tax-intro";
 
@@ -163,6 +171,12 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
     [books, year, quarter, previous, paid, reduction, negativeCarry, mortgage],
   );
   const documents = useIncomeDocuments(year, quarter * 3 - 1);
+  const deduction = hardToJustifyParams(year, quarter);
+  const simplifiedHint = t("taxes.assumptions.130.simplified", deduction);
+  const expensesHint =
+    r.hardToJustify > 0
+      ? t("taxes.incomeTax.incomeTax130.hardToJustify", { ...deduction, amount: formatEUR(r.hardToJustify) })
+      : simplifiedHint;
 
   const result: ResultSummary = {
     label: t("taxes.incomeTax.result.label"),
@@ -195,21 +209,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
       <FormSections
-        sections={layout130().map((s, i) =>
-          i === 0 && r.hardToJustify > 0
-            ? {
-                ...s,
-                rows: s.rows.map((row) =>
-                  row.cells[0] === "02"
-                    ? {
-                        ...row,
-                        hint: t("taxes.incomeTax.incomeTax130.hardToJustify", { amount: formatEUR(r.hardToJustify) }),
-                      }
-                    : row,
-                ),
-              }
-            : s,
-        )}
+        sections={layout130(TAX_OPTIONS.simplified ? expensesHint : undefined)}
         boxes={r.boxes}
         showEmpty={showEmpty}
         editable={{ "05": paidBox, "13": reductionBox, "15": negativeBox, "16": mortgageBox }}
@@ -219,7 +219,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
       <Assumptions
         items={[
           t("taxes.assumptions.130.accrual"),
-          TAX_OPTIONS.simplified ? t("taxes.assumptions.130.simplified") : t("taxes.assumptions.130.normal"),
+          TAX_OPTIONS.simplified ? simplifiedHint : t("taxes.assumptions.130.normal"),
           annual.previousNet === null
             ? t("taxes.assumptions.130.reductionUnknown")
             : annual.suggestedReduction > 0
@@ -302,7 +302,7 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
       <FormAnswers title={t("taxes.incomeTax.incomeTax100.activities")} rows={answers100(tax)} />
-      <FormSections sections={layout100(TAX_OPTIONS.simplified)} boxes={annual.boxes} showEmpty={showEmpty} />
+      <FormSections sections={layout100(TAX_OPTIONS.simplified, year)} boxes={annual.boxes} showEmpty={showEmpty} />
       <DocumentsPanel title={t("taxes.incomeTax.incomeTax100.documents")} groups={documents} />
       <LateGains year={year} />
       <FormInfo form="100" />

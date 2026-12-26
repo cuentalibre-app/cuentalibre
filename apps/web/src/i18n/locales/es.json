@@ -4557,7 +4557,7 @@
       "incomeTax130": {
         "boxesForm": "Casillas del modelo 130",
         "documents": "Documentos desde el 1 de enero",
-        "hardToJustify": "Incluye {{amount}} de gastos de difícil justificación (5 %, máximo 2.000 € al año)."
+        "hardToJustify": "Incluye {{amount}} de gastos de difícil justificación ({{rate}} %, máximo {{cap}} al año)."
       },
       "recordBooks": {
         "booksIncomeTax": "Libros para Renta WEB",
@@ -4947,7 +4947,6 @@
         "activities": "Actividades en estimación directa",
         "income": "Ingresos computables desde el 1 de enero",
         "rowsLabel": "Gastos fiscalmente deducibles desde el 1 de enero",
-        "rowsHint": "En estimación directa simplificada incluyen el 5 % de gastos de difícil justificación, con un máximo de 2.000 € al año.",
         "income2": "Rendimiento neto ([01] − [02])",
         "income3": "20 % del rendimiento neto, si es positivo",
         "paymentsQuarters": "Pagos fraccionados de trimestres anteriores del año (suma de los [07] positivos)",
@@ -5035,7 +5034,7 @@
         "title": "Estimación directa simplificada",
         "rows5": "Diferencia ([0180] − [0218])",
         "rowsLabel": "Provisiones y gastos de difícil justificación",
-        "rowsHint": "5 % de la diferencia, con un máximo de 2.000 € al año.",
+        "rowsHint": "{{rate}} % de la diferencia positiva, con un máximo de {{cap}} al año.",
         "totalExpenses2": "Total gastos deducibles ([0218] + [0222])",
         "totalExpenses3": "Total gastos deducibles",
         "income5": "Rendimiento neto",
@@ -5388,7 +5387,7 @@
         "reductionSuggested": "La minoración de la casilla 13 queda a cero: indícala a mano si quieres aplicarla. Con tu rendimiento neto de {{year}} ({{net}}) te corresponderían {{reduction}} por trimestre.",
         "reductionNone": "La minoración de la casilla 13 queda a cero: con tu rendimiento neto de {{year}} ({{net}}) no te corresponde.",
         "accrual": "Estimación directa con criterio de devengo: las cifras se acumulan desde el 1 de enero hasta el final del trimestre.",
-        "simplified": "Estimación directa simplificada: los gastos incluyen un 5 % de gastos de difícil justificación, con un máximo de 2.000 € al año.",
+        "simplified": "Estimación directa simplificada: se deduce el {{rate}} % del rendimiento neto positivo por provisiones y gastos de difícil justificación, con un máximo de {{cap}} al año.",
         "normal": "Estimación directa normal: no se añaden gastos de difícil justificación.",
         "reductionUnknown": "La minoración de la casilla 13 queda a cero: indícala a mano si te corresponde.",
         "deductible": "Las facturas recibidas y los gastos cuentan por su parte deducible. La cuota de autónomos cuenta como gasto.",

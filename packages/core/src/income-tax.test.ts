@@ -53,8 +53,8 @@ describe("estimateIncomeTax", () => {
 
   it("subtracts the hard-to-justify expenses in simplified direct estimation", () => {
     const estimate = estimateIncomeTax(year(Array(12).fill(month(5_000, 0))), 2026, true);
-    expect(estimate.projectedNet).toBe(eur(58_000));
-    expect(estimate.rate).toBeCloseTo(incomeTaxOn(eur(58_000)) / eur(60_000));
+    expect(estimate.projectedNet).toBe(eur(57_000));
+    expect(estimate.rate).toBeCloseTo(incomeTaxOn(eur(57_000)) / eur(60_000));
   });
 
   it("has no rate without profit", () => {

@@ -1,12 +1,15 @@
 import { t } from "@/i18n";
 import {
   defaultPeriod,
+  hardToJustifyRule,
   periodKey,
   EXPENSE_BOXES_100,
   type CalendarStatus,
   type FilingStatus,
   type Period,
+  type Quarter,
 } from "@cuentalibre/core";
+import { formatEUR } from "@cuentalibre/ui/lib/format";
 import type { TaxSetup } from "@cuentalibre/contracts";
 import type { BadgeProps } from "@cuentalibre/ui/components/badge";
 import type { ReactNode } from "react";
@@ -557,22 +560,19 @@ export const layout390 = (): FormSection[] => [
   },
 ];
 
-export const layout130 = (): FormSection[] => [
+export function hardToJustifyParams(year: number, quarter?: Quarter) {
+  const { rate, cap } = hardToJustifyRule(year, quarter);
+  return { rate: Math.round(rate * 100), cap: formatEUR(cap) };
+}
+
+export const layout130 = (expensesHint?: string): FormSection[] => [
   {
     get title() {
       return t("taxes.taxes.layout130.activities");
     },
     rows: [
       row(t("taxes.taxes.layout130.income"), "01"),
-      {
-        get label() {
-          return t("taxes.taxes.layout130.rowsLabel");
-        },
-        cells: ["02"],
-        get hint() {
-          return t("taxes.taxes.layout130.rowsHint");
-        },
-      },
+      { ...row(t("taxes.taxes.layout130.rowsLabel"), "02"), hint: expensesHint },
       total(t("taxes.taxes.layout130.income2"), "03"),
       row(t("taxes.taxes.layout130.income3"), "04"),
       info(
@@ -736,7 +736,7 @@ const EXPENSE_LABELS_100: Record<(typeof EXPENSE_BOXES_100)[number], string> = {
   },
 };
 
-export function layout100(simplified: boolean): FormSection[] {
+export function layout100(simplified: boolean, year: number): FormSection[] {
   return [
     {
       title: t("taxes.taxes.layout100.income"),
@@ -785,7 +785,7 @@ export function layout100(simplified: boolean): FormSection[] {
             {
               label: t("taxes.taxes.layout100.rowsLabel"),
               cells: ["0222"],
-              hint: t("taxes.taxes.layout100.rowsHint"),
+              hint: t("taxes.taxes.layout100.rowsHint", hardToJustifyParams(year)),
             },
             total(t("taxes.taxes.layout100.totalExpenses2"), "0223"),
           ]
