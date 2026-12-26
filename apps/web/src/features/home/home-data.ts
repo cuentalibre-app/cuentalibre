@@ -27,7 +27,7 @@ import type { Expense, PurchaseInvoice, SalesDocument } from "@cuentalibre/contr
 import { deductibleOf, payeeOf } from "@/features/purchases/expenses-model";
 import { deductible, supplierOf } from "@/features/purchases/purchases-model";
 import { clientOf, displayStatus, documentTotals } from "@/features/sales/sales-model";
-import { TAX_OPTIONS, amortizationExpenses, toTaxBooks } from "@/features/taxes/tax-books";
+import { installmentMethod, TAX_OPTIONS, amortizationExpenses, toTaxBooks } from "@/features/taxes/tax-books";
 import { settingsStore } from "@/features/settings/settings-store";
 
 export type InvoiceStatus = "paid" | "pending" | "overdue";
@@ -217,7 +217,10 @@ export function buildHomeData(
 
   const lastMonthWithData = [...months].reverse().find((m) => monthly[m] != null) ?? months[0]!;
 
-  const deadlines = upcomingDeadlines(today, 4, { incomeTax: selfEmployed }).map((d) => deadlineItem(d, returns));
+  const deadlines = upcomingDeadlines(today, 8, { incomeTax: selfEmployed })
+    .filter((d) => d.kind !== "irpf-130" || !d.quarter || installmentMethod(d.year, d.quarter) !== "exempt")
+    .slice(0, 4)
+    .map((d) => deadlineItem(d, returns));
   const nextFiling = deadlines.find((d) => d.deadline.kind !== "social-security");
   const filingsSoon = deadlines.filter(
     (d) => d.deadline.kind !== "social-security" && daysUntil(today, d.deadline.date) <= 30,

@@ -34,7 +34,7 @@ import { daysLeftLabel, formatDate } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { useFormsInUse, type FormsInUse } from "./forms-in-use";
-import { TAX_OPTIONS, useTaxBooks } from "./tax-books";
+import { TAX_OPTIONS, installmentMethod, useTaxBooks } from "./tax-books";
 import { FormCode } from "./form-code";
 import { usePartyBooks } from "./party-operations";
 import {
@@ -120,6 +120,7 @@ function NextFiling({ today }: { today: Date }) {
     return (
       form &&
       e.dueOn >= from &&
+      !(e.form === "130" && e.quarter && installmentMethod(e.year, e.quarter) === "exempt") &&
       (form.applies === true || inUse(e.year)[form.applies]) &&
       !emptyQuarter(e.form, e.year, e.quarter)
     );
@@ -141,7 +142,10 @@ function NextFiling({ today }: { today: Date }) {
       return {
         key: `${e.form}-${year}-${quarter}`,
         code: e.form,
-        name: form.name(quarter),
+        name:
+          e.form === "130" && quarter && installmentMethod(year, quarter) === "automatic"
+            ? t("installments.automatic")
+            : form.name(quarter),
         amount,
         to,
         informative: INFORMATIVE.includes(e.form),
@@ -255,7 +259,8 @@ function useQuarterRows(year: number, today: Date) {
   return useMemo(() => {
     const rows = QUARTERS.map((quarter) => {
       const v = vat[quarter - 1]!.result;
-      const irpf = inUse.incomeTax ? cents(Math.max(0, income.quarters[quarter - 1]!.result)) : null;
+      const exempt = income.quarters[quarter - 1]!.rules.method === "exempt";
+      const irpf = inUse.incomeTax && !exempt ? cents(Math.max(0, income.quarters[quarter - 1]!.result)) : null;
       const withholdings = inUse.withholdings ? cents(model111(party.ops, year, quarter).boxes["30"]!) : null;
       const rentals = inUse.rentals ? cents(model115(party.ops, year, quarter).boxes["05"]!) : null;
       return {
@@ -282,7 +287,8 @@ function quarterForms(year: number, r: QuarterRow) {
     { code: "303", name: t("common.vat"), to: modelPath(VAT_PATH, period), amount: <VatAmount amount={r.vat} /> },
     r.irpf !== null && {
       code: "130",
-      name: t("common.incomeTax"),
+      name:
+        installmentMethod(period.year, r.quarter) === "automatic" ? t("installments.automatic") : t("common.incomeTax"),
       to: modelPath(INCOME_TAX_PATH, period),
       amount: <PlainAmount amount={r.irpf} />,
     },
@@ -384,10 +390,10 @@ function QuartersSection({ year, today, yearSelect }: { year: number; today: Dat
                       <VatAmount amount={r.vat} />
                     </Link>
                   </td>
-                  {r.irpf !== null && (
+                  {incomeTax && (
                     <td className={cn(td, "text-right")}>
                       <Link to={modelPath(INCOME_TAX_PATH, period)} className={cn(linkClass, "justify-end")}>
-                        <PlainAmount amount={r.irpf} />
+                        {r.irpf === null ? "—" : <PlainAmount amount={r.irpf} />}
                       </Link>
                     </td>
                   )}

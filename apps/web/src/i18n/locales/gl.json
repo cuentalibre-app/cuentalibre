@@ -155,8 +155,7 @@
         "incomeTaxRate": "IRPF (~{{rate}})",
         "progressive": "O IRPF é <strong>progresivo</strong>: cada tramo do teu rendemento anual paga o seu tipo, así que o tipo medio sube canto máis gañas. Os primeiros {{allowance}} (mínimo persoal) non tributan.",
         "result": "Rendemento neto de {{year}}, proxectado a todo o ano: <net/>. IRPF do ano: <tax/>, un <rate/> do teu beneficio, que se aplica ao do período.",
-        "adjustedResult": "Rendemento neto de {{year}}, tralos gastos de difícil xustificación, proxectado a todo o ano: <net/>. IRPF do ano: <tax/>, un <rate/> do teu beneficio, que se aplica ao do período.",
-        "approximation": "É unha aproximación: usa a escala estatal máis unha autonómica media (cada comunidade varía un ou dos puntos) e non ten en conta deducións, outros ingresos nin a túa situación familiar. O modelo 130 adianta un 20 %; a diferenza págase ou devólvese na renda."
+        "adjustedResult": "Rendemento neto de {{year}}, tralos gastos de difícil xustificación, proxectado a todo o ano: <net/>. IRPF do ano: <tax/>, un <rate/> do teu beneficio, que se aplica ao do período."
       },
       "remaining": "Quédache",
       "invoiced": "Facturado"

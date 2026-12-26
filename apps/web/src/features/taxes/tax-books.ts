@@ -1,11 +1,15 @@
 import { useMemo } from "react";
+import { createStore } from "@/data/store";
 import {
   lateIncome,
+  installmentRules,
+  type Quarter,
   amortizationQuotas,
   type TaxableExpense,
   type TaxablePurchase,
   type TaxableSale,
   type TaxBooks,
+  type InstallmentFacts,
 } from "@cuentalibre/core";
 import type { Expense, ExpenseType, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
 import { deductibleOf } from "@/features/purchases/expenses-model";
@@ -15,17 +19,33 @@ import { assetOf, deductible, purchaseTotals } from "@/features/purchases/purcha
 import { usePurchaseInvoices } from "@/features/purchases/purchases-store";
 import { documentTotals } from "@/features/sales/sales-model";
 import { useSalesDocuments } from "@/features/sales/sales-store";
+import { settingsStore } from "@/features/settings/settings-store";
 import { taxOptions } from "@/features/settings/settings-model";
 
 /** Purchases of goods rather than services, which form 390 reports apart when intra-EU. */
 const GOODS: ExpenseType[] = ["600", "602"];
 
+// Like editable return boxes, these are session inputs. Share them across quarters and reports.
+export const installmentDrafts = createStore<
+  Record<number, { fields: Record<string, string>; facts: InstallmentFacts }>
+>({});
+
 /** Read on each use, so a change of method in the tax settings applies on the next render. */
 export const TAX_OPTIONS = {
+  get installments(): Record<number, InstallmentFacts> {
+    const { profile, tax } = settingsStore.get();
+    if (profile.kind !== "selfEmployed" || tax.incomeTaxMethod === "modules") return {};
+    return Object.fromEntries(Object.entries(installmentDrafts.get()).map(([year, draft]) => [year, draft.facts]));
+  },
   get simplified() {
     return taxOptions().simplified;
   },
 };
+
+export function installmentMethod(year: number, quarter: Quarter) {
+  if (!installmentDrafts.get()[year]) return "ordinary";
+  return installmentRules(year, quarter, TAX_OPTIONS.installments[year]).method;
+}
 
 export function taxableSale(doc: SalesDocument): TaxableSale {
   const totals = documentTotals(doc);
@@ -98,8 +118,9 @@ export function useTaxBooks(): TaxBooks {
   const purchases = usePurchaseInvoices();
   const expenses = useExpenses();
   const filed = useFiledBoxes();
+  const drafts = installmentDrafts.use();
   return useMemo(
     () => ({ ...toTaxBooks(documents, purchases, expenses), filed }),
-    [documents, purchases, expenses, filed],
+    [documents, purchases, expenses, filed, drafts],
   );
 }

@@ -557,7 +557,7 @@ export const layout390 = (): FormSection[] => [
   },
 ];
 
-export const layout130 = (): FormSection[] => [
+export const layout130 = (rate: string): FormSection[] => [
   {
     get title() {
       return t("taxes.taxes.layout130.activities");
@@ -574,7 +574,7 @@ export const layout130 = (): FormSection[] => [
         },
       },
       total(t("taxes.taxes.layout130.income2"), "03"),
-      row(t("taxes.taxes.layout130.income3"), "04"),
+      row(t("taxes.taxes.layout130.income3", { rate }), "04"),
       info(
         t("taxes.taxes.layout130.paymentsQuarters"),
         {

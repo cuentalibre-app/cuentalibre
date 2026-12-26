@@ -4,7 +4,7 @@ import { periodMonths, type Period } from "./period";
 /** General Spanish VAT rate. */
 export const GENERAL_VAT_RATE = 0.21;
 
-/** Rate applied to cumulative net income in form 130 (direct estimation). */
+/** BOE-A-2026-24701 art. 2.1 (LIRPF 101.11.a): standard direct-estimation rate. */
 export const IRPF_INSTALLMENT_RATE = 0.2;
 
 /** Bookkeeping totals for one month, before VAT. */

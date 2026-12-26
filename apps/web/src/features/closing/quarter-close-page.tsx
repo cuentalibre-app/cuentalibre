@@ -161,7 +161,7 @@ function useQuarterReturns({ year, quarter }: Period & { quarter: Quarter }): Re
     const returns: ReturnToFile[] = [{ form: "303", boxes: vat.boxes, result: vat.result }];
     if (incomeTax) {
       const irpf = incomeTaxYear(books, year, TAX_OPTIONS).quarters[quarter - 1]!;
-      returns.push({ form: "130", boxes: irpf.boxes, result: irpf.result });
+      if (irpf.rules.method === "ordinary") returns.push({ form: "130", boxes: irpf.boxes, result: irpf.result });
     }
     return returns;
   }, [books, year, quarter, incomeTax]);
@@ -192,7 +192,7 @@ function Returns({ period, today }: { period: Period & { quarter: Quarter }; tod
       amount: (filedVat ?? computedVat!).result,
       to: modelPath(VAT_PATH, period),
     },
-    inUse.incomeTax && {
+    (filedIrpf || computedIrpf) && {
       code: "130",
       title: t("common.incomeTax"),
       // A negative 130 is filed with nothing to pay

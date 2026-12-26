@@ -1,4 +1,42 @@
 {
+  "installments": {
+    "percent": "{{value}} %",
+    "unsupported": "Este cálculo solo cubre la estimación directa para actividades distintas de las agrícolas, ganaderas, forestales y pesqueras.",
+    "title": "Pagos fraccionados de {{year}}",
+    "scope": "Usa la renta de {{year}}, la última cuyo plazo terminó antes de abrirse el del primer pago. Suma las actividades en estimación directa, salvo las agrícolas, ganaderas, forestales y pesqueras. Escribe los importes sin separador de miles. Los datos se comparten entre trimestres y se borran al recargar la página.",
+    "none": "En {{year}} no ejercí ninguna de estas actividades",
+    "turnover": "Cifra de negocios neta (€)",
+    "start": "Fecha de inicio, si empezaste en {{year}}",
+    "differential": "Cuota diferencial con signo (€)",
+    "paid": "Pagos fraccionados realizados (€)",
+    "territorial": "La actividad da derecho a la deducción del art. 68.4 de la Ley del IRPF",
+    "professional": "Exención para profesionales",
+    "opening": "Empecé en {{year}}",
+    "income": "Ingresos profesionales de {{period}} (€)",
+    "period": "{{quarter}}T de {{year}}",
+    "subject": "Ingresos sujetos a retención o ingreso a cuenta (€)",
+    "net": "Rendimiento neto de {{year}} (€)",
+    "state": "Tipo medio general estatal (%)",
+    "regional": "Tipo medio general autonómico (%)",
+    "rates": "Puedes optar por el pago domiciliado. Indica el rendimiento y los dos tipos medios de la renta de referencia para calcularlo.",
+    "preview": "Importe por trimestre si optas por la domiciliación: {{amount}}",
+    "elected": "Ya ejercí la opción censal y sigue vigente en {{year}}",
+    "conditions": "Requisitos, opción censal y cobro",
+    "criteria": "Por debajo de 250.000 € anuales se aplica el 19 %. Si empezaste ese año, se anualiza la cifra de negocios. Por debajo de 85.000 €, quedas exento si la cuota diferencial es negativa y su valor absoluto cubre los pagos de esas actividades. Para optar por la domiciliación se exige una cuota diferencial negativa y haber realizado pagos, aunque la devolución sea menor.",
+    "census": "Presenta la declaración censal con tu IBAN en diciembre del año anterior o, para 2027, también en marzo de 2027. La opción se prorroga mientras cumplas los requisitos. Para renunciar, presenta la declaración censal en diciembre del año anterior. También puedes cambiar el IBAN por vía censal.",
+    "charge": "La AEAT informa del importe en la Sede electrónica en los cinco primeros días del plazo de cada pago. Si es positivo, lo carga automáticamente el último día del plazo sin que tengas que hacer ninguna gestión previa.",
+    "reset": "Borrar datos de este ejercicio",
+    "unknown": "Cálculo provisional. Indica la cifra de negocios de {{year}} o confirma que no ejercías la actividad.",
+    "check": "Para comprobar la exención y la opción censal, completa la cuota diferencial y los pagos de {{year}}.",
+    "professionalExemption": "No tienes obligación de hacer este pago. Al menos el 70 % de tus ingresos profesionales estuvieron sujetos a retención o ingreso a cuenta.",
+    "exempt": "No tienes obligación de hacer este pago. La cuota diferencial negativa cubre los pagos fraccionados y la cifra de negocios anualizada es inferior a 85.000 €.",
+    "debitPeriod": "Domiciliación del IRPF · {{quarter}}T de {{year}}",
+    "automatic": "Pago por domiciliación",
+    "design": "Estimación. Comprueba en la Sede de la AEAT las casillas y las instrucciones de presentación del ejercicio.",
+    "december": "Diciembre de {{year}} · Opción o renuncia para {{next}}",
+    "march": "Marzo de {{year}} · Opción extraordinaria para {{next}}",
+    "calendar": "Pagos fraccionados del IRPF"
+  },
   "userMenu": {
     "account": "Tu cuenta",
     "accountOf": "Cuenta de {{name}}",
@@ -157,7 +195,7 @@
         "progressive": "El IRPF es <strong>progresivo</strong>: cada tramo de tu rendimiento anual paga su tipo, así que el tipo medio sube cuanto más ganas. Los primeros {{allowance}} (mínimo personal) no tributan.",
         "result": "Rendimiento neto de {{year}}, proyectado a todo el año: <net/>. IRPF del año: <tax/>, un <rate/> de tu beneficio, que se aplica al del periodo.",
         "adjustedResult": "Rendimiento neto de {{year}}, tras los gastos de difícil justificación, proyectado a todo el año: <net/>. IRPF del año: <tax/>, un <rate/> de tu beneficio, que se aplica al del periodo.",
-        "approximation": "Es una aproximación: usa la escala estatal más una autonómica media (cada comunidad varía uno o dos puntos) y no tiene en cuenta deducciones, otros ingresos ni tu situación familiar. El modelo 130 adelanta un 20 %; la diferencia se paga o devuelve en la renta."
+        "approximation": "Es una aproximación: usa la escala estatal más una autonómica media (cada comunidad varía uno o dos puntos) y no tiene en cuenta deducciones, otros ingresos ni tu situación familiar. El modelo 130 adelanta parte del impuesto; la diferencia se paga o devuelve en la renta."
       },
       "remaining": "Te queda",
       "invoiced": "Facturado"
@@ -2181,7 +2219,7 @@
         "noticeWithout": "Hay 1 aviso sin resolver.",
         "without": "Hay {{warnings}} avisos sin resolver.",
         "savedReturns_one": "Se guarda el modelo 303 tal como está ahora, como lo presentado: los trimestres siguientes parten de esas cifras.",
-        "savedReturns_other": "Se guardan los modelos 303 y 130 tal como están ahora, como lo presentado: los trimestres siguientes parten de esas cifras."
+        "savedReturns_other": "Se guardan los modelos presentados con sus cifras actuales: los trimestres siguientes parten de esas cifras."
       },
       "reopenButton": {
         "reopen": "Reabrir",
@@ -4480,7 +4518,7 @@
         "390Deadlines": "Del 1 al 30 de enero (",
         "130Title": "Modelo 130",
         "130Description": "El pago a cuenta del IRPF de los autónomos: ingresos, gastos y retenciones acumulados desde el 1 de enero hasta el final del trimestre.",
-        "130Description2": "Si al menos el 70 % de lo que facturas lleva retención, puedes dejar de presentarlo, pero antes debes comunicarlo con el modelo 036 o 037.",
+        "130Description2": "Los profesionales quedan exentos si al menos el 70 % de los ingresos de la actividad del año anterior estuvieron sujetos a retención o ingreso a cuenta. Si inicias la actividad, usa los ingresos del período de pago.",
         "130Description3": "Los profesionales retienen un 15 % en sus facturas, o un 7 % el año en que se dan de alta y los dos siguientes.",
         "130Description4": "Solo se retiene al facturar a empresas y autónomos; a los particulares no.",
         "100Title": "Modelo 100 - Declaración de la renta anual",
@@ -4546,7 +4584,7 @@
       "result": {
         "label": "Resultado de la declaración [19]",
         "pay": "A ingresar",
-        "incomeWithholdingsPayments": "20 % del rendimiento acumulado, menos retenciones y pagos anteriores.",
+        "incomeWithholdingsPayments": "{{rate}} del rendimiento acumulado, menos retenciones y pagos anteriores.",
         "detail": "Sale {{eUR}}: se presenta como negativa y no pagas nada.",
         "detail2": "Se presenta igualmente, aunque no haya que pagar.",
         "incomeActivity": "Rendimiento neto de la actividad [0224]",
@@ -4572,7 +4610,7 @@
       },
       "incomeTaxPage": {
         "help100": "Modelo 100: lo que tu actividad aporta a la declaración de la renta.",
-        "help130": "Modelo 130: pago a cuenta del 20 % de lo que llevas ganado en el año."
+        "help130": "Modelo 130: pago a cuenta del IRPF sobre el rendimiento acumulado del año."
       }
     },
     "intraEu": {
@@ -4949,7 +4987,7 @@
         "rowsLabel": "Gastos fiscalmente deducibles desde el 1 de enero",
         "rowsHint": "En estimación directa simplificada incluyen el 5 % de gastos de difícil justificación, con un máximo de 2.000 € al año.",
         "income2": "Rendimiento neto ([01] − [02])",
-        "income3": "20 % del rendimiento neto, si es positivo",
+        "income3": "{{rate}} del rendimiento neto, si es positivo",
         "paymentsQuarters": "Pagos fraccionados de trimestres anteriores del año (suma de los [07] positivos)",
         "rowsText": "Suma de las casillas **[07] positivas** de los 130 anteriores de este año.",
         "rowsText2": "Si en esos trimestres rellenaste la casilla **[16]** por el préstamo de tu vivienda habitual, resta aquí la suma de esas deducciones.",
@@ -5392,7 +5430,7 @@
         "normal": "Estimación directa normal: no se añaden gastos de difícil justificación.",
         "reductionUnknown": "La minoración de la casilla 13 queda a cero: indícala a mano si te corresponde.",
         "deductible": "Las facturas recibidas y los gastos cuentan por su parte deducible. La cuota de autónomos cuenta como gasto.",
-        "withheldIncome": "Si más del 70 % de tus ingresos llevan retención puedes pedir no presentar el 130 (modelo 036 o 037)."
+        "withheldIncome": "La exención del 70 % se refiere a ingresos profesionales sujetos a retención o ingreso a cuenta, con el 70 % incluido."
       },
       "singleReturn": "Se calcula como una única declaración, sin complementarias.",
       "100": {

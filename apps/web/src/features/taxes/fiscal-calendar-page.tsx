@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { Calendar, ChevronDown, ChevronRight } from "lucide-react";
 import {
   calendarStatus,
+  installmentElectionWindows,
   cents,
   fiscalCalendar,
   incomeTaxYear,
@@ -32,7 +33,7 @@ import { useFormsInUse, type FormsInUse } from "./forms-in-use";
 import { usePartyBooks } from "./party-operations";
 import { FormCode } from "./form-code";
 import { TaxesBackLink } from "./tax-intro";
-import { TAX_OPTIONS, useTaxBooks } from "./tax-books";
+import { TAX_OPTIONS, installmentMethod, useTaxBooks } from "./tax-books";
 import {
   CALENDAR_STATUS,
   CHARGE_STATUS,
@@ -227,6 +228,8 @@ const day = (date: Date) => `${date.getDate()} ${dateLabels.monthShort(date.getM
 
 function entryTitle(entry: CalendarEntry, calendarYear: number): string {
   const { form, year, quarter, month } = entry;
+  if (form === "130" && quarter && installmentMethod(year, quarter) === "automatic")
+    return t("installments.debitPeriod", { year, quarter });
   if (form === "reta") return `${FORMS.reta.name} · ${dateLabels.monthInSentence(month!)}`;
   const period =
     quarter === null
@@ -240,6 +243,7 @@ function entryTitle(entry: CalendarEntry, calendarYear: number): string {
 /** "IVA 3T", "Resumen anual de IVA 2025" or "Cuota de autónomos": the form's chip and the month say the rest. */
 function shortTitle(entry: CalendarEntry, calendarYear: number): string {
   const { form, year, quarter } = entry;
+  if (form === "130" && quarter && installmentMethod(year, quarter) === "automatic") return t("installments.automatic");
   if (form === "reta") return FORMS.reta.name;
   const period =
     quarter === null
@@ -253,6 +257,8 @@ function shortTitle(entry: CalendarEntry, calendarYear: number): string {
 /** "Del 1 al 20 oct", "Del 1 ene al 2 feb", or how the fee and the income tax campaign work. */
 function windowLabel(entry: CalendarEntry): string {
   const { form, opensOn, dueOn } = entry;
+  if (form === "130" && entry.quarter && installmentMethod(entry.year, entry.quarter) === "automatic")
+    return t("taxes.fiscalCalendar.windowLabel.charge", { day: day(dueOn) });
   if (form === "reta") return t("taxes.fiscalCalendar.windowLabel.charge", { day: day(dueOn) });
   if (form === "100") return t("taxes.fiscalCalendar.windowLabel.incomeTax", { day: day(dueOn) });
   const sameMonth = opensOn.getMonth() === dueOn.getMonth();
@@ -299,6 +305,8 @@ function useAmounts(calendarYear: number) {
 function useApplies() {
   const inUse = useFormsInUse();
   return (entry: CalendarEntry): boolean | null => {
+    if (entry.form === "130" && entry.quarter && installmentMethod(entry.year, entry.quarter) === "exempt")
+      return false;
     const { applies } = FORMS[entry.form];
     return applies === true || applies === null ? applies : inUse(entry.year)[applies];
   };
@@ -686,7 +694,8 @@ export function FiscalCalendarPage() {
     [today],
   );
   // A company never files the 130 or the 100, not even under "Todos los modelos"
-  const incomeTax = useSettings().profile.kind === "selfEmployed";
+  const { profile, tax } = useSettings();
+  const incomeTax = profile.kind === "selfEmployed";
   const calendar = useMemo(
     () => fiscalCalendar(year).filter((e) => incomeTax || (e.form !== "130" && e.form !== "100")),
     [year, incomeTax],
@@ -748,6 +757,20 @@ export function FiscalCalendarPage() {
           {yearSelect}
         </div>
 
+        {incomeTax &&
+          tax.incomeTaxMethod !== "modules" &&
+          installmentElectionWindows(year).map((window) => (
+            <details key={window.month} className="surface p-4 text-sm">
+              <summary className="cursor-pointer font-medium">
+                {t("installments.calendar")} ·{" "}
+                {window.waiver
+                  ? t("installments.december", { year, next: window.year })
+                  : t("installments.march", { year, next: window.year })}
+              </summary>
+              <p>{t("installments.census")}</p>
+              <p>{t("installments.charge")}</p>
+            </details>
+          ))}
         {view === "grid" && <CalendarGrid entries={entries} calendarYear={year} today={today} scope={scope} />}
         <CalendarList
           key={year}

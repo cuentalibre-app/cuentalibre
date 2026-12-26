@@ -408,6 +408,33 @@ describe("installmentReduction", () => {
 describe("model130", () => {
   const simplified = { simplified: true };
 
+  it("carries the 2027 rate through cumulative boxes, the year and alternative payments", () => {
+    const b = books({
+      sales: ["01", "05"].map((month) => sale(`2027-${month}-10`, eur(10000), { withholding: cents(0) })),
+    });
+    const reference = {
+      turnover: eur(85000),
+      differential: eur(-200),
+      paid: eur(500),
+      net: eur(32000),
+      state: 10,
+      regional: 11,
+    };
+    const options = { simplified: false, installments: { 2027: { reference } } };
+    const ordinary = incomeTaxYear(b, 2027, options);
+    expect(ordinary.quarters[1]!.boxes).toMatchObject({ "04": eur(3800), "05": eur(1900), "19": eur(1900) });
+    expect(ordinary.annual.boxes["0604"]).toBe(eur(3800));
+    const automatic = incomeTaxYear(b, 2027, { ...options, installments: { 2027: { reference, elected: true } } });
+    expect(automatic.quarters.map((q) => q.result)).toEqual([eur(1680), eur(1680), eur(1680), eur(1680)]);
+    expect(automatic.annual.boxes["0604"]).toBe(eur(6720));
+    const exempt = model130(b, 2027, 1, {
+      ...options,
+      installments: { 2027: { reference: { ...reference, turnover: eur(80000), differential: eur(-500) } } },
+    });
+    expect(exempt.result).toBe(0);
+    expect(exempt.boxes).toEqual({});
+  });
+
   it("works out the installment from the income and expenses since January", () => {
     const b = books({
       sales: [sale("2026-02-10", eur(10_000), { withholding: cents(0) })],

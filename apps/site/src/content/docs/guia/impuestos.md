@@ -20,13 +20,30 @@ Cada apartado de **Impuestos** explica primero qué modelos incluye, quién los 
 | Apartado                   | Trimestral | Anual | Para qué                                                                                                    |
 | -------------------------- | ---------- | ----- | ----------------------------------------------------------------------------------------------------------- |
 | IVA                        | 303        | 390   | El IVA que cobras menos el que puedes deducir.                                                              |
-| IRPF                       | 130        | 100   | El pago a cuenta del 20 % de lo que llevas ganado en el año, y lo que tu actividad aporta a la renta.       |
+| IRPF                       | 130        | 100   | Los pagos a cuenta del IRPF y lo que tu actividad aporta a la renta.                                  |
 | Retenciones                | 111        | 190   | Lo que retienes a los profesionales que te facturan.                                                        |
 | Alquileres                 | 115        | 180   | La retención del alquiler de tu local u oficina.                                                            |
 | Terceras personas          |            | 347   | Clientes y proveedores con los que superas 3.005,06 € en el año.                                            |
 | Intracomunitarias          | 349        |       | Ventas y compras a empresas de otros países de la UE inscritas en el VIES.                                  |
 
 Para ver el anual, elige el año entero en el selector de periodo.
+
+## Pagos fraccionados del IRPF desde 2027
+
+En **Impuestos › IRPF › 130 · Trimestral**, abre «Pagos fraccionados». Los datos se comparten entre los trimestres del ejercicio y se borran al recargar la página. Sin la cifra de negocios, el cálculo al tipo general es provisional. Comprueba las instrucciones y las casillas del ejercicio en la sede electrónica de la AEAT antes de presentar el modelo.
+
+Usa el último ejercicio cuyo plazo de declaración de la renta había terminado antes de abrirse el plazo del primer pago. Para los cuatro pagos de 2027 se usa la renta de 2025, aunque ya hayas presentado la de 2026. Suma las actividades en estimación directa normal o simplificada, salvo las agrícolas, ganaderas, forestales y pesqueras. Introduce el importe neto de la cifra de negocios. Si empezaste durante ese ejercicio, indica la fecha para elevar el importe al año.
+
+- Tipo ordinario. Se aplica el 19 % si la cifra anual es inferior a 250.000 € o si no ejercías ninguna de esas actividades en el ejercicio de referencia. Desde 250.000 € se aplica el 20 %. Se descuentan las retenciones y los pagos anteriores.
+- Exención. Si la cifra anual es inferior a 85.000 €, la cuota diferencial debe ser negativa y su valor absoluto debe igualar o superar los pagos fraccionados de esas actividades en ese ejercicio. Usa la cuota diferencial de la renta con su signo. Por ejemplo, con 80.000 € de cifra de negocios y 600 € de pagos, una cuota de −600 € da derecho a la exención y una de −599,99 € queda por debajo del mínimo.
+- Profesionales. También quedas exento por esa actividad si al menos el 70 % de sus ingresos del año natural anterior estuvieron sujetos a retención o ingreso a cuenta. Si acabas de empezar, usa el período de cada pago. Indica los ingresos sujetos, no el importe retenido.
+- Opción censal. Con menos de 250.000 € anuales, cuota diferencial negativa y pagos fraccionados realizados por esas actividades, puedes optar por la domiciliación. Cada pago es el 25 % del rendimiento neto de referencia multiplicado por la suma de los tipos medios generales estatal y autonómico de esa renta. Por ejemplo, con 32.000 €, un 11,25 % y un 9,75 %, corresponden 1.680 € por trimestre. Si la actividad da derecho a la deducción del artículo 68.4 de la Ley del IRPF, el porcentaje ordinario o el importe opcional se reduce un 60 %.
+
+Presenta la declaración censal con el IBAN en diciembre del año anterior. Para 2027 hay un plazo extraordinario en marzo de 2027. La opción se prorroga mientras cumplas los requisitos. Para renunciar, presenta la declaración censal en diciembre del año anterior. También puedes cambiar el IBAN mediante declaración censal. Marca la opción en la aplicación solo si ya está vigente.
+
+La AEAT informa del importe en su sede electrónica en los cinco primeros días del plazo de cada pago. Si es positivo, se carga automáticamente el último día del plazo sin gestión previa. Comprueba el cargo antes de contar el pago en la renta.
+
+[Real Decreto-ley 43/2026, artículo 2, apartados uno, cuatro, cinco y seis](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24701) y [Reglamento del IRPF, artículo 109](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820#a109).
 
 ## Revisar y presentar un modelo
 

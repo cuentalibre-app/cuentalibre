@@ -3,7 +3,8 @@ import { isInPeriod } from "./ledger";
 import { applyRate, cents, sumBy, sumCents, type Cents } from "./money";
 import { periodKey, periodMonths, type Quarter } from "./period";
 import type { PurchaseOperationType } from "./purchases";
-import { GENERAL_VAT_RATE, IRPF_INSTALLMENT_RATE } from "./taxes";
+import { GENERAL_VAT_RATE } from "./taxes";
+import { installmentRules, type IncomeTaxOptions } from "./installments";
 
 /*
  * Tax returns of a self-employed worker under the general VAT regime and
@@ -587,11 +588,6 @@ export function installmentReduction(previousYearNetIncome: Cents | null): Cents
   return cents(0);
 }
 
-export interface IncomeTaxOptions {
-  /** Simplified direct estimation: adds the hard-to-justify expenses. */
-  simplified: boolean;
-}
-
 interface IncomeTotals {
   income: Cents;
   expenses: Cents;
@@ -631,10 +627,11 @@ function incomeTotals(books: TaxBooks, matches: (date: string) => boolean): Inco
 }
 
 export interface Model130 {
+  rules: ReturnType<typeof installmentRules>;
   year: number;
   quarter: Quarter;
   boxes: Boxes;
-  /** Box 19: positive to pay; zero or negative is a "negative" return with nothing to pay. */
+  /** Ordinary box 19, zero when exempt, or the positive automatic installment. */
   result: Cents;
   /** Hard-to-justify expenses included in box 02. */
   hardToJustify: Cents;
@@ -671,7 +668,18 @@ export function model130(
 
   const expenses = cents(ytd.expenses + extra);
   const net = cents(ytd.income - expenses);
-  const installment = net > 0 ? applyRate(net, IRPF_INSTALLMENT_RATE) : cents(0);
+  const inQ = (d: string) => inQuarter(d, year, quarter);
+  const hasActivity =
+    books.recoveries?.some((r) => inQ(r.date)) ||
+    books.sales.some((s) => inQ(s.date)) ||
+    books.purchases.some((p) => inQ(p.date)) ||
+    books.expenses.some((e) => inQ(e.date));
+  const rules = installmentRules(year, quarter, options.installments?.[year]);
+  // Exempt and automatic payments have no ordinary self-assessment boxes.
+  if (rules.method !== "ordinary") {
+    return { year, quarter, rules, result: rules.payment, boxes: {}, hardToJustify: extra, hasActivity };
+  }
+  const installment = net > 0 ? applyRate(net, rules.rate) : cents(0);
   const paid = inputs.paid ?? sumCents(previous.filter((p) => p > 0));
   const withheld = cents(ytd.withholdings + ytd.rentalWithholdings);
   const before = cents(installment - paid - withheld);
@@ -697,19 +705,7 @@ export function model130(
   v["17"] = result;
   v["19"] = result;
 
-  const inQ = (d: string) => inQuarter(d, year, quarter);
-  return {
-    year,
-    quarter,
-    boxes: v,
-    result,
-    hardToJustify: extra,
-    hasActivity:
-      books.recoveries?.some((r) => inQ(r.date)) ||
-      books.sales.some((s) => inQ(s.date)) ||
-      books.purchases.some((p) => inQ(p.date)) ||
-      books.expenses.some((e) => inQ(e.date)),
-  };
+  return { year, quarter, rules, boxes: v, result, hardToJustify: extra, hasActivity };
 }
 
 /**
