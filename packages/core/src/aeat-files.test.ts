@@ -540,6 +540,21 @@ describe("file303", () => {
     expect(page1(idle, 128, 2)).toBe("12");
   });
 
+  it.each([2027, 2028])("uses the DR303e27 positions in %i", (year) => {
+    const current = file303(
+      { ...form, year, quarter: 4, annual: { activities: [], thirdParties: false, boxes: {} } },
+      filer,
+    );
+    expect(page1(current, 1036, 521)).toBe("0" + " ".repeat(520));
+    expect(page3(current, 357, 17)).toBe("0".repeat(17));
+    expect(page3(current, 425, 17)).toBe("00000000000167000");
+    expect(page3(current, 443, 84)).toBe("0".repeat(84));
+    expect(page3(current, 527, 15)).toBe(" ".repeat(15));
+    expect(page3(current, 561, 445)).toBe("0".repeat(51) + " ".repeat(394)); // A, B and reserved
+    expect(page3(current, 1006, 12)).toBe("</T30303000>");
+    expect(at(PAGE_3 + 1017)(current, 387, 600)).toBe("0".repeat(17) + " ".repeat(583));
+  });
+
   it("follows the 2025 design for 2025 returns", () => {
     const old = file303({ ...form, year: 2025 }, filer);
     expect(old).toHaveLength(17 + 311 + 1581 + 1017 + 823 + 18);

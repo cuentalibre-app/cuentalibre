@@ -237,9 +237,11 @@ export function file115(form: { year: number; quarter: Quarter; boxes: Boxes }, 
 /**
  * Record designs of form 303 by the first year they apply to. The 2026 one adds boxes 165–170
  * among the rest of page 1, a flag for fuel deliveries and box 112 on page 3.
+ * The 2027 one (DR303e27) adds reserved fields and two amounts of rectifying returns on page 3.
  */
 export const FIRST_YEAR_303 = 2025;
-const design303 = (year: number) => (year >= 2026 ? 2026 : 2025);
+const design303 = (year: number) => (year >= 2027 ? 2027 : year >= 2026 ? 2026 : 2025);
+type Design303 = ReturnType<typeof design303>;
 
 /** Rate boxes, in percent with two decimals in five positions ("02100" is 21 %). */
 const RATES_303 = new Set(["151", "166", "02", "154", "05", "08", "157", "169", "17", "20", "23", "65"]);
@@ -269,7 +271,7 @@ const LIQUIDATION_303 = {
   ],
 }; // prettier-ignore
 
-/** Additional information and result boxes at the start of page 3, the same in both designs. */
+/** Additional information and result boxes at the start of page 3, shared by all designs. */
 const RESULT_303 = ["59", "60", "120", "122", "123", "124", "62", "63", "74", "75", "76", "64", "65", "66", "77", "110", "78", "87", "68"]; // prettier-ignore
 
 /** Volume of operations of the year on page 4, the last box being their total. */
@@ -326,7 +328,7 @@ const yesNo = (yes: boolean) => (yes ? "1" : "2");
 /** IAE epígrafe without its dots: "843.9" goes as "8439". */
 const epigraph = (code: string) => aeatText(code.replace(/[^0-9A-Za-z]/g, ""), 4);
 
-function page1of303(form: Return303, filer: AeatFiler, design: 2025 | 2026): string {
+function page1of303(form: Return303, filer: AeatFiler, design: Design303): string {
   const last = form.quarter === 4;
   const annual = last ? form.annual : null;
   return page(
@@ -352,9 +354,9 @@ function page1of303(form: Return303, filer: AeatFiler, design: 2025 | 2026): str
       "2", // SII
       last ? yesNo(annual !== null) : "0", // exempt from form 390
       annual ? yesNo((annual.boxes["88"] ?? 0) !== 0) : "0", // yearly volume of operations other than zero
-      ...(design === 2026 ? ["0"] : []), // may deduct the payment on account of fuel deliveries: only monthly
-      ...LIQUIDATION_303[design].map((box) => box303(form.boxes, box)),
-      blanks(design === 2026 ? 521 : 522),
+      ...(design >= 2026 ? ["0"] : []), // may deduct the payment on account of fuel deliveries: only monthly
+      ...LIQUIDATION_303[design === 2025 ? 2025 : 2026].map((box) => box303(form.boxes, box)),
+      ...(design === 2027 ? ["0", blanks(520)] : [blanks(design === 2026 ? 521 : 522)]), // DP30301, pos. 1036
       blanks(13), // electronic stamp
       "</T30301000>",
     ],
@@ -362,9 +364,10 @@ function page1of303(form: Return303, filer: AeatFiler, design: 2025 | 2026): str
   );
 }
 
-function page3of303(form: Return303, design: 2025 | 2026): string {
+function page3of303(form: Return303, design: Design303): string {
   const noActivity = !form.hasActivity && form.result === 0 && (form.boxes["110"] ?? 0) === 0;
-  const results = design === 2026 ? ["108", "69", "70", "109", "112", "71"] : ["69", "70", "109", "71"];
+  const boxes = (...names: string[]) => names.map((box) => box303(form.boxes, box));
+  const reserved = (length: number) => (design === 2027 ? ["0".repeat(length)] : []); // numeric fields new in 2027
   const rectification = [
     blanks(1), // rectifying return
     blanks(13), // receipt number of the return it rectifies
@@ -373,12 +376,18 @@ function page3of303(form: Return303, design: 2025 | 2026): string {
   return page(
     [
       "<T30303000>",
-      ...[...RESULT_303, ...results].map((box) => box303(form.boxes, box)),
+      ...boxes(...RESULT_303, ...(design >= 2026 ? ["108", "69"] : ["69"])),
+      ...reserved(17),
+      ...boxes("70", "109", ...(design >= 2026 ? ["112"] : []), "71"),
       noActivity ? "X" : blanks(1),
+      ...reserved(84),
       ...rectification,
-      ...(design === 2026
-        ? [box303(form.boxes, "111"), blanks(2), blanks(546)] // [111] and the two reasons of a rectification
+      ...(design >= 2026
+        ? [box303(form.boxes, "111"), blanks(2)] // [111] and the two reasons of a rectification
         : [box303(form.boxes, "108"), blanks(17), blanks(120), blanks(2), blanks(443)]),
+      // 2027: amounts of the previous return (A) and its cancelled debits (B), only for rectifying
+      // returns, and a reserved field. Zeros, as the design pads empty numeric fields.
+      ...(design === 2027 ? ["0".repeat(17 * 3), blanks(394)] : design === 2026 ? [blanks(546)] : []),
       "</T30303000>",
     ],
     1017,
@@ -386,7 +395,7 @@ function page3of303(form: Return303, design: 2025 | 2026): string {
 }
 
 /** Page 4: activities and volume of operations of the year, only for filers exempt from form 390. */
-function page4of303(annual: Annual303): string {
+function page4of303(annual: Annual303, design: Design303): string {
   const activities = annual.activities.slice(0, 6); // the main one and five more fit
   return page(
     [
@@ -399,7 +408,7 @@ function page4of303(annual: Annual303): string {
       annual.thirdParties ? "X" : blanks(1),
       ...TERRITORIES_303.map((box) => aeatAmount(Math.round((annual.boxes[box] ?? 0) * 100), 5, false)),
       ...VOLUME_303.map((box) => aeatAmount(annual.boxes[box] ?? 0, 17, true)),
-      blanks(600),
+      ...(design === 2027 ? ["0".repeat(17), blanks(583)] : [blanks(600)]), // DP30304, pos. 387
       "</T30304000>",
     ],
     998,
@@ -421,7 +430,7 @@ export function file303(form: Return303, filer: AeatFiler): string {
   if (form.year < FIRST_YEAR_303) throw new RangeError(`No form 303 record design for ${form.year}`);
   const design = design303(form.year);
   const pages = [page1of303(form, filer, design), page3of303(form, design)];
-  if (form.quarter === 4 && form.annual) pages.push(page4of303(form.annual));
+  if (form.quarter === 4 && form.annual) pages.push(page4of303(form.annual, design));
   pages.push(bankPage303());
   return envelope("303", form.year, periodCode(form.quarter), pages);
 }
