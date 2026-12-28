@@ -28,6 +28,7 @@ import {
   unsupportedSetup,
   VAT_REGIMES,
 } from "./settings-model";
+import { InstallmentsSection } from "./installments-section";
 import { settingsStore, useSettings } from "./settings-store";
 import { Page } from "@/components/page";
 
@@ -364,6 +365,10 @@ export function TaxSettingsPage() {
             </div>
           )}
         </Section>
+
+        {profile.kind === "selfEmployed" && draft.incomeTaxMethod !== "modules" && (
+          <InstallmentsSection value={draft.installments} onChange={(v) => set("installments", v)} />
+        )}
 
         <Section title={t("settings.taxSettings.taxSettingsPage.activities")} index={1}>
           <ActivitiesTable activities={draft.activities} onChange={(a) => set("activities", a)} />

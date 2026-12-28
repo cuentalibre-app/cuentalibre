@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useMemo, useState } from "react";
 import {
   aeatFiler,
@@ -7,11 +8,16 @@ import {
   file130,
   filingDeadline,
   incomeTaxYear,
+  INSTALLMENT_REFORM_YEAR,
+  installmentReferenceYear,
   model130,
   recordBooksFileName,
   sumCents,
+  toIsoDate,
+  type Model130,
   type Quarter,
 } from "@cuentalibre/core";
+import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { HelpTip, Page, PageHeader } from "@/components/page";
@@ -22,7 +28,9 @@ import { deductible, expenseTypeShortLabel, PURCHASES_PATH, supplierOf } from "@
 import { usePurchaseInvoices } from "@/features/purchases/purchases-store";
 import { clientOf, documentTotals, KINDS } from "@/features/sales/sales-model";
 import { useSalesDocuments } from "@/features/sales/sales-store";
+import { TAX_SETTINGS_PATH } from "@/features/settings/settings-model";
 import { useSettings } from "@/features/settings/settings-store";
+import { formatDate } from "@/lib/format";
 import { usePeriod } from "@/lib/use-period";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { claimIncome, TAX_OPTIONS, useTaxBooks } from "./tax-books";
@@ -151,6 +159,33 @@ function LateGains({ year }: { year: number }) {
   ) : null;
 }
 
+/** A quarter with no form 130 to file: exempt, or charged by the AEAT. */
+function InstallmentWithoutForm({ year, quarter, result }: { year: number; quarter: Quarter; result: Model130 }) {
+  const { t } = useTranslation();
+  const automatic = result.method === "automatic";
+  return (
+    <section
+      aria-label={t("taxes.incomeTax.result.label")}
+      className="flex animate-rise-in flex-wrap items-center justify-between gap-4 surface p-5"
+    >
+      <div className="flex flex-col gap-1">
+        {automatic && <span className="amount text-3xl font-semibold tracking-tight">{formatEUR(result.result)}</span>}
+        <h2 className="m-0 text-lg font-semibold tracking-tight">
+          {automatic ? t("installments.automatic") : t("installments.exempt", { year })}
+        </h2>
+        <span className="text-sm text-muted-foreground">
+          {automatic
+            ? t("installments.chargedOn", { date: formatDate(toIsoDate(filingDeadline(year, quarter))) })
+            : t("installments.nothingToFile")}
+        </span>
+      </div>
+      <Link to={TAX_SETTINGS_PATH} className={buttonVariants({ variant: "secondary" })}>
+        {t("installments.change")}
+      </Link>
+    </section>
+  );
+}
+
 function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter; today: Date }) {
   const { t } = useTranslation();
   const books = useTaxBooks();
@@ -171,6 +206,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
     [books, year, quarter, previous, paid, reduction, negativeCarry, mortgage],
   );
   const documents = useIncomeDocuments(year, quarter * 3 - 1);
+  const rate = String(Math.round(r.rate * 100));
 
   const result: ResultSummary = {
     label: t("taxes.incomeTax.result.label"),
@@ -179,13 +215,15 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
     tone: r.result > 0 ? "danger" : "neutral",
     detail:
       r.result > 0
-        ? t("taxes.incomeTax.result.incomeWithholdingsPayments")
+        ? t("taxes.incomeTax.result.incomeWithholdingsPayments", { rate })
         : r.result < 0
           ? t("taxes.incomeTax.result.detail", { eUR: formatEUR(r.result) })
           : t("taxes.incomeTax.result.detail2"),
   };
 
   const file = useAeatFile("130", year, quarter, (filer) => file130(r, filer));
+
+  if (r.method !== "filed") return <InstallmentWithoutForm year={year} quarter={quarter} result={r} />;
 
   return (
     <>
@@ -203,7 +241,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
       <FormSections
-        sections={layout130(year, quarter).map((s, i) =>
+        sections={layout130(year, quarter, rate).map((s, i) =>
           i === 0 && r.hardToJustify > 0
             ? {
                 ...s,
@@ -243,7 +281,9 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
                 })
               : t("taxes.assumptions.130.reductionNone", { year: year - 1, net: formatEUR(annual.previousNet) }),
           t("taxes.assumptions.130.deductible"),
-          t("taxes.assumptions.130.withheldIncome"),
+          ...(year >= INSTALLMENT_REFORM_YEAR
+            ? [t("installments.assumption", { rate, year, reference: installmentReferenceYear(year) })]
+            : [t("taxes.assumptions.130.withheldIncome")]),
           activityScope(),
           onlyRecorded(),
           t("taxes.assumptions.singleReturn"),

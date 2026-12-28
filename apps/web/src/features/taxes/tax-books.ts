@@ -25,6 +25,9 @@ export const TAX_OPTIONS = {
   get simplified() {
     return taxOptions().simplified;
   },
+  get installments() {
+    return taxOptions().installments;
+  },
 };
 
 export function taxableSale(doc: SalesDocument): TaxableSale {

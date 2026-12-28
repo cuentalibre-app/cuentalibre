@@ -566,7 +566,7 @@ export function hardToJustifyTerms(year: number, quarter?: Quarter) {
   return { rate: Math.round(rate * 100), cap: formatEUR(cap) };
 }
 
-export const layout130 = (year: number, quarter: Quarter): FormSection[] => [
+export const layout130 = (year: number, quarter: Quarter, rate: string): FormSection[] => [
   {
     get title() {
       return t("taxes.taxes.layout130.activities");
@@ -583,7 +583,7 @@ export const layout130 = (year: number, quarter: Quarter): FormSection[] => [
         },
       },
       total(t("taxes.taxes.layout130.income2"), "03"),
-      row(t("taxes.taxes.layout130.income3"), "04"),
+      row(t("taxes.taxes.layout130.income3", { rate }), "04"),
       info(
         t("taxes.taxes.layout130.paymentsQuarters"),
         {

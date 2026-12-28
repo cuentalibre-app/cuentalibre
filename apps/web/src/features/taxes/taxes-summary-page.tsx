@@ -74,7 +74,11 @@ const NEXT_FORMS: Partial<
   Record<CalendarForm, { name: (q: Quarter | null) => string; path: string; applies: true | keyof FormsInUse }>
 > = {
   "303": { name: (q) => t("taxes.taxesSummary.nextForms.303Name", { q }), path: VAT_PATH, applies: true },
-  "130": { name: (q) => t("taxes.taxesSummary.nextForms.130Name", { q }), path: INCOME_TAX_PATH, applies: "incomeTax" },
+  "130": {
+    name: (q) => t("taxes.taxesSummary.nextForms.130Name", { q }),
+    path: INCOME_TAX_PATH,
+    applies: "installments",
+  },
   "390": { name: () => t("taxes.taxesSummary.nextForms.390Name"), path: VAT_PATH, applies: true },
   "100": { name: () => t("taxes.taxesSummary.nextForms.100Name"), path: INCOME_TAX_PATH, applies: "incomeTax" },
   "111": {
@@ -255,7 +259,7 @@ function useQuarterRows(year: number, today: Date) {
   return useMemo(() => {
     const rows = QUARTERS.map((quarter) => {
       const v = vat[quarter - 1]!.result;
-      const irpf = inUse.incomeTax ? cents(Math.max(0, income.quarters[quarter - 1]!.result)) : null;
+      const irpf = inUse.installments ? cents(Math.max(0, income.quarters[quarter - 1]!.result)) : null;
       const withholdings = inUse.withholdings ? cents(model111(party.ops, year, quarter).boxes["30"]!) : null;
       const rentals = inUse.rentals ? cents(model115(party.ops, year, quarter).boxes["05"]!) : null;
       return {
@@ -269,7 +273,7 @@ function useQuarterRows(year: number, today: Date) {
         closed: filingStatus(year, quarter, today) === "closed",
       };
     });
-    return { rows, incomeTax: inUse.incomeTax, withholdings: inUse.withholdings, rentals: inUse.rentals };
+    return { rows, incomeTax: inUse.installments, withholdings: inUse.withholdings, rentals: inUse.rentals };
   }, [vat, income, party, inUse, year, today]);
 }
 
@@ -506,7 +510,7 @@ function ModelsSection({ year, today }: { year: number; today: Date }) {
 
   const quarterly: ModelRow[] = [
     { code: "303", name: t("common.vat"), to: modelPath(VAT_PATH, quarter), applies: true },
-    { code: "130", name: t("common.incomeTax"), to: modelPath(INCOME_TAX_PATH, quarter), applies: inUse.incomeTax },
+    { code: "130", name: t("common.incomeTax"), to: modelPath(INCOME_TAX_PATH, quarter), applies: inUse.installments },
     {
       code: "111",
       name: t("taxes.taxesSummary.quarterly.withholdingsInvoicesReceived"),

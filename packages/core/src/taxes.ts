@@ -4,9 +4,6 @@ import { periodMonths, type Period } from "./period";
 /** General Spanish VAT rate. */
 export const GENERAL_VAT_RATE = 0.21;
 
-/** Rate applied to cumulative net income in form 130 (direct estimation). */
-export const IRPF_INSTALLMENT_RATE = 0.2;
-
 /** Bookkeeping totals for one month, before VAT. */
 export interface MonthTotals {
   income: Cents;

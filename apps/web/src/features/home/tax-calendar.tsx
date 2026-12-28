@@ -5,6 +5,7 @@ import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { closingPath, quarterToClose, useQuarterChecks, useQuarterIsEmpty } from "@/features/closing/closing-model";
+import { useSettings } from "@/features/settings/settings-store";
 import { useClosedQuarters } from "@/features/closing/closing-store";
 import { CALENDAR_PATH } from "@/features/taxes/taxes-model";
 import { useDateLabels } from "@/i18n/dates";
@@ -31,6 +32,8 @@ function Amount({ item }: { item: DeadlineItem }) {
 export function TaxCalendar({ data, today, className }: { data: HomeData; today: Date; className?: string }) {
   const { t } = useTranslation();
   const daysLeft = data.nextFilingDays;
+  const { installments } = useSettings().tax;
+  const automatic = (year: number) => installments?.[year]?.method === "automatic";
   const deadlineDetails = (item: DeadlineItem) => {
     const { kind, quarter, year } = item.deadline;
     switch (kind) {
@@ -42,7 +45,7 @@ export function TaxCalendar({ data, today, className }: { data: HomeData; today:
       case "irpf-130":
         return {
           title: t("home.calendar.incomeTax", { quarter }),
-          detail: t("home.calendar.advance"),
+          detail: automatic(year) ? t("installments.charge") : t("home.calendar.advance"),
         };
       case "social-security":
         return {

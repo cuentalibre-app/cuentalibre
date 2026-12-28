@@ -9,9 +9,10 @@ import {
   upcomingDeadlines,
 } from "./deadlines";
 
-const SELF_EMPLOYED = { incomeTax: true };
+const SELF_EMPLOYED = { installments: () => true };
 
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const ymd = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 describe("deadlinesForYear", () => {
   it("puts quarterly forms on the 20th of the following month", () => {
@@ -50,7 +51,7 @@ describe("upcomingDeadlines", () => {
   });
 
   it("leaves the 130 out for a company", () => {
-    const result = upcomingDeadlines(new Date(2026, 9, 15), 2, { incomeTax: false });
+    const result = upcomingDeadlines(new Date(2026, 9, 15), 2, { installments: () => false });
     expect(result.map((d) => [d.kind, ymd(d.date)])).toEqual([
       ["vat-303", "2026-10-20"],
       ["social-security", "2026-10-30"],

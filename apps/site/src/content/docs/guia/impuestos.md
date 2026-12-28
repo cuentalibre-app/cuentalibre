@@ -20,13 +20,29 @@ Cada apartado de **Impuestos** explica primero qué modelos incluye, quién los 
 | Apartado                   | Trimestral | Anual | Para qué                                                                                                    |
 | -------------------------- | ---------- | ----- | ----------------------------------------------------------------------------------------------------------- |
 | IVA                        | 303        | 390   | El IVA que cobras menos el que puedes deducir.                                                              |
-| IRPF                       | 130        | 100   | El pago a cuenta del 20 % de lo que llevas ganado en el año, y lo que tu actividad aporta a la renta.       |
+| IRPF                       | 130        | 100   | El pago a cuenta de lo que llevas ganado en el año, y lo que tu actividad aporta a la renta.       |
 | Retenciones                | 111        | 190   | Lo que retienes a los profesionales que te facturan.                                                        |
 | Alquileres                 | 115        | 180   | La retención del alquiler de tu local u oficina.                                                            |
 | Terceras personas          |            | 347   | Clientes y proveedores con los que superas 3.005,06 € en el año.                                            |
 | Intracomunitarias          | 349        |       | Ventas y compras a empresas de otros países de la UE inscritas en el VIES.                                  |
 
 Para ver el anual, elige el año entero en el selector de periodo.
+
+## Pagos a cuenta del IRPF desde 2027
+
+Cada trimestre adelantas parte de tu IRPF con el modelo 130. Hasta 2026 es el 20 % de lo que llevas ganado en el año. Desde 2027 es el **19 %** si dos años antes facturaste menos de 250.000 € o no tenías actividad, y el 20 % en otro caso. cuentalibre mira tus facturas de ese año; si no las tienes en la aplicación, indícalo en **Configuración › Impuestos**, en **Pagos a cuenta del IRPF**.
+
+Ahí también eliges, para cada año, cómo lo pagas:
+
+- **Lo presento cada trimestre:** el 130 de siempre.
+- **No tengo que presentarlo:** el 130 desaparece del calendario, de los avisos y del cierre de trimestre. Compruébalo antes. En 2027 estás exento en cualquiera de estos dos casos:
+  - En 2025 facturaste menos de 85.000 € y la cuota diferencial de esa renta salió negativa por al menos lo que pagaste en los 130. Por ejemplo, si pagaste 600 €, tiene que ser de −600 € o menos. Si empezaste ese año, cuenta lo que habrías facturado en el año completo.
+  - Eres profesional y al menos el 70 % de los ingresos de tu actividad en 2026 llevaban retención.
+- **Me lo cobra Hacienda:** la AEAT calcula el pago con tu renta de dos años antes y lo carga en tu cuenta el último día del plazo. Escribe el importe que publica en su sede los cinco primeros días de cada plazo: cuentalibre lo muestra en el calendario y lo cuenta como pagado en la renta.
+
+El cobro automático se pide a la AEAT con una declaración censal (modelo 036) en la que indicas tu IBAN. Puedes pedirlo si facturaste menos de 250.000 €, pagaste el 130 ese año y la cuota diferencial de la renta salió negativa. Para 2027 el plazo es marzo de 2027; para los años siguientes, diciembre del año anterior. Se renueva solo mientras cumplas los requisitos y no renuncies.
+
+Fuente: [Real Decreto-ley 43/2026, artículo 2](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24701).
 
 ## Revisar y presentar un modelo
 
@@ -63,6 +79,7 @@ El fichero necesita algunos datos tuyos. Si faltan, el botón aparece desactivad
 En **Configuración › Impuestos** están:
 
 - **Régimen fiscal:** tipo de empresa, región fiscal, método de estimación del IRPF (directa simplificada o normal) y régimen de IVA. Deciden qué modelos te tocan y cómo se calculan. Si tu régimen no está soportado, cuentalibre te lo indica: puedes llevar tus facturas y gastos igualmente.
+- **Pagos a cuenta del IRPF:** desde 2027, si presentas el 130, estás exento o te lo cobra Hacienda. Lo explica [Pagos a cuenta del IRPF desde 2027](#pagos-a-cuenta-del-irpf-desde-2027).
 - **Actividades económicas:** tus epígrafes del IAE, de mayor a menor volumen de operaciones. La primera es la principal.
 - **Valores por defecto en facturas:** el IVA de las líneas nuevas y la retención de IRPF que se proponen.
 - **Cuota de autónomos:** tu cuota mensual, que se propone al registrarla como gasto y se muestra en el calendario.
