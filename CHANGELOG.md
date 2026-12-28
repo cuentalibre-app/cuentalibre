@@ -4,6 +4,25 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.7.0 (2026-12-28)
+
+* Update pnpm and domutils to patched versions ([#348](https://github.com/cuentalibre-app/cuentalibre/pull/348))
+* Reboot servers at night when an update needs it ([#347](https://github.com/cuentalibre-app/cuentalibre/pull/347))
+* Update Docker automatically, at night, on new servers ([#351](https://github.com/cuentalibre-app/cuentalibre/pull/351))
+* Bump the production group across 1 directory with 18 updates ([#350](https://github.com/cuentalibre-app/cuentalibre/pull/350))
+* Bump the development group across 1 directory with 6 updates ([#349](https://github.com/cuentalibre-app/cuentalibre/pull/349))
+* Check for dependency updates monthly instead of weekly ([#358](https://github.com/cuentalibre-app/cuentalibre/pull/358))
+* Apply the 2026 rise of the hard-to-justify expenses ([#354](https://github.com/cuentalibre-app/cuentalibre/pull/354))
+* Leave invoices out of the API schemas that create sales documents ([#363](https://github.com/cuentalibre-app/cuentalibre/pull/363))
+* Apply the 2027 rules of form 130 ([#362](https://github.com/cuentalibre-app/cuentalibre/pull/362))
+* Export form 303 with the 2027 record design ([#364](https://github.com/cuentalibre-app/cuentalibre/pull/364))
+
+### New Contributors
+* @leofdezzz made their first contribution in [#363](https://github.com/cuentalibre-app/cuentalibre/pull/363)
+* @cuentalibre-normativa[bot] made their first contribution in [#362](https://github.com/cuentalibre-app/cuentalibre/pull/362)
+
+[Compare v1.6.0...v1.7.0](https://github.com/cuentalibre-app/cuentalibre/compare/v1.6.0...v1.7.0)
+
 ## 1.6.0 (2026-12-21)
 
 * Scope demo session mock to its test ([#295](https://github.com/cuentalibre-app/cuentalibre/pull/295))
