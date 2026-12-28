@@ -1,4 +1,3 @@
-import { installmentMethod } from "@/features/taxes/tax-books";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { CalendarClock } from "lucide-react";
@@ -43,10 +42,7 @@ export function TaxCalendar({ data, today, className }: { data: HomeData; today:
       case "irpf-130":
         return {
           title: t("home.calendar.incomeTax", { quarter }),
-          detail:
-            quarter && installmentMethod(year, quarter) === "automatic"
-              ? t("installments.automatic")
-              : t("home.calendar.advance"),
+          detail: t("home.calendar.advance"),
         };
       case "social-security":
         return {

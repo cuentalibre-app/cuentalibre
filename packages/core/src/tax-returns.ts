@@ -3,8 +3,7 @@ import { isInPeriod } from "./ledger";
 import { applyRate, cents, sumBy, sumCents, type Cents } from "./money";
 import { periodKey, periodMonths, type Quarter } from "./period";
 import type { PurchaseOperationType } from "./purchases";
-import { GENERAL_VAT_RATE } from "./taxes";
-import { installmentRules, type IncomeTaxOptions } from "./installments";
+import { GENERAL_VAT_RATE, IRPF_INSTALLMENT_RATE } from "./taxes";
 
 /*
  * Tax returns of a self-employed worker under the general VAT regime and
@@ -562,17 +561,21 @@ export function annualVolume303(books: Pick<TaxBooks, "sales" | "purchases">, ye
 
 /* ───────────────────────── Income tax: forms 130 and 100 ───────────────────────── */
 
-/** Annual cap of the hard-to-justify expenses in simplified direct estimation: 2.000 €. */
-export const HARD_TO_JUSTIFY_CAP = cents(200_000);
-
-/** Share of the net income deductible as hard-to-justify expenses: 7 % in 2023, 5 % otherwise. */
-export function hardToJustifyRate(year: number): number {
-  return year === 2023 ? 0.07 : 0.05;
+/**
+ * Share of the net income deductible as hard-to-justify expenses in simplified direct estimation
+ * and its annual cap: 5 % up to 2.000 € (art. 30 RIRPF), 7 % in 2023, and 10 % up to 3.000 € in
+ * 2026 (LIRPF, additional provision 67, BOE-A-2026-24701). The 2026 rise came in November: among
+ * the installments only the fourth quarter's applies it, so pass the `quarter` of a form 130.
+ */
+export function hardToJustifyRule(year: number, quarter?: Quarter): { rate: number; cap: Cents } {
+  if (year === 2026 && (quarter ?? 4) === 4) return { rate: 0.1, cap: cents(300_000) };
+  return { rate: year === 2023 ? 0.07 : 0.05, cap: cents(200_000) };
 }
 
 /** Hard-to-justify expenses on a net income before them; nothing when it isn't positive. */
-export function hardToJustify(netBefore: Cents, year: number): Cents {
-  return cents(Math.min(HARD_TO_JUSTIFY_CAP, applyRate(cents(Math.max(0, netBefore)), hardToJustifyRate(year))));
+export function hardToJustify(netBefore: Cents, year: number, quarter?: Quarter): Cents {
+  const { rate, cap } = hardToJustifyRule(year, quarter);
+  return cents(Math.min(cap, applyRate(cents(Math.max(0, netBefore)), rate)));
 }
 
 /**
@@ -586,6 +589,11 @@ export function installmentReduction(previousYearNetIncome: Cents | null): Cents
   if (previousYearNetIncome <= 1_100_000) return cents(5_000);
   if (previousYearNetIncome <= 1_200_000) return cents(2_500);
   return cents(0);
+}
+
+export interface IncomeTaxOptions {
+  /** Simplified direct estimation: adds the hard-to-justify expenses. */
+  simplified: boolean;
 }
 
 interface IncomeTotals {
@@ -627,11 +635,10 @@ function incomeTotals(books: TaxBooks, matches: (date: string) => boolean): Inco
 }
 
 export interface Model130 {
-  rules: ReturnType<typeof installmentRules>;
   year: number;
   quarter: Quarter;
   boxes: Boxes;
-  /** Ordinary box 19, zero when exempt, or the positive automatic installment. */
+  /** Box 19: positive to pay; zero or negative is a "negative" return with nothing to pay. */
   result: Cents;
   /** Hard-to-justify expenses included in box 02. */
   hardToJustify: Cents;
@@ -664,22 +671,11 @@ export function model130(
 ): Model130 {
   const lastMonth = periodMonths({ year, quarter })[2]!;
   const ytd = incomeTotals(books, (date) => inYear(date, year) && Number(date.slice(5, 7)) - 1 <= lastMonth);
-  const extra = options.simplified ? hardToJustify(cents(ytd.income - ytd.expenses), year) : cents(0);
+  const extra = options.simplified ? hardToJustify(cents(ytd.income - ytd.expenses), year, quarter) : cents(0);
 
   const expenses = cents(ytd.expenses + extra);
   const net = cents(ytd.income - expenses);
-  const inQ = (d: string) => inQuarter(d, year, quarter);
-  const hasActivity =
-    books.recoveries?.some((r) => inQ(r.date)) ||
-    books.sales.some((s) => inQ(s.date)) ||
-    books.purchases.some((p) => inQ(p.date)) ||
-    books.expenses.some((e) => inQ(e.date));
-  const rules = installmentRules(year, quarter, options.installments?.[year]);
-  // Exempt and automatic payments have no ordinary self-assessment boxes.
-  if (rules.method !== "ordinary") {
-    return { year, quarter, rules, result: rules.payment, boxes: {}, hardToJustify: extra, hasActivity };
-  }
-  const installment = net > 0 ? applyRate(net, rules.rate) : cents(0);
+  const installment = net > 0 ? applyRate(net, IRPF_INSTALLMENT_RATE) : cents(0);
   const paid = inputs.paid ?? sumCents(previous.filter((p) => p > 0));
   const withheld = cents(ytd.withholdings + ytd.rentalWithholdings);
   const before = cents(installment - paid - withheld);
@@ -705,7 +701,19 @@ export function model130(
   v["17"] = result;
   v["19"] = result;
 
-  return { year, quarter, rules, boxes: v, result, hardToJustify: extra, hasActivity };
+  const inQ = (d: string) => inQuarter(d, year, quarter);
+  return {
+    year,
+    quarter,
+    boxes: v,
+    result,
+    hardToJustify: extra,
+    hasActivity:
+      books.recoveries?.some((r) => inQ(r.date)) ||
+      books.sales.some((s) => inQ(s.date)) ||
+      books.purchases.some((p) => inQ(p.date)) ||
+      books.expenses.some((e) => inQ(e.date)),
+  };
 }
 
 /**

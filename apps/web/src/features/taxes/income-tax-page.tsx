@@ -7,7 +7,6 @@ import {
   file130,
   filingDeadline,
   incomeTaxYear,
-  INSTALLMENT_REFORM_YEAR,
   model130,
   recordBooksFileName,
   sumCents,
@@ -42,8 +41,15 @@ import {
   type ResultSummary,
 } from "./tax-form";
 import { recordBooksFile } from "./record-books";
-import { activityScope, answers100, layout130, layout100, onlyRecorded, quarterOf } from "./taxes-model";
-import { InstallmentInputs } from "./installment-inputs";
+import {
+  activityScope,
+  answers100,
+  hardToJustifyTerms,
+  layout130,
+  layout100,
+  onlyRecorded,
+  quarterOf,
+} from "./taxes-model";
 import { FormInfo } from "./form-info";
 import { ModuleBreadcrumb, TaxesBackLink } from "./tax-intro";
 
@@ -149,8 +155,6 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
   const { t } = useTranslation();
   const books = useTaxBooks();
   const [showEmpty, setShowEmpty] = useState(false);
-  const { profile, tax } = useSettings();
-  const direct = profile.kind === "selfEmployed" && tax.incomeTaxMethod !== "modules";
   const annual = useMemo(() => incomeTaxYear(books, year, TAX_OPTIONS), [books, year]);
   // Box 05 subtracts the positive installments of the earlier quarters, as filed or computed
   const previous = useMemo(
@@ -168,10 +172,6 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
   );
   const documents = useIncomeDocuments(year, quarter * 3 - 1);
 
-  const { rules } = r;
-  const rate = t("installments.percent", { value: (rules.rate * 100).toLocaleString("es-ES") });
-  const updated = year >= INSTALLMENT_REFORM_YEAR;
-  const inputs = updated && direct && <InstallmentInputs year={year} quarter={quarter} rules={rules} />;
   const result: ResultSummary = {
     label: t("taxes.incomeTax.result.label"),
     amount: cents(Math.max(0, r.result)),
@@ -179,7 +179,7 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
     tone: r.result > 0 ? "danger" : "neutral",
     detail:
       r.result > 0
-        ? t("taxes.incomeTax.result.incomeWithholdingsPayments", { rate })
+        ? t("taxes.incomeTax.result.incomeWithholdingsPayments")
         : r.result < 0
           ? t("taxes.incomeTax.result.detail", { eUR: formatEUR(r.result) })
           : t("taxes.incomeTax.result.detail2"),
@@ -187,28 +187,8 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
 
   const file = useAeatFile("130", year, quarter, (filer) => file130(r, filer));
 
-  if (year >= INSTALLMENT_REFORM_YEAR && !direct) return <p>{t("installments.unsupported")}</p>;
-  if (rules.method !== "ordinary") {
-    return (
-      <>
-        {inputs}
-        <section className="flex flex-col gap-3 surface p-5">
-          {rules.method === "exempt" ? (
-            <p className="m-0">{rules.covered ? t("installments.exempt") : t("installments.professionalExemption")}</p>
-          ) : (
-            <>
-              <h2 className="m-0 text-lg font-semibold">{t("installments.automatic")}</h2>
-              <strong className="amount text-2xl">{formatEUR(r.result)}</strong>
-              <p className="m-0">{t("installments.charge")}</p>
-            </>
-          )}
-        </section>
-      </>
-    );
-  }
   return (
     <>
-      {inputs}
       <ResultPanel
         form="130"
         year={year}
@@ -216,15 +196,14 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
         deadline={filingDeadline(year, quarter)}
         today={today}
         result={result}
-        file={updated ? undefined : file}
-        extra={updated ? <span className="text-sm text-muted-foreground">{t("installments.design")}</span> : undefined}
+        file={file}
       />
       <div className="flex items-center justify-between gap-3">
         <h2 className="m-0 text-lg font-semibold tracking-tight">{t("taxes.incomeTax.incomeTax130.boxesForm")}</h2>
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
       <FormSections
-        sections={layout130(rate).map((s, i) =>
+        sections={layout130(year, quarter).map((s, i) =>
           i === 0 && r.hardToJustify > 0
             ? {
                 ...s,
@@ -232,7 +211,10 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
                   row.cells[0] === "02"
                     ? {
                         ...row,
-                        hint: t("taxes.incomeTax.incomeTax130.hardToJustify", { amount: formatEUR(r.hardToJustify) }),
+                        hint: t("taxes.incomeTax.incomeTax130.hardToJustify", {
+                          amount: formatEUR(r.hardToJustify),
+                          ...hardToJustifyTerms(year, quarter),
+                        }),
                       }
                     : row,
                 ),
@@ -244,11 +226,13 @@ function IncomeTax130({ year, quarter, today }: { year: number; quarter: Quarter
         editable={{ "05": paidBox, "13": reductionBox, "15": negativeBox, "16": mortgageBox }}
       />
       <DocumentsPanel title={t("taxes.incomeTax.incomeTax130.documents")} groups={documents} />
-      {!updated && <FormInfo form="130" />}
+      <FormInfo form="130" />
       <Assumptions
         items={[
           t("taxes.assumptions.130.accrual"),
-          TAX_OPTIONS.simplified ? t("taxes.assumptions.130.simplified") : t("taxes.assumptions.130.normal"),
+          TAX_OPTIONS.simplified
+            ? t("taxes.assumptions.130.simplified", hardToJustifyTerms(year, quarter))
+            : t("taxes.assumptions.130.normal"),
           annual.previousNet === null
             ? t("taxes.assumptions.130.reductionUnknown")
             : annual.suggestedReduction > 0
@@ -331,7 +315,7 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
         <EmptyBoxesToggle checked={showEmpty} onChange={setShowEmpty} />
       </div>
       <FormAnswers title={t("taxes.incomeTax.incomeTax100.activities")} rows={answers100(tax)} />
-      <FormSections sections={layout100(TAX_OPTIONS.simplified)} boxes={annual.boxes} showEmpty={showEmpty} />
+      <FormSections sections={layout100(year, TAX_OPTIONS.simplified)} boxes={annual.boxes} showEmpty={showEmpty} />
       <DocumentsPanel title={t("taxes.incomeTax.incomeTax100.documents")} groups={documents} />
       <LateGains year={year} />
       <FormInfo form="100" />
@@ -352,7 +336,6 @@ function IncomeTax100({ year, today }: { year: number; today: Date }) {
 export function IncomeTaxPage() {
   const { t } = useTranslation();
   const availableYears = useAvailableYears();
-  const years = [...new Set([INSTALLMENT_REFORM_YEAR, ...availableYears])].sort((a, b) => b - a);
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
   const annual = period.quarter === null;
@@ -381,7 +364,7 @@ export function IncomeTaxPage() {
                   { value: "100", label: "100 · Anual" },
                 ]}
               />
-              <PeriodSelect value={period} onChange={setPeriod} years={years} today={today} />
+              <PeriodSelect value={period} onChange={setPeriod} years={availableYears} today={today} />
             </>
           }
         />
