@@ -2,6 +2,7 @@ import {
   DEFAULT_ORGANIZATION_SETTINGS,
   type Changes,
   type SalesDocument,
+  type SalesKind,
   type SyncCommand,
   type Workspace,
 } from "@cuentalibre/contracts";
@@ -93,23 +94,27 @@ export const line = (fields: Record<string, unknown> = {}) => ({
 });
 
 /** A draft for the client, dated 5 October 2026. */
-export const document = (clientId: string, fields: Partial<SalesDocument> = {}): SalesDocument => ({
-  id: newId(),
-  kind: "draft",
-  number: "BOR-2026-0001",
-  series: "normal",
-  clientId,
-  issuedOn: "2026-10-05",
-  dueOn: "2026-11-04",
-  incomeType: "705",
-  withholding: "professional",
-  operationType: "national",
-  operationOn: null,
-  cashBasis: false,
-  rental: false,
-  lines: [line()],
-  status: "pending",
-  publicNotes: "",
-  privateNotes: "",
-  ...fields,
-});
+export const document = <K extends SalesKind = "draft">(
+  clientId: string,
+  fields: Partial<SalesDocument> & { kind?: K } = {},
+) =>
+  ({
+    id: newId(),
+    kind: "draft",
+    number: "BOR-2026-0001",
+    series: "normal",
+    clientId,
+    issuedOn: "2026-10-05",
+    dueOn: "2026-11-04",
+    incomeType: "705",
+    withholding: "professional",
+    operationType: "national",
+    operationOn: null,
+    cashBasis: false,
+    rental: false,
+    lines: [line()],
+    status: "pending",
+    publicNotes: "",
+    privateNotes: "",
+    ...fields,
+  }) as SalesDocument & { kind: K };

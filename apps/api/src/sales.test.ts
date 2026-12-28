@@ -165,8 +165,14 @@ describe("sales documents", () => {
   it("doesn't create invoices directly", async () => {
     const ana = await seller();
     const invoice = document(ana.norte.id, { kind: "invoice", number: "2026-0001" });
-    const response = await send(ana, [{ type: "create", entity: "salesDocuments", data: invoice }]);
+    const response = await send(ana, [{ type: "create", entity: "salesDocuments", data: invoice } as never]);
     expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "invalid_request",
+        message: "commands.0.data.kind: invoices are created by issuing them.",
+      },
+    });
   });
 });
 

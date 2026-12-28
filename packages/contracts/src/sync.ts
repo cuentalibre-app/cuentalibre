@@ -5,7 +5,7 @@ import { contactRoleSchema, contactSchema } from "./contacts";
 import { catalogFamilySchema, stockMovementSchema } from "./core";
 import { organizationSettingsSchema, settingsSectionSchema } from "./organization-settings";
 import { expenseSchema, purchaseInvoiceSchema, purchaseLineSchema } from "./purchases";
-import { salesDocumentSchema, salesLineSchema } from "./sales";
+import { salesDocumentSchema, salesKindSchema, salesLineSchema } from "./sales";
 import { closedQuarterSchema, filedReturnSchema, paymentMethodSchema, quarterKeySchema, tagSchema } from "./settings";
 import { manualPaymentSchema } from "./treasury";
 
@@ -63,6 +63,13 @@ export const storedSalesDocumentSchema = salesDocumentSchema.extend({
   lines: z.array(salesLineSchema).max(1000),
   payments: z.array(paymentSchema).max(1000).optional(),
   attachments: storedAttachments,
+});
+
+/** A sales document that can be created: invoices come into being by issuing them. */
+export const createdSalesDocumentSchema = storedSalesDocumentSchema.extend({
+  kind: salesKindSchema.exclude(["invoice"], {
+    error: (issue) => (issue.input === "invoice" ? "invoices are created by issuing them." : undefined),
+  }),
 });
 
 export const storedPurchaseInvoiceSchema = purchaseInvoiceSchema.extend({
@@ -132,8 +139,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     z.object({
       type: z.literal("create"),
       entity: z.literal("salesDocuments"),
-      /** Drafts, quotes and delivery notes. Invoices come into being by issuing them. */
-      data: storedSalesDocumentSchema,
+      data: createdSalesDocumentSchema,
     }),
     z.object({ type: z.literal("create"), entity: z.literal("purchaseInvoices"), data: storedPurchaseInvoiceSchema }),
     z.object({ type: z.literal("create"), entity: z.literal("expenses"), data: storedExpenseSchema }),
