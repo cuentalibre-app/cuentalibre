@@ -26,6 +26,7 @@ import { formatEUR } from "@cuentalibre/ui/lib/format";
 import { HelpTip, Page, PageHeader } from "@/components/page";
 
 import { usePeriod } from "@/lib/use-period";
+import { taxOptions } from "@/features/settings/settings-model";
 import { useSettings } from "@/features/settings/settings-store";
 import { useAvailableYears } from "@/lib/use-available-years";
 import { useFormsInUse, type FormsInUse } from "./forms-in-use";
@@ -86,7 +87,16 @@ const FORMS: Record<CalendarForm, FormInfo> = {
       return t("taxes.fiscalCalendar.forms.130Row");
     },
     path: INCOME_TAX_PATH,
-    applies: true,
+    applies: "installments",
+  },
+  "036": {
+    get name() {
+      return t("taxes.fiscalCalendar.forms.036Name");
+    },
+    get row() {
+      return t("taxes.fiscalCalendar.forms.036Row");
+    },
+    applies: "installments",
   },
   "100": {
     get name() {
@@ -198,7 +208,7 @@ const GROUPS: { title: string; forms: CalendarForm[] }[] = [
     get title() {
       return t("common.incomeTax");
     },
-    forms: ["130", "100"],
+    forms: ["130", "036", "100"],
   },
   {
     get title() {
@@ -252,8 +262,9 @@ function shortTitle(entry: CalendarEntry, calendarYear: number): string {
 
 /** "Del 1 al 20 oct", "Del 1 ene al 2 feb", or how the fee and the income tax campaign work. */
 function windowLabel(entry: CalendarEntry): string {
-  const { form, opensOn, dueOn } = entry;
-  if (form === "reta") return t("taxes.fiscalCalendar.windowLabel.charge", { day: day(dueOn) });
+  const { form, year, opensOn, dueOn } = entry;
+  const automatic = form === "130" && taxOptions().installments?.[year]?.method === "automatic";
+  if (form === "reta" || automatic) return t("taxes.fiscalCalendar.windowLabel.charge", { day: day(dueOn) });
   if (form === "100") return t("taxes.fiscalCalendar.windowLabel.incomeTax", { day: day(dueOn) });
   const sameMonth = opensOn.getMonth() === dueOn.getMonth();
   return t("taxes.fiscalCalendar.windowLabel.message", {
@@ -365,7 +376,11 @@ function GridCell({
   const statusInfo = (entry.form === "reta" ? CHARGE_STATUS : CALENDAR_STATUS)[status];
   const to = entryLink(entry);
   const tag =
-    entry.form === "reta" ? null : entry.quarter === null ? t("taxes.fiscalCalendar.tag.annual") : `${entry.quarter}T`;
+    entry.form === "reta" || entry.form === "036"
+      ? null
+      : entry.quarter === null
+        ? t("taxes.fiscalCalendar.tag.annual")
+        : `${entry.quarter}T`;
   /* The row and the column already say the form and the due date; the tooltip adds what they don't. */
   const period =
     entry.form === "reta"
@@ -685,10 +700,10 @@ export function FiscalCalendarPage() {
     () => [...new Set([today.getFullYear() + 1, ...availableYears, today.getFullYear()])].sort((a, b) => b - a),
     [today],
   );
-  // A company never files the 130 or the 100, not even under "Todos los modelos"
+  // A company never files the 130, its 036 or the 100, not even under "Todos los modelos"
   const incomeTax = useSettings().profile.kind === "selfEmployed";
   const calendar = useMemo(
-    () => fiscalCalendar(year).filter((e) => incomeTax || (e.form !== "130" && e.form !== "100")),
+    () => fiscalCalendar(year).filter((e) => incomeTax || !["130", "036", "100"].includes(e.form)),
     [year, incomeTax],
   );
   const entries = scope === "all" ? calendar : calendar.filter((e) => appliesTo(e) === true);

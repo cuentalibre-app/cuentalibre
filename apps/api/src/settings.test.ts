@@ -47,6 +47,23 @@ describe("settings", () => {
     expect(await errorCode(response)).toBe("invalid_settings");
   });
 
+  it("saves how each year's income tax installments are paid", async () => {
+    const ana = await member();
+    const save = (installments: Record<string, unknown>) =>
+      send(ana, [
+        {
+          type: "saveSettings",
+          section: "taxSetup",
+          data: { ...DEFAULT_ORGANIZATION_SETTINGS.taxSetup, installments },
+        },
+      ]);
+    const installments = { "2027": { method: "automatic", amount: 42_000 } };
+    expect((await save(installments)).status).toBe(200);
+    expect((await workspace(ana)).settings.taxSetup.installments).toEqual(installments);
+    expect((await save({ "2027": { method: "never", amount: 0 } })).status).toBe(400);
+    expect((await save({ next: { method: "exempt", amount: 0 } })).status).toBe(400);
+  });
+
   it("makes only a kind's own email template its default", async () => {
     const ana = await member();
     const template = { id: newId(), name: "Recordatorio", kind: "invoice", subject: "Factura {{numero}}", body: "" };

@@ -1,4 +1,27 @@
 {
+  "installments": {
+    "title": "Pagos a cuenta del IRPF · {{year}}",
+    "year": "Ejercicio",
+    "method": "Cómo pagas el 130",
+    "methodHelp": "No tienes que presentarlo si en {{reference}} facturaste menos de 85.000 € y la cuota diferencial de esa renta salió negativa por al menos lo que pagaste en los 130. Tampoco si eres profesional y al menos el 70 % de tus ingresos de {{previous}} llevaban retención. El cobro automático se pide a la AEAT con el modelo 036.",
+    "filed": "Lo presento cada trimestre",
+    "exemptOption": "No tengo que presentarlo",
+    "automaticOption": "Me lo cobra Hacienda",
+    "turnover": "Facturación de dos años antes",
+    "turnoverHelp": "La de {{reference}}. Suma las actividades en estimación directa, salvo las agrícolas, ganaderas, forestales y pesqueras. Si empezaste ese año, calcula lo que habrías facturado en el año completo. Si no tenías actividad, elige la primera opción.",
+    "low": "Menos de 250.000 € (19 %)",
+    "high": "250.000 € o más (20 %)",
+    "amount": "Importe de cada trimestre",
+    "amountHelp": "Lo publica la AEAT en su sede los cinco primeros días del plazo de cada pago. Es el mismo los cuatro trimestres.",
+    "amountError": "Escribe un importe válido",
+    "charge": "Cargo automático",
+    "automatic": "Hacienda te lo cobra automáticamente",
+    "chargedOn": "Se carga en tu cuenta el {{date}}. No tienes que presentar el 130.",
+    "exempt": "En {{year}} no tienes que presentar el 130",
+    "nothingToFile": "Lo indicaste en la configuración de impuestos.",
+    "change": "Cambiar en Configuración",
+    "assumption": "Se aplica el {{rate}} % por tu facturación de {{reference}}. Si no es correcta, si estás exento o si has elegido el cobro automático, indícalo en Configuración › Impuestos."
+  },
   "userMenu": {
     "account": "Tu cuenta",
     "accountOf": "Cuenta de {{name}}",
@@ -157,7 +180,7 @@
         "progressive": "El IRPF es <strong>progresivo</strong>: cada tramo de tu rendimiento anual paga su tipo, así que el tipo medio sube cuanto más ganas. Los primeros {{allowance}} (mínimo personal) no tributan.",
         "result": "Rendimiento neto de {{year}}, proyectado a todo el año: <net/>. IRPF del año: <tax/>, un <rate/> de tu beneficio, que se aplica al del periodo.",
         "adjustedResult": "Rendimiento neto de {{year}}, tras los gastos de difícil justificación, proyectado a todo el año: <net/>. IRPF del año: <tax/>, un <rate/> de tu beneficio, que se aplica al del periodo.",
-        "approximation": "Es una aproximación: usa la escala estatal más una autonómica media (cada comunidad varía uno o dos puntos) y no tiene en cuenta deducciones, otros ingresos ni tu situación familiar. El modelo 130 adelanta un 20 %; la diferencia se paga o devuelve en la renta."
+        "approximation": "Es una aproximación: usa la escala estatal más una autonómica media (cada comunidad varía uno o dos puntos) y no tiene en cuenta deducciones, otros ingresos ni tu situación familiar. El modelo 130 adelanta una parte; la diferencia se paga o devuelve en la renta."
       },
       "remaining": "Te queda",
       "invoiced": "Facturado"
@@ -991,7 +1014,7 @@
       },
       "unsupportedSetup": {
         "message": "En Canarias se aplica el IGIC en lugar del IVA (modelo 420).",
-        "message2": "En Ceuta y Melilla se aplica el IPSI en lugar del IVA.",
+        "message2": "En Ceuta y Melilla se aplica el IPSI en lugar del IVA, y los pagos a cuenta del IRPF se reducen un 60 %.",
         "forms": "Los territorios forales tienen sus propios modelos y plazos de IVA e IRPF.",
         "paymentForm": "En módulos el pago fraccionado (modelo 131) no depende de tus ingresos y gastos.",
         "regimeContribution": "En el régimen simplificado la cuota de IVA se calcula por módulos.",
@@ -4348,6 +4371,8 @@
         "390Name": "Resumen anual de IVA",
         "390Row": "Resumen anual",
         "130Row": "Pago fraccionado",
+        "036Name": "Elegir el cobro automático del 130 para",
+        "036Row": "Cobro automático del 130",
         "100Name": "Renta",
         "100Row": "Renta anual",
         "115Name": "Retenciones de alquileres",
@@ -4546,7 +4571,7 @@
       "result": {
         "label": "Resultado de la declaración [19]",
         "pay": "A ingresar",
-        "incomeWithholdingsPayments": "20 % del rendimiento acumulado, menos retenciones y pagos anteriores.",
+        "incomeWithholdingsPayments": "{{rate}} % del rendimiento acumulado, menos retenciones y pagos anteriores.",
         "detail": "Sale {{eUR}}: se presenta como negativa y no pagas nada.",
         "detail2": "Se presenta igualmente, aunque no haya que pagar.",
         "incomeActivity": "Rendimiento neto de la actividad [0224]",
@@ -4572,7 +4597,7 @@
       },
       "incomeTaxPage": {
         "help100": "Modelo 100: lo que tu actividad aporta a la declaración de la renta.",
-        "help130": "Modelo 130: pago a cuenta del 20 % de lo que llevas ganado en el año."
+        "help130": "Modelo 130: pago a cuenta del IRPF por lo que llevas ganado en el año."
       }
     },
     "intraEu": {
@@ -4949,7 +4974,7 @@
         "rowsLabel": "Gastos fiscalmente deducibles desde el 1 de enero",
         "rowsHint": "En estimación directa simplificada incluyen el {{rate}} % de gastos de difícil justificación, con un máximo de {{cap}} al año.",
         "income2": "Rendimiento neto ([01] − [02])",
-        "income3": "20 % del rendimiento neto, si es positivo",
+        "income3": "{{rate}} % del rendimiento neto, si es positivo",
         "paymentsQuarters": "Pagos fraccionados de trimestres anteriores del año (suma de los [07] positivos)",
         "rowsText": "Suma de las casillas **[07] positivas** de los 130 anteriores de este año.",
         "rowsText2": "Si en esos trimestres rellenaste la casilla **[16]** por el préstamo de tu vivienda habitual, resta aquí la suma de esas deducciones.",

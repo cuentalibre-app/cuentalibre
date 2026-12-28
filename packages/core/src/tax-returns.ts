@@ -3,7 +3,15 @@ import { isInPeriod } from "./ledger";
 import { applyRate, cents, sumBy, sumCents, type Cents } from "./money";
 import { periodKey, periodMonths, type Quarter } from "./period";
 import type { PurchaseOperationType } from "./purchases";
-import { GENERAL_VAT_RATE, IRPF_INSTALLMENT_RATE } from "./taxes";
+import {
+  HIGH_TURNOVER,
+  INSTALLMENT_REFORM_YEAR,
+  installmentRate,
+  installmentReferenceYear,
+  type InstallmentMethod,
+  type InstallmentSetup,
+} from "./installments";
+import { GENERAL_VAT_RATE } from "./taxes";
 
 /*
  * Tax returns of a self-employed worker under the general VAT regime and
@@ -594,6 +602,15 @@ export function installmentReduction(previousYearNetIncome: Cents | null): Cents
 export interface IncomeTaxOptions {
   /** Simplified direct estimation: adds the hard-to-justify expenses. */
   simplified: boolean;
+  /** How the installments of each year from 2027 are paid; a year without it files form 130. */
+  installments?: Record<string, InstallmentSetup>;
+}
+
+/** Whether the turnover that sets a year's rate reached the limit: as set, or as the books have it. */
+export function hasHighTurnover(books: Pick<TaxBooks, "sales">, year: number, setup?: InstallmentSetup): boolean {
+  if (setup?.highTurnover !== undefined) return setup.highTurnover;
+  const sales = books.sales.filter((s) => inYear(s.date, installmentReferenceYear(year)));
+  return sumBy(sales, (s) => sumBases(s.vatBreakdown)) >= HIGH_TURNOVER;
 }
 
 interface IncomeTotals {
@@ -637,6 +654,10 @@ function incomeTotals(books: TaxBooks, matches: (date: string) => boolean): Inco
 export interface Model130 {
   year: number;
   quarter: Quarter;
+  /** Without a form to file (exempt or automatic), there are no boxes and `result` is what gets charged. */
+  method: InstallmentMethod;
+  /** Rate of box 04. */
+  rate: number;
   boxes: Boxes;
   /** Box 19: positive to pay; zero or negative is a "negative" return with nothing to pay. */
   result: Cents;
@@ -669,13 +690,27 @@ export function model130(
   previous: Cents[] = [],
   inputs: Model130Inputs = {},
 ): Model130 {
+  const inQ = (d: string) => inQuarter(d, year, quarter);
+  const hasActivity =
+    books.recoveries?.some((r) => inQ(r.date)) ||
+    books.sales.some((s) => inQ(s.date)) ||
+    books.purchases.some((p) => inQ(p.date)) ||
+    books.expenses.some((e) => inQ(e.date));
+  const setup = year >= INSTALLMENT_REFORM_YEAR ? options.installments?.[year] : undefined;
+  const method = setup?.method ?? "filed";
+  const rate = installmentRate(year, hasHighTurnover(books, year, setup));
+  if (setup && method !== "filed") {
+    const result = method === "automatic" ? setup.amount : cents(0);
+    return { year, quarter, method, rate, boxes: {}, result, hardToJustify: cents(0), hasActivity };
+  }
+
   const lastMonth = periodMonths({ year, quarter })[2]!;
   const ytd = incomeTotals(books, (date) => inYear(date, year) && Number(date.slice(5, 7)) - 1 <= lastMonth);
   const extra = options.simplified ? hardToJustify(cents(ytd.income - ytd.expenses), year, quarter) : cents(0);
 
   const expenses = cents(ytd.expenses + extra);
   const net = cents(ytd.income - expenses);
-  const installment = net > 0 ? applyRate(net, IRPF_INSTALLMENT_RATE) : cents(0);
+  const installment = net > 0 ? applyRate(net, rate) : cents(0);
   const paid = inputs.paid ?? sumCents(previous.filter((p) => p > 0));
   const withheld = cents(ytd.withholdings + ytd.rentalWithholdings);
   const before = cents(installment - paid - withheld);
@@ -701,19 +736,7 @@ export function model130(
   v["17"] = result;
   v["19"] = result;
 
-  const inQ = (d: string) => inQuarter(d, year, quarter);
-  return {
-    year,
-    quarter,
-    boxes: v,
-    result,
-    hardToJustify: extra,
-    hasActivity:
-      books.recoveries?.some((r) => inQ(r.date)) ||
-      books.sales.some((s) => inQ(s.date)) ||
-      books.purchases.some((p) => inQ(p.date)) ||
-      books.expenses.some((e) => inQ(e.date)),
-  };
+  return { year, quarter, method, rate, boxes: v, result, hardToJustify: extra, hasActivity };
 }
 
 /**

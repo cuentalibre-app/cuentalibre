@@ -53,6 +53,15 @@ export const economicActivitySchema = z.object({
 });
 export type EconomicActivity = z.infer<typeof economicActivitySchema>;
 
+export const installmentSetupSchema = z.object({
+  /** With form 130, exempt from it, or charged automatically by the AEAT. */
+  method: z.enum(["filed", "exempt", "automatic"]),
+  /** What the AEAT charges each quarter when it is automatic. */
+  amount: cents,
+  /** Whether the turnover two years before reached 250.000 €; absent, the books tell. */
+  highTurnover: z.boolean().optional(),
+});
+
 export const taxSetupSchema = z.object({
   region: fiscalRegionSchema,
   incomeTaxMethod: incomeTaxMethodSchema,
@@ -65,6 +74,8 @@ export const taxSetupSchema = z.object({
   defaultWithholding: withholdingKindSchema,
   /** Monthly self-employed fee (RETA). */
   socialSecurityFee: cents,
+  /** How the IRPF installments of each year are paid, from 2027; a year without it files form 130. */
+  installments: z.record(z.string().regex(/^\d{4}$/), installmentSetupSchema).optional(),
   /** Client that groups sales to unidentified customers ("Clientes varios"). */
   variousClientsId: id.nullable(),
 });

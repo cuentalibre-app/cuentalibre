@@ -19,7 +19,7 @@ import type {
 } from "@cuentalibre/contracts";
 import type { BadgeProps } from "@cuentalibre/ui/components/badge";
 import type { Option } from "@/features/sales/sales-model";
-import { settingsStore, useSettings } from "./settings-store";
+import { settingsStore, useSettings, type Settings } from "./settings-store";
 
 export const SETTINGS_PATH = "/configuracion";
 export const BUSINESS_PATH = "/configuracion/empresa";
@@ -372,7 +372,14 @@ export const ACTIVITY_TYPES: { group: string; options: Option[] }[] = [
 ];
 
 /** The options in effect for forms 130 and 100. */
-export const taxOptions = () => ({ simplified: settingsStore.get().tax.incomeTaxMethod !== "normal" });
+export const taxOptions = () => {
+  const { incomeTaxMethod, installments } = settingsStore.get().tax;
+  return { simplified: incomeTaxMethod !== "normal", installments };
+};
+
+/** Whether the business pays IRPF installments for a year: a company never does, nor someone exempt from them. */
+export const paysInstallments = ({ profile, tax }: Pick<Settings, "profile" | "tax">, year: number) =>
+  profile.kind === "selfEmployed" && tax.installments?.[year]?.method !== "exempt";
 
 /* ───────────────────────────── Payment methods ───────────────────────────── */
 

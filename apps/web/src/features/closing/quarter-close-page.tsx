@@ -150,21 +150,19 @@ function Checks({ checks }: { checks: QuarterCheck[] }) {
 }
 
 /**
- * Forms 303 and, for a self-employed worker, 130 of the quarter as the books give them now: what
- * closing it files.
+ * Form 303 and, for a self-employed worker, the income tax installment of the quarter as the books
+ * give them now. Closing it files the 303 and, unless the AEAT charges the installment, the 130.
  */
-function useQuarterReturns({ year, quarter }: Period & { quarter: Quarter }): ReturnToFile[] {
+function useQuarterReturns({ year, quarter }: Period & { quarter: Quarter }) {
   const books = useTaxBooks();
-  const { incomeTax } = useFormsInUse()(year);
+  const { installments } = useFormsInUse()(year);
   return useMemo(() => {
     const vat = vatReturns(books, year)[quarter - 1]!;
+    const irpf = installments ? incomeTaxYear(books, year, TAX_OPTIONS).quarters[quarter - 1]! : null;
     const returns: ReturnToFile[] = [{ form: "303", boxes: vat.boxes, result: vat.result }];
-    if (incomeTax) {
-      const irpf = incomeTaxYear(books, year, TAX_OPTIONS).quarters[quarter - 1]!;
-      returns.push({ form: "130", boxes: irpf.boxes, result: irpf.result });
-    }
-    return returns;
-  }, [books, year, quarter, incomeTax]);
+    if (irpf?.method === "filed") returns.push({ form: "130", boxes: irpf.boxes, result: irpf.result });
+    return { vat, irpf, returns };
+  }, [books, year, quarter, installments]);
 }
 
 /**
@@ -174,7 +172,7 @@ function useQuarterReturns({ year, quarter }: Period & { quarter: Quarter }): Re
 function Returns({ period, today }: { period: Period & { quarter: Quarter }; today: Date }) {
   const { t } = useTranslation();
   const inUse = useFormsInUse()(period.year);
-  const [computedVat, computedIrpf] = useQuarterReturns(period);
+  const { vat, irpf } = useQuarterReturns(period);
   const filedVat = useFiledReturn("303", period);
   const filedIrpf = useFiledReturn("130", period);
   const status = FILING_STATUS[filingStatus(period.year, period.quarter, today)];
@@ -189,14 +187,15 @@ function Returns({ period, today }: { period: Period & { quarter: Quarter }; tod
     {
       code: "303",
       title: t("common.vat"),
-      amount: (filedVat ?? computedVat!).result,
+      amount: (filedVat ?? vat).result,
       to: modelPath(VAT_PATH, period),
     },
-    inUse.incomeTax && {
+    irpf && {
       code: "130",
       title: t("common.incomeTax"),
       // A negative 130 is filed with nothing to pay
-      amount: cents(Math.max(0, (filedIrpf ?? computedIrpf!).result)),
+      amount: cents(Math.max(0, (filedIrpf ?? irpf).result)),
+      charged: irpf.method === "automatic",
       to: modelPath(INCOME_TAX_PATH, period),
     },
   ].filter((f) => !!f);
@@ -223,11 +222,13 @@ function Returns({ period, today }: { period: Period & { quarter: Quarter }; tod
                   {formatEUR(f.amount)}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {f.amount > 0
-                    ? t("closing.quarterClose.returns.pay")
-                    : f.amount < 0
-                      ? t("closing.quarterClose.returns.offset")
-                      : t("closing.quarterClose.returns.withoutContribution")}
+                  {"charged" in f && f.charged
+                    ? t("installments.charge")
+                    : f.amount > 0
+                      ? t("closing.quarterClose.returns.pay")
+                      : f.amount < 0
+                        ? t("closing.quarterClose.returns.offset")
+                        : t("closing.quarterClose.returns.withoutContribution")}
                 </span>
               </span>
               <ArrowRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
@@ -299,7 +300,7 @@ function OpenQuarter({
 }) {
   const { t } = useTranslation();
   const checks = useQuarterChecks(period);
-  const returns = useQuarterReturns(period);
+  const { returns } = useQuarterReturns(period);
   const [confirming, setConfirming] = useState(false);
   const warnings = checks.filter((c) => c.tone === "warning").length;
   const name = quarterName(period);

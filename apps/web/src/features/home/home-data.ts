@@ -28,6 +28,7 @@ import { deductibleOf, payeeOf } from "@/features/purchases/expenses-model";
 import { deductible, supplierOf } from "@/features/purchases/purchases-model";
 import { clientOf, displayStatus, documentTotals } from "@/features/sales/sales-model";
 import { TAX_OPTIONS, amortizationExpenses, toTaxBooks } from "@/features/taxes/tax-books";
+import { paysInstallments } from "@/features/settings/settings-model";
 import { settingsStore } from "@/features/settings/settings-store";
 
 export type InvoiceStatus = "paid" | "pending" | "overdue";
@@ -217,7 +218,9 @@ export function buildHomeData(
 
   const lastMonthWithData = [...months].reverse().find((m) => monthly[m] != null) ?? months[0]!;
 
-  const deadlines = upcomingDeadlines(today, 4, { incomeTax: selfEmployed }).map((d) => deadlineItem(d, returns));
+  const deadlines = upcomingDeadlines(today, 4, {
+    installments: (year) => paysInstallments(settingsStore.get(), year),
+  }).map((d) => deadlineItem(d, returns));
   const nextFiling = deadlines.find((d) => d.deadline.kind !== "social-security");
   const filingsSoon = deadlines.filter(
     (d) => d.deadline.kind !== "social-security" && daysUntil(today, d.deadline.date) <= 30,

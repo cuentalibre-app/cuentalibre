@@ -1,3 +1,4 @@
+import { INSTALLMENT_REFORM_YEAR } from "./installments";
 import type { Quarter } from "./period";
 
 export type DeadlineKind = "vat-303" | "irpf-130" | "vat-390" | "social-security";
@@ -52,25 +53,25 @@ export function filingStatus(year: number, quarter: Quarter | null, today: Date)
   return from <= filingDeadline(year, quarter) ? "open" : "closed";
 }
 
-/** Who the deadlines are for: only self-employed workers pay income tax (forms 130 and 100). */
 export interface DeadlineOptions {
-  incomeTax: boolean;
+  /** Whether a year has income tax installments: a company never does, nor a self-employed worker exempt from them. */
+  installments: (year: number) => boolean;
 }
 
 /**
  * Filing deadlines for the obligations of one fiscal year (some fall in January of the next one):
- * a self-employed worker under direct estimation also files the 130, a company doesn't.
+ * a self-employed worker under direct estimation also pays the 130, a company doesn't.
  *
  * Simplifications: weekends shift a deadline to Monday, but national and
  * regional holidays are not taken into account yet.
  */
-export function deadlinesForYear(year: number, { incomeTax }: DeadlineOptions): Deadline[] {
+export function deadlinesForYear(year: number, { installments }: DeadlineOptions): Deadline[] {
   const deadlines: Deadline[] = [];
 
   for (const quarter of [1, 2, 3, 4] as const) {
     const date = filingDeadline(year, quarter);
     deadlines.push({ kind: "vat-303", date, year, quarter, month: null });
-    if (incomeTax) deadlines.push({ kind: "irpf-130", date, year, quarter, month: null });
+    if (installments(year)) deadlines.push({ kind: "irpf-130", date, year, quarter, month: null });
   }
 
   deadlines.push({ kind: "vat-390", date: filingDeadline(year, null), year, quarter: null, month: null });
@@ -122,7 +123,9 @@ export function daysUntil(today: Date, date: Date): number {
  * and yearly returns).
  */
 
-export type CalendarForm = "303" | "390" | "130" | "100" | "111" | "190" | "115" | "180" | "347" | "349" | "reta";
+/** "036" is the choice of having the AEAT charge the installments instead of filing the 130. */
+export type CalendarForm =
+  "303" | "390" | "130" | "036" | "100" | "111" | "190" | "115" | "180" | "347" | "349" | "reta";
 
 export interface CalendarEntry {
   form: CalendarForm;
@@ -139,7 +142,20 @@ export interface CalendarEntry {
 }
 
 /** Order of forms within a day, and of rows in the calendar. */
-export const CALENDAR_FORMS: CalendarForm[] = ["303", "390", "130", "100", "115", "180", "111", "190", "347", "349", "reta"];
+export const CALENDAR_FORMS: CalendarForm[] = [
+  "303",
+  "390",
+  "130",
+  "036",
+  "100",
+  "115",
+  "180",
+  "111",
+  "190",
+  "347",
+  "349",
+  "reta",
+];
 
 /** Window to file a quarter: the 1st to `day` of the following month; Q4 ends on `q4Day` January. */
 function quarterWindow(form: CalendarForm, year: number, quarter: Quarter, day: number, q4Day: number): CalendarEntry {
@@ -151,6 +167,18 @@ function quarterWindow(form: CalendarForm, year: number, quarter: Quarter, day: 
 
 function yearly(form: CalendarForm, year: number, opensOn: Date, due: Date): CalendarEntry {
   return { form, year, quarter: null, month: null, opensOn, dueOn: nextBusinessDay(due) };
+}
+
+/** Something to do within a calendar month (0-based) that takes effect in `year`. */
+function wholeMonth(form: CalendarForm, year: number, inYear: number, month: number): CalendarEntry {
+  return {
+    form,
+    year,
+    quarter: null,
+    month: null,
+    opensOn: new Date(inYear, month, 1),
+    dueOn: new Date(inYear, month + 1, 0),
+  };
 }
 
 /** Every obligation of one fiscal year, whatever year it falls due in. */
@@ -174,6 +202,9 @@ function obligationsOfYear(year: number): CalendarEntry[] {
     const day = lastBusinessDayOfMonth(year, month);
     entries.push({ form: "reta", year, quarter: null, month, opensOn: day, dueOn: day });
   }
+  // Chosen or given up each December for the next year; for 2027 only, in March (RIRPF art. 110.5 and DT 22).
+  if (year === INSTALLMENT_REFORM_YEAR) entries.push(wholeMonth("036", year, year, 2));
+  if (year >= INSTALLMENT_REFORM_YEAR) entries.push(wholeMonth("036", year + 1, year, 11));
   return entries;
 }
 
@@ -208,9 +239,14 @@ export type CalendarStatus = FilingStatus | "waiting";
 export function calendarStatus(entry: CalendarEntry, today: Date): CalendarStatus {
   const from = startOfDay(today);
   const { year, quarter, month } = entry;
+  if (entry.form === "036") return from < entry.opensOn ? "upcoming" : from <= entry.dueOn ? "open" : "closed";
   const start = new Date(year, month ?? (quarter === null ? 0 : (quarter - 1) * 3), 1);
   const end =
-    month !== null ? new Date(year, month + 1, 1) : quarter === null ? new Date(year + 1, 0, 1) : new Date(year, quarter * 3, 1);
+    month !== null
+      ? new Date(year, month + 1, 1)
+      : quarter === null
+        ? new Date(year + 1, 0, 1)
+        : new Date(year, quarter * 3, 1);
   if (from < start) return "upcoming";
   if (from < end && entry.form !== "reta") return "inProgress";
   if (from < entry.opensOn) return entry.form === "reta" ? "inProgress" : "waiting";
