@@ -206,7 +206,7 @@ const rate = (text: string): Cell => ({ text, unit: "%" });
 /** A box of the form that is left blank. */
 const leave = (box: string): Cell => ({ text: t("taxes.taxes.leave.text"), box });
 
-export const layout303 = (cancelling = false): FormSection[] => [
+export const layout303 = (): FormSection[] => [
   {
     get title() {
       return t("taxes.taxes.layout303.vat");
@@ -303,11 +303,7 @@ export const layout303 = (cancelling = false): FormSection[] => [
       info(t("taxes.taxes.layout303.contributionsOffset"), t("taxes.taxes.layout303.rows4"), "78"),
       info(t("taxes.taxes.layout303.contributionsOffsetPending"), t("taxes.taxes.layout303.quarters"), "87"),
       row(t("taxes.taxes.layout303.rows5"), "69"),
-      info(
-        t("taxes.taxes.layout303.pay"),
-        cancelling ? t("taxes.debit303.hint") : t("taxes.taxes.layout303.rows6"),
-        cancelling ? "70" : leave("70"),
-      ),
+      info(t("taxes.taxes.layout303.pay"), t("taxes.taxes.layout303.rows6"), leave("70")),
       info(t("taxes.taxes.layout303.rows7"), t("taxes.taxes.layout303.rows8"), leave("109")),
       totalInfo(
         t("taxes.taxes.layout303.rows9"),

@@ -1,5 +1,3 @@
-import { AnnualVat } from "./annual-vat";
-import { Checkbox } from "@cuentalibre/ui/components/input";
 import { MONTH_KEYS, dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
@@ -10,8 +8,6 @@ import {
   calendarStatus,
   cents,
   fiscalCalendar,
-  annualVatCalendar,
-  FIRST_ANNUAL_VAT_YEAR,
   incomeTaxYear,
   model180,
   model190,
@@ -681,8 +677,6 @@ export function FiscalCalendarPage() {
   const today = useMemo(() => new Date(), []);
   const [period, setPeriod] = usePeriod(today);
   const year = period.year;
-  const [annualYear, setAnnualYear] = useState<number | null>(null);
-  const annual = annualYear === year;
   const [scope, setScope] = useState<Scope>("mine");
   const [view, setView] = useState<View>("grid");
   const appliesTo = useApplies();
@@ -697,8 +691,7 @@ export function FiscalCalendarPage() {
     () => fiscalCalendar(year).filter((e) => incomeTax || (e.form !== "130" && e.form !== "100")),
     [year, incomeTax],
   );
-  const obligations = annual ? annualVatCalendar(year, calendar) : calendar;
-  const entries = scope === "all" ? obligations : obligations.filter((e) => appliesTo(e) === true);
+  const entries = scope === "all" ? calendar : calendar.filter((e) => appliesTo(e) === true);
 
   const yearSelect = (
     <Select value={String(year)} onValueChange={(y) => setPeriod({ year: Number(y), quarter: period.quarter })}>
@@ -755,13 +748,6 @@ export function FiscalCalendarPage() {
           {yearSelect}
         </div>
 
-        {year >= FIRST_ANNUAL_VAT_YEAR && (
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={annual} onChange={(e) => setAnnualYear(e.target.checked ? year : null)} />
-            {t("taxes.annualVat.preview", { year })}
-          </label>
-        )}
-        {annual && <AnnualVat key={year} year={year} />}
         {view === "grid" && <CalendarGrid entries={entries} calendarYear={year} today={today} scope={scope} />}
         <CalendarList
           key={year}
