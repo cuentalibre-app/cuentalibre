@@ -13,6 +13,20 @@ cuentalibre calcula tus impuestos con las facturas y los gastos que registras. T
 
 **Impuestos › Calendario fiscal** tiene los plazos de cada modelo del año, en cuadrícula o en lista. Con **Mis modelos** ves solo los que te tocan y con **Todos los modelos**, el resto. Si un plazo acaba en fin de semana, pasa al lunes. El calendario también muestra el cargo de la cuota de autónomos.
 
+## IVA anual desde 2027
+
+En **Impuestos › Calendario fiscal**, elige el año y marca **Simular el IVA anual**. La vista sustituye los vencimientos del 303 trimestral del ejercicio por el calendario de pagos y la liquidación anual. Enero conserva el último trimestre del ejercicio anterior. Los datos de la simulación se borran al salir. La opción se comunica a Hacienda mediante declaración censal con el IBAN.
+
+En **Comprobar requisitos y opción**, indica el inicio de actividad y el volumen del año anterior de todas tus actividades. El límite es de 85.000 € inclusive. Si empezaste el año anterior, se eleva el volumen al año según los días de actividad. Pueden optar personas físicas y entidades en atribución de rentas cuyos miembros sean todos personas físicas. Revisa las incompatibilidades y las operaciones excluidas antes de calcular la cuota. La opción se prorroga y la renuncia vincula al menos tres años.
+
+En marzo de 2027 puedes optar con efectos para todo 2027. Si ya habías optado por el criterio de caja al entrar en vigor el decreto y cambias en marzo, revisa las facturas que enlaza el simulador. Rectifica las emitidas por operaciones desde el 1 de enero de 2027 para quitar la mención al criterio de caja, conforme al artículo 15 del Reglamento de facturación. Comprueba la fecha de operación aunque la factura se haya emitido después.
+
+Para el primer ejercicio suma las cuotas resultantes de las autoliquidaciones del año anterior. En los siguientes usa la cuota de la autoliquidación anual anterior. Toma los importes declarados hasta el cierre del primer trimestre. Por ejemplo, si suman 1.200 €, los cargos del 20 de abril, julio y octubre son de 300 € cada uno. Si empiezas la actividad ese año o la referencia es cero o negativa, los tres pagos son cero.
+
+Introduce solo lo que hayas ingresado en el ejercicio. Si pagaste dos de los tres cargos y tu cuota anual es de 800 €, quedan 200 € por ingresar. El plazo legal abarca los primeros 30 días naturales de enero del año siguiente. El simulador muestra las fechas legales. Comprueba el calendario de la AEAT y los importes en la sede. La orden ministerial que debe determinar el modelo para identificar los pagos queda pendiente. El fichero del 303 corresponde al trimestre.
+
+[Real Decreto-ley 43/2026, artículo 3](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-24701)
+
 ## Los modelos
 
 Cada apartado de **Impuestos** explica primero qué modelos incluye, quién los presenta y cuándo. **Calcular datos** abre el cálculo del periodo elegido.
@@ -43,6 +57,8 @@ Para presentarlo:
 2. Pulsa **Presentar el 303** (o el modelo que sea): se abre su página en la sede de la AEAT. Entra con certificado digital, DNI electrónico o Cl@ve.
 3. Importa el fichero o copia las casillas una a una.
 4. Revisa los datos y presenta la declaración. Si sale a ingresar, puedes domiciliar el pago con tu IBAN en la propia sede.
+
+Desde el ejercicio 2027, en el 303 trimestral puedes marcar **Rectificar y cancelar domiciliaciones** para una rectificación ordinaria. Introduce el justificante anterior y las casillas 69 y 112 de esa declaración. Su diferencia es A. En B incluye todas las domiciliaciones del mismo periodo que sigan vigentes. La casilla 70 es A menos B. Por ejemplo, con 1.500 € en la 69 anterior, 100 € en la 112 anterior y 500 € pendientes de cancelar, la 70 vale 900 €. Comprueba el resultado y la casilla 111 en la sede antes de presentar la rectificativa. Para otros motivos de rectificación usa la sede de la AEAT.
 
 Los modelos 190, 180 y 347 no tienen fichero: se rellenan en la sede (**Cumplimentar el 190**), copiando cada registro desde la página.
 

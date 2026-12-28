@@ -540,6 +540,60 @@ describe("file303", () => {
     expect(page1(idle, 128, 2)).toBe("12");
   });
 
+  it.each([2027, 2028])("uses the DR303e27 positions in %i without populating A or B", (year) => {
+    const current = file303(
+      { ...form, year, quarter: 4, annual: { activities: [], thirdParties: false, boxes: {} } },
+      filer,
+    );
+    expect(page1(current, 1036, 521)).toBe("0" + " ".repeat(520));
+    expect(page3(current, 357, 17)).toBe("0".repeat(17));
+    expect(page3(current, 425, 17)).toBe("00000000000167000");
+    expect(page3(current, 443, 84)).toBe("0".repeat(84));
+    expect(page3(current, 527, 15)).toBe(" ".repeat(15));
+    expect(page3(current, 561, 34)).toBe(" ".repeat(34));
+    expect(page3(current, 595, 411)).toBe("0".repeat(17) + " ".repeat(394));
+    expect(page3(current, 1006, 12)).toBe("</T30303000>");
+    expect(at(PAGE_3 + 1017)(current, 387, 600)).toBe("0".repeat(17) + " ".repeat(583));
+  });
+
+  it("cancels the outstanding debits of a 2027 rectification and enforces [70] = A - B", () => {
+    // DR303e27 DP30303: 1500 - 100 = 1400, less 500 cancelled leaves 900, so 1670 - 900 = 770.
+    const cancellation = {
+      receipt: "3031234567890",
+      previous69: eur(1500),
+      previous112: eur(100),
+      outstandingDebits: eur(500),
+    };
+    const corrected = {
+      ...form,
+      year: 2027,
+      cancellation,
+      boxes: { ...form.boxes, "70": eur(900), "71": eur(770) },
+      result: eur(770),
+    };
+    const current = file303(corrected, filer);
+    expect(page3(current, 374, 17)).toBe("00000000000090000");
+    expect(page3(current, 425, 17)).toBe("00000000000077000");
+    expect(page3(current, 527, 15)).toBe("X3031234567890X");
+    expect(page3(current, 559, 2)).toBe("X ");
+    expect(page3(current, 561, 17)).toBe("00000000000140000");
+    expect(page3(current, 578, 17)).toBe("00000000000050000");
+    expect(() => file303({ ...corrected, boxes: { ...corrected.boxes, "70": eur(900.01) } }, filer)).toThrow(
+      RangeError,
+    );
+    expect(() => file303({ ...corrected, year: 2026 }, filer)).toThrow(RangeError);
+    expect(() => file303({ ...corrected, cancellation: { ...cancellation, receipt: "" } }, filer)).toThrow(RangeError);
+    expect(() => file303({ ...corrected, result: eur(770.01) }, filer)).toThrow(RangeError);
+    expect(() => file303({ ...corrected, boxes: { ...corrected.boxes, "111": eur(1) } }, filer)).toThrow(RangeError);
+
+    // All €1400 are cancelled. At €1400.01 box 70 would be negative (unsigned in the design).
+    const all = { ...form, year: 2027, cancellation: { ...cancellation, outstandingDebits: eur(1400) } };
+    expect(page3(file303(all, filer), 374, 17)).toBe("0".repeat(17));
+    expect(() =>
+      file303({ ...all, cancellation: { ...cancellation, outstandingDebits: eur(1400.01) } }, filer),
+    ).toThrow(RangeError);
+  });
+
   it("follows the 2025 design for 2025 returns", () => {
     const old = file303({ ...form, year: 2025 }, filer);
     expect(old).toHaveLength(17 + 311 + 1581 + 1017 + 823 + 18);

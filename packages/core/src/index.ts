@@ -4,6 +4,7 @@ export * from "./period";
 export * from "./taxes";
 export * from "./income-tax";
 export * from "./deadlines";
+export * from "./annual-vat";
 export * from "./invoices";
 export * from "./concentration";
 export * from "./ledger";

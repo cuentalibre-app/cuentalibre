@@ -1,5 +1,5 @@
 import { normalizeTaxId } from "./contacts";
-import type { Cents } from "./money";
+import { cents, type Cents } from "./money";
 import type { Key349 } from "./informative-returns";
 import type { Quarter } from "./period";
 import type { Boxes } from "./tax-returns";
@@ -239,7 +239,10 @@ export function file115(form: { year: number; quarter: Quarter; boxes: Boxes }, 
  * among the rest of page 1, a flag for fuel deliveries and box 112 on page 3.
  */
 export const FIRST_YEAR_303 = 2025;
-const design303 = (year: number) => (year >= 2026 ? 2026 : 2025);
+// AEAT DR303e27, DP30300 note 4. General regime boxes retain their 2026 order.
+export const DIRECT_DEBIT_YEAR_303 = 2027;
+const design303 = (year: number) => (year >= DIRECT_DEBIT_YEAR_303 ? 2027 : year >= 2026 ? 2026 : 2025);
+type Design303 = ReturnType<typeof design303>;
 
 /** Rate boxes, in percent with two decimals in five positions ("02100" is 21 %). */
 const RATES_303 = new Set(["151", "166", "02", "154", "05", "08", "157", "169", "17", "20", "23", "65"]);
@@ -269,7 +272,7 @@ const LIQUIDATION_303 = {
   ],
 }; // prettier-ignore
 
-/** Additional information and result boxes at the start of page 3, the same in both designs. */
+/** Additional information and result boxes at the start of page 3, shared by all designs. */
 const RESULT_303 = ["59", "60", "120", "122", "123", "124", "62", "63", "74", "75", "76", "64", "65", "66", "77", "110", "78", "87", "68"]; // prettier-ignore
 
 /** Volume of operations of the year on page 4, the last box being their total. */
@@ -306,7 +309,35 @@ export interface Annual303 {
   boxes: Boxes;
 }
 
+/** AEAT DR303e27, DP30303 fields 33–40. Ordinary corrections cancelling all outstanding debits. */
+export interface DebitCancellation303 {
+  receipt: string;
+  previous69: Cents;
+  previous112: Cents;
+  outstandingDebits: Cents;
+}
+
+/** AEAT DR303e27 DP30303 notes 1–2 and result fields 27–30. */
+export function cancelDebits303(boxes: Boxes, correction: DebitCancellation303) {
+  const previous = cents(correction.previous69 - correction.previous112);
+  const retained = cents(previous - correction.outstandingDebits);
+  const result = cents((boxes["69"] ?? 0) - retained + (boxes["109"] ?? 0) - (boxes["112"] ?? 0));
+  const correctedBoxes: Boxes = { ...boxes, "70": retained, "71": result };
+  return {
+    previous,
+    valid:
+      /^[A-Za-z0-9]{13}$/.test(correction.receipt) &&
+      [correction.previous69, correction.previous112, correction.outstandingDebits].every(Number.isSafeInteger) &&
+      correction.previous112 >= 0 &&
+      correction.outstandingDebits >= 0 &&
+      retained >= 0,
+    boxes: correctedBoxes,
+    result,
+  };
+}
+
 export interface Return303 {
+  cancellation?: DebitCancellation303;
   year: number;
   quarter: Quarter;
   boxes: Boxes;
@@ -326,7 +357,7 @@ const yesNo = (yes: boolean) => (yes ? "1" : "2");
 /** IAE epígrafe without its dots: "843.9" goes as "8439". */
 const epigraph = (code: string) => aeatText(code.replace(/[^0-9A-Za-z]/g, ""), 4);
 
-function page1of303(form: Return303, filer: AeatFiler, design: 2025 | 2026): string {
+function page1of303(form: Return303, filer: AeatFiler, design: Design303): string {
   const last = form.quarter === 4;
   const annual = last ? form.annual : null;
   return page(
@@ -352,9 +383,9 @@ function page1of303(form: Return303, filer: AeatFiler, design: 2025 | 2026): str
       "2", // SII
       last ? yesNo(annual !== null) : "0", // exempt from form 390
       annual ? yesNo((annual.boxes["88"] ?? 0) !== 0) : "0", // yearly volume of operations other than zero
-      ...(design === 2026 ? ["0"] : []), // may deduct the payment on account of fuel deliveries: only monthly
-      ...LIQUIDATION_303[design].map((box) => box303(form.boxes, box)),
-      blanks(design === 2026 ? 521 : 522),
+      ...(design >= 2026 ? ["0"] : []), // may deduct the payment on account of fuel deliveries: only monthly
+      ...LIQUIDATION_303[design === 2025 ? 2025 : 2026].map((box) => box303(form.boxes, box)),
+      ...(design === 2027 ? ["0", blanks(520)] : [blanks(design === 2026 ? 521 : 522)]), // DP30301, pos. 1036
       blanks(13), // electronic stamp
       "</T30301000>",
     ],
@@ -362,22 +393,51 @@ function page1of303(form: Return303, filer: AeatFiler, design: 2025 | 2026): str
   );
 }
 
-function page3of303(form: Return303, design: 2025 | 2026): string {
+function page3of303(form: Return303, design: Design303): string {
   const noActivity = !form.hasActivity && form.result === 0 && (form.boxes["110"] ?? 0) === 0;
-  const results = design === 2026 ? ["108", "69", "70", "109", "112", "71"] : ["69", "70", "109", "71"];
-  const rectification = [
-    blanks(1), // rectifying return
-    blanks(13), // receipt number of the return it rectifies
-    blanks(1), // cancel or change the direct debit of the rectified return
-  ];
+  const results = design >= 2026 ? ["108", "69"] : ["69"];
+  const correction = form.cancellation;
+  // DR303e27 DP30301 note 1 and DP303DID note 3 require separate handling of rectification refunds.
+  if (design === 2027 && (form.boxes["111"] ?? 0) !== 0) {
+    throw new RangeError("Form 303 rectification refunds require bank and declaration details");
+  }
+  const adjusted = correction && cancelDebits303(form.boxes, correction);
+  if (adjusted) {
+    // A and B are fields 39 and 40 in the record, despite the numbering in note 2.
+    if (
+      design !== 2027 ||
+      !adjusted.valid ||
+      (form.boxes["70"] ?? 0) !== adjusted.boxes["70"] ||
+      form.result !== adjusted.result ||
+      form.boxes["71"] !== adjusted.result
+    ) {
+      throw new RangeError("Invalid 303 debit cancellation: [70] must equal A - B and [71] must match the result");
+    }
+  }
+  const tail =
+    design === 2027
+      ? [
+          // AEAT DR303e27 DP30303 fields 39–42. Notes 1–2 override numeric padding for absent A and B.
+          adjusted ? aeatAmount(adjusted.previous, 17, true) : blanks(17),
+          correction ? aeatAmount(correction.outstandingDebits, 17, true) : blanks(17),
+          "0".repeat(17),
+          blanks(394),
+        ]
+      : [blanks(546)];
   return page(
     [
       "<T30303000>",
       ...[...RESULT_303, ...results].map((box) => box303(form.boxes, box)),
+      ...(design === 2027 ? ["0".repeat(17)] : []),
+      box303(form.boxes, "70"),
+      box303(form.boxes, "109"),
+      ...(design >= 2026 ? [box303(form.boxes, "112")] : []),
+      box303(form.boxes, "71"),
       noActivity ? "X" : blanks(1),
-      ...rectification,
-      ...(design === 2026
-        ? [box303(form.boxes, "111"), blanks(2), blanks(546)] // [111] and the two reasons of a rectification
+      ...(design === 2027 ? ["0".repeat(84)] : []),
+      ...(correction ? ["X", correction.receipt, "X"] : [blanks(15)]),
+      ...(design >= 2026
+        ? [box303(form.boxes, "111"), correction ? "X " : blanks(2), ...tail] // [111] and the two reasons of a rectification
         : [box303(form.boxes, "108"), blanks(17), blanks(120), blanks(2), blanks(443)]),
       "</T30303000>",
     ],
@@ -386,7 +446,7 @@ function page3of303(form: Return303, design: 2025 | 2026): string {
 }
 
 /** Page 4: activities and volume of operations of the year, only for filers exempt from form 390. */
-function page4of303(annual: Annual303): string {
+function page4of303(annual: Annual303, design: Design303): string {
   const activities = annual.activities.slice(0, 6); // the main one and five more fit
   return page(
     [
@@ -399,7 +459,7 @@ function page4of303(annual: Annual303): string {
       annual.thirdParties ? "X" : blanks(1),
       ...TERRITORIES_303.map((box) => aeatAmount(Math.round((annual.boxes[box] ?? 0) * 100), 5, false)),
       ...VOLUME_303.map((box) => aeatAmount(annual.boxes[box] ?? 0, 17, true)),
-      blanks(600),
+      ...(design === 2027 ? ["0".repeat(17), blanks(583)] : [blanks(600)]), // DP30304, pos. 387
       "</T30304000>",
     ],
     998,
@@ -414,14 +474,14 @@ function bankPage303(): string {
 /**
  * The file the 303 online form imports: page 1 (identification and general regime), page 3
  * (additional information and result), page 4 in Q4 for filers exempt from form 390, and the
- * bank details page. Page 2 (simplified regime), page 5 (proration) and rectifying returns are
+ * bank details page. Page 2 (simplified regime), page 5 (proration) and other types of rectification are
  * not covered.
  */
 export function file303(form: Return303, filer: AeatFiler): string {
   if (form.year < FIRST_YEAR_303) throw new RangeError(`No form 303 record design for ${form.year}`);
   const design = design303(form.year);
   const pages = [page1of303(form, filer, design), page3of303(form, design)];
-  if (form.quarter === 4 && form.annual) pages.push(page4of303(form.annual));
+  if (form.quarter === 4 && form.annual) pages.push(page4of303(form.annual, design));
   pages.push(bankPage303());
   return envelope("303", form.year, periodCode(form.quarter), pages);
 }
