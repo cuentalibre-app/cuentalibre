@@ -218,6 +218,31 @@ describe("public API", () => {
     expect(await errorCode(notJson)).toBe("invalid_request");
   });
 
+  it("documents only the kinds of sales document that can be created", async () => {
+    const { api } = await agent();
+    type Schema = {
+      enum?: string[];
+      anyOf?: Schema[];
+      oneOf?: Schema[];
+      items?: Schema;
+      properties?: Record<string, Schema>;
+    };
+    const doc = (await (await api.request("/v1/openapi.json")).json()) as {
+      paths: Record<string, { post: { requestBody: { content: { "application/json": { schema: Schema } } } } }>;
+    };
+    const body = (path: string) => doc.paths[path]!.post.requestBody.content["application/json"].schema;
+    const flat = (schema: Schema): Schema[] => {
+      const branches = schema.oneOf ?? schema.anyOf;
+      return branches ? branches.flatMap(flat) : [schema];
+    };
+    const create = flat(body("/v1/commands").properties!.commands!.items!).find(
+      ({ properties }) =>
+        properties?.type?.enum?.includes("create") && properties.entity?.enum?.includes("salesDocuments"),
+    )!;
+    for (const schema of [body("/v1/sales-documents"), create.properties!.data!])
+      expect(schema.properties!.kind!.enum).toEqual(["draft", "quote", "deliveryNote"]);
+  });
+
   it("describes itself with OpenAPI, keys as bearer auth", async () => {
     const { api } = await agent();
     const doc = (await (await api.request("/v1/openapi.json")).json()) as {

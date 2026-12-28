@@ -1,5 +1,6 @@
 import {
   changeSchema,
+  createdSalesDocumentSchema,
   storedExpenseSchema,
   storedPurchaseInvoiceSchema,
   storedSalesDocumentSchema,
@@ -34,6 +35,8 @@ interface Resource {
   /** "Sales document", for summaries and errors. */
   noun: string;
   schema: z.ZodObject;
+  /** What creating one takes, when not every record can be created. */
+  createSchema?: z.ZodObject;
   /** The date `from` and `to` filter on. */
   dateField: string;
   dateHelp: string;
@@ -51,6 +54,7 @@ const RESOURCES: Resource[] = [
     tag: "Sales",
     noun: "Sales document",
     schema: storedSalesDocumentSchema,
+    createSchema: createdSalesDocumentSchema,
     dateField: "issuedOn",
     dateHelp: "issue date",
     live: liveSalesDocuments,
@@ -117,7 +121,7 @@ async function issueStoredDraft(c: Context<AppEnv>, id: string): Promise<Documen
 }
 
 function resourceRoutes(resource: Resource) {
-  const { entity, path, tag, noun, schema } = resource;
+  const { entity, path, tag, noun, schema, createSchema = schema } = resource;
   const lower = noun.toLowerCase();
   const routes = new OpenAPIHono<AppEnv>();
 
@@ -173,7 +177,7 @@ function resourceRoutes(resource: Resource) {
           ? " Creates drafts, quotes and delivery notes; invoices are issued with `POST /v1/invoices`."
           : ""),
       middleware: [requireOrganization, requireWritable] as const,
-      request: { body: { required: true, content: json(schema.extend({ id: z.uuid().optional() })) } },
+      request: { body: { required: true, content: json(createSchema.extend({ id: z.uuid().optional() })) } },
       responses: {
         201: { description: "Created", content: json(schema) },
         400: errorContent(`Invalid ${lower}`),
