@@ -260,7 +260,7 @@ describe("issuing intra-EU invoices", () => {
   it("issues a stored draft as it is once VIES answers", async () => {
     const ana = await sellerToFrance(true);
     const draft = intraEu(ana.lumiere.id);
-    await send(ana, [{ type: "create", entity: "salesDocuments", data: draft }]);
+    await send(ana, [{ type: "create", entity: "salesDocuments", data: { ...draft, kind: "draft" } }]);
     const repriced = [line({ vatRate: 0, unitPrice: 2000 })];
     viesRegister.whileAsked = async () => {
       viesRegister.whileAsked = undefined;
