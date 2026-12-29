@@ -50,15 +50,19 @@ export type TourStatus = z.infer<typeof tourStatusSchema>;
 export const userTourSchema = z.object({ status: tourStatusSchema });
 export type UserTour = z.infer<typeof userTourSchema>;
 
-/** The last version announcement the user closed: it waits among the notices until they dismiss it. */
-export const userAnnouncementSchema = z.object({
-  /** As announced, `1.7.0`; empty before the first one. */
-  version: z.string().regex(/^(\d{1,4}(\.\d{1,4}){2})?$/),
-  status: z.enum(["closed", "dismissed"]),
-});
-export type UserAnnouncement = z.infer<typeof userAnnouncementSchema>;
+/** A version as announced: `1.7.0`. */
+const announcedVersionSchema = z.string().regex(/^\d{1,4}(\.\d{1,4}){2}$/);
 
-export const DEFAULT_USER_ANNOUNCEMENT: UserAnnouncement = { version: "", status: "dismissed" };
+/** What the user has done with the version announcements. */
+export const userAnnouncementsSchema = z.object({
+  /** The latest one they were shown; empty before the first. */
+  seen: announcedVersionSchema.or(z.literal("")),
+  /** Those waiting among the notices until the user removes them. */
+  waiting: z.array(announcedVersionSchema).max(10),
+});
+export type UserAnnouncements = z.infer<typeof userAnnouncementsSchema>;
+
+export const DEFAULT_USER_ANNOUNCEMENTS: UserAnnouncements = { seen: "", waiting: [] };
 
 /** Filters a list of quotes or delivery notes opens with; the user can still clear them. */
 export const listFilterDefaultsSchema = z.object({
@@ -108,7 +112,7 @@ export const userSettingsSchema = z.object({
     avatarUrl: avatarUploadSchema.nullable().optional(),
   }),
   userTour: userTourSchema,
-  userAnnouncement: userAnnouncementSchema,
+  userAnnouncements: userAnnouncementsSchema,
   listPreferences: listPreferencesSchema,
   notificationPrefs: notificationPrefsSchema,
 });

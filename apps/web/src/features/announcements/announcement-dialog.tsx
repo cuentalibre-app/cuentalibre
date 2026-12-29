@@ -6,16 +6,16 @@ import { cn } from "@cuentalibre/ui/lib/cn";
 import { SITE_URL } from "@/components/legal-links";
 import { LogoMark } from "@/components/logo";
 import type { Language } from "@/i18n";
-import { ANNOUNCEMENT, type Announcement, type Shot } from "./announcements";
-import { closeAnnouncement, showNewAnnouncement, useAnnouncementOpen } from "./announcement-store";
+import type { Announcement, Shot } from "./announcements";
+import { closeAnnouncement, showNewAnnouncement, useAnnouncementWindow } from "./announcement-store";
 
 const CHANGELOG_URL = `${SITE_URL || "https://cuentalibre.es"}/changelog`;
 
-/** What's new in the latest announced version. Closing it leaves it among the notices. */
+/** What's new in an announced version. Closing it leaves it among the notices. */
 export function AnnouncementDialog() {
   const { t } = useTranslation();
-  const open = useAnnouncementOpen();
-  const { version } = ANNOUNCEMENT;
+  const { open, announcement } = useAnnouncementWindow();
+  const { version, items, shots } = announcement;
 
   useEffect(() => showNewAnnouncement(), []);
 
@@ -30,14 +30,14 @@ export function AnnouncementDialog() {
         }}
         className="gap-0 p-0 sm:max-w-xl sm:pt-0 lg:max-w-[69rem] lg:flex-row-reverse lg:overflow-hidden"
       >
-        <Stage shots={ANNOUNCEMENT.shots} />
+        <Stage shots={shots} />
         <div className="flex flex-col px-6 pt-5 pb-6 *:shrink-0 lg:w-[30rem] lg:overflow-y-auto lg:px-10 lg:py-9 lg:[@media(height<42rem)]:py-6">
           <span className="mb-4 flex items-baseline gap-2.5 font-brand text-lg font-semibold">
             <LogoMark className="h-5" />
             cuentalibre
           </span>
           <DialogTitle className="min-h-0 pr-0 text-2xl">{t("announcements.title", { version })}</DialogTitle>
-          <News />
+          <News items={items} />
           <a
             href={CHANGELOG_URL}
             target="_blank"
@@ -53,12 +53,12 @@ export function AnnouncementDialog() {
 }
 
 /** The news, in the user's language. */
-function News() {
+function News({ items }: Pick<Announcement, "items">) {
   const { i18n } = useTranslation();
-  const items = ANNOUNCEMENT.items.map((item) => item[i18n.language as Language]);
+  const news = items.map((item) => item[i18n.language as Language]);
   return (
     <ol className="m-0 mt-5 flex list-none flex-col border-t border-divider p-0">
-      {items.map((item, index) => (
+      {news.map((item, index) => (
         <li key={item.title} className="flex gap-4 border-b border-divider py-2.5">
           <span aria-hidden="true" className="w-4 shrink-0 amount text-md text-muted-foreground">
             {index + 1}

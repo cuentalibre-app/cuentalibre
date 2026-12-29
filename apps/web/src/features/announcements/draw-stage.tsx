@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { Stage } from "./announcement-dialog";
-import { ANNOUNCEMENT } from "./announcements";
+import { ANNOUNCEMENTS } from "./announcements";
 
 /** Loaded in the page by scripts/announcement-shots.ts, never by the app, to draw the changelog's picture with the window's own component. */
 export function drawStage(shots: Record<"back" | "middle" | "phone", string>) {
@@ -15,5 +15,5 @@ export function drawStage(shots: Record<"back" | "middle" | "phone", string>) {
       className="bg-primary-soft lg:rounded-none"
     />,
   );
-  return ANNOUNCEMENT.version;
+  return ANNOUNCEMENTS[0].version;
 }

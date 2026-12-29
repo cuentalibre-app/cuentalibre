@@ -1,43 +1,70 @@
-import type { UserAnnouncement } from "@cuentalibre/contracts";
+import type { UserAnnouncements } from "@cuentalibre/contracts";
 import { createStore } from "@/data/store";
 import { sessionState, type SessionState } from "@/features/auth/session";
 import { userStore, useUserSettings } from "@/features/settings/user-store";
 import { RELEASE_VERSION } from "@/lib/app-version";
-import { ANNOUNCEMENT } from "./announcements";
+import { ANNOUNCEMENTS, type Announcement } from "./announcements";
 
-/** Whether the window is on screen; what the user did with it is kept with their account. */
-const open = createStore(false);
+const LATEST = ANNOUNCEMENTS[0];
+const VERSIONS = ANNOUNCEMENTS.map((a) => a.version);
 
-export const useAnnouncementOpen = open.use;
-export const isAnnouncementOpen = open.get;
-export const openAnnouncement = () => open.set(true);
+/** The window, and the announcement in it (kept while it closes); what the user did with each is saved with their account. */
+const shown = createStore<{ open: boolean; announcement: Announcement }>({ open: false, announcement: LATEST });
 
-/** Closed but not dismissed: it waits among the notices. */
-export function useAnnouncementNotice() {
-  const { announcement } = useUserSettings();
-  return announcement.version === ANNOUNCEMENT.version && announcement.status === "closed";
+export const useAnnouncementWindow = shown.use;
+export const isAnnouncementOpen = () => shown.get().open;
+
+export function openAnnouncement(version: string) {
+  const announcement = ANNOUNCEMENTS.find((a) => a.version === version);
+  if (announcement) shown.set({ open: true, announcement });
 }
 
-function save(status: UserAnnouncement["status"]) {
-  open.set(false);
-  const saved = userStore.get().announcement;
-  if (saved.version === ANNOUNCEMENT.version && saved.status === status) return;
-  void userStore.setAnnouncement({ version: ANNOUNCEMENT.version, status });
+/** Those waiting among the notices, latest first. */
+export function useAnnouncementNotices(): Announcement[] {
+  const { waiting } = useUserSettings().announcements;
+  return ANNOUNCEMENTS.filter((a) => waiting.includes(a.version));
 }
-
-export const closeAnnouncement = () => save("closed");
-export const dismissAnnouncement = () => save("dismissed");
 
 /**
- * Pops the announcement up when the app opens, the first time after an update. The demo has
- * none, and to someone who is about to take the first-run tour nothing is news.
+ * The state once the latest of `versions` (latest first) has been shown: every one the user
+ * hadn't seen waits among the notices, but to a newcomer the earlier ones are not news.
+ */
+export function withLatestSeen(saved: UserAnnouncements, versions: string[], newcomer = false): UserAnnouncements {
+  const latest = versions[0];
+  if (!latest || saved.seen === latest) return saved;
+  const seenAt = versions.indexOf(saved.seen);
+  const unseen = newcomer ? [latest] : seenAt < 0 ? versions : versions.slice(0, seenAt);
+  return { seen: latest, waiting: versions.filter((v) => unseen.includes(v) || saved.waiting.includes(v)) };
+}
+
+function markLatestSeen(newcomer = false) {
+  const saved = userStore.get().announcements;
+  const next = withLatestSeen(saved, VERSIONS, newcomer);
+  if (next !== saved) void userStore.setAnnouncements(next);
+}
+
+export function closeAnnouncement() {
+  shown.set({ ...shown.get(), open: false });
+  markLatestSeen();
+}
+
+/** Removes them from the notices. */
+export function dismissAnnouncements(versions: string[]) {
+  const { seen, waiting } = userStore.get().announcements;
+  void userStore.setAnnouncements({ seen, waiting: waiting.filter((v) => !versions.includes(v)) });
+}
+
+/**
+ * Pops the latest announcement up when the app opens, the first time after an update. The demo
+ * has none, and someone about to take the first-run tour only gets it among the notices.
  */
 export function showNewAnnouncement(session: SessionState = sessionState()) {
   if (session !== "connected") return;
   // To review one before it is out, in development and on staging: `/?novedades` opens it whatever its status
-  if (!RELEASE_VERSION && new URLSearchParams(window.location.search).has("novedades")) return openAnnouncement();
-  const { announcement, tour } = userStore.get();
-  if (announcement.version === ANNOUNCEMENT.version) return;
-  if (tour.status === "pending") dismissAnnouncement();
-  else openAnnouncement();
+  if (!RELEASE_VERSION && new URLSearchParams(window.location.search).has("novedades"))
+    return openAnnouncement(LATEST.version);
+  const { announcements, tour } = userStore.get();
+  if (announcements.seen === LATEST.version) return;
+  if (tour.status === "pending") markLatestSeen(true);
+  else openAnnouncement(LATEST.version);
 }

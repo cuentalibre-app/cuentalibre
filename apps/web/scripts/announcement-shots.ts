@@ -1,5 +1,5 @@
 /*
- * Takes the captures the version announcement shows (src/features/announcements/shots): the
+ * Takes the captures the version announcement shows (src/features/announcements/shots/<version>): the
  * screens in SHOTS, from the demo (sample data, no backend), in light and dark. Also draws the
  * picture of them that CHANGELOG.md shows under the version, in English like the rest of it
  * (apps/site/src/assets/changelog/<version>.webp). The release adds it to the changelog.
@@ -146,7 +146,7 @@ async function changelogPicture() {
   const png = await page.locator("#announcement-stage").screenshot();
   const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: 1520 });
   await page.close();
-  return { file: `${version}.webp`, data: Buffer.from(webp, "base64") };
+  return { version, file: `${version}.webp`, data: Buffer.from(webp, "base64") };
 }
 
 try {
@@ -159,9 +159,11 @@ try {
     changelogPicture(),
     ...SHOTS.flatMap((shot) => [capture(shot, "light"), capture(shot, "dark")]),
   ]);
-  rmSync(OUTPUT, { recursive: true, force: true });
-  mkdirSync(OUTPUT, { recursive: true });
-  for (const { file, data } of files) writeFileSync(OUTPUT + file, data);
+  // Earlier versions keep theirs
+  const output = `${OUTPUT}${picture.version}/`;
+  rmSync(output, { recursive: true, force: true });
+  mkdirSync(output, { recursive: true });
+  for (const { file, data } of files) writeFileSync(output + file, data);
   mkdirSync(CHANGELOG_OUTPUT, { recursive: true });
   writeFileSync(CHANGELOG_OUTPUT + picture.file, picture.data);
   console.log(`${files.length} captures and the changelog's ${picture.file}.`);

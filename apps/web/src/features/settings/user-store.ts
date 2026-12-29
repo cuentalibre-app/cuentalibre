@@ -1,11 +1,11 @@
 import {
   DEFAULT_LIST_PREFERENCES,
-  DEFAULT_USER_ANNOUNCEMENT,
+  DEFAULT_USER_ANNOUNCEMENTS,
   type ListPreferences,
   type NotificationPrefs,
   type TourStatus,
   type UserAccess,
-  type UserAnnouncement,
+  type UserAnnouncements,
   type UserProfile,
   type UserTour,
 } from "@cuentalibre/contracts";
@@ -20,8 +20,8 @@ export interface UserSettings {
   notifications: NotificationPrefs;
   access: UserAccess;
   tour: UserTour;
-  /** The last version announcement closed or dismissed. */
-  announcement: UserAnnouncement;
+  /** The version announcements seen and still among the notices. */
+  announcements: UserAnnouncements;
   /** The filters the quote and delivery note lists open with. */
   lists: ListPreferences;
 }
@@ -31,7 +31,7 @@ const user = createStore<UserSettings>({
   notifications: initialNotificationPrefs,
   access: initialUserAccess,
   tour: initialUserTour,
-  announcement: DEFAULT_USER_ANNOUNCEMENT,
+  announcements: DEFAULT_USER_ANNOUNCEMENTS,
   lists: DEFAULT_LIST_PREFERENCES,
 });
 
@@ -44,7 +44,7 @@ syncMe(({ user: account, settings }) => {
     ...user.get(),
     profile: { ...settings.userProfile, email: account.email, avatarUrl: settings.userProfile.avatarUrl ?? null },
     tour: settings.userTour,
-    announcement: settings.userAnnouncement,
+    announcements: settings.userAnnouncements,
     lists: settings.listPreferences,
     notifications: settings.notificationPrefs,
   });
@@ -60,7 +60,7 @@ const SECTIONS = {
   notifications: "notificationPrefs",
   access: "userAccess",
   tour: "userTour",
-  announcement: "userAnnouncement",
+  announcements: "userAnnouncements",
   lists: "listPreferences",
 } satisfies Record<keyof UserSettings, SettingsSection>;
 
@@ -82,7 +82,7 @@ export const userStore = {
   updateNotifications: (notifications: NotificationPrefs) => save("notifications", notifications),
   updateAccess: (changes: Partial<UserAccess>) => save("access", { ...user.get().access, ...changes }),
   setTourStatus: (status: TourStatus) => save("tour", { status }),
-  setAnnouncement: (announcement: UserAnnouncement) => save("announcement", announcement),
+  setAnnouncements: (announcements: UserAnnouncements) => save("announcements", announcements),
   updateListPreferences: (lists: ListPreferences) => save("lists", lists),
   /** The user verified `email` with a code, maybe switching to it. */
   emailVerified: (email: string) => {

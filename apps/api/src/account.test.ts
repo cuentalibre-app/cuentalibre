@@ -1,7 +1,7 @@
 import {
   DEFAULT_LIST_PREFERENCES,
   DEFAULT_NOTIFICATION_PREFS,
-  DEFAULT_USER_ANNOUNCEMENT,
+  DEFAULT_USER_ANNOUNCEMENTS,
   type Me,
 } from "@cuentalibre/contracts";
 import { newId } from "@cuentalibre/core";
@@ -283,7 +283,7 @@ describe("the user's own settings", () => {
     expect(settings).toEqual({
       userProfile: { firstName: "Ana Ruiz", lastName: "", birthDate: "", phone: "", gender: "", avatarUrl: null },
       userTour: { status: "pending" },
-      userAnnouncement: DEFAULT_USER_ANNOUNCEMENT,
+      userAnnouncements: DEFAULT_USER_ANNOUNCEMENTS,
       listPreferences: DEFAULT_LIST_PREFERENCES,
       notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
     });
@@ -295,7 +295,7 @@ describe("the user's own settings", () => {
 
     expect((await save(ana, "userProfile", profile)).status).toBe(204);
     expect((await save(ana, "userTour", { status: "skipped" })).status).toBe(204);
-    expect((await save(ana, "userAnnouncement", { version: "1.7.0", status: "closed" })).status).toBe(204);
+    expect((await save(ana, "userAnnouncements", { seen: "1.7.0", waiting: ["1.7.0"] })).status).toBe(204);
     expect((await save(ana, "listPreferences", listPreferences)).status).toBe(204);
 
     const { user, settings } = await me(ana);
@@ -303,7 +303,7 @@ describe("the user's own settings", () => {
     expect(settings).toEqual({
       userProfile: { ...profile, avatarUrl: null },
       userTour: { status: "skipped" },
-      userAnnouncement: { version: "1.7.0", status: "closed" },
+      userAnnouncements: { seen: "1.7.0", waiting: ["1.7.0"] },
       listPreferences,
       notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
     });
@@ -356,7 +356,7 @@ describe("the user's own settings", () => {
     // Language, number format and time zone are no longer settings
     expect((await save(ana, "userLocale", { timeZone: "Europe/Madrid" })).status).toBe(400);
     expect((await save(ana, "userTour", { status: "seen" })).status).toBe(400);
-    expect((await save(ana, "userAnnouncement", { version: "latest", status: "closed" })).status).toBe(400);
+    expect((await save(ana, "userAnnouncements", { seen: "latest", waiting: [] })).status).toBe(400);
     expect((await save(ana, "notificationPrefs", {})).status).toBe(400);
     expect((await me(ana)).user.name).toBe("Ana");
   });

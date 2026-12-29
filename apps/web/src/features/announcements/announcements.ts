@@ -1,10 +1,10 @@
 import type { Language } from "@/i18n";
-import installmentsDark from "./shots/installments-dark.webp";
-import installmentsLight from "./shots/installments-light.webp";
-import selectionDark from "./shots/selection-dark.webp";
-import selectionLight from "./shots/selection-light.webp";
-import templatesDark from "./shots/templates-dark.webp";
-import templatesLight from "./shots/templates-light.webp";
+import installmentsDark from "./shots/1.7.0/installments-dark.webp";
+import installmentsLight from "./shots/1.7.0/installments-light.webp";
+import selectionDark from "./shots/1.7.0/selection-dark.webp";
+import selectionLight from "./shots/1.7.0/selection-light.webp";
+import templatesDark from "./shots/1.7.0/templates-dark.webp";
+import templatesLight from "./shots/1.7.0/templates-light.webp";
 
 /** A capture of the demo in both themes, taken by scripts/announcement-shots.ts. */
 export interface Shot {
@@ -28,8 +28,7 @@ export interface Announcement {
   shots: { back: Shot; middle: Shot; phone: Shot };
 }
 
-/** The latest announcement; someone who skipped several versions only sees this one. */
-export const ANNOUNCEMENT: Announcement = {
+const v1_7_0: Announcement = {
   version: "1.7.0",
   items: [
     {
@@ -75,3 +74,6 @@ export const ANNOUNCEMENT: Announcement = {
     phone: { light: templatesLight, dark: templatesDark },
   },
 };
+
+/** Latest first, three at most: only the first pops up; the rest wait among the notices of whoever hasn't removed them. */
+export const ANNOUNCEMENTS: [Announcement, ...Announcement[]] = [v1_7_0];
