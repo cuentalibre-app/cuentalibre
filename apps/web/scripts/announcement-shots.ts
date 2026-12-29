@@ -1,13 +1,12 @@
 /*
  * Takes the captures the version announcement shows (src/features/announcements/shots/<version>): the
  * screens in SHOTS, from the demo (sample data, no backend), in light and dark. Also draws the
- * picture of them that CHANGELOG.md shows under the version, in English like the rest of it
+ * picture that CHANGELOG.md shows under the version, the same one as in the window
  * (apps/site/src/assets/changelog/<version>.webp). The release adds it to the changelog.
  *
  *   pnpm --filter @cuentalibre/web announcement-shots
  *
- * For each announced version, change SHOTS to the screens where its news are seen, and translate
- * the texts seen on them in src/i18n/locales/en.json.
+ * For each announced version, change SHOTS to the screens where its news are seen.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -36,8 +35,8 @@ const SHOTS: Shot[] = [
     path: "/configuracion/impuestos",
     // Shows who is exempt from form 130
     prepare: async (page) => {
-      await page.getByRole("combobox", { name: /^(Cómo pagas el 130|How you pay form 130)/ }).click();
-      await page.getByRole("option", { name: /^(No tengo que presentarlo|I don't have to file it)$/ }).click();
+      await page.getByRole("combobox", { name: /^Cómo pagas el 130/ }).click();
+      await page.getByRole("option", { name: "No tengo que presentarlo", exact: true }).click();
       // Closing, the list gives the focus back to the field, whose ring would show
       await page.getByRole("listbox").waitFor({ state: "detached" });
       await page.locator("main [role=combobox]:focus").blur();
@@ -59,16 +58,10 @@ const SHOTS: Shot[] = [
     path: "/configuracion/facturas",
     prepare: (page) =>
       page
-        .getByRole("heading", { name: /^(Plantilla de factura|Invoice template)$/ })
+        .getByRole("heading", { name: "Plantilla de factura", exact: true })
         .evaluate((heading) => window.scrollTo(0, heading.getBoundingClientRect().top + window.scrollY - 50)),
   },
 ];
-
-/** Runs in the page: shows the app in a language, also one still in draft. */
-async function setLanguage(language: string) {
-  const i18n = "/src/i18n/index.ts";
-  await (await import(i18n)).setLanguage(language);
-}
 
 /** Runs in the page: covers it with the window's drawing of those captures, and gives the announced version. */
 async function drawStage(shots: Record<Shot["place"], string>) {
@@ -97,7 +90,7 @@ await server.listen();
 const origin = server.resolvedUrls!.local[0]!.replace(/\/$/, "");
 const browser = await chromium.launch();
 
-async function capture(shot: Shot, theme: "light" | "dark", language: "es" | "en" = "es") {
+async function capture(shot: Shot, theme: "light" | "dark") {
   const phone = shot.place === "phone";
   const page = await browser.newPage({
     viewport: phone ? { width: 390, height: 700 } : { width: 1080, height: 700 },
@@ -112,7 +105,6 @@ async function capture(shot: Shot, theme: "light" | "dark", language: "es" | "en
   await page.goto(`${origin}/demo${shot.path}`);
   await page.locator("main h1").first().waitFor({ state: "attached" });
   await page.waitForLoadState("networkidle");
-  if (language !== "es") await page.evaluate(setLanguage, language);
   await page.locator("[data-demo-banner]").evaluate((banner) => banner.remove());
   // Floating controls (tab bar, help chat) would cover the screen
   await page.addStyleTag({ content: "[class*=fixed] { display: none !important }" });
@@ -122,19 +114,16 @@ async function capture(shot: Shot, theme: "light" | "dark", language: "es" | "en
   const png = await (phone ? page : page.locator("main")).screenshot();
   const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: phone ? 560 : 1240 });
   await page.close();
-  return { file: `${shot.name}-${theme}.webp`, data: Buffer.from(webp, "base64") };
+  return { place: shot.place, theme, file: `${shot.name}-${theme}.webp`, data: Buffer.from(webp, "base64") };
 }
 
-/** The drawing for the changelog, as in the window's light theme. */
-async function changelogPicture() {
-  const captures = await Promise.all(
-    SHOTS.map(async (shot) => {
-      const { data } = await capture(shot, "light", "en");
-      return [shot.place, `data:image/webp;base64,${data.toString("base64")}`] as const;
-    }),
-  );
+/** The drawing for the changelog, from the light captures. */
+async function changelogPicture(files: Awaited<ReturnType<typeof capture>>[]) {
+  const captures = files
+    .filter(({ theme }) => theme === "light")
+    .map(({ place, data }) => [place, `data:image/webp;base64,${data.toString("base64")}`]);
   const page = await browser.newPage({
-    viewport: { width: 1024, height: 576 },
+    viewport: { width: 1024, height: 768 },
     deviceScaleFactor: 2,
     colorScheme: "light",
   });
@@ -144,7 +133,7 @@ async function changelogPicture() {
   // The captures swing into place
   await page.waitForTimeout(1000);
   const png = await page.locator("#announcement-stage").screenshot();
-  const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: 1520 });
+  const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: 1248 });
   await page.close();
   return { version, file: `${version}.webp`, data: Buffer.from(webp, "base64") };
 }
@@ -155,10 +144,8 @@ try {
   await warmUp.goto(`${origin}/demo`);
   await warmUp.locator("main h1").first().waitFor({ state: "attached" });
   await warmUp.close();
-  const [picture, ...files] = await Promise.all([
-    changelogPicture(),
-    ...SHOTS.flatMap((shot) => [capture(shot, "light"), capture(shot, "dark")]),
-  ]);
+  const files = await Promise.all(SHOTS.flatMap((shot) => [capture(shot, "light"), capture(shot, "dark")]));
+  const picture = await changelogPicture(files);
   // Earlier versions keep theirs
   const output = `${OUTPUT}${picture.version}/`;
   rmSync(output, { recursive: true, force: true });
