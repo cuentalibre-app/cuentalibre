@@ -6,7 +6,8 @@
     <meta name="theme-color" content="#f3f3f1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- With cookies, or Cloudflare Access sends staging's to its sign-in page -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <meta name="apple-mobile-web-app-title" content="cuentalibre" />
     <title>cuentalibre</title>
     <meta name="description" content="Facturas, gastos e impuestos para autónomos." />
@@ -17,6 +18,7 @@
     <meta property="og:description" content="Facturas, gastos e impuestos para autónomos." />
     <meta name="twitter:card" content="summary_large_image" />
     <script src="/appearance.js"></script>
+    <script src="/boot.js"></script>
   </head>
   <body>
     <div id="root"></div>
