@@ -3,6 +3,7 @@ import { createStore } from "@/data/store";
 import { sessionState, type SessionState } from "@/features/auth/session";
 import { userStore, useUserSettings } from "@/features/settings/user-store";
 import { RELEASE_VERSION } from "@/lib/app-version";
+import { isNewerVersion, parseVersion } from "@/lib/version";
 import { ANNOUNCEMENTS, type Announcement } from "./announcements";
 
 const LATEST = ANNOUNCEMENTS[0];
@@ -25,15 +26,17 @@ export function useAnnouncementNotices(): Announcement[] {
   return ANNOUNCEMENTS.filter((a) => waiting.includes(a.version));
 }
 
+/** Whether `version` came after the last one seen, if any: a build rolled back to an older one has nothing new. */
+const isUnseen = (version: string, seen: string) => !parseVersion(seen) || isNewerVersion(version, seen);
+
 /**
  * The state once the latest of `versions` (latest first) has been shown: every one the user
  * hadn't seen waits among the notices, but to a newcomer the earlier ones are not news.
  */
 export function withLatestSeen(saved: UserAnnouncements, versions: string[], newcomer = false): UserAnnouncements {
   const latest = versions[0];
-  if (!latest || saved.seen === latest) return saved;
-  const seenAt = versions.indexOf(saved.seen);
-  const unseen = newcomer ? [latest] : seenAt < 0 ? versions : versions.slice(0, seenAt);
+  if (!latest || !isUnseen(latest, saved.seen)) return saved;
+  const unseen = newcomer ? [latest] : versions.filter((v) => isUnseen(v, saved.seen));
   return { seen: latest, waiting: versions.filter((v) => unseen.includes(v) || saved.waiting.includes(v)) };
 }
 
@@ -64,7 +67,7 @@ export function showNewAnnouncement(session: SessionState = sessionState()) {
   if (!RELEASE_VERSION && new URLSearchParams(window.location.search).has("novedades"))
     return openAnnouncement(LATEST.version);
   const { announcements, tour } = userStore.get();
-  if (announcements.seen === LATEST.version) return;
+  if (!isUnseen(LATEST.version, announcements.seen)) return;
   if (tour.status === "pending") markLatestSeen(true);
   else openAnnouncement(LATEST.version);
 }

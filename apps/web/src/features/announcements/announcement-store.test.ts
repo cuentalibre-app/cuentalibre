@@ -42,6 +42,15 @@ describe("the version announcement", () => {
     expect(isAnnouncementOpen()).toBe(false);
   });
 
+  it("leaves alone someone who has seen a later one, after a rollback", async () => {
+    await account("finished", { seen: "999.0.0", waiting: [] });
+    showNewAnnouncement("connected");
+    expect(isAnnouncementOpen()).toBe(false);
+    openAnnouncement(version);
+    closeAnnouncement();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("never shows in the demo", async () => {
     await account("finished");
     showNewAnnouncement("demo");
