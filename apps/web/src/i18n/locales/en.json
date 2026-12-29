@@ -62,5 +62,135 @@
       "initialStock": "initial stock",
       "minUnits": "stock alert"
     }
+  },
+  "navigation": {
+    "labels": {
+      "issuedInvoices": "Issued invoices",
+      "taxes": "Taxes",
+      "client": "Client"
+    }
+  },
+  "common": {
+    "number": "No.",
+    "date": "Date",
+    "status": "Status",
+    "total": "Total",
+    "actions": "Actions",
+    "pending": "Pending",
+    "saveChanges": "Save changes"
+  },
+  "home": {
+    "invoices": {
+      "columns": {
+        "number": "No.",
+        "client": "Client",
+        "date": "Date",
+        "total": "Total",
+        "status": "Status"
+      },
+      "status": {
+        "pending": "Pending"
+      }
+    },
+    "collection": {
+      "status": {
+        "pending": "Pending"
+      }
+    }
+  },
+  "sales": {
+    "sales": {
+      "kinds": {
+        "invoiceNewLabel": "New invoice"
+      }
+    },
+    "salesList": {
+      "stats": {
+        "income": "Income",
+        "withoutVatVat": "Excluding VAT · output VAT {{eUR}}",
+        "totalLabel": "Total invoiced",
+        "totalDetail": "{{invoices}} · with VAT and withholding",
+        "paidLabel": "Collected",
+        "pendingLabel": "Outstanding",
+        "pendingDetail": "{{eUR}} overdue",
+        "pendingDetail2": "{{invoices}} not yet due"
+      },
+      "invoices": {
+        "invoice": "1 invoice",
+        "invoices": "{{n}} invoices"
+      }
+    },
+    "selection": {
+      "countFeminine_one": "{{count}} selected",
+      "countFeminine_other": "{{count}} selected",
+      "countMasculine_one": "{{count}} selected",
+      "countMasculine_other": "{{count}} selected"
+    },
+    "invoiceSettings": {
+      "invoiceSettingsPage": {
+        "templateInvoice": "Invoice template"
+      },
+      "templates": {
+        "classicLabel": "Classic",
+        "classicTraditionalLabel": "Classic Traditional",
+        "modernLabel": "Modern",
+        "modernTraditionalLabel": "Modern Traditional",
+        "elegantLabel": "Elegant",
+        "elegantTraditionalLabel": "Elegant Traditional",
+        "avantGardeLabel": "Avant-garde"
+      }
+    },
+    "documentLook": {
+      "lookFields": {
+        "template": "Template",
+        "label": "Font",
+        "label2": "Text color",
+        "lines": "Line color",
+        "label3": "Background color",
+        "preview": "Preview",
+        "action": "Reset"
+      }
+    }
+  },
+  "settings": {
+    "taxSettings": {
+      "taxSettingsPage": {
+        "regime": "Tax regime",
+        "changeType": "You are <span>{{value}}</span> in Spain. <action>Change your type of business</action>",
+        "region": "Tax region",
+        "method": "Income tax method",
+        "regimeVat": "VAT regime",
+        "activities": "Business activities",
+        "selfEmployed": "self-employed",
+        "company": "a company"
+      },
+      "activitiesTable": {
+        "message": "Sort them from highest to lowest turnover: the first one is your main activity.",
+        "activities": "If you don't know which activities you are registered for, check the form 036 or 037 you filed.",
+        "incomeExpenses": "cuentalibre assigns all income and expenses to the main activity.",
+        "message2": "Order",
+        "type": "Type",
+        "message3": "Activity code"
+      }
+    },
+    "settings": {
+      "regions": {
+        "peninsulaLabel": "Spain - Mainland and Balearic Islands"
+      },
+      "incomeTaxMethods": {
+        "simplifiedLabel": "Simplified direct assessment"
+      },
+      "vatRegimes": {
+        "generalLabel": "General regime"
+      }
+    }
+  },
+  "installments": {
+    "title": "Income tax installments · {{year}}",
+    "method": "How you pay form 130",
+    "filed": "I file it every quarter",
+    "turnover": "Turnover two years earlier",
+    "low": "Less than €250,000 (19%)",
+    "high": "€250,000 or more (20%)"
   }
 }

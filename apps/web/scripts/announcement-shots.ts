@@ -1,10 +1,13 @@
 /*
  * Takes the captures the version announcement shows (src/features/announcements/shots): the
- * screens in SHOTS, from the demo (sample data, no backend), in light and dark.
+ * screens in SHOTS, from the demo (sample data, no backend), in light and dark. Also draws the
+ * picture of them that CHANGELOG.md shows under the version, in English like the rest of it
+ * (apps/site/src/assets/changelog/<version>.webp). The release adds it to the changelog.
  *
  *   pnpm --filter @cuentalibre/web announcement-shots
  *
- * For each announced version, change SHOTS to the screens where its news are seen.
+ * For each announced version, change SHOTS to the screens where its news are seen, and translate
+ * the texts seen on them in src/i18n/locales/en.json.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -13,21 +16,24 @@ import { createServer } from "vite";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUTPUT = fileURLToPath(new URL("../src/features/announcements/shots/", import.meta.url));
+const CHANGELOG_OUTPUT = fileURLToPath(new URL("../../site/src/assets/changelog/", import.meta.url));
 
 interface Shot {
   /** The file's name, before its theme. */
   name: string;
+  /** Where the announcement places it, as in `Announcement["shots"]`. */
+  place: "back" | "middle" | "phone";
   /** The screen's address in the demo. */
   path: string;
-  phone?: boolean;
   /** Leaves the screen as it should be seen: something selected, scrolled to a section… */
   prepare?: (page: Page) => Promise<void>;
 }
 
 const SHOTS: Shot[] = [
-  { name: "installments", path: "/configuracion/impuestos" },
+  { name: "installments", place: "middle", path: "/configuracion/impuestos" },
   {
     name: "selection",
+    place: "back",
     path: "/ventas/facturas",
     prepare: async (page) => {
       for (let row = 0; row < 3; row++) await page.locator("tbody input[type=checkbox]").nth(row).click();
@@ -36,14 +42,26 @@ const SHOTS: Shot[] = [
   },
   {
     name: "templates",
+    place: "phone",
     path: "/configuracion/facturas",
-    phone: true,
     prepare: (page) =>
       page
-        .getByRole("heading", { name: "Plantilla de factura" })
+        .getByRole("heading", { name: /^(Plantilla de factura|Invoice template)$/ })
         .evaluate((heading) => window.scrollTo(0, heading.getBoundingClientRect().top + window.scrollY - 50)),
   },
 ];
+
+/** Runs in the page: shows the app in a language, also one still in draft. */
+async function setLanguage(language: string) {
+  const i18n = "/src/i18n/index.ts";
+  await (await import(i18n)).setLanguage(language);
+}
+
+/** Runs in the page: covers it with the window's drawing of those captures, and gives the announced version. */
+async function drawStage(shots: Record<Shot["place"], string>) {
+  const stage = "/src/features/announcements/draw-stage.tsx";
+  return (await import(stage)).drawStage(shots) as Promise<string>;
+}
 
 /** Runs in the page: the capture as a WebP `width` pixels wide. */
 async function toWebp({ png, width }: { png: string; width: number }) {
@@ -66,12 +84,13 @@ await server.listen();
 const origin = server.resolvedUrls!.local[0]!.replace(/\/$/, "");
 const browser = await chromium.launch();
 
-async function capture(shot: Shot, theme: "light" | "dark") {
+async function capture(shot: Shot, theme: "light" | "dark", language: "es" | "en" = "es") {
+  const phone = shot.place === "phone";
   const page = await browser.newPage({
-    viewport: shot.phone ? { width: 390, height: 700 } : { width: 1080, height: 700 },
+    viewport: phone ? { width: 390, height: 700 } : { width: 1080, height: 700 },
     deviceScaleFactor: 2,
-    isMobile: shot.phone,
-    hasTouch: shot.phone,
+    isMobile: phone,
+    hasTouch: phone,
     locale: "es-ES",
     timezoneId: "Europe/Madrid",
     colorScheme: theme,
@@ -80,16 +99,41 @@ async function capture(shot: Shot, theme: "light" | "dark") {
   await page.goto(`${origin}/demo${shot.path}`);
   await page.locator("main h1").first().waitFor({ state: "attached" });
   await page.waitForLoadState("networkidle");
+  if (language !== "es") await page.evaluate(setLanguage, language);
   await page.locator("[data-demo-banner]").evaluate((banner) => banner.remove());
   // Floating controls (tab bar, help chat) would cover the screen
   await page.addStyleTag({ content: "[class*=fixed] { display: none !important }" });
   await shot.prepare?.(page);
   // Entrances and transitions end
   await page.waitForTimeout(600);
-  const png = await (shot.phone ? page : page.locator("main")).screenshot();
-  const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: shot.phone ? 560 : 1240 });
+  const png = await (phone ? page : page.locator("main")).screenshot();
+  const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: phone ? 560 : 1240 });
   await page.close();
   return { file: `${shot.name}-${theme}.webp`, data: Buffer.from(webp, "base64") };
+}
+
+/** The drawing for the changelog: light behind and a dark phone in front, as in the window's light theme. */
+async function changelogPicture() {
+  const captures = await Promise.all(
+    SHOTS.map(async (shot) => {
+      const { data } = await capture(shot, shot.place === "phone" ? "dark" : "light", "en");
+      return [shot.place, `data:image/webp;base64,${data.toString("base64")}`] as const;
+    }),
+  );
+  const page = await browser.newPage({
+    viewport: { width: 1024, height: 576 },
+    deviceScaleFactor: 2,
+    colorScheme: "light",
+  });
+  await page.goto(`${origin}/demo`);
+  await page.locator("main h1").first().waitFor({ state: "attached" });
+  const version = await page.evaluate(drawStage, Object.fromEntries(captures) as Record<Shot["place"], string>);
+  // The captures swing into place
+  await page.waitForTimeout(1000);
+  const png = await page.locator("#announcement-stage").screenshot();
+  const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: 1520 });
+  await page.close();
+  return { file: `${version}.webp`, data: Buffer.from(webp, "base64") };
 }
 
 try {
@@ -98,11 +142,16 @@ try {
   await warmUp.goto(`${origin}/demo`);
   await warmUp.locator("main h1").first().waitFor({ state: "attached" });
   await warmUp.close();
-  const files = await Promise.all(SHOTS.flatMap((shot) => [capture(shot, "light"), capture(shot, "dark")]));
+  const [picture, ...files] = await Promise.all([
+    changelogPicture(),
+    ...SHOTS.flatMap((shot) => [capture(shot, "light"), capture(shot, "dark")]),
+  ]);
   rmSync(OUTPUT, { recursive: true, force: true });
   mkdirSync(OUTPUT, { recursive: true });
   for (const { file, data } of files) writeFileSync(OUTPUT + file, data);
-  console.log(`${files.length} captures.`);
+  mkdirSync(CHANGELOG_OUTPUT, { recursive: true });
+  writeFileSync(CHANGELOG_OUTPUT + picture.file, picture.data);
+  console.log(`${files.length} captures and the changelog's ${picture.file}.`);
 } finally {
   await browser.close();
   await server.close();

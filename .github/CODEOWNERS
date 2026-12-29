@@ -4,3 +4,4 @@
 /.agents/skills/announce-version/ @jesuspb2
 /.claude/skills/announce-version @jesuspb2
 /apps/web/src/features/announcements/ @jesuspb2
+/apps/site/src/assets/changelog/ @jesuspb2

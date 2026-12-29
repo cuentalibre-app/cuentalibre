@@ -6,18 +6,17 @@ import { cn } from "@cuentalibre/ui/lib/cn";
 import { SITE_URL } from "@/components/legal-links";
 import { LogoMark } from "@/components/logo";
 import type { Language } from "@/i18n";
-import { ANNOUNCEMENT, type Shot } from "./announcements";
+import { ANNOUNCEMENT, type Announcement, type Shot } from "./announcements";
 import { closeAnnouncement, showNewAnnouncement, useAnnouncementOpen } from "./announcement-store";
 
 const CHANGELOG_URL = `${SITE_URL || "https://cuentalibre.es"}/changelog`;
 
 /** What's new in the latest announced version. Closing it leaves it among the notices. */
 export function AnnouncementDialog() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const open = useAnnouncementOpen();
   const done = useRef<HTMLButtonElement>(null);
   const { version } = ANNOUNCEMENT;
-  const items = ANNOUNCEMENT.items.map((item) => item[i18n.language as Language]);
 
   useEffect(() => showNewAnnouncement(), []);
 
@@ -31,7 +30,7 @@ export function AnnouncementDialog() {
         }}
         className="gap-0 p-0 sm:max-w-xl sm:pt-0 lg:max-w-[69rem] lg:flex-row lg:overflow-hidden"
       >
-        <Stage className="lg:order-last" />
+        <Stage shots={ANNOUNCEMENT.shots} className="lg:order-last" />
         <div className="flex flex-col px-6 pt-5 pb-6 *:shrink-0 lg:w-[30rem] lg:overflow-y-auto lg:px-10 lg:py-9">
           <DialogTitle className="flex min-h-0 flex-col pr-0">
             <span className="flex items-center gap-2.5 font-brand text-lg font-semibold">
@@ -46,19 +45,7 @@ export function AnnouncementDialog() {
               {version}
             </span>
           </DialogTitle>
-          <ol className="m-0 mt-5 flex list-none flex-col border-t border-divider p-0">
-            {items.map((item, index) => (
-              <li key={item.title} className="flex gap-4 border-b border-divider py-2.5">
-                <span aria-hidden="true" className="w-4 shrink-0 amount text-md text-muted-foreground">
-                  {index + 1}
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-md font-medium">{item.title}</span>
-                  <span className="text-sm text-pretty text-muted-foreground">{item.detail}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
+          <News />
           <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row">
             <Button ref={done} onClick={closeAnnouncement}>
               {t("announcements.done")}
@@ -78,9 +65,30 @@ export function AnnouncementDialog() {
   );
 }
 
+/** The news, in the user's language. */
+function News() {
+  const { i18n } = useTranslation();
+  const items = ANNOUNCEMENT.items.map((item) => item[i18n.language as Language]);
+  return (
+    <ol className="m-0 mt-5 flex list-none flex-col border-t border-divider p-0">
+      {items.map((item, index) => (
+        <li key={item.title} className="flex gap-4 border-b border-divider py-2.5">
+          <span aria-hidden="true" className="w-4 shrink-0 amount text-md text-muted-foreground">
+            {index + 1}
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-md font-medium">{item.title}</span>
+            <span className="text-sm text-pretty text-muted-foreground">{item.detail}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** The captures standing at an angle; they swing into place when the window opens. */
-function Stage({ className }: { className?: string }) {
-  const { back, middle, phone } = ANNOUNCEMENT.shots;
+export function Stage({ shots, className }: { shots: Announcement["shots"]; className?: string }) {
+  const { back, middle, phone } = shots;
   const panel =
     "absolute overflow-hidden rounded-xl border border-border shadow-floating transition-transform duration-700 ease-out";
   return (

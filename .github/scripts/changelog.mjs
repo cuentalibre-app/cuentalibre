@@ -1,8 +1,10 @@
 // Adds a released version to CHANGELOG.md, newest first, from the release notes GitHub
-// generated for it (one line per merged PR, plus new contributors).
+// generated for it (one line per merged PR, plus new contributors). A version announced in the app
+// also gets the picture that apps/web/scripts/announcement-shots.ts drew for it.
 //
 //   node changelog.mjs release <changelog> <version> <date> <notes file>
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const [command, file, version, date, notesFile] = process.argv.slice(2);
 if (command !== "release" || !notesFile) {
@@ -31,5 +33,7 @@ const first = lines.findIndex((line) => line.startsWith("## "));
 const head = (first === -1 ? lines : lines.slice(0, first)).join("\n").trimEnd();
 const rest = first === -1 ? "" : lines.slice(first).join("\n").trim();
 
-const section = `## ${version} (${date})\n\n${notes}`;
+const picture = `apps/site/src/assets/changelog/${version}.webp`;
+const image = existsSync(join(dirname(file), picture)) ? `![Screens with what's new in ${version}](${picture})\n\n` : "";
+const section = `## ${version} (${date})\n\n${image}${notes}`;
 writeFileSync(file, tidy([head, section, rest].filter(Boolean).join("\n\n")) + "\n");

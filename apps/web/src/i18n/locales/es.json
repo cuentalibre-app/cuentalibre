@@ -1175,6 +1175,8 @@
         "regimeForms": "Tu régimen fiscal decide qué modelos presentas y cómo se calculan.",
         "regime": "Régimen fiscal",
         "changeType": "Eres <span>{{value}}</span> en España. <action>Cambiar el tipo de empresa</action>",
+        "selfEmployed": "autónomo",
+        "company": "sociedad",
         "region": "Región fiscal",
         "method": "Método de estimación de IRPF",
         "incomeHelp": "Decide cómo se calcula el rendimiento de tu actividad en los modelos 130 y 100.",
