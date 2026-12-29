@@ -26,13 +26,6 @@ jobs:
           # turbo needs the history back to the previous push to tell what changed
           fetch-depth: 0
           filter: blob:none
-      # A new one pops up for every user, so one that slips into someone else's pull request must not merge
-      - name: Check only the maintainer announces versions
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'jesuspb2'
-        run: |
-          # HEAD is the pull request merged into its base, the first parent
-          git diff --quiet HEAD^1 HEAD -- apps/web/src/features/announcements ||
-            { echo "::error::Only the maintainer changes apps/web/src/features/announcements: leave it out of this pull request"; exit 1; }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

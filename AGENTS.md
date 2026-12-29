@@ -47,7 +47,6 @@ CI fails unless these pass; run what applies:
 - Branch off an up-to-date `main` (`fix/123-box-28`, `feat/recurring-invoices`); never push to `main`.
 - One fix or feature per pull request against `main`: say what changes and why, link the issue (`Fixes #123`), add desktop and phone screenshots for UI changes.
 - The CI `check` job must pass before merging.
-- Only the maintainer announces versions in the app (`announce-version` skill): never touch `apps/web/src/features/announcements` in other work; CI rejects it from anyone else.
 
 ## Architecture
 

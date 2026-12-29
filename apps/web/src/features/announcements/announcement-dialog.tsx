@@ -10,7 +10,7 @@ import { closeAnnouncement, showNewAnnouncement, useAnnouncementOpen } from "./a
 
 const CHANGELOG_URL = `${SITE_URL || "https://cuentalibre.es"}/changelog`;
 
-/** What's new in the latest minor or major version. Closing it leaves it among the notices. */
+/** What's new in the latest announced version. Closing it leaves it among the notices. */
 export function AnnouncementDialog() {
   const { t } = useTranslation();
   const open = useAnnouncementOpen();
@@ -46,15 +46,13 @@ export function AnnouncementDialog() {
           </DialogTitle>
           <ol className="m-0 mt-5 flex list-none flex-col border-t border-divider p-0">
             {items.map((item, index) => (
-              <li key={item} className="flex gap-4 border-b border-divider py-2.5">
+              <li key={item.title} className="flex gap-4 border-b border-divider py-2.5">
                 <span aria-hidden="true" className="w-4 shrink-0 amount text-md text-muted-foreground">
                   {index + 1}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-md font-medium">{t(`announcements.items.${item}.title`)}</span>
-                  <span className="text-sm text-pretty text-muted-foreground">
-                    {t(`announcements.items.${item}.detail`)}
-                  </span>
+                  <span className="text-md font-medium">{item.title}</span>
+                  <span className="text-sm text-pretty text-muted-foreground">{item.detail}</span>
                 </span>
               </li>
             ))}

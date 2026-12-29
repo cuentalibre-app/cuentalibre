@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe("the version announcement", () => {
   it("pops up once for each announced version", async () => {
-    await account("finished", { version: "1.0", status: "dismissed" });
+    await account("finished", { version: "1.0.0", status: "dismissed" });
     showNewAnnouncement("connected");
     expect(isAnnouncementOpen()).toBe(true);
     closeAnnouncement();

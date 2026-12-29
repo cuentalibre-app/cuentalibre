@@ -295,7 +295,7 @@ describe("the user's own settings", () => {
 
     expect((await save(ana, "userProfile", profile)).status).toBe(204);
     expect((await save(ana, "userTour", { status: "skipped" })).status).toBe(204);
-    expect((await save(ana, "userAnnouncement", { version: "1.7", status: "closed" })).status).toBe(204);
+    expect((await save(ana, "userAnnouncement", { version: "1.7.0", status: "closed" })).status).toBe(204);
     expect((await save(ana, "listPreferences", listPreferences)).status).toBe(204);
 
     const { user, settings } = await me(ana);
@@ -303,7 +303,7 @@ describe("the user's own settings", () => {
     expect(settings).toEqual({
       userProfile: { ...profile, avatarUrl: null },
       userTour: { status: "skipped" },
-      userAnnouncement: { version: "1.7", status: "closed" },
+      userAnnouncement: { version: "1.7.0", status: "closed" },
       listPreferences,
       notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
     });

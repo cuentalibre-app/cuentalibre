@@ -345,33 +345,7 @@
     "done": "Entendido",
     "changelog": "Ver todos los cambios",
     "heading": "Nueva versión",
-    "remove": "Quitar aviso",
-    "items": {
-      "form130": {
-        "title": "El modelo 130 de 2027",
-        "detail": "Al 19 %, o al 20 % si dos años antes facturaste 250.000 € o más."
-      },
-      "hardToJustify": {
-        "title": "Más gastos de difícil justificación",
-        "detail": "Del 5 % al 10 % en 2026, desde el 130 del 4.º trimestre."
-      },
-      "form303": {
-        "title": "El fichero del modelo 303 para 2027",
-        "detail": "Con el nuevo diseño de la Agencia Tributaria."
-      },
-      "bulk": {
-        "title": "Varios documentos a la vez",
-        "detail": "En el ordenador: cóbralos, etiquétalos o descárgalos."
-      },
-      "lateInterest": {
-        "title": "Intereses de demora",
-        "detail": "Calcula los de una factura vencida y registra su cobro."
-      },
-      "templates": {
-        "title": "Plantillas de factura con su aspecto real",
-        "detail": "Y vista previa de tus cambios antes de guardarlos."
-      }
-    }
+    "remove": "Quitar aviso"
   },
   "tour": {
     "steps": {

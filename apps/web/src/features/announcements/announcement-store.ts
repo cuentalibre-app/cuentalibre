@@ -2,6 +2,7 @@ import type { UserAnnouncement } from "@cuentalibre/contracts";
 import { createStore } from "@/data/store";
 import { sessionState, type SessionState } from "@/features/auth/session";
 import { userStore, useUserSettings } from "@/features/settings/user-store";
+import { RELEASE_VERSION } from "@/lib/app-version";
 import { ANNOUNCEMENT } from "./announcements";
 
 /** Whether the window is on screen; what the user did with it is kept with their account. */
@@ -33,8 +34,8 @@ export const dismissAnnouncement = () => save("dismissed");
  */
 export function showNewAnnouncement(session: SessionState = sessionState()) {
   if (session !== "connected") return;
-  // To review one while writing it: `/?novedades` opens it whatever its status
-  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("novedades")) return openAnnouncement();
+  // To review one before it is out, in development and on staging: `/?novedades` opens it whatever its status
+  if (!RELEASE_VERSION && new URLSearchParams(window.location.search).has("novedades")) return openAnnouncement();
   const { announcement, tour } = userStore.get();
   if (announcement.version === ANNOUNCEMENT.version) return;
   if (tour.status === "pending") dismissAnnouncement();

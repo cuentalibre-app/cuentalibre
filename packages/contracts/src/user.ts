@@ -52,8 +52,8 @@ export type UserTour = z.infer<typeof userTourSchema>;
 
 /** The last version announcement the user closed: it waits among the notices until they dismiss it. */
 export const userAnnouncementSchema = z.object({
-  /** As announced, `1.7` or `1.7.2`; empty before the first one. */
-  version: z.string().regex(/^(\d{1,4}(\.\d{1,4}){1,2})?$/),
+  /** As announced, `1.7.0`; empty before the first one. */
+  version: z.string().regex(/^(\d{1,4}(\.\d{1,4}){2})?$/),
   status: z.enum(["closed", "dismissed"]),
 });
 export type UserAnnouncement = z.infer<typeof userAnnouncementSchema>;
