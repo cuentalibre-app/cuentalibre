@@ -189,8 +189,12 @@
     "title": "Income tax installments · {{year}}",
     "method": "How you pay form 130",
     "filed": "I file it every quarter",
-    "turnover": "Turnover two years earlier",
-    "low": "Less than €250,000 (19%)",
-    "high": "€250,000 or more (20%)"
+    "exemptOption": "I don't have to file it",
+    "exemptIf": "Either of these two cases exempts you from form 130 in {{year}}:",
+    "exemptRefund": "In {{reference}} you invoiced less than €85,000 (if you started that year, what you would have invoiced over the full year) and the net tax due on that year's return (box 0610) was negative by at least what you paid in that year's forms 130.",
+    "exemptWithheld": "You are a professional and at least 70% of your {{previous}} income came from invoices with withholding.",
+    "turnover": "Did you invoice €250,000 or more in {{reference}}?",
+    "no": "No (19%)",
+    "yes": "Yes (20%)"
   }
 }

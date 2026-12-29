@@ -30,7 +30,20 @@ interface Shot {
 }
 
 const SHOTS: Shot[] = [
-  { name: "installments", place: "middle", path: "/configuracion/impuestos" },
+  {
+    name: "installments",
+    place: "middle",
+    path: "/configuracion/impuestos",
+    // Shows who is exempt from form 130
+    prepare: async (page) => {
+      await page.getByRole("combobox", { name: /^(Cómo pagas el 130|How you pay form 130)/ }).click();
+      await page.getByRole("option", { name: /^(No tengo que presentarlo|I don't have to file it)$/ }).click();
+      // Closing, the list gives the focus back to the field, whose ring would show
+      await page.getByRole("listbox").waitFor({ state: "detached" });
+      await page.locator("main [role=combobox]:focus").blur();
+      await page.mouse.move(5, 5);
+    },
+  },
   {
     name: "selection",
     place: "back",
