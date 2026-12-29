@@ -1,7 +1,7 @@
 /*
  * Takes the captures the version announcement shows (src/features/announcements/shots/<version>): the
- * screens in SHOTS, from the demo (sample data, no backend), in light and dark. Also draws the
- * picture of them that CHANGELOG.md shows under the version, in English like the rest of it
+ * screens in SHOTS, from the demo (sample data, no backend), in light and dark. Then takes the
+ * window itself for CHANGELOG.md, which shows it under the version, in English like the rest of it
  * (apps/site/src/assets/changelog/<version>.webp). The release adds it to the changelog.
  *
  *   pnpm --filter @cuentalibre/web announcement-shots
@@ -70,10 +70,16 @@ async function setLanguage(language: string) {
   await (await import(i18n)).setLanguage(language);
 }
 
-/** Runs in the page: covers it with the window's drawing of those captures, and gives the announced version. */
-async function drawStage(shots: Record<Shot["place"], string>) {
-  const stage = "/src/features/announcements/draw-stage.tsx";
-  return (await import(stage)).drawStage(shots) as Promise<string>;
+/** Runs in the page: the version of the latest announcement. */
+async function latestVersion() {
+  const announcements = "/src/features/announcements/announcements.ts";
+  return (await import(announcements)).ANNOUNCEMENTS[0].version as string;
+}
+
+/** Runs in the page: opens that version's announcement, which the demo never does by itself. */
+async function openWindow(version: string) {
+  const store = "/src/features/announcements/announcement-store.ts";
+  (await import(store)).openAnnouncement(version);
 }
 
 /** Runs in the page: the capture as a WebP `width` pixels wide. */
@@ -125,28 +131,44 @@ async function capture(shot: Shot, theme: "light" | "dark", language: "es" | "en
   return { file: `${shot.name}-${theme}.webp`, data: Buffer.from(webp, "base64") };
 }
 
-/** The drawing for the changelog, as in the window's light theme. */
-async function changelogPicture() {
-  const captures = await Promise.all(
-    SHOTS.map(async (shot) => {
-      const { data } = await capture(shot, "light", "en");
-      return [shot.place, `data:image/webp;base64,${data.toString("base64")}`] as const;
-    }),
+/** The announcement's window itself, as it opens on a computer in the light theme, but in English. */
+async function changelogPicture(version: string) {
+  const captures = new Map(
+    (await Promise.all(SHOTS.map((shot) => capture(shot, "light", "en")))).map(({ file, data }) => [file, data]),
   );
   const page = await browser.newPage({
-    viewport: { width: 1024, height: 576 },
+    viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 2,
+    locale: "es-ES",
     colorScheme: "light",
   });
+  await page.addInitScript(() => sessionStorage.setItem("cuentalibre:demo-tour", "skipped"));
   await page.goto(`${origin}/demo`);
   await page.locator("main h1").first().waitFor({ state: "attached" });
-  const version = await page.evaluate(drawStage, Object.fromEntries(captures) as Record<Shot["place"], string>);
+  await page.evaluate(setLanguage, "en");
+  // The window's own captures, changed for the ones in English
+  await page.route("**/shots/**", (route) => {
+    const english = captures.get(new URL(route.request().url()).pathname.split("/").at(-1)!);
+    return english && route.request().resourceType() === "image"
+      ? route.fulfill({ contentType: "image/webp", body: english })
+      : route.fallback();
+  });
+  await page.evaluate(openWindow, version);
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor();
+  // Only the window, so its corners are transparent; a hairline sets it apart from a white page
+  await page.addStyleTag({
+    content: `body > :not([role=dialog]) { visibility: hidden !important }
+      html, body { background: transparent !important }
+      [role=dialog] { border: 1px solid var(--border) !important; box-shadow: none !important }`,
+  });
+  await page.waitForLoadState("networkidle");
   // The captures swing into place
   await page.waitForTimeout(1000);
-  const png = await page.locator("#announcement-stage").screenshot();
-  const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: 1520 });
+  const png = await dialog.screenshot({ omitBackground: true });
+  const webp = await page.evaluate(toWebp, { png: png.toString("base64"), width: 1656 });
   await page.close();
-  return { version, file: `${version}.webp`, data: Buffer.from(webp, "base64") };
+  return Buffer.from(webp, "base64");
 }
 
 try {
@@ -154,19 +176,20 @@ try {
   const warmUp = await browser.newPage();
   await warmUp.goto(`${origin}/demo`);
   await warmUp.locator("main h1").first().waitFor({ state: "attached" });
+  const version = await warmUp.evaluate(latestVersion);
   await warmUp.close();
   const [picture, ...files] = await Promise.all([
-    changelogPicture(),
+    changelogPicture(version),
     ...SHOTS.flatMap((shot) => [capture(shot, "light"), capture(shot, "dark")]),
   ]);
   // Earlier versions keep theirs
-  const output = `${OUTPUT}${picture.version}/`;
+  const output = `${OUTPUT}${version}/`;
   rmSync(output, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
   for (const { file, data } of files) writeFileSync(output + file, data);
   mkdirSync(CHANGELOG_OUTPUT, { recursive: true });
-  writeFileSync(CHANGELOG_OUTPUT + picture.file, picture.data);
-  console.log(`${files.length} captures and the changelog's ${picture.file}.`);
+  writeFileSync(`${CHANGELOG_OUTPUT}${version}.webp`, picture);
+  console.log(`${files.length} captures and the changelog's ${version}.webp.`);
 } finally {
   await browser.close();
   await server.close();

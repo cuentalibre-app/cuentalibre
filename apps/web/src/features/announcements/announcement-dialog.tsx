@@ -74,17 +74,14 @@ function News({ items }: Pick<Announcement, "items">) {
 }
 
 /** The captures standing at an angle; they swing into place when the window opens. */
-export function Stage({ shots, className }: { shots: Announcement["shots"]; className?: string }) {
+function Stage({ shots }: Pick<Announcement, "shots">) {
   const { back, middle, phone } = shots;
   const panel =
     "absolute overflow-hidden rounded-xl border border-border shadow-floating transition-transform duration-700 ease-out";
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "relative h-64 overflow-hidden rounded-t-3xl perspective-[1600px] max-lg:mask-b-from-70% sm:h-72 lg:h-auto lg:flex-1 lg:rounded-l-none lg:rounded-r-3xl",
-        className,
-      )}
+      className="relative h-64 overflow-hidden rounded-t-3xl perspective-[1600px] max-lg:mask-b-from-70% sm:h-72 lg:h-auto lg:flex-1 lg:rounded-l-none lg:rounded-r-3xl"
     >
       <Capture
         shot={back}

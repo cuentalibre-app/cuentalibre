@@ -196,5 +196,11 @@
     "turnover": "Did you invoice €250,000 or more in {{reference}}?",
     "no": "No (19%)",
     "yes": "Yes (20%)"
+  },
+  "announcements": {
+    "title": "What's new in {{version}}",
+    "changelog": "See all changes",
+    "heading": "New version",
+    "remove": "Remove notice"
   }
 }
