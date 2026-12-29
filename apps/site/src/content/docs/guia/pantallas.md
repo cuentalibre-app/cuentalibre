@@ -455,7 +455,7 @@ Dirección: /configuracion/impuestos
 
 - Botones de arriba: «Volver a configuración»; «Guardar cambios».
 - Régimen fiscal: «Cambiar el tipo de empresa», Región fiscal, Método de estimación de IRPF (ayuda: Decide cómo se calcula el rendimiento de tu actividad en los modelos 130 y 100.), Régimen de IVA.
-- Pagos a cuenta del IRPF: Cómo pagas el 130 (ayuda: No tienes que presentarlo si en 2025 facturaste menos de 85.000 € y la cuota diferencial de esa renta salió negativa por al menos lo que pagaste en los 130. Tampoco si eres profesional y al menos el 70 % de tus ingresos de 2026 llevaban retención. El cobro automático se pide a la AEAT con el modelo 036.), Facturación de dos años antes (ayuda: La de 2025. Suma las actividades en estimación directa, salvo las agrícolas, ganaderas, forestales y pesqueras. Si empezaste ese año, calcula lo que habrías facturado en el año completo. Si no tenías actividad, elige la primera opción.).
+- Pagos a cuenta del IRPF: Cómo pagas el 130 (ayuda: Lo habitual es «Lo presento cada trimestre»: si tienes dudas, elige esa. Las otras dos son para quien está exento o ha pedido a Hacienda que se lo cobre.).
 - Actividades económicas: «Añadir actividad».
 - Valores por defecto en facturas: IVA de las líneas nuevas, Retención de IRPF (ayuda: Si el cliente tiene una retención en su ficha, se usa la suya.).
 - Cuota de autónomos: Cuota mensual (RETA) (ayuda: Se propone al registrar la cuota como gasto y se muestra en el calendario fiscal. Al año: 3.528,00 €.).

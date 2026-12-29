@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  asksHighTurnover,
   cents,
   hasHighTurnover,
   INSTALLMENT_REFORM_YEAR,
@@ -48,7 +49,7 @@ export function InstallmentsSection({
             )}
           </Field>
         )}
-        <Field label={t("installments.method")} help={t("installments.methodHelp", { reference, previous: year - 1 })}>
+        <Field label={t("installments.method")} help={t("installments.methodHelp")}>
           {(p) => (
             <GroupedSelect
               {...p}
@@ -66,18 +67,18 @@ export function InstallmentsSection({
             />
           )}
         </Field>
-        {setup.method === "filed" && (
-          <Field label={t("installments.turnover")} help={t("installments.turnoverHelp", { reference })}>
+        {setup.method === "filed" && asksHighTurnover(books, year, setup) && (
+          <Field label={t("installments.turnover", { reference })} help={t("installments.turnoverHelp", { reference })}>
             {(p) => (
               <GroupedSelect
                 {...p}
-                value={hasHighTurnover(books, year, setup) ? "high" : "low"}
-                onChange={(v) => save({ highTurnover: v === "high" })}
+                value={hasHighTurnover(books, year, setup) ? "yes" : "no"}
+                onChange={(v) => save({ highTurnover: v === "yes" })}
                 groups={[
                   {
                     options: [
-                      { value: "low", label: t("installments.low") },
-                      { value: "high", label: t("installments.high") },
+                      { value: "no", label: t("installments.no") },
+                      { value: "yes", label: t("installments.yes") },
                     ],
                   },
                 ]}
@@ -89,6 +90,15 @@ export function InstallmentsSection({
           <AmountField key={year} amount={setup.amount} onChange={(amount) => save({ amount })} />
         )}
       </div>
+      {setup.method === "exempt" && (
+        <div role="note" className="rounded-xl bg-muted px-3.5 py-3 text-sm">
+          <p className="m-0">{t("installments.exemptIf", { year })}</p>
+          <ul className="mt-1.5 mb-0 flex list-disc flex-col gap-1 pl-5">
+            <li>{t("installments.exemptRefund", { reference })}</li>
+            <li>{t("installments.exemptWithheld", { previous: year - 1 })}</li>
+          </ul>
+        </div>
+      )}
     </Section>
   );
 }

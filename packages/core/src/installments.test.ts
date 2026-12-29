@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fiscalCalendar, calendarStatus, upcomingDeadlines } from "./deadlines";
 import { installmentRate, installmentReferenceYear } from "./installments";
 import { eurosToCents as eur } from "./money";
-import { hasHighTurnover, incomeTaxYear, type TaxBooks } from "./tax-returns";
+import { asksHighTurnover, hasHighTurnover, incomeTaxYear, type TaxBooks } from "./tax-returns";
 
 const sale = (date: string, base: number): TaxBooks["sales"][number] => ({
   id: date,
@@ -30,6 +30,17 @@ describe("installments from 2027", () => {
     expect(hasHighTurnover(books(sale("2026-05-01", 300_000)), 2027)).toBe(false);
     const setup = { method: "filed", amount: eur(0), highTurnover: false } as const;
     expect(hasHighTurnover(books(sale("2025-05-01", 250_000)), 2027, setup)).toBe(false);
+  });
+
+  it("asks for the turnover only when the books can't settle it", () => {
+    expect(asksHighTurnover(books(), 2027)).toBe(true);
+    expect(asksHighTurnover(books(sale("2025-03-31", 10_000)), 2027)).toBe(false);
+    expect(asksHighTurnover(books(sale("2024-11-01", 10_000)), 2027)).toBe(false);
+    // Started late that year, or started using the app then
+    expect(asksHighTurnover(books(sale("2025-04-01", 10_000)), 2027)).toBe(true);
+    expect(asksHighTurnover(books(sale("2025-02-01", 250_000)), 2027)).toBe(true);
+    const setup = { method: "filed", amount: eur(0), highTurnover: false } as const;
+    expect(asksHighTurnover(books(sale("2025-02-01", 10_000)), 2027, setup)).toBe(true);
   });
 
   it("carries the rate through the boxes and the yearly return", () => {
