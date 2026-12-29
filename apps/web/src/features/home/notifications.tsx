@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Bell, Check, CircleArrowUp, PackageX, X } from "lucide-react";
-import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { Button } from "@cuentalibre/ui/components/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@cuentalibre/ui/components/popover";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { LogoMark } from "@/components/logo";
@@ -12,7 +12,7 @@ import {
   openAnnouncement,
   useAnnouncementNotice,
 } from "@/features/announcements/announcement-store";
-import { PRODUCTS_PATH, formatQuantity, productPath, productStock } from "@/features/catalog/catalog-model";
+import { formatQuantity, productPath, productStock } from "@/features/catalog/catalog-model";
 import { useCatalog } from "@/features/catalog/catalog-store";
 import { HELP_PATH } from "@/features/settings/settings-model";
 import { useUpdate } from "@/lib/update-check";
@@ -228,14 +228,6 @@ export function Notifications({ className }: { className?: string }) {
             ))}
           </ul>
         )}
-
-        <div className="border-t border-divider px-4 py-2.5">
-          <PopoverClose asChild>
-            <Link to={`${PRODUCTS_PATH}?alarma=1`} className={cn(buttonVariants({ variant: "link" }), "text-sm")}>
-              {t("home.notices.viewStock")}
-            </Link>
-          </PopoverClose>
-        </div>
       </PopoverContent>
     </Popover>
   );
