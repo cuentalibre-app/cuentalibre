@@ -1,6 +1,5 @@
 import { WITHHOLDING_RATES, addDays, cents, invoiceTotals } from "@cuentalibre/core";
 import type { SalesDocument, SalesKind, SalesLine, SalesStatus } from "@cuentalibre/contracts";
-import { registered } from "./verifactu";
 
 /** Sample sales documents until there is a backend. Figures are made up. */
 
@@ -301,9 +300,4 @@ const collected = invoices.map((d) =>
     : d,
 );
 
-export const initialSalesDocuments: SalesDocument[] = [
-  ...collected.map(registered),
-  ...drafts,
-  ...quotes,
-  ...deliveryNotes,
-];
+export const initialSalesDocuments: SalesDocument[] = [...collected, ...drafts, ...quotes, ...deliveryNotes];
