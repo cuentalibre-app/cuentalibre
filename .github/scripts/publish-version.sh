@@ -41,8 +41,6 @@ else
   date=$(TZ=Europe/Madrid date -d "$(gh release view "v$version" --json publishedAt --jq .publishedAt)" +%Y-%m-%d)
   echo "v$version is out but missing from CHANGELOG.md; adding it"
 fi
-# The community news draft (promote.yml) is written for a version just published, retries included
-[ -z "${GITHUB_OUTPUT:-}" ] || echo "version=v$version" >> "$GITHUB_OUTPUT"
 
 for attempt in 1 2 3; do
   git fetch --quiet origin main

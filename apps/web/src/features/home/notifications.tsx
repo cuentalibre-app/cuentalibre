@@ -1,10 +1,17 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Bell, Check, CircleArrowUp, PackageX } from "lucide-react";
+import { Bell, Check, CircleArrowUp, PackageX, X } from "lucide-react";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@cuentalibre/ui/components/popover";
 import { cn } from "@cuentalibre/ui/lib/cn";
+import { LogoMark } from "@/components/logo";
+import { ANNOUNCEMENT } from "@/features/announcements/announcements";
+import {
+  dismissAnnouncement,
+  openAnnouncement,
+  useAnnouncementNotice,
+} from "@/features/announcements/announcement-store";
 import { PRODUCTS_PATH, formatQuantity, productPath, productStock } from "@/features/catalog/catalog-model";
 import { useCatalog } from "@/features/catalog/catalog-store";
 import { HELP_PATH } from "@/features/settings/settings-model";
@@ -84,7 +91,9 @@ function useNotices() {
 export function Notifications({ className }: { className?: string }) {
   const { t } = useTranslation();
   const { unread, update, markRead } = useNotices();
-  const count = unread.length + (update ? 1 : 0);
+  const announced = useAnnouncementNotice();
+  const count = unread.length + (update ? 1 : 0) + (announced ? 1 : 0);
+  const news = t("announcements.title", { version: ANNOUNCEMENT.version });
 
   return (
     <Popover>
@@ -110,7 +119,10 @@ export function Notifications({ className }: { className?: string }) {
             <Button
               variant="link"
               className="text-sm"
-              onClick={() => markRead([...unread.map((n) => n.id), ...(update ? [update.id] : [])])}
+              onClick={() => {
+                markRead([...unread.map((n) => n.id), ...(update ? [update.id] : [])]);
+                if (announced) dismissAnnouncement();
+              }}
             >
               {t("home.notices.readAll")}
             </Button>
@@ -121,6 +133,34 @@ export function Notifications({ className }: { className?: string }) {
           <p className="m-0 px-4 py-8 text-center text-sm text-muted-foreground">{t("home.notices.empty")}</p>
         ) : (
           <ul className="m-0 flex max-h-[60vh] list-none flex-col overflow-y-auto p-1.5">
+            {announced && (
+              <li className="flex items-start gap-3 rounded-lg px-2.5 py-2.5 hover:bg-muted">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-foreground">
+                  <LogoMark className="h-4" />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-sm">
+                  <span className="text-xs font-medium text-muted-foreground">{t("announcements.heading")}</span>
+                  <PopoverClose asChild>
+                    <button
+                      type="button"
+                      onClick={openAnnouncement}
+                      className="border-0 bg-transparent p-0 text-left font-semibold text-foreground hover:underline"
+                    >
+                      {news}
+                    </button>
+                  </PopoverClose>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`${t("announcements.remove")}: ${news}`}
+                  title={t("announcements.remove")}
+                  onClick={dismissAnnouncement}
+                >
+                  <X strokeWidth={2} aria-hidden="true" />
+                </Button>
+              </li>
+            )}
             {update && (
               <li className="flex items-start gap-3 rounded-lg px-2.5 py-2.5 hover:bg-muted">
                 <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">

@@ -1,4 +1,9 @@
-import { DEFAULT_LIST_PREFERENCES, DEFAULT_NOTIFICATION_PREFS, type Me } from "@cuentalibre/contracts";
+import {
+  DEFAULT_LIST_PREFERENCES,
+  DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_USER_ANNOUNCEMENT,
+  type Me,
+} from "@cuentalibre/contracts";
 import { newId } from "@cuentalibre/core";
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -13,17 +18,7 @@ import {
   user,
   userSetting,
 } from "./db/schema";
-import {
-  accountEmails,
-  addOrganization,
-  app,
-  db,
-  env,
-  signUp,
-  storage,
-  withApiKey,
-  type Client,
-} from "./test/harness";
+import { accountEmails, addOrganization, app, db, env, signUp, storage, withApiKey, type Client } from "./test/harness";
 import { client, errorCode, member, send, workspace } from "./test/sync";
 
 const PASSWORD = "a-long-password";
@@ -288,6 +283,7 @@ describe("the user's own settings", () => {
     expect(settings).toEqual({
       userProfile: { firstName: "Ana Ruiz", lastName: "", birthDate: "", phone: "", gender: "", avatarUrl: null },
       userTour: { status: "pending" },
+      userAnnouncement: DEFAULT_USER_ANNOUNCEMENT,
       listPreferences: DEFAULT_LIST_PREFERENCES,
       notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
     });
@@ -299,6 +295,7 @@ describe("the user's own settings", () => {
 
     expect((await save(ana, "userProfile", profile)).status).toBe(204);
     expect((await save(ana, "userTour", { status: "skipped" })).status).toBe(204);
+    expect((await save(ana, "userAnnouncement", { version: "1.7", status: "closed" })).status).toBe(204);
     expect((await save(ana, "listPreferences", listPreferences)).status).toBe(204);
 
     const { user, settings } = await me(ana);
@@ -306,6 +303,7 @@ describe("the user's own settings", () => {
     expect(settings).toEqual({
       userProfile: { ...profile, avatarUrl: null },
       userTour: { status: "skipped" },
+      userAnnouncement: { version: "1.7", status: "closed" },
       listPreferences,
       notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
     });
@@ -339,7 +337,10 @@ describe("the user's own settings", () => {
     const ana = await signUp();
     // Google's picture, or one stored before pictures were checked
     const legacy = "http://example.com/old.png";
-    await db.update(user).set({ image: legacy }).where(eq(user.id, await userIdOf(ana)));
+    await db
+      .update(user)
+      .set({ image: legacy })
+      .where(eq(user.id, await userIdOf(ana)));
     expect((await me(ana)).settings.userProfile.avatarUrl).toBe(legacy);
     expect((await save(ana, "userProfile", { ...profile, phone: "600000000" })).status).toBe(204);
     const { userProfile } = (await me(ana)).settings;
@@ -355,6 +356,7 @@ describe("the user's own settings", () => {
     // Language, number format and time zone are no longer settings
     expect((await save(ana, "userLocale", { timeZone: "Europe/Madrid" })).status).toBe(400);
     expect((await save(ana, "userTour", { status: "seen" })).status).toBe(400);
+    expect((await save(ana, "userAnnouncement", { version: "latest", status: "closed" })).status).toBe(400);
     expect((await save(ana, "notificationPrefs", {})).status).toBe(400);
     expect((await me(ana)).user.name).toBe("Ana");
   });

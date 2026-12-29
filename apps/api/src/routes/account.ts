@@ -1,6 +1,7 @@
 import {
   DEFAULT_LIST_PREFERENCES,
   DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_USER_ANNOUNCEMENT,
   meSchema,
   membershipSchema,
   organizationMemberSchema,
@@ -62,7 +63,7 @@ const saveUserSettings = createRoute({
   tags: ["Account"],
   summary: "Replace a section of the signed-in user's own settings",
   description:
-    "The body is the whole section: `userProfile` (first and last names, birth date, phone, gender) `userTour` (whether the first-run tour was finished or skipped), `listPreferences` (the filters the quote and delivery note lists open with) or `notificationPrefs` (`promosByEmail`: whether the user wants news and offers by email). Saving the profile also renames the user. Opting in to news needs a verified email, and the instance's newsletter service must take the change.",
+    "The body is the whole section: `userProfile` (first and last names, birth date, phone, gender) `userTour` (whether the first-run tour was finished or skipped), `userAnnouncement` (the last version announcement the user closed or dismissed), `listPreferences` (the filters the quote and delivery note lists open with) or `notificationPrefs` (`promosByEmail`: whether the user wants news and offers by email). Saving the profile also renames the user. Opting in to news needs a verified email, and the instance's newsletter service must take the change.",
   middleware: [requireUser] as const,
   request: {
     params: z.object({ section: userSettingsSectionSchema }),
@@ -189,6 +190,7 @@ async function readUserSettings(
       avatarUrl: user.image ?? null,
     },
     userTour: saved.userTour ?? { status: "pending" },
+    userAnnouncement: saved.userAnnouncement ?? DEFAULT_USER_ANNOUNCEMENT,
     listPreferences: saved.listPreferences ?? DEFAULT_LIST_PREFERENCES,
     notificationPrefs: saved.notificationPrefs ?? DEFAULT_NOTIFICATION_PREFS,
   };

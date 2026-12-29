@@ -59,7 +59,7 @@ export function DemoBanner() {
 
   if (!demo) return null;
   return (
-    // release-news.ts hides it in its screenshots, which show the app as it is
+    // announcement-shots.ts hides it in its captures, which show the app as it is
     <div
       data-demo-banner
       className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-primary-soft px-4 py-2 text-center text-sm text-foreground"
