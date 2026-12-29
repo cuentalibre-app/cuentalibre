@@ -5,18 +5,12 @@ CREATE TABLE "verifactu_activation" (
 	"name" text NOT NULL,
 	"region" text NOT NULL,
 	"environment" text NOT NULL,
-	"proxy" text,
 	"requested_by" text NOT NULL,
-	"evidence" text,
-	"reviewed_at" timestamp with time zone,
-	"valid_from" timestamp with time zone,
-	"valid_until" timestamp with time zone,
 	"verification_id" uuid,
 	"active_from" timestamp with time zone,
 	"declaration_id" text,
 	"exit" text,
-	"notified" boolean DEFAULT false NOT NULL,
-	"sii" boolean DEFAULT false NOT NULL
+	"notified" boolean DEFAULT false NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "verifactu_census" (
@@ -26,6 +20,15 @@ CREATE TABLE "verifactu_census" (
 	"result" text NOT NULL,
 	"checked_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "verifactu_census_organization_id_tax_id_name_pk" PRIMARY KEY("organization_id","tax_id","name")
+);
+--> statement-breakpoint
+CREATE TABLE "verifactu_certificate_event" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"action" text NOT NULL,
+	"fingerprint" text NOT NULL,
+	"user_id" uuid,
+	"at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "verifactu_certificate" (
@@ -66,24 +69,18 @@ CREATE TABLE "verifactu_flow" (
 	"denied_verification" text
 );
 --> statement-breakpoint
-CREATE TABLE "verifactu_outbox" (
-	"organization_id" uuid NOT NULL,
-	"position" integer NOT NULL,
-	"incident" boolean DEFAULT false NOT NULL,
-	"has_response" boolean DEFAULT false NOT NULL,
-	"uncertain" boolean DEFAULT false NOT NULL,
-	"result" jsonb,
-	"csv" text,
-	"answered_at" timestamp with time zone,
-	CONSTRAINT "verifactu_outbox_organization_id_position_pk" PRIMARY KEY("organization_id","position")
-);
---> statement-breakpoint
 CREATE TABLE "verifactu_record" (
 	"organization_id" uuid NOT NULL,
 	"position" integer NOT NULL,
 	"invoice_id" uuid NOT NULL,
 	"revision" integer NOT NULL,
 	"data" jsonb NOT NULL,
+	"incident" boolean DEFAULT false NOT NULL,
+	"has_response" boolean DEFAULT false NOT NULL,
+	"uncertain" boolean DEFAULT false NOT NULL,
+	"result" jsonb,
+	"csv" text,
+	"answered_at" timestamp with time zone,
 	CONSTRAINT "verifactu_record_organization_id_position_pk" PRIMARY KEY("organization_id","position"),
 	CONSTRAINT "verifactu_sequence" CHECK ("verifactu_record"."position" > 0 and "verifactu_record"."revision" >= 0)
 );
@@ -98,11 +95,13 @@ CREATE TABLE "verifactu_response" (
 --> statement-breakpoint
 ALTER TABLE "verifactu_activation" ADD CONSTRAINT "verifactu_activation_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "verifactu_census" ADD CONSTRAINT "verifactu_census_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "verifactu_certificate_event" ADD CONSTRAINT "verifactu_certificate_event_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "verifactu_certificate_event" ADD CONSTRAINT "verifactu_certificate_event_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "verifactu_certificate" ADD CONSTRAINT "verifactu_certificate_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "verifactu_flow" ADD CONSTRAINT "verifactu_flow_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "verifactu_outbox" ADD CONSTRAINT "verifactu_outbox_record_fk" FOREIGN KEY ("organization_id","position") REFERENCES "public"."verifactu_record"("organization_id","position") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "verifactu_record" ADD CONSTRAINT "verifactu_record_invoice_fk" FOREIGN KEY ("organization_id","invoice_id") REFERENCES "public"."sales_document"("organization_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "verifactu_response" ADD CONSTRAINT "verifactu_response_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "verifactu_outbox_organization_id_position_index" ON "verifactu_outbox" USING btree ("organization_id","position") WHERE "verifactu_outbox"."answered_at" is null;--> statement-breakpoint
+CREATE INDEX "verifactu_certificate_event_organization_id_at_index" ON "verifactu_certificate_event" USING btree ("organization_id","at");--> statement-breakpoint
 CREATE UNIQUE INDEX "verifactu_record_organization_id_invoice_id_revision_index" ON "verifactu_record" USING btree ("organization_id","invoice_id","revision");--> statement-breakpoint
+CREATE INDEX "verifactu_record_organization_id_position_index" ON "verifactu_record" USING btree ("organization_id","position") WHERE "verifactu_record"."answered_at" is null;--> statement-breakpoint
 CREATE INDEX "verifactu_response_organization_id_index" ON "verifactu_response" USING btree ("organization_id");

@@ -264,36 +264,8 @@
     {
       "idx": 37,
       "version": "7",
-      "when": 1797881400032,
-      "tag": "0037_verifactu",
-      "breakpoints": true
-    },
-    {
-      "idx": 38,
-      "version": "7",
-      "when": 1797881400033,
-      "tag": "0038_verifactu_merge_outbox",
-      "breakpoints": true
-    },
-    {
-      "idx": 39,
-      "version": "7",
-      "when": 1797892420174,
-      "tag": "0039_verifactu_issuer_certificates",
-      "breakpoints": true
-    },
-    {
-      "idx": 40,
-      "version": "7",
-      "when": 1797954268685,
-      "tag": "0040_verifactu_drop_sii",
-      "breakpoints": true
-    },
-    {
-      "idx": 41,
-      "version": "7",
       "when": 1798231112233,
-      "tag": "0041_verifactu_certificate_event",
+      "tag": "0037_verifactu",
       "breakpoints": true
     }
   ]
