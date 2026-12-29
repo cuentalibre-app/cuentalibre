@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
+import { AnnouncementDialog } from "@/features/announcements/announcement-dialog";
 import { DemoBanner } from "@/features/auth/session-gate";
 import { VerifyEmailBanner } from "@/features/auth/verify-email-banner";
 import { ReadOnlyBanner } from "@/features/settings/read-only-banner";
@@ -82,6 +83,7 @@ export function AppLayout() {
       </div>
       {helpChat && <HelpChatSheet />}
       <FirstRunTour />
+      <AnnouncementDialog />
     </>
   );
 }

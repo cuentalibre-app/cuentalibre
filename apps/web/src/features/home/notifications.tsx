@@ -1,16 +1,26 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Bell, Check, CircleArrowUp, PackageX } from "lucide-react";
-import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { Bell, Check, CircleArrowUp, PackageX, X } from "lucide-react";
+import { Button } from "@cuentalibre/ui/components/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@cuentalibre/ui/components/popover";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { PRODUCTS_PATH, formatQuantity, productPath, productStock } from "@/features/catalog/catalog-model";
+import { LogoMark } from "@/components/logo";
+import {
+  dismissAnnouncements,
+  openAnnouncement,
+  useAnnouncementNotices,
+} from "@/features/announcements/announcement-store";
+import { formatQuantity, productPath, productStock } from "@/features/catalog/catalog-model";
 import { useCatalog } from "@/features/catalog/catalog-store";
 import { HELP_PATH } from "@/features/settings/settings-model";
 import { useUpdate } from "@/lib/update-check";
 
 const STORAGE_KEY = "cuentalibre:read-notifications";
+
+const noticeClass = "relative flex items-start gap-3 rounded-lg px-2.5 py-2.5 hover:bg-muted";
+/** Its press area covers the whole notice; the button that removes it stays above. */
+const noticeLinkClass = "font-semibold text-foreground no-underline after:absolute after:inset-0 hover:underline";
 
 interface Notice {
   /** Changes with the alarm level, so running out after a read "low" warning notifies again. */
@@ -84,7 +94,8 @@ function useNotices() {
 export function Notifications({ className }: { className?: string }) {
   const { t } = useTranslation();
   const { unread, update, markRead } = useNotices();
-  const count = unread.length + (update ? 1 : 0);
+  const announced = useAnnouncementNotices();
+  const count = unread.length + (update ? 1 : 0) + announced.length;
 
   return (
     <Popover>
@@ -110,7 +121,10 @@ export function Notifications({ className }: { className?: string }) {
             <Button
               variant="link"
               className="text-sm"
-              onClick={() => markRead([...unread.map((n) => n.id), ...(update ? [update.id] : [])])}
+              onClick={() => {
+                markRead([...unread.map((n) => n.id), ...(update ? [update.id] : [])]);
+                if (announced.length) dismissAnnouncements(announced.map((a) => a.version));
+              }}
             >
               {t("home.notices.readAll")}
             </Button>
@@ -121,15 +135,47 @@ export function Notifications({ className }: { className?: string }) {
           <p className="m-0 px-4 py-8 text-center text-sm text-muted-foreground">{t("home.notices.empty")}</p>
         ) : (
           <ul className="m-0 flex max-h-[60vh] list-none flex-col overflow-y-auto p-1.5">
+            {announced.map(({ version }) => {
+              const news = t("announcements.title", { version });
+              return (
+                <li key={version} className={noticeClass}>
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground">
+                    <LogoMark className="h-4" />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-sm">
+                    <span className="text-xs font-medium text-muted-foreground">{t("announcements.heading")}</span>
+                    <PopoverClose asChild>
+                      <button
+                        type="button"
+                        onClick={() => openAnnouncement(version)}
+                        className={cn(noticeLinkClass, "cursor-pointer border-0 bg-transparent p-0 text-left")}
+                      >
+                        {news}
+                      </button>
+                    </PopoverClose>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="relative"
+                    aria-label={`${t("announcements.remove")}: ${news}`}
+                    title={t("announcements.remove")}
+                    onClick={() => dismissAnnouncements([version])}
+                  >
+                    <X strokeWidth={2} aria-hidden="true" />
+                  </Button>
+                </li>
+              );
+            })}
             {update && (
-              <li className="flex items-start gap-3 rounded-lg px-2.5 py-2.5 hover:bg-muted">
+              <li className={noticeClass}>
                 <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
                   <CircleArrowUp className="size-4" strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
                   <span className="text-xs font-medium text-muted-foreground">{t("home.notices.updateHeading")}</span>
                   <PopoverClose asChild>
-                    <Link to={HELP_PATH} className="font-semibold text-foreground no-underline hover:underline">
+                    <Link to={HELP_PATH} className={noticeLinkClass}>
                       {t("help.update.available", { version: update.version })}
                     </Link>
                   </PopoverClose>
@@ -137,6 +183,7 @@ export function Notifications({ className }: { className?: string }) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  className="relative"
                   aria-label={t("home.notices.readNamed", { name: t("home.notices.updateHeading") })}
                   title={t("home.notices.read")}
                   onClick={() => markRead([update.id])}
@@ -146,7 +193,7 @@ export function Notifications({ className }: { className?: string }) {
               </li>
             )}
             {unread.map((n) => (
-              <li key={n.id} className="flex items-start gap-3 rounded-lg px-2.5 py-2.5 hover:bg-muted">
+              <li key={n.id} className={noticeClass}>
                 <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning">
                   <PackageX className="size-4" strokeWidth={1.8} aria-hidden="true" />
                 </span>
@@ -155,10 +202,7 @@ export function Notifications({ className }: { className?: string }) {
                     {n.out ? t("home.notices.outHeading") : t("home.notices.lowHeading")}
                   </span>
                   <PopoverClose asChild>
-                    <Link
-                      to={productPath(n.productId)}
-                      className="font-semibold text-foreground no-underline hover:underline"
-                    >
+                    <Link to={productPath(n.productId)} className={noticeLinkClass}>
                       {n.title}
                     </Link>
                   </PopoverClose>
@@ -174,6 +218,7 @@ export function Notifications({ className }: { className?: string }) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  className="relative"
                   aria-label={t("home.notices.readNamed", { name: n.title })}
                   title={t("home.notices.read")}
                   onClick={() => markRead([n.id])}
@@ -184,14 +229,6 @@ export function Notifications({ className }: { className?: string }) {
             ))}
           </ul>
         )}
-
-        <div className="border-t border-divider px-4 py-2.5">
-          <PopoverClose asChild>
-            <Link to={`${PRODUCTS_PATH}?alarma=1`} className={cn(buttonVariants({ variant: "link" }), "text-sm")}>
-              {t("home.notices.viewStock")}
-            </Link>
-          </PopoverClose>
-        </div>
       </PopoverContent>
     </Popover>
   );

@@ -12,7 +12,7 @@
     "test": "vitest run",
     "screens": "node scripts/screens.ts",
     "thumbnails": "node scripts/template-thumbnails.ts",
-    "release-news": "node scripts/release-news.ts"
+    "announcement-shots": "node scripts/announcement-shots.ts"
   },
   "dependencies": {
     "@cuentalibre/contracts": "workspace:*",

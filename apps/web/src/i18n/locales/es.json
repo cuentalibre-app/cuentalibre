@@ -151,7 +151,6 @@
       "title": "Avisos",
       "empty": "No tienes avisos pendientes.",
       "readAll": "Marcar todos como leídos",
-      "viewStock": "Ver el stock en el catálogo",
       "outHeading": "Producto agotado",
       "lowHeading": "Poco stock",
       "out": "Agotado",
@@ -342,6 +341,12 @@
     "showAdvanced": "Mostrar edición avanzada",
     "allFeminine": "Todas",
     "wholePeriod": "Todo el periodo"
+  },
+  "announcements": {
+    "title": "Novedades de la {{version}}",
+    "changelog": "Ver todos los cambios",
+    "heading": "Nueva versión",
+    "remove": "Quitar aviso"
   },
   "tour": {
     "steps": {
@@ -1171,6 +1176,8 @@
         "regimeForms": "Tu régimen fiscal decide qué modelos presentas y cómo se calculan.",
         "regime": "Régimen fiscal",
         "changeType": "Eres <span>{{value}}</span> en España. <action>Cambiar el tipo de empresa</action>",
+        "selfEmployed": "autónomo",
+        "company": "sociedad",
         "region": "Región fiscal",
         "method": "Método de estimación de IRPF",
         "incomeHelp": "Decide cómo se calcula el rendimiento de tu actividad en los modelos 130 y 100.",

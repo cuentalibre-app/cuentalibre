@@ -1,0 +1,7 @@
+# Changes here need the maintainer's review (the ruleset on `main` requires it)
+/.github/ @jesuspb2
+# A new announcement pops up for every user
+/.agents/skills/announce-version/ @jesuspb2
+/.claude/skills/announce-version @jesuspb2
+/apps/web/src/features/announcements/ @jesuspb2
+/apps/site/src/assets/changelog/ @jesuspb2

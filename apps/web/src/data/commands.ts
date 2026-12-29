@@ -35,6 +35,7 @@ export type SettingsSection =
   | "userProfile"
   | "notificationPrefs"
   | "userTour"
+  | "userAnnouncements"
   | "listPreferences"
   | "userAccess";
 

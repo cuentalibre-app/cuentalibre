@@ -307,7 +307,11 @@ export function TaxSettingsPage() {
             <Trans
               t={t}
               i18nKey="settings.taxSettings.taxSettingsPage.changeType"
-              values={{ value: profile.kind === "company" ? "sociedad" : "autónomo" }}
+              values={{
+                value: t(
+                  `settings.taxSettings.taxSettingsPage.${profile.kind === "company" ? "company" : "selfEmployed"}`,
+                ),
+              }}
               components={{
                 span: <span className="font-medium text-foreground" />,
                 action: (

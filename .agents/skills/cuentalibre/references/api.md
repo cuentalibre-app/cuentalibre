@@ -80,6 +80,7 @@ Body: `{ "error": { "code": "…", "message": "…" } }`. Program against `code`
 - `PUT /me/settings/{section}` saves one section of the user's own settings, whole:
   - `userProfile`: `{ firstName (1–100), lastName, birthDate ("YYYY-MM-DD" or ""), phone, gender ("", "male", "female"), avatarUrl? }`. Also renames the user. `avatarUrl` is the profile picture: a JPEG, PNG or WebP data URL (up to 200,000 characters); `null` removes it, leaving it out keeps it. `GET /me` returns whatever the account holds, which may be the `https://` address of the Google picture: send it back only to change it.
   - `userTour`: `{ status }`, `"pending"` (the default), `"finished"` or `"skipped"`: whether the app shows its first-run tour.
+  - `userAnnouncements`: `{ seen, waiting }`: `seen` is the latest version announcement the user was shown (`"1.7.0"`; empty before the first one) and `waiting`, the versions still among their notices.
 - API keys (`GET`/`POST /api-keys`, `DELETE /api-keys/{id}`) and deleting the account need a signed-in session: a key can't manage keys.
 
 ## Files

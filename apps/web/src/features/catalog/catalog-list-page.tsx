@@ -1,7 +1,7 @@
 import { t } from "@/i18n";
 import { useTranslation, Trans } from "react-i18next";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   ArrowRightLeft,
   Copy,
@@ -185,13 +185,10 @@ function matches(r: Row, f: Filters, familyIds: Set<string> | null): boolean {
 export function CatalogListPage() {
   const { t } = useTranslation();
   const desktop = useIsDesktop();
-  const [params] = useSearchParams();
   const navigate = useNavigate();
   const { products, families, movements } = useCatalog();
-  const [filters, setFilters] = useState<Filters>(() =>
-    params.get("alarma") ? { ...NO_FILTERS, alarm: "lowOrOut" } : NO_FILTERS,
-  );
-  const [showFilters, setShowFilters] = useState(() => params.has("alarma"));
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
 
   const allRows = useMemo(

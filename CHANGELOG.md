@@ -6,6 +6,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.7.0 (2026-12-28)
 
+![Screens with what's new in 1.7.0](apps/site/src/assets/changelog/1.7.0.webp)
+
 * Update pnpm and domutils to patched versions ([#348](https://github.com/cuentalibre-app/cuentalibre/pull/348))
 * Reboot servers at night when an update needs it ([#347](https://github.com/cuentalibre-app/cuentalibre/pull/347))
 * Update Docker automatically, at night, on new servers ([#351](https://github.com/cuentalibre-app/cuentalibre/pull/351))

@@ -62,5 +62,139 @@
       "initialStock": "initial stock",
       "minUnits": "stock alert"
     }
+  },
+  "navigation": {
+    "labels": {
+      "issuedInvoices": "Issued invoices",
+      "taxes": "Taxes",
+      "client": "Client"
+    }
+  },
+  "common": {
+    "number": "No.",
+    "date": "Date",
+    "status": "Status",
+    "total": "Total",
+    "actions": "Actions",
+    "pending": "Pending",
+    "saveChanges": "Save changes"
+  },
+  "home": {
+    "invoices": {
+      "columns": {
+        "number": "No.",
+        "client": "Client",
+        "date": "Date",
+        "total": "Total",
+        "status": "Status"
+      },
+      "status": {
+        "pending": "Pending"
+      }
+    },
+    "collection": {
+      "status": {
+        "pending": "Pending"
+      }
+    }
+  },
+  "sales": {
+    "sales": {
+      "kinds": {
+        "invoiceNewLabel": "New invoice"
+      }
+    },
+    "salesList": {
+      "stats": {
+        "income": "Income",
+        "withoutVatVat": "Excluding VAT · output VAT {{eUR}}",
+        "totalLabel": "Total invoiced",
+        "totalDetail": "{{invoices}} · with VAT and withholding",
+        "paidLabel": "Collected",
+        "pendingLabel": "Outstanding",
+        "pendingDetail": "{{eUR}} overdue",
+        "pendingDetail2": "{{invoices}} not yet due"
+      },
+      "invoices": {
+        "invoice": "1 invoice",
+        "invoices": "{{n}} invoices"
+      }
+    },
+    "selection": {
+      "countFeminine_one": "{{count}} selected",
+      "countFeminine_other": "{{count}} selected",
+      "countMasculine_one": "{{count}} selected",
+      "countMasculine_other": "{{count}} selected"
+    },
+    "invoiceSettings": {
+      "invoiceSettingsPage": {
+        "templateInvoice": "Invoice template"
+      },
+      "templates": {
+        "classicLabel": "Classic",
+        "classicTraditionalLabel": "Classic Traditional",
+        "modernLabel": "Modern",
+        "modernTraditionalLabel": "Modern Traditional",
+        "elegantLabel": "Elegant",
+        "elegantTraditionalLabel": "Elegant Traditional",
+        "avantGardeLabel": "Avant-garde"
+      }
+    },
+    "documentLook": {
+      "lookFields": {
+        "template": "Template",
+        "label": "Font",
+        "label2": "Text color",
+        "lines": "Line color",
+        "label3": "Background color",
+        "preview": "Preview",
+        "action": "Reset"
+      }
+    }
+  },
+  "settings": {
+    "taxSettings": {
+      "taxSettingsPage": {
+        "regime": "Tax regime",
+        "changeType": "You are <span>{{value}}</span> in Spain. <action>Change your type of business</action>",
+        "region": "Tax region",
+        "method": "Income tax method",
+        "regimeVat": "VAT regime",
+        "activities": "Business activities",
+        "selfEmployed": "self-employed",
+        "company": "a company"
+      },
+      "activitiesTable": {
+        "message": "Sort them from highest to lowest turnover: the first one is your main activity.",
+        "activities": "If you don't know which activities you are registered for, check the form 036 or 037 you filed.",
+        "incomeExpenses": "cuentalibre assigns all income and expenses to the main activity.",
+        "message2": "Order",
+        "type": "Type",
+        "message3": "Activity code"
+      }
+    },
+    "settings": {
+      "regions": {
+        "peninsulaLabel": "Spain - Mainland and Balearic Islands"
+      },
+      "incomeTaxMethods": {
+        "simplifiedLabel": "Simplified direct assessment"
+      },
+      "vatRegimes": {
+        "generalLabel": "General regime"
+      }
+    }
+  },
+  "installments": {
+    "title": "Income tax installments · {{year}}",
+    "method": "How you pay form 130",
+    "filed": "I file it every quarter",
+    "exemptOption": "I don't have to file it",
+    "exemptIf": "Either of these two cases exempts you from form 130 in {{year}}:",
+    "exemptRefund": "In {{reference}} you invoiced less than €85,000 (if you started that year, what you would have invoiced over the full year) and the net tax due on that year's return (box 0610) was negative by at least what you paid in that year's forms 130.",
+    "exemptWithheld": "You are a professional and at least 70% of your {{previous}} income came from invoices with withholding.",
+    "turnover": "Did you invoice €250,000 or more in {{reference}}?",
+    "no": "No (19%)",
+    "yes": "Yes (20%)"
   }
 }
