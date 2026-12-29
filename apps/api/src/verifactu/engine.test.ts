@@ -795,7 +795,7 @@ it.each(["cloud", "self"] as const)(
 );
 
 it("suspends an activated business on an AEAT denial until its certificate is replaced", async () => {
-  const { status, changeActivation } = await import("./activation");
+  const { status, changeActivation, issuance } = await import("./activation");
   const a = await setup({ active: false });
   const authority = a.cloud;
   authority.declaration = async () => null;
@@ -812,22 +812,23 @@ it("suspends an activated business on an AEAT denial until its certificate is re
       [],
     );
   };
-  expect(await state()).toMatchObject({ state: "inactive", declared: false, ready: false });
+  expect(await state()).toMatchObject({ state: "inactive", reason: "declaration" });
   await expect(change("activate")).rejects.toThrow("authorization");
   authority.declaration = async () => a.declaration;
   authority.certificate = async () => null;
-  expect(await state()).toMatchObject({ declared: true, ready: false });
+  expect(await state()).toMatchObject({ reason: "certificate" });
   await expect(change("activate")).rejects.toThrow("authorization");
   authority.certificate = async () => a.certificate;
   // Installing the certificate alone never starts submissions
-  expect(await state()).toMatchObject({ state: "inactive", ready: true });
+  expect(await state()).toMatchObject({ state: "inactive", reason: "activation" });
   await change("activate");
-  expect((await state()).state).toBe("active");
+  expect(await state()).toMatchObject({ state: "active", reason: null });
   await applyCommands(db, { ...a.scope, authority }, [{ type: "issue", data: document(a.buyer.id) }]);
   await expect(change("exit")).rejects.toMatchObject({ code: "verifactu_pending" });
   a.send.mockResolvedValueOnce(fault.replace("Invalid header", "[4112]"));
   expect(await dispatch(db, a.id, authority)).toBe("suspended");
-  expect(await state()).toMatchObject({ state: "suspended", ready: false });
+  expect(await state()).toMatchObject({ state: "suspended", reason: "rejected" });
+  expect(await issuance(db, a.id, authority)).toEqual({ allowed: false, verifactu: false, reason: "rejected" });
   await expect(change("activate")).rejects.toThrow("authorization");
   await a.ready();
   expect(await dispatch(db, a.id, authority)).toBe("suspended");
@@ -837,6 +838,10 @@ it("suspends an activated business on an AEAT denial until its certificate is re
   a.send.mockResolvedValueOnce(consultation((await a.chain())[0]!.data));
   expect(await dispatch(db, a.id, authority)).toBe("answered");
   expect(a.send.mock.calls[1]![0]).toContain("ConsultaFactuSistemaFacturacion");
+  // A business that activated with one NIF can't go on with another
+  const businessProfile = { ...ISSUER_PROFILE, taxId: "12345678Z" };
+  await applyCommands(db, a.scope, [{ type: "saveSettings", section: "businessProfile", data: businessProfile }]);
+  expect(await state()).toMatchObject({ state: "suspended", reason: "issuer" });
 });
 
 it("keeps the exit date and incident in a single voluntary submission header", async () => {
@@ -881,7 +886,11 @@ it("enforces the session, origin, tenant and saved identity on local activation 
     { type: "saveSettings", section: "businessProfile", data: { ...ISSUER_PROFILE, lastName: "Otro" } },
   ]);
   expect((await read()).state).toBe("suspended");
-  expect(await (await user.request("/v1/verifactu/issuance")).json()).toEqual({ allowed: false, verifactu: false });
+  expect(await (await user.request("/v1/verifactu/issuance")).json()).toEqual({
+    allowed: false,
+    verifactu: false,
+    reason: "activation",
+  });
 });
 
 it("checks issuer identity with production VNifV2 only and refuses unidentified issuers", async () => {

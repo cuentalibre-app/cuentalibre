@@ -312,10 +312,13 @@ try {
       rowActions: await rowActions(page),
       links: read.links,
     };
-    // A period that shows the same as the page without it adds nothing
+    // A period that shows nothing new over the page without it adds nothing
     const same = (other: Screen) =>
-      JSON.stringify([other.title, other.actions, other.sections]) ===
-      JSON.stringify([screen.title, screen.actions, screen.sections]);
+      JSON.stringify([other.title, other.actions]) === JSON.stringify([screen.title, screen.actions]) &&
+      screen.sections.every(({ title, items }) => {
+        const known = other.sections.find((section) => section.title === title)?.items;
+        return known && items.every((item) => known.includes(item));
+      });
     if (!screens.some(same)) screens.push(screen);
     queue.push(...read.links);
   }

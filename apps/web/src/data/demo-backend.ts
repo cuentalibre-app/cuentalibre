@@ -1,5 +1,3 @@
-import { verifactuIdentity } from "@cuentalibre/core";
-import type { ActivationStatus, ActivationAction } from "@cuentalibre/contracts";
 import { normalizeTaxId, viesNumber, viesVatNumber } from "@cuentalibre/core";
 import type { ViesCheck, ViesCheckRequest } from "@cuentalibre/contracts";
 import { initialClients, initialSuppliers } from "@/mocks/contacts";
@@ -9,6 +7,7 @@ import { sampleInvoicePdf, sampleTicketPdf } from "@/mocks/sample-pdfs";
 import { initialPaymentMethods, initialProfile } from "@/mocks/settings";
 import { ApiError } from "./api";
 import type { Backend } from "./backend";
+import { demoVerifactu } from "./demo-verifactu";
 
 /*
  * The backend of the demo: data lives only in memory and every change is
@@ -16,12 +15,9 @@ import type { Backend } from "./backend";
  * as the app does and say they need an account when used, or leave them out.
  */
 export const demoBackend = {
-  send: () => Promise.resolve(),
   fileUrl: sampleFileUrl,
   checkVies: demoViesCheck,
-  activation: demoActivation,
-  // Issuing asks for confirmation once VERI*FACTU is activated in the demo's settings
-  canIssue: () => Promise.resolve({ allowed: true, verifactu: demoState === "active" }),
+  ...demoVerifactu,
 } satisfies Backend;
 
 /**
@@ -80,23 +76,4 @@ function samplePdf(recordId: string): Uint8Array | undefined {
   const method = initialPaymentMethods.find((m) => m.id === expense.payment?.paymentMethodId);
   const payee = supplierOf(expense.supplierId) ?? expense.otherPayee;
   return sampleTicketPdf(expense, { payee, paidWith: method?.name }, method?.id === "bank1" ? BANK : undefined);
-}
-
-let demoState: ActivationStatus["state"] = "inactive";
-async function demoActivation(input?: ActivationAction): Promise<ActivationStatus> {
-  const { settingsStore } = await import("@/features/settings/settings-store");
-  const { profile, tax } = settingsStore.get();
-  if (input) demoState = input.action === "activate" ? "active" : "inactive";
-  return {
-    organizationId: "demo",
-    issuer: verifactuIdentity(profile),
-    region: tax.region,
-    revision: null,
-    state: demoState,
-    ready: demoState === "inactive",
-    declared: true,
-    exit: null,
-    notified: false,
-    test: true,
-  };
 }
