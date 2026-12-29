@@ -455,7 +455,7 @@ Dirección: /configuracion/impuestos
 
 - Botones de arriba: «Volver a configuración»; «Guardar cambios».
 - Régimen fiscal: «Cambiar el tipo de empresa», Región fiscal, Método de estimación de IRPF (ayuda: Decide cómo se calcula el rendimiento de tu actividad en los modelos 130 y 100.), Régimen de IVA.
-- Pagos a cuenta del IRPF: Cómo pagas el 130 (ayuda: Si no lo tienes claro, déjalo así: es lo habitual. Cámbialo solo si estás exento o si has pedido a Hacienda que te lo cobre.).
+- Pagos a cuenta del IRPF: Cómo pagas el 130 (ayuda: Lo habitual es «Lo presento cada trimestre»: si tienes dudas, elige esa. Las otras dos son para quien está exento o ha pedido a Hacienda que se lo cobre.).
 - Actividades económicas: «Añadir actividad».
 - Valores por defecto en facturas: IVA de las líneas nuevas, Retención de IRPF (ayuda: Si el cliente tiene una retención en su ficha, se usa la suya.).
 - Cuota de autónomos: Cuota mensual (RETA) (ayuda: Se propone al registrar la cuota como gasto y se muestra en el calendario fiscal. Al año: 3.528,00 €.).
