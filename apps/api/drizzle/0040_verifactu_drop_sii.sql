@@ -1,1 +1,0 @@
-ALTER TABLE "verifactu_activation" DROP COLUMN "sii";
