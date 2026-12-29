@@ -125,11 +125,11 @@ async function capture(shot: Shot, theme: "light" | "dark", language: "es" | "en
   return { file: `${shot.name}-${theme}.webp`, data: Buffer.from(webp, "base64") };
 }
 
-/** The drawing for the changelog: light behind and a dark phone in front, as in the window's light theme. */
+/** The drawing for the changelog, as in the window's light theme. */
 async function changelogPicture() {
   const captures = await Promise.all(
     SHOTS.map(async (shot) => {
-      const { data } = await capture(shot, shot.place === "phone" ? "dark" : "light", "en");
+      const { data } = await capture(shot, "light", "en");
       return [shot.place, `data:image/webp;base64,${data.toString("base64")}`] as const;
     }),
   );

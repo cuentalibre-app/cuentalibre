@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { Dialog, DialogContent, DialogTitle } from "@cuentalibre/ui/components/dialog";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { SITE_URL } from "@/components/legal-links";
@@ -15,7 +15,6 @@ const CHANGELOG_URL = `${SITE_URL || "https://cuentalibre.es"}/changelog`;
 export function AnnouncementDialog() {
   const { t } = useTranslation();
   const open = useAnnouncementOpen();
-  const done = useRef<HTMLButtonElement>(null);
   const { version } = ANNOUNCEMENT;
 
   useEffect(() => showNewAnnouncement(), []);
@@ -25,40 +24,28 @@ export function AnnouncementDialog() {
       <DialogContent
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
+          // The window itself, so no control opens with a focus ring
           event.preventDefault();
-          done.current?.focus({ preventScroll: true });
+          (event.currentTarget as HTMLElement).focus({ preventScroll: true });
         }}
-        className="gap-0 p-0 sm:max-w-xl sm:pt-0 lg:max-w-[69rem] lg:flex-row lg:overflow-hidden"
+        className="gap-0 p-0 sm:max-w-xl sm:pt-0 lg:max-w-[69rem] lg:flex-row-reverse lg:overflow-hidden"
       >
-        <Stage shots={ANNOUNCEMENT.shots} className="lg:order-last" />
-        <div className="flex flex-col px-6 pt-5 pb-6 *:shrink-0 lg:w-[30rem] lg:overflow-y-auto lg:px-10 lg:py-9">
-          <DialogTitle className="flex min-h-0 flex-col pr-0">
-            <span className="flex items-center gap-2.5 font-brand text-lg font-semibold">
-              <LogoMark className="h-5" />
-              cuentalibre
-            </span>
-            <span className="sr-only">{t("announcements.title", { version })}</span>
-            <span
-              aria-hidden="true"
-              className="mt-2 -ml-1 text-[5rem] leading-none tracking-[-0.045em] lg:text-[7.5rem] lg:[@media(height<48rem)]:text-[5rem]"
-            >
-              {version}
-            </span>
-          </DialogTitle>
+        <Stage shots={ANNOUNCEMENT.shots} />
+        <div className="flex flex-col px-6 pt-5 pb-6 *:shrink-0 lg:w-[30rem] lg:overflow-y-auto lg:px-10 lg:py-9 lg:[@media(height<42rem)]:py-6">
+          <span className="mb-4 flex items-baseline gap-2.5 font-brand text-lg font-semibold">
+            <LogoMark className="h-5" />
+            cuentalibre
+          </span>
+          <DialogTitle className="min-h-0 pr-0 text-2xl">{t("announcements.title", { version })}</DialogTitle>
           <News />
-          <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row">
-            <Button ref={done} onClick={closeAnnouncement}>
-              {t("announcements.done")}
-            </Button>
-            <a
-              href={CHANGELOG_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(buttonVariants({ variant: "secondary" }))}
-            >
-              {t("announcements.changelog")}
-            </a>
-          </div>
+          <a
+            href={CHANGELOG_URL}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(buttonVariants({ variant: "secondary" }), "mt-6 sm:self-start")}
+          >
+            {t("announcements.changelog")}
+          </a>
         </div>
       </DialogContent>
     </Dialog>
@@ -95,7 +82,7 @@ export function Stage({ shots, className }: { shots: Announcement["shots"]; clas
     <div
       aria-hidden="true"
       className={cn(
-        "relative h-64 overflow-hidden rounded-t-3xl bg-primary-soft perspective-[1600px] sm:h-72 lg:h-auto lg:flex-1 lg:rounded-l-none lg:rounded-r-3xl",
+        "relative h-64 overflow-hidden rounded-t-3xl perspective-[1600px] max-lg:mask-b-from-70% sm:h-72 lg:h-auto lg:flex-1 lg:rounded-l-none lg:rounded-r-3xl",
         className,
       )}
     >
@@ -113,9 +100,8 @@ export function Stage({ shots, className }: { shots: Announcement["shots"]; clas
           "hidden rotate-x-4 -rotate-y-14 rotate-z-1 lg:-bottom-20 lg:left-14 lg:block lg:w-[31rem] starting:rotate-y-0",
         )}
       />
-      {/* The other theme, so it stands out from the ones behind */}
       <Capture
-        shot={{ light: phone.dark, dark: phone.light }}
+        shot={phone}
         className={cn(
           panel,
           "top-28 right-[7%] w-32 rotate-x-4 -rotate-y-14 rotate-z-1 rounded-2xl sm:w-40 lg:top-auto lg:right-9 lg:-bottom-10 lg:w-60 starting:rotate-y-0",

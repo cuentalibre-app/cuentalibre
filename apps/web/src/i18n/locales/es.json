@@ -345,7 +345,6 @@
   },
   "announcements": {
     "title": "Novedades de la {{version}}",
-    "done": "Entendido",
     "changelog": "Ver todos los cambios",
     "heading": "Nueva versión",
     "remove": "Quitar aviso"

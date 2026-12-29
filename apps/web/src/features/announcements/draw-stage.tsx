@@ -12,7 +12,7 @@ export function drawStage(shots: Record<"back" | "middle" | "phone", string>) {
   createRoot(cover).render(
     <Stage
       shots={{ back: same(shots.back), middle: same(shots.middle), phone: same(shots.phone) }}
-      className="lg:rounded-none"
+      className="bg-primary-soft lg:rounded-none"
     />,
   );
   return ANNOUNCEMENT.version;
