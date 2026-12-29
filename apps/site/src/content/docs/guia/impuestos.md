@@ -30,7 +30,7 @@ Para ver el anual, elige el año entero en el selector de periodo.
 
 ## Pagos a cuenta del IRPF desde 2027
 
-Cada trimestre adelantas parte de tu IRPF con el modelo 130. Hasta 2026 es el 20 % de lo que llevas ganado en el año. Desde 2027 es el **19 %** si dos años antes facturaste menos de 250.000 € o no tenías actividad, y el 20 % en otro caso. cuentalibre mira tus facturas de ese año; si no las tienes en la aplicación, indícalo en **Configuración › Impuestos**, en **Pagos a cuenta del IRPF**.
+Cada trimestre adelantas parte de tu IRPF con el modelo 130. Hasta 2026 es el 20 % de lo que llevas ganado en el año. Desde 2027 es el **19 %** si dos años antes facturaste menos de 250.000 € o no tenías actividad, y el 20 % en otro caso. cuentalibre lo calcula con tus facturas de ese año. Si no las tiene desde el primer trimestre, o suman 250.000 € o más, te lo pregunta en **Configuración › Impuestos**, en **Pagos a cuenta del IRPF**; si no contestas, usa las facturas que tenga.
 
 Ahí también eliges, para cada año, cómo lo pagas:
 
