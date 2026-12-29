@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from "@cuentalibre/ui/components/d
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { SITE_URL } from "@/components/legal-links";
 import { LogoMark } from "@/components/logo";
+import type { Language } from "@/i18n";
 import { ANNOUNCEMENT, type Shot } from "./announcements";
 import { closeAnnouncement, showNewAnnouncement, useAnnouncementOpen } from "./announcement-store";
 
@@ -12,10 +13,11 @@ const CHANGELOG_URL = `${SITE_URL || "https://cuentalibre.es"}/changelog`;
 
 /** What's new in the latest announced version. Closing it leaves it among the notices. */
 export function AnnouncementDialog() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const open = useAnnouncementOpen();
   const done = useRef<HTMLButtonElement>(null);
-  const { version, items } = ANNOUNCEMENT;
+  const { version } = ANNOUNCEMENT;
+  const items = ANNOUNCEMENT.items.map((item) => item[i18n.language as Language]);
 
   useEffect(() => showNewAnnouncement(), []);
 

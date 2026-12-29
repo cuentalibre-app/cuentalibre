@@ -17,7 +17,7 @@ The maintainer decides whether a version is announced, whatever its number. Coll
 2. **Choose up to six**, most useful first: what someone self-employed can do now, or a tax rule that changes what they pay or file. Leave out internal work, dependencies and small fixes. If nothing is left, suggest no announcement.
 3. **Ask the maintainer** whether to announce it, with that list. Go on only if they say yes.
 4. **Check each one against the code**, not just its PR: rates, amounts, dates, conditions, and whether it works on phones and on Cloud. If it can't be confirmed, leave it out.
-5. **Write the texts** in `items` of `apps/web/src/features/announcements/announcements.ts`, replacing the previous ones. `title`: what it is, in a few words. `detail`: one short sentence with the useful fact. Plain Spanish, no jargon or sales talk, no paid plans, no commercial accounting software.
+5. **Write the texts** in `items` of `apps/web/src/features/announcements/announcements.ts`, replacing the previous ones, in every published language (`LANGUAGES`). `title`: what it is, in a few words. `detail`: one short sentence with the useful fact. Plain language, no jargon or sales talk, no paid plans, no commercial accounting software.
 6. **Set `version`** in the same file, always in full (`1.7.0`). A new `version` makes the window pop up again for everyone.
 7. **Take the captures.** Set `SHOTS` in `apps/web/scripts/announcement-shots.ts` to two computer screens and one phone screen where the news are seen, run `pnpm --filter @cuentalibre/web announcement-shots`, and update the imports in `announcements.ts`.
 8. **Look at it** in the app, signed in, at `/?novedades` (development and staging): desktop and phone, light and dark. The demo has no announcement.
