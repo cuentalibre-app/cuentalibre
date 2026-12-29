@@ -613,6 +613,17 @@ export function hasHighTurnover(books: Pick<TaxBooks, "sales">, year: number, se
   return sumBy(sales, (s) => sumBases(s.vatBreakdown)) >= HIGH_TURNOVER;
 }
 
+/**
+ * Whether to ask for that turnover: the books settle it only when they cover the reference year from
+ * its first quarter (a later start may miss invoices, and counts as a full year) and stay below the
+ * limit (farming income, which they don't tell apart, is left out of it). An answer stays editable.
+ */
+export function asksHighTurnover(books: Pick<TaxBooks, "sales">, year: number, setup?: InstallmentSetup): boolean {
+  if (setup?.highTurnover !== undefined) return true;
+  const secondQuarter = `${installmentReferenceYear(year)}-04-01`;
+  return !books.sales.some((s) => s.date < secondQuarter) || hasHighTurnover(books, year);
+}
+
 interface IncomeTotals {
   income: Cents;
   expenses: Cents;
