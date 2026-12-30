@@ -44,7 +44,7 @@ Los borradores, los presupuestos y los albaranes se crean y se cambian librement
 | `lines`                          | lista de [líneas](/docs/api/ventas#líneas)                  | Obligatorio.                                                                                                                                         |
 | `supplies`                       | céntimos                                                    | Suplidos: gastos pagados en nombre del cliente, fuera de la base imponible.                                                                          |
 | `payments`                       | lista de [pagos](/docs/api/ventas#pagos)                    | Cobros, del más antiguo al más reciente. Solo las facturas tienen cobros.                                                                            |
-| `status`                         | texto                                                       | Obligatorio. Facturas y borradores: `pending` o `paid`. Presupuestos y albaranes: `created`, `sent`, `accepted`, `rejected` o `invoiced`.            |
+| `status`                         | texto                                                       | Obligatorio. Facturas y borradores: `pending` o `paid`; una factura anulada, `voided` (solo lectura). Presupuestos y albaranes: `created`, `sent`, `accepted`, `rejected` o `invoiced`.            |
 | `publicNotes`                    | texto                                                       | Obligatorio (puede ir vacío). Se imprime en el documento.                                                                                            |
 | `noteBlocks` | lista opcional | Copias de notas en orden de impresión, antes de `publicNotes`. Cada una contiene `id` de plantilla (único en el documento), `title` y `text`. Solo se imprime el texto. Añade `fromClient: true` a las predeterminadas sin editar para sustituirlas al cambiar de cliente. La API no añade notas automáticamente. |
 | `privateNotes`                   | texto                                                       | Obligatorio (puede ir vacío). Solo se ve en cuentalibre.                                                                                             |
@@ -141,7 +141,7 @@ Si es un agente quien emite, haz que te enseñe antes el borrador.
 
 ## Editar una factura emitida
 
-Una factura emitida se puede editar con `PATCH` y borrar con `DELETE` mientras su **trimestre esté abierto**.
+Una factura emitida sin registro VERI*FACTU se puede editar con `PATCH` y borrar con `DELETE` mientras su **trimestre esté abierto**.
 
 Al editarla se recalculan sus totales y, si cambias el cliente, sus datos fiscales. Lo que no cambia nunca es su sitio en la numeración: `kind`, `number`, `series`, `seriesId` y `rectifiesId` (`400`). La fecha puede moverse, pero sin salir del año (que forma parte del número), sin entrar en un trimestre cerrado y sin quedar desordenada respecto a las otras facturas de la serie (`409 date_out_of_order`). Al borrar una factura, su número queda libre para la siguiente.
 
@@ -152,3 +152,37 @@ Con el trimestre cerrado responde `409 quarter_closed`, y la factura admite camb
 Emite otra factura con `"series": "rectifying"`, `rectifiesId` con el id de la original y las líneas que corrigen (con cantidades negativas para restar). Se numera en la serie rectificativa (`R-2026-0001`). Las devoluciones se apuntan como cobros negativos.
 
 Una factura puede tener varias rectificativas por diferencias (una devolución parcial, un descuento posterior…), pero entre todas no pueden dejarla por debajo de cero en ningún tipo de IVA, ni en base ni en cuota (`409 rectified_past_zero`): como mucho se rectifica lo que queda, la original más sus rectificativas anteriores. Las rectificativas siempre indican la original, nunca otra rectificativa; para deshacer una, emite otra rectificativa de la original con sus líneas en sentido contrario.
+
+## Registros VERI*FACTU
+
+Si el negocio tiene [VERI*FACTU activo](/docs/api/ajustes#activación-de-verifactu), cada factura emitida genera un registro. Entonces, el campo de solo lectura `verifactu` aparece también en el espacio de trabajo y en la sincronización. La emisión termina al guardar la factura y su registro. El envío a la AEAT se procesa aparte.
+
+- `status` puede ser `pending`, `accepted`, `warnings` (aceptada con errores), `rejected` o `voided` (factura anulada). Es independiente del cobro.
+- `revision` empieza en 0. `generatedAt` indica cuándo se generó el registro. `qrUrl` es el enlace al servicio de cotejo de la AEAT que codifica el QR de la factura. Se fija al emitir y no cambia con las subsanaciones. Si existen, `code`, `description` y `csv` contienen la respuesta y el código seguro de verificación.
+- `pause` distingue una comprobación en curso (`reconciling`), la falta de autorización (`authorization`, cuyo motivo está en [`GET /v1/verifactu/issuance`](/docs/api/ajustes#activación-de-verifactu)) y un problema del envío completo (`fault`), que se reintenta automáticamente. Un duplicado pendiente de comprobar sigue como `pending`. No vuelvas a emitir la factura. Si la AEAT ya tenía otra factura con el mismo número y la misma fecha, por ejemplo de otro programa, acaba como `rejected` con el código `3000` y se puede anular (`target: "void"`).
+- Si `hasResponse` es verdadero, `GET /v1/sales-documents/{id}/verifactu-responses` descarga las respuestas en JSON, con `revision`, `receivedAt` y `xml`. Cada respuesta conserva la cabecera del lote y omite las líneas de otras facturas. Sin respuestas devuelve `404`.
+
+Una factura con registro conserva sus datos fiscales y su número incluso con el trimestre abierto. Si el error está en el registro y aparece `correction`, puedes enviar una subsanación con `POST /v1/commands`. Usa el identificador de la factura y la última revisión. Para `target: "recipient"`, indica el NIF y el nombre del cliente; también sustituyen el nombre y el NIF de `issued.client`, para que la factura y el registro coincidan. Si el cliente es extranjero, `correction` incluye `other`, con el país y el tipo de identificación (`02`, NIF-IVA; `04`, documento de su país). La subsanación los conserva: solo cambian el número y el nombre.
+
+```json
+{
+  "commands": [
+    {
+      "type": "correctVerifactu",
+      "id": "08b28d78-1be5-4c0d-a205-d685cd34ad2e",
+      "revision": 0,
+      "changes": { "recipient": { "taxId": "B12345674", "name": "Estudio Norte SL" } }
+    }
+  ]
+}
+```
+
+Para `target: "issuer"`, envía solo `changes: { "issuerName": "Nombre fiscal" }`. El NIF del emisor identifica la cadena y no se puede cambiar. Se añade un registro y se conserva la factura.
+
+Para `target: "resend"`, envía `changes: { "resend": true }`. Aparece cuando el error no está en los datos, por ejemplo si el registro llegó tarde a la AEAT (`2004`). Se añade un registro con los mismos datos y la hora actual, y la factura no cambia.
+
+Para `target: "void"`, envía `changes: { "void": true }`. Aparece con el código `3000`: la AEAT tiene otra factura tuya con el mismo número y la misma fecha. La factura pasa a `status: "voided"`, conserva su número y deja de contar en ingresos, impuestos y totales. Se añade un registro de anulación, que no afecta a la otra factura. No se puede deshacer. Antes hay que quitar sus cobros (`409 invoice_collected`) y el trimestre tiene que estar abierto (`409 quarter_closed`). Una factura anulada no admite cobros ni rectificativas. Si la venta es distinta de la que ya consta en la AEAT, emite después otra factura en una serie propia.
+
+Si la respuesta tiene un error y no aparece `correction`, no se puede resolver con una subsanación desde la API. Si hay que corregir la propia factura, consulta [Rectificar una factura](#rectificar-una-factura).
+
+La API devuelve `400 verifactu_correction` si la modificación no corresponde al error, `409 verifactu_stale` si falta el registro, está pendiente o ha cambiado la revisión, y `403 verifactu_unauthorized` si falta autorización.

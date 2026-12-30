@@ -16,6 +16,14 @@ const BREVO_VARIABLES = ["BREVO_API_KEY", "BREVO_NEWS_LIST_ID", "BREVO_WEBHOOK_T
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    VERIFACTU_CERTIFICATE_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9+\/]{43}=$/)
+      .optional(),
+    VERIFACTU_ENV: z.enum(["test", "production"]).default("production"),
+    VERIFACTU_PRODUCER_NAME: z.string().trim().optional(),
+    VERIFACTU_PRODUCER_NIF: z.string().trim().optional(),
+    VERIFACTU_PRODUCER_ADDRESS: z.string().trim().optional(),
     PORT: z.coerce.number().int().positive().default(3000),
     DATABASE_URL: z.url().default(devDatabaseUrl),
     /** Signs sessions and cookies. Generate one with `openssl rand -base64 32`. */
@@ -193,11 +201,17 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   const replaced = REPLACED_AI_VARIABLES.filter((name) => source[name]);
   if (replaced.length > 0) {
     // A warning, not a refusal: the books keep working while AI is off
-    console.warn(`${replaced.join(", ")} no longer apply: set AI_MODEL, AI_API_KEY and AI_BASE_URL, one model for both.`);
+    console.warn(
+      `${replaced.join(", ")} no longer apply: set AI_MODEL, AI_API_KEY and AI_BASE_URL, one model for both.`,
+    );
   }
   const publicUrl = source.PUBLIC_URL?.replace(/\/$/, "") || undefined;
   return envSchema.parse({
-    ...source,
+    ...Object.fromEntries(
+      Object.keys(source)
+        .filter((key) => source.STRIPE_SECRET_KEY || !key.startsWith("VERIFACTU_PRODUCER_"))
+        .map((key) => [key, source[key]]),
+    ),
     BETTER_AUTH_URL: source.BETTER_AUTH_URL || publicUrl,
     WEB_ORIGIN: source.WEB_ORIGIN || publicUrl,
   });

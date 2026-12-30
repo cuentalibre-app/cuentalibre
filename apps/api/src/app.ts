@@ -1,3 +1,5 @@
+import { declarationRoutes } from "./routes/declarations";
+import { activationRoutes } from "./routes/activation";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
@@ -27,6 +29,10 @@ import { newsletterRoutes } from "./routes/newsletter";
 import { purchaseRoutes } from "./routes/purchases";
 import { syncRoutes } from "./routes/sync";
 import type { FileStorage } from "./storage";
+import type { Authority } from "./verifactu/authority";
+import { certificateConfig } from "./verifactu/certificate";
+import { certificateRoutes } from "./routes/certificate";
+import { verifactuRoutes } from "./routes/verifactu";
 import { viesRoutes } from "./routes/vies";
 import { viesService, type Vies } from "./vies";
 import { serveWeb } from "./web";
@@ -50,6 +56,7 @@ interface Deps {
   newsletter?: Newsletter | null;
   /** VIES's service unless given, as tests do. */
   vies?: Vies;
+  authority?: Authority | null;
 }
 
 /**
@@ -68,6 +75,7 @@ export function createApp({
   chat = null,
   newsletter = null,
   vies = viesService(),
+  authority = null,
 }: Deps) {
   const app = new OpenAPIHono<AppEnv>({
     defaultHook: (result, c) => {
@@ -102,6 +110,7 @@ export function createApp({
     c.set("billing", billing);
     c.set("newsletter", newsletter);
     c.set("vies", vies);
+    c.set("authority", authority);
     c.set("ai", ai);
     c.set("chat", chat);
     c.set("aiLimits", {
@@ -136,11 +145,13 @@ export function createApp({
   });
 
   // Not basePath(): OpenAPIHono's copy of the app drops the notFound handler.
+  const certificates = certificateConfig(env);
   const routes = app
     .route(
       "/v1",
       metaRoutes(
         {
+          ...(certificates && { certificates: true as const }),
           google: hasGoogleSignIn(env),
           email: Boolean(mailer),
           billing: Boolean(billing),
@@ -155,12 +166,20 @@ export function createApp({
     .route("/v1", syncRoutes)
     .route("/v1", contactRoutes)
     .route("/v1", viesRoutes)
+    .route("/v1", verifactuRoutes)
     .route("/v1", recordRoutes)
     .route("/v1", purchaseRoutes)
     .route("/v1", fileRoutes)
     .route("/v1", emailRoutes)
     .route("/v1", helpChatRoutes)
     .route("/v1", apiKeyRoutes(auth));
+
+  routes.route(
+    "/v1",
+    declarationRoutes(env, !!billing || !!env.STRIPE_SECRET_KEY || authority?.deployment === "cloud"),
+  );
+  if (authority) routes.route("/v1", activationRoutes(env.WEB_ORIGIN));
+  if (certificates) routes.route("/v1", certificateRoutes(certificates, env.WEB_ORIGIN));
   if (billing) routes.route("/v1", billingRoutes(billing, env.WEB_ORIGIN, accountMailer));
   if (newsletter) routes.route("/v1", newsletterRoutes(newsletter));
   routes.openAPIRegistry.registerComponent("securitySchemes", "apiKey", {

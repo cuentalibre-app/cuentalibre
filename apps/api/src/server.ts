@@ -10,6 +10,11 @@ import { createAccountMailer, createMailer } from "./email/mailer";
 import { emailHandler } from "./email/messages";
 import { loadEnv } from "./env";
 import { handleUncaughtErrors, startErrorReporting, stopErrorReporting } from "./error-reporting";
+import type { Authority } from "./verifactu/authority";
+import { certificateConfig, issuerCertificates } from "./verifactu/certificate";
+import { currentDeclaration } from "./verifactu/declarations";
+import { startReminders } from "./verifactu/reminders";
+import { deliveryHandler } from "./verifactu/worker";
 import { startWorker } from "./outbox/worker";
 import { createNewsletter } from "./newsletter";
 import { createStorage } from "./storage";
@@ -24,7 +29,16 @@ const accountMailer = createAccountMailer(env);
 const billing = createBilling(env);
 const chatProvider = createChatProvider(env);
 const newsletter = createNewsletter(env);
+const certificates = certificateConfig(env);
+const deployment = env.STRIPE_SECRET_KEY ? "cloud" : "selfHosted";
+const authority: Authority | null = certificates && {
+  deployment,
+  environment: certificates.environment,
+  certificate: issuerCertificates(certificates),
+  declaration: (tx) => currentDeclaration(tx, deployment, env),
+};
 const app = createApp({
+  authority,
   db,
   auth: createAuth(db, env, accountMailer, newsletter),
   env,
@@ -41,7 +55,9 @@ const app = createApp({
   },
 });
 
+const stopReminders = certificates && accountMailer ? startReminders(db, accountMailer) : async () => {};
 const stopWorker = startWorker(db, {
+  verifactu: deliveryHandler(db, authority),
   email: emailHandler(db, storage, mailer),
 });
 
@@ -66,7 +82,10 @@ const server = serve(
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () =>
     server.close(
-      () => void Promise.all([stopWorker(), stopRetention(), stopErrorReporting()]).then(() => process.exit(0)),
+      () =>
+        void Promise.all([stopWorker(), stopReminders(), stopRetention(), stopErrorReporting()]).then(() =>
+          process.exit(0),
+        ),
     ),
   );
 }

@@ -1,5 +1,6 @@
 import { LateInterest } from "./late-interest";
 import { ClientTypeField, clientTypeLabel } from "@/features/contacts/client-type";
+import { registrationProblem, useIssuance } from "./issuance";
 import { t } from "@/i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,16 +29,17 @@ import {
   type WithholdingKind,
   viesCheckIsCurrent,
 } from "@cuentalibre/core";
-import type {
-  Contact,
-  IncomeType,
-  InvoiceSeries,
-  InvoiceSeriesDefinition,
-  NoteBlock,
-  RentalLocation,
-  SalesDocument,
-  SalesKind,
-  SalesLine,
+import {
+  countsAsInvoice,
+  type Contact,
+  type IncomeType,
+  type InvoiceSeries,
+  type InvoiceSeriesDefinition,
+  type NoteBlock,
+  type RentalLocation,
+  type SalesDocument,
+  type SalesKind,
+  type SalesLine,
 } from "@cuentalibre/contracts";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import {
@@ -126,6 +128,9 @@ import {
 import { SeriesDialog } from "./series-dialog";
 import { canSendEmail } from "@/data/email";
 import { SendDialog, sendWithMailClient } from "./document-dialogs";
+import { RecordDetail } from "./verifactu";
+import { IssueConfirmDialog, type IssueSummary } from "./issue-confirm-dialog";
+import { CensusCheck } from "@/features/contacts/census";
 import { IssuedNotice } from "./issued-notice";
 import { IssuerDialog } from "./issuer-dialog";
 import { IssuerNotice } from "./issuer-notice";
@@ -180,9 +185,10 @@ type AfterSave = "list" | "edit" | "send";
 /**
  * A copy of a rectifying invoice by substitution is a new invoice like the one
  * it issued: its original is already rectified, so it can't be replaced again.
+ * A voided one no longer rectifies it, and its copy takes its place.
  */
 const copiesSubstitution = (base: SalesDocument | undefined, isCopy: boolean, rectify: boolean) =>
-  isCopy && !rectify && base?.kind === "invoice" && base.rectification?.method === "substitution";
+  isCopy && !rectify && base && countsAsInvoice(base) && base.rectification?.method === "substitution";
 
 /**
  * Invoices and drafts keep the series they have; a new one, a rectifying one,
@@ -401,10 +407,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   // Drafts, quotes and delivery notes are not booked, so only invoices belong to a closed quarter
   const locked = issued ? lockedQuarterOf(existing.issuedOn) : null;
   // Issued invoices can be revised while their quarter is open, as they could be deleted
-  const revisable = issued && !locked;
+  const revisable = issued && !locked && !existing.verifactu;
   const readOnly = issued && !revisable;
   // New invoices and drafts are the documents this form issues
   const issuable = (kind === "invoice" && !existing) || kind === "draft";
+  const issuance = useIssuance();
+  /** The invoice about to be issued and sent to the AEAT, and how `save` goes on once confirmed. */
+  const [confirming, setConfirming] = useState<{ summary: IssueSummary; go: () => void } | null>(null);
   const missingIssuer = missingIssuerData(useSettings().profile);
   /** Asking for the issuer's data: to fill it in, or before issuing as `save` was asked to. */
   const [askingIssuer, setAskingIssuer] = useState<{ issue?: { asKind: SalesKind; after: AfterSave } } | null>(null);
@@ -450,7 +459,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   };
   /** Whether another invoice already rectifies this one: then only by differences, as the server checks. */
   const alreadyRectified = (id: string) =>
-    salesStore.all().some((d) => d.kind === "invoice" && d.rectifiesId === id && d.id !== existing?.id);
+    salesStore.all().some((d) => countsAsInvoice(d) && d.rectifiesId === id && d.id !== existing?.id);
   const methods = RECTIFICATION_METHODS.map((o) =>
     o.value === "substitution" && rectified && alreadyRectified(rectified.id) ? { ...o, disabled: true } : o,
   );
@@ -495,7 +504,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
   const rectifiable = salesStore
     .all()
-    .filter((d) => d.kind === "invoice" && d.series === "normal" && d.id !== existing?.id);
+    .filter((d) => countsAsInvoice(d) && d.series === "normal" && d.id !== existing?.id);
   const title = existing
     ? `${config.singular} ${existing.number ?? t("sales.salesForm.title.withoutNumber")}`
     : rectify
@@ -613,8 +622,18 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const latestClientId = useRef(form.clientId);
   latestClientId.current = form.clientId;
 
-  function save(asKind: SalesKind, after: AfterSave = "list", issuerReady = false, viesCheckedFor?: string) {
+  function save(
+    asKind: SalesKind,
+    after: AfterSave = "list",
+    issuerReady = false,
+    viesCheckedFor?: string,
+    confirmed = false,
+  ) {
     if (readOnly || (checkingVies && !viesCheckedFor)) return;
+    if (asKind === "invoice" && !issued && !issuance.allowed) {
+      window.alert(t("activation.blocked"));
+      return;
+    }
     setSavedAs(asKind);
     if (!formErrors.passes(validate(asKind))) return;
     // Shown in a dialog: the form looks fine, so an error under the lines goes unnoticed
@@ -642,6 +661,30 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         // Shown like any other field error; it goes once the operation type changes
         else if (fails) formErrors.passes({ operationType: t("vies.issue.fieldError", { name: client.name }) });
         else latestSave.current(asKind, after, issuerReady, client.id);
+      });
+      return;
+    }
+
+    // A record sent to the AEAT can only be rectified: show what it will say first
+    if (asKind === "invoice" && !issued && issuance.verifactu && !confirmed) {
+      const invoice = {
+        ...form,
+        operationOn: form.operationOn || null,
+        lines: booked(toLines(form.lines), totals.supplies).lines,
+      };
+      const problem = client && registrationProblem(invoice, client, rectified);
+      if (problem) {
+        window.alert(problem);
+        return;
+      }
+      setConfirming({
+        summary: {
+          number: invoiceNumber(asKind)!,
+          issuedOn: form.issuedOn,
+          total: totals.total,
+          client: client && { name: client.name, taxId: client.taxId },
+        },
+        go: () => save(asKind, after, issuerReady, client?.id, true),
       });
       return;
     }
@@ -817,6 +860,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             }
           />
 
+          {issued && <RecordDetail doc={existing} />}
           {locked ? (
             <LockedNotice period={locked} noun={t("purchases.purchaseForm.thisInvoice")} />
           ) : (
@@ -855,6 +899,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
               </DialogContent>
             </Dialog>
           )}
+          {confirming && (
+            <IssueConfirmDialog
+              summary={confirming.summary}
+              onConfirm={confirming.go}
+              onOpenChange={(open) => !open && setConfirming(null)}
+            />
+          )}
           {sending && <SendDialog doc={sending.doc} onOpenChange={(open) => !open && navigate(sending.next)} />}
 
           {source && !existing && (
@@ -874,6 +925,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
           >
             <Section title={infoTitle(config.noun)} index={1}>
               {summaryClient && <ClientSummary client={summaryClient} />}
+              {issuable && client && <CensusCheck contact={client} />}
 
               <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
                 <Field
@@ -897,7 +949,14 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                     >
                       <SelectTrigger {...fieldProps} className="w-full aria-invalid:border-destructive">
                         <span className="min-w-0 flex-1 truncate text-left">
-                          <SelectValue placeholder={config.clientPlaceholder} />
+                          <SelectValue placeholder={config.clientPlaceholder}>
+                            {/* An issued invoice names the client as it froze them; Radix needs undefined to show the item */}
+                            {frozen ? (
+                              <>
+                                {frozen.name} · <span className="tabular-nums">{frozen.taxId}</span>
+                              </>
+                            ) : undefined}
+                          </SelectValue>
                         </span>
                         <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
                       </SelectTrigger>

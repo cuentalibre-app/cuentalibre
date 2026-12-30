@@ -26,6 +26,7 @@ import {
 import { clientOf, documentFileName, documentTotals, KINDS, printedDocument } from "./sales-model";
 import { sampleClient, sampleDocument } from "./sample-document";
 import { salesStore } from "./sales-store";
+import { qrModules, qrRuns } from "./verifactu-qr";
 
 /*
  * PDF export. Loaded on demand (dynamic import) so jsPDF stays out of the main bundle.
@@ -80,6 +81,8 @@ interface Sheet {
   t: PdfLabels;
   f: PdfFormat;
   totals: InvoiceTotals;
+  /** Where the VERI*FACTU code at the top center ends; 0 on a document without one. */
+  qrEnd: number;
   y: number;
 }
 
@@ -109,10 +112,13 @@ function render(stored: SalesDocument, sample?: { client: Contact; options: Prin
     t: pdfLabels(locale.language),
     f: pdfFormat(locale),
     totals: documentTotals(doc),
+    qrEnd: 0,
     y: LEFT,
   };
 
   paintPaper(s);
+  // On a voided invoice the AEAT would answer for the other one with its number
+  s.qrEnd = drawVerifactuQr(s, stored.status === "voided" ? undefined : stored.verifactu?.qrUrl);
   s.y = drawLogo(s);
   HEADERS[s.style.family](s);
   drawLines(s);
@@ -189,6 +195,7 @@ function newPage(s: Sheet) {
 
 /** "Factura", "Factura rectificativa", "Presupuesto"… */
 function kindName({ doc, t }: Sheet) {
+  if (doc.status === "voided") return t.voidedInvoice;
   return doc.series === "rectifying" ? t.rectifyingInvoice : t.kinds[doc.kind];
 }
 
@@ -208,11 +215,45 @@ function operationDate({ doc, options }: Sheet): string | null {
 /** The organization's logo, top left. Returns where the content starts. */
 function drawLogo(s: Sheet): number {
   const { logo } = s.options;
-  if (!logo) return LEFT + 3;
+  if (!logo) return s.qrEnd ? SIDE_TOP : LEFT + 3;
   const image = s.pdf.getImageProperties(logo);
   const { width, height } = fitWithin(image, LOGO_BOX);
   s.pdf.addImage(logo, "PNG", LEFT, 13, width, height);
   return 13 + height + 9;
+}
+
+/** Side of the QR code: Order HAC/1177/2024 asks for 30 to 40 mm. */
+const QR_SIZE = 30;
+/** White around the code, so it scans on any paper color. */
+const QR_MARGIN = 2.5;
+
+/** Beside the code, the header starts level with «QR tributario:». */
+const SIDE_TOP = 12.5;
+/** The columns to the left and right of the code, clear of its white margin. */
+const SIDE_WIDTH = 67;
+const SIDE_RIGHT = RIGHT - SIDE_WIDTH;
+
+/**
+ * The QR code of the invoice's VERI*FACTU record, top center, under «QR tributario:»
+ * and over the «VERI*FACTU» legend at the size of the invoice's text. The AEAT's
+ * specification of the code (section 3) fixes both texts and the place, and lets the
+ * header use the space on either side. Returns where the content below starts, 0 without a code.
+ */
+function drawVerifactuQr(s: Sheet, url: string | undefined): number {
+  if (!url) return 0;
+  const modules = qrModules(url);
+  const module = QR_SIZE / modules.length;
+  const left = (PAGE_WIDTH - QR_SIZE) / 2;
+  const top = 19;
+  write(s, "QR tributario:", PAGE_WIDTH / 2, top - QR_MARGIN - 1, { align: "center" });
+  fill(s, left - QR_MARGIN, top - QR_MARGIN, QR_SIZE + 2 * QR_MARGIN, QR_SIZE + 2 * QR_MARGIN, [255, 255, 255]);
+  s.pdf.setFillColor(0, 0, 0);
+  for (const run of qrRuns(modules))
+    // A hair wider than the module, so no seam shows between runs of adjacent rows
+    s.pdf.rect(left + run.x * module, top + run.y * module, run.length * module, module + 0.01, "F");
+  const legend = top + QR_SIZE + QR_MARGIN + 4;
+  write(s, "VERI*FACTU", PAGE_WIDTH / 2, legend, { bold: true, align: "center" });
+  return legend + 8;
 }
 
 /**
@@ -259,6 +300,15 @@ function issuer(): Party {
   return { ...profile, name: businessName(profile) };
 }
 
+/** Issuer and client side by side, on either side of the code when there is one. Returns where they end. */
+function drawParties(s: Sheet, top: number, heading?: string): number {
+  if (!s.qrEnd) return Math.max(drawParty(s, issuer(), LEFT, top, 80), drawParty(s, s.client, 112, top, 80, heading));
+  return Math.max(
+    drawParty(s, issuer(), LEFT, top, SIDE_WIDTH),
+    drawParty(s, s.client, SIDE_RIGHT, SIDE_TOP, SIDE_WIDTH, heading),
+  );
+}
+
 /** Label and value pairs, e.g. "Número de factura: 2026-0047", that each template lays out its way. */
 function metaRows(s: Sheet, { due = true, short = false } = {}): [string, string][] {
   const { doc, t, f } = s;
@@ -279,8 +329,9 @@ const HEADERS: Record<TemplateStyle["family"], (s: Sheet) => void> = {
   classic(s) {
     const { doc, t, f } = s;
     const top = s.y;
-    write(s, f.date(doc.issuedOn), RIGHT, top + 3, { size: 11, bold: true, align: "right" });
-    let y = top + 8;
+    const datesTop = s.qrEnd ? SIDE_TOP : top;
+    write(s, f.date(doc.issuedOn), RIGHT, datesTop + 3, { size: 11, bold: true, align: "right" });
+    let y = datesTop + 8;
     const operation = operationDate(s);
     if (operation) {
       write(s, `${t.operationDate}: ${f.date(operation)}`, RIGHT, y, { align: "right" });
@@ -288,7 +339,7 @@ const HEADERS: Record<TemplateStyle["family"], (s: Sheet) => void> = {
     }
     const due = dueLabel(s);
     if (due && doc.dueOn) write(s, `${due}: ${f.date(doc.dueOn)}`, RIGHT, y, { align: "right" });
-    s.y = drawParty(s, issuer(), LEFT, top, 110) + 9;
+    s.y = Math.max(drawParty(s, issuer(), LEFT, top, s.qrEnd ? SIDE_WIDTH : 110) + 9, s.qrEnd + 4);
     write(s, kindName(s).toUpperCase(), PAGE_WIDTH / 2, s.y, { size: 18, bold: true, align: "center" });
     s.y += 10;
     if (doc.number) {
@@ -303,9 +354,8 @@ const HEADERS: Record<TemplateStyle["family"], (s: Sheet) => void> = {
 
   /** Issuer and client side by side, then the big title with the number and dates. */
   modern(s) {
-    const top = s.y;
-    const end = Math.max(drawParty(s, issuer(), LEFT, top, 80), drawParty(s, s.client, 112, top, 80));
-    s.y = end + 14;
+    const end = drawParties(s, s.y);
+    s.y = Math.max(end + 14, s.qrEnd + 6);
     write(s, kindName(s).toUpperCase(), LEFT, s.y, { size: 28, bold: true, color: mix(s.ink, s.paper, 0.25) });
     let y = s.y - 7;
     for (const [label, value] of metaRows(s, { due: !s.style.traditional })) {
@@ -316,9 +366,9 @@ const HEADERS: Record<TemplateStyle["family"], (s: Sheet) => void> = {
     s.y = Math.max(s.y + 8, y + 5);
   },
 
-  /** Number and dates under the code, ruled; then the issuer, and the client between two bars. */
+  /** Number and dates, ruled; then the issuer, and the client between two bars. Beside a code, all in two columns. */
   professional(s) {
-    let y = s.y;
+    let y = s.qrEnd ? SIDE_TOP : s.y;
     for (const [label, value] of metaRows(s, { due: !s.style.traditional, short: true })) {
       write(s, `${label}:`, 168, y + 3, { align: "right" });
       write(s, value, RIGHT, y + 3, { align: "right" });
@@ -326,16 +376,18 @@ const HEADERS: Record<TemplateStyle["family"], (s: Sheet) => void> = {
       y += 6.5;
     }
     const top = y + 6;
-    const issuerEnd = drawParty(s, issuer(), LEFT, top + 6, 80);
-    const clientEnd = drawParty(s, s.client, 112, top, 78, s.t.client);
-    line(s, 108, top - 3, 108, clientEnd + 1, 0.9);
+    const bar = s.qrEnd ? SIDE_RIGHT : 108;
+    const issuerEnd = drawParty(s, issuer(), LEFT, s.qrEnd ? s.y : top + 6, s.qrEnd ? SIDE_WIDTH : 80);
+    const clientEnd = drawParty(s, s.client, bar + 4, top, RIGHT - bar - 9, s.t.client);
+    line(s, bar, top - 3, bar, clientEnd + 1, 0.9);
     line(s, RIGHT, top - 3, RIGHT, clientEnd + 1, 0.9);
-    s.y = Math.max(issuerEnd, clientEnd) + 12;
+    s.y = Math.max(issuerEnd + 12, clientEnd + 12, s.qrEnd);
   },
 
-  /** Number and title over a striped bar, the parties, and the dates in a small table. */
+  /** Number and title over a striped bar, the parties (above it, beside a code), and the dates in a small table. */
   avantGarde(s) {
     const { doc, t, f } = s;
+    if (s.qrEnd) s.y = Math.max(drawParties(s, s.y, t.client) + 10, s.qrEnd + 2);
     s.y += 4;
     if (doc.number)
       write(s, `${t.numberOf[doc.kind]}: ${doc.number}`, LEFT + 2, s.y, {
@@ -356,10 +408,11 @@ const HEADERS: Record<TemplateStyle["family"], (s: Sheet) => void> = {
       fill(s, x, s.y + 2.5, width, 2.2, mix(s.rule, s.paper, tint));
       x += width;
     }
-    const top = s.y + 11;
-    const end = Math.max(drawParty(s, issuer(), LEFT + 2, top + 6, 80), drawParty(s, s.client, 112, top, 80, t.client));
-
-    s.y = end + 8;
+    if (s.qrEnd) s.y += 11;
+    else {
+      const top = s.y + 11;
+      s.y = Math.max(drawParty(s, issuer(), LEFT + 2, top + 6, 80), drawParty(s, s.client, 112, top, 80, t.client)) + 8;
+    }
     const cells: [string, string][] = [[t.date, f.date(doc.issuedOn)]];
     const operation = operationDate(s);
     if (operation) cells.push([t.operation, f.date(operation)]);

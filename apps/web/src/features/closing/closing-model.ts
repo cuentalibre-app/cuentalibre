@@ -68,7 +68,7 @@ export function useQuarterChecks(period: Period): QuarterCheck[] {
         .filter((d) => d.issuedOn.startsWith(String(period.year)) && d.issuedOn <= quarterEnd)
         .map((d) => d.number!),
     );
-    const uncollected = invoices.filter((d) => inQuarter(d.issuedOn) && d.status !== "paid");
+    const uncollected = invoices.filter((d) => inQuarter(d.issuedOn) && d.status === "pending");
     const quarterPurchases = purchases.filter((p) => inQuarter(p.bookedOn));
     const unpaid = quarterPurchases.filter((p) => outstanding(p) !== 0);
     const quarterExpenses = expenses.filter((e) => inQuarter(e.date));

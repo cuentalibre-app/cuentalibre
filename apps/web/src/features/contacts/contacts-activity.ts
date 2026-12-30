@@ -41,6 +41,8 @@ export interface ActivityRow {
   /** What has been collected or paid of the total. */
   settled: Cents;
   status: { label: string; tone: BadgeProps["tone"] };
+  /** A voided invoice is listed but adds up nowhere. */
+  voided?: boolean;
   path: string;
 }
 
@@ -66,6 +68,7 @@ export function contactActivity(role: ContactRole, id: string, sources: Sources,
               total,
               settled: d.kind === "invoice" && d.status === "paid" ? total : cents(0),
               status: STATUS[displayStatus(d, today)],
+              voided: d.status === "voided",
               path: `${KINDS[d.kind].path}/${d.id}`,
             };
           })
@@ -115,7 +118,7 @@ export interface ActivitySummary {
 
 /** What the "Informes de facturación" tab shows, for all time or one period. */
 export function summarizeActivity(rows: ActivityRow[], period?: Period): ActivitySummary {
-  const inScope = period ? rows.filter((r) => isInPeriod(r.date, period)) : rows;
+  const inScope = rows.filter((r) => !r.voided && (!period || isInPeriod(r.date, period)));
   const byKind: ActivitySummary["byKind"] = {};
   for (const r of inScope) {
     const k = (byKind[r.kind] ??= { count: 0, total: cents(0) });

@@ -1,7 +1,9 @@
+import { checkIssuance, registrationProblem } from "./issuance";
+import { IssueConfirmDialog, type IssueSummary } from "./issue-confirm-dialog";
 import { dateLabels } from "@/i18n/dates";
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import i18n from "i18next";
 import { Link, useNavigate } from "react-router";
 import {
@@ -26,7 +28,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { RecordStatus } from "./verifactu";
 import {
+  verifactuNeedsAttention,
   claimBalance,
   cents,
   periodKey,
@@ -36,7 +40,7 @@ import {
   type Cents,
   type Period,
 } from "@cuentalibre/core";
-import type { Contact, SalesDocument, SalesKind } from "@cuentalibre/contracts";
+import { countsAsInvoice, type Contact, type SalesDocument, type SalesKind } from "@cuentalibre/contracts";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
 import { Input, SearchField } from "@cuentalibre/ui/components/input";
@@ -181,7 +185,8 @@ function inPeriod(isoDate: string, period: Period): boolean {
 }
 
 function sum(rows: Row[], key: "base" | "vat" | "withholding" | "total" | "outstanding") {
-  return sumBy(rows, (r) => r[key]);
+  // Voided invoices are listed, but add up nowhere
+  return sumBy(rows, (r) => (r.status === "voided" ? cents(0) : r[key]));
 }
 
 const SETTINGS_PATHS: Record<SalesKind, string> = {
@@ -201,6 +206,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
   // Quotes and delivery notes open with the filters chosen in "Filtros de listados"
   const defaults = kind === "quote" || kind === "deliveryNote" ? userStore.get().lists[kind] : null;
   const [status, setStatus] = useState<string>(defaults?.status === "open" ? OPEN : ALL);
+  const [attention, setAttention] = useState(false);
   const [thisMonth, setThisMonth] = useState(defaults?.date === "month");
   const [filters, setFilters] = useState(NO_FILTERS);
   const desktop = useIsDesktop();
@@ -222,26 +228,38 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
           client: clientOf(doc),
           status: displayStatus(doc, today),
           ...documentTotals(doc),
-          outstanding: doc.kind === "invoice" ? outstandingOf(doc) : cents(0),
+          outstanding: countsAsInvoice(doc) ? outstandingOf(doc) : cents(0),
         })),
     [documents, kind, period, today, thisMonth, monthPrefix],
   );
 
+  const [now, setNow] = useState(Date.now);
+  const hasPending = periodRows.some((r) => r.doc.verifactu?.status === "pending");
+  useEffect(() => {
+    if (!hasPending) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, [hasPending]);
+  const issues = useMemo(
+    () => periodRows.filter(({ doc }) => doc.verifactu && verifactuNeedsAttention(doc.verifactu, now)),
+    [periodRows, now],
+  );
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const matching = periodRows.filter(
+    const matching = (attention ? issues : periodRows).filter(
       (r) =>
         (status === ALL || r.status === status || (status === OPEN && isOpen(r.status))) &&
         matches(r, filters) &&
         (!q || [r.doc.number ?? "", r.client.name, r.client.taxId].some((v) => v.toLowerCase().includes(q))),
     );
     return sortRows(matching, sort);
-  }, [periodRows, query, status, filters, sort]);
+  }, [periodRows, issues, attention, query, status, filters, sort]);
 
   // A new period, search or filter starts with nothing marked
   const selection = useSelection(
     rows.map((r) => r.doc.id),
-    JSON.stringify([kind, periodKey(period), thisMonth, query, status, filters]),
+    JSON.stringify([kind, periodKey(period), thisMonth, attention, query, status, filters]),
   );
   const selectedRows = rows.filter((r) => selection.has(r.doc.id));
 
@@ -249,7 +267,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
   const extraFilters = (Object.keys(NO_FILTERS) as (keyof Filters)[]).filter(
     (k) => filters[k] !== NO_FILTERS[k],
   ).length;
-  const filtered = query.trim() !== "" || status !== ALL || thisMonth || extraFilters > 0;
+  const filtered = attention || query.trim() !== "" || status !== ALL || thisMonth || extraFilters > 0;
   const tags = [...new Set(documents.filter((d) => d.kind === kind).flatMap((d) => d.tags ?? []))].sort();
   const periodClients = [...new Map(periodRows.map((r) => [clientKey(r), r.client.name]))].sort(([, a], [, b]) =>
     a.localeCompare(b, "es"),
@@ -349,6 +367,7 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
                 value={period}
                 onChange={(p) => {
                   setPeriod(p);
+                  setAttention(false);
                   setThisMonth(false);
                   // The month belongs to the old period
                   set("month", ALL);
@@ -429,6 +448,27 @@ export function SalesListPage({ kind }: { kind: SalesKind }) {
             />
           </FiltersSheet>
 
+          {(issues.length > 0 || attention) && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-2 rounded-lg bg-warning-soft px-4 py-2 text-sm text-warning lg:rounded-none"
+            >
+              <span className="font-medium">{t("verifactu.attention", { count: issues.length })}</span>
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-pressed={attention}
+                onClick={() => {
+                  setAttention(!attention);
+                  setQuery("");
+                  setStatus(ALL);
+                  setFilters(NO_FILTERS);
+                }}
+              >
+                {attention ? t("verifactu.all") : t("verifactu.filter")}
+              </Button>
+            </div>
+          )}
           {rows.length === 0 ? (
             <EmptyState
               message={filtered ? t("sales.salesList.salesListPage.message") : config.empty}
@@ -604,7 +644,9 @@ function InvoiceSummary({ rows }: { rows: Row[] }) {
     {
       label: t("sales.salesList.stats.totalLabel"),
       value: total,
-      detail: t("sales.salesList.stats.totalDetail", { invoices: invoices(rows.length) }),
+      detail: t("sales.salesList.stats.totalDetail", {
+        invoices: invoices(rows.filter((r) => r.status !== "voided").length),
+      }),
     },
     {
       label: t("sales.salesList.stats.paidLabel"),
@@ -707,7 +749,6 @@ const COLUMNS: { key: SortKey; label: string; numeric?: boolean; wide?: boolean 
     numeric: true,
   },
 ];
-const { wideOnly } = table;
 
 const byText = (a: string, b: string) => a.localeCompare(b, "es", { numeric: true, sensitivity: "base" });
 
@@ -756,6 +797,7 @@ function DocumentsTable({
 }) {
   const { t } = useTranslation();
   // Tighter than the default so nine columns fit on a laptop screen, and six beside the assistant
+  const wideOnly = rows.some((r) => r.doc.verifactu) ? "@max-6xl:hidden" : table.wideOnly;
   const th = cn(table.th, "px-3 @max-5xl:px-2");
   const td = cn(table.td, "px-3 @max-5xl:px-2");
   return (
@@ -804,6 +846,7 @@ function DocumentsTable({
                       </span>
                     )}
                   </SalesDocumentLink>
+                  {r.doc.verifactu && <RecordStatus compact record={r.doc.verifactu} />}
                   <TagChips tags={r.doc.tags} className="mt-1 max-w-48" />
                 </td>
                 <td className={cn(td, "whitespace-nowrap text-muted-foreground")}>{formatDate(r.doc.issuedOn)}</td>
@@ -859,7 +902,7 @@ function StatusBadge({ doc, status }: { doc: SalesDocument; status: StatusKey })
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const badge = <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>;
-  if (doc.kind !== "invoice") return badge;
+  if (!countsAsInvoice(doc)) return badge;
   return (
     <>
       <button
@@ -907,6 +950,7 @@ function DocumentsList({ rows }: { rows: Row[] }) {
               <span className="text-sm text-muted-foreground">
                 {r.doc.number ?? t("sales.salesList.documentsList.withoutNumber")} · {formatShortDate(r.doc.issuedOn)}
               </span>
+              {r.doc.verifactu && <RecordStatus compact record={r.doc.verifactu} />}
               <TagChips tags={r.doc.tags} className="mt-0.5" />
             </div>
             <div className="flex flex-col items-end gap-1">
@@ -931,18 +975,41 @@ function DocumentsList({ rows }: { rows: Row[] }) {
   );
 }
 
+function useIssueConfirmation() {
+  const [pending, setPending] = useState<{ summary: IssueSummary; resolve: (ok: boolean) => void } | null>(null);
+  const confirmIssue = (summary: IssueSummary) => new Promise<boolean>((resolve) => setPending({ summary, resolve }));
+  const confirmation = pending && (
+    <IssueConfirmDialog
+      summary={pending.summary}
+      onConfirm={() => pending.resolve(true)}
+      onOpenChange={(open) => {
+        if (!open) {
+          pending.resolve(false);
+          setPending(null);
+        }
+      }}
+    />
+  );
+  return { confirmIssue, confirmation };
+}
+
 type IssueResult =
+  | { problem: "cancelled" }
   | { problem: null }
   | { problem: "later"; later: SalesDocument }
   | { problem: "vies"; client: Contact }
   | { problem: "changed" }
+  | { problem: "unregistrable"; reason: string }
   | { problem: "rejected" };
 
 /**
  * Issues a draft with the next number of its series, unless an invoice of that series is dated
  * later, or VIES rejects the intra-EU client (the server would refuse it). Check the issuer's data first.
  */
-async function issueNow(current: SalesDocument): Promise<IssueResult> {
+async function issueNow(
+  current: SalesDocument,
+  confirmIssue: (summary: IssueSummary) => Promise<boolean>,
+): Promise<IssueResult> {
   // Drafts don't show their series: one deactivated since goes to the default series of its type
   const own = seriesOf(current);
   const draft = own.active === false ? { ...current, ...seriesRefOf(defaultSeries(own.type)) } : current;
@@ -953,12 +1020,33 @@ async function issueNow(current: SalesDocument): Promise<IssueResult> {
     if (await clientFailsVies(client, draft.issuedOn)) return { problem: "vies", client };
     if (salesStore.get(current.id) !== current) return { problem: "changed" };
   }
+  const issuance = await checkIssuance();
+  if (!issuance.allowed) {
+    window.alert(i18n.t("activation.blocked"));
+    return { problem: "rejected" };
+  }
+  if (salesStore.get(current.id) !== current) return { problem: "changed" };
+  const number = () => nextNumber("invoice", draft, current.issuedOn, salesStore.all());
+  const proposed = number();
+  if (issuance.verifactu) {
+    const original = draft.rectifiesId ? salesStore.get(draft.rectifiesId) : undefined;
+    const reason = client && registrationProblem(draft, client, original);
+    if (reason) return { problem: "unregistrable", reason };
+    const confirmed = await confirmIssue({
+      number: proposed,
+      issuedOn: draft.issuedOn,
+      total: documentTotals(draft).total,
+      client: client && { name: client.name, taxId: client.taxId },
+    });
+    if (!confirmed) return { problem: "cancelled" };
+    if (salesStore.get(current.id) !== current || proposed !== number()) return { problem: "changed" };
+  }
   await salesStore.issue({
     ...draft,
     clientType: draft.clientType ?? client?.clientType,
     kind: "invoice",
     status: "pending",
-    number: nextNumber("invoice", draft, current.issuedOn, salesStore.all()),
+    number: proposed,
   });
   // The server refused it: the store has taken the draft back and the error notice says why
   return salesStore.get(current.id)?.kind === "invoice" ? { problem: null } : { problem: "rejected" };
@@ -969,6 +1057,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<"payment" | "attachments" | "tags" | "send" | "issuer" | null>(null);
+  const { confirmIssue, confirmation } = useIssueConfirmation();
   const config = KINDS[doc.kind];
   const label = doc.number ?? t("sales.salesList.label.withoutNumber");
   const attachments = doc.attachments ?? [];
@@ -977,9 +1066,11 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
   const blocker =
     doc.kind !== "invoice"
       ? null
-      : lockedQuarter
-        ? t("sales.salesList.blocker.quarterClosed")
-        : deleteBlocker(doc, salesStore.all());
+      : doc.verifactu
+        ? t("verifactu.registered")
+        : lockedQuarter
+          ? t("sales.salesList.blocker.quarterClosed")
+          : deleteBlocker(doc, salesStore.all());
   const original = originalToRectify(doc, salesStore.all());
   const rectifiedAway =
     doc.series === "normal" && original !== undefined && isFullyRectified(original, salesStore.all());
@@ -1049,7 +1140,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       setDialog("issuer");
       return;
     }
-    const result = await issueNow(current);
+    const result = await issueNow(current, confirmIssue);
     if (result.problem === "later") {
       window.alert(
         t("sales.salesList.issueDraft.issueInvoice", {
@@ -1060,7 +1151,9 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     } else if (result.problem === "vies") {
       if (window.confirm(i18n.t("vies.issue.openDraft", { name: result.client.name })))
         navigate(`${config.path}/${current.id}`);
-    } else if (result.problem === "rejected") {
+    } else if (result.problem === "unregistrable") {
+      window.alert(result.reason);
+    } else if (result.problem === "rejected" || result.problem === "cancelled") {
       return;
     } else if (result.problem === "changed") {
       // Changed while VIES was asked (in another tab, say): start over with the draft as it is now
@@ -1073,7 +1166,10 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
 
   const workflow = doc.kind === "quote" || doc.kind === "deliveryNote";
   let primary: Action | null = null;
-  if (doc.kind === "invoice") {
+  const voided = doc.status === "voided";
+  if (voided) {
+    primary = null;
+  } else if (doc.kind === "invoice") {
     primary = extras.payments;
   } else if (doc.kind === "draft") {
     primary = lockedQuarter
@@ -1139,7 +1235,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       },
     ],
     [...(primary ? [primary] : []), ...(changeStatus ? [changeStatus] : []), attach, extras.tags],
-    [pdf, ...(isInvoice ? [extras.facturae] : []), extras.send],
+    voided ? [pdf] : [pdf, ...(isInvoice ? [extras.facturae] : []), extras.send],
     // On a rectifying invoice it rectifies the original again, undoing this one
     original
       ? [
@@ -1189,13 +1285,15 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
       <SendDialog doc={doc} onOpenChange={close} />
     ) : dialog === "issuer" ? (
       <IssuerDialog open issues onOpenChange={close} onSaved={() => void issueDraft()} />
-    ) : null;
+    ) : (
+      confirmation
+    );
 
   // Phones open on the everyday few; the rest stays behind "Más acciones"
   const essentials: Action[] = [
     ...(primary ? [primary] : []),
     { ...extras.view, label: t("sales.salesList.extras.viewShort", { lowerCase: config.singular.toLowerCase() }) },
-    extras.send,
+    ...(voided ? [] : [extras.send]),
   ];
 
   return {
@@ -1267,8 +1365,10 @@ function SalesBulkActions({
   const lockedQuarterOf = useLockedQuarter();
   const [dialog, setDialog] = useState<"tags" | "collect" | "send" | "issuer" | null>(null);
   const [busy, setBusy] = useState(false);
+  const { confirmIssue, confirmation } = useIssueConfirmation();
   const docs = rows.map((r) => r.doc);
   const pending = rows.filter((r) => r.outstanding > 0);
+  const sendable = docs.filter((d) => d.status !== "voided");
   const close = (open: boolean) => !open && setDialog(null);
 
   const downloadPdfs = async () => {
@@ -1299,10 +1399,11 @@ function SalesBulkActions({
         let result: Awaited<ReturnType<typeof issueNow>> = { problem: "changed" };
         // Changed while VIES was asked: try again with the draft as it is now
         for (let current = salesStore.get(doc.id); current?.kind === "draft" && result.problem === "changed";) {
-          result = await issueNow(current);
+          result = await issueNow(current, confirmIssue);
           current = salesStore.get(doc.id);
         }
-        if (result.problem === "later" || result.problem === "vies" || result.problem === "rejected") {
+        if (result.problem === "cancelled") break;
+        if (result.problem !== null && result.problem !== "changed") {
           const reason =
             result.problem === "later"
               ? t("sales.salesList.issueDraft.issueInvoice", {
@@ -1311,7 +1412,9 @@ function SalesBulkActions({
                 })
               : result.problem === "vies"
                 ? t("sales.selection.actions.issueVies", { name: result.client.name })
-                : t("sales.selection.actions.issueRejected");
+                : result.problem === "unregistrable"
+                  ? result.reason
+                  : t("sales.selection.actions.issueRejected");
           window.alert(
             t("sales.selection.actions.issueStopped", { done, count: docs.length, draft: doc.number ?? "", reason }),
           );
@@ -1358,6 +1461,7 @@ function SalesBulkActions({
           icon={Mail}
           text={t("sales.selection.actions.send")}
           label={t("sales.selection.actions.sendLabel")}
+          disabled={sendable.length === 0}
           onClick={() => setDialog("send")}
         />
       )}
@@ -1427,7 +1531,8 @@ function SalesBulkActions({
           onOpenChange={close}
         />
       )}
-      {dialog === "send" && <BulkSendDialog docs={docs} onDone={onDone} onOpenChange={close} />}
+      {dialog === "send" && <BulkSendDialog docs={sendable} onDone={onDone} onOpenChange={close} />}
+      {confirmation}
       {dialog === "issuer" && <IssuerDialog open issues onOpenChange={close} onSaved={() => void issue()} />}
     </>
   );

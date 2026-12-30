@@ -232,6 +232,21 @@ export function createApiBackend(
       pdfUrl: (invoiceId) => `${baseUrl}/v1/billing/invoices/${encodeURIComponent(invoiceId)}/pdf`,
     },
 
+    canIssue: () => request("/v1/verifactu/issuance", {}, true),
+    declarations: (action) =>
+      request("/v1/verifactu/declarations", action ? { method: "POST", body: JSON.stringify(action) } : {}, true),
+    activation: (action) =>
+      request("/v1/verifactu/activation", action ? { method: "POST", body: JSON.stringify(action) } : {}, true),
+    certificate: {
+      status: () => request("/v1/verifactu/certificate", {}, true),
+      save: (body) => request("/v1/verifactu/certificate", { method: "PUT", body }),
+      remove: (organizationId) =>
+        request("/v1/verifactu/certificate?organizationId=" + encodeURIComponent(organizationId), { method: "DELETE" }),
+    },
+    census: {
+      available: () => request("/v1/census-checks", {}, true),
+      check: (pairs) => request("/v1/census-checks", { method: "POST", body: JSON.stringify(pairs) }),
+    },
     checkVies: (body) => request<ViesCheck>("/v1/vies-checks", { method: "POST", body: JSON.stringify(body) }),
 
     extractPurchase: (fileId) =>
@@ -287,6 +302,7 @@ export function createApiBackend(
 /** The command as the API takes it, or nothing if the server doesn't store that data yet. */
 function toWire(command: Command): SyncCommand[] {
   switch (command.type) {
+    case "correctVerifactu":
     case "issue":
       return isSynced("salesDocuments") ? [command as SyncCommand] : [];
     case "closeQuarter":

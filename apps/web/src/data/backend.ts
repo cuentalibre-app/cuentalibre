@@ -1,4 +1,10 @@
+import type { Declarations, DeclarationAction } from "@cuentalibre/contracts";
 import type {
+  ActivationStatus,
+  ActivationAction,
+  CertificateStatus,
+  CensusPair,
+  CensusResult,
   ApiKey,
   Billing,
   BillingInvoice,
@@ -12,6 +18,7 @@ import type {
   OrganizationMember,
   ExtractionUsage,
   HelpChatRequest,
+  Issuance,
   PurchaseExtraction,
   ViesCheck,
   ViesCheckRequest,
@@ -60,6 +67,15 @@ export interface Backend {
     /** Where an invoice's PDF opens, in the browser's viewer. */
     pdfUrl(invoiceId: string): string;
   };
+  canIssue?: () => Promise<Issuance>;
+  declarations?: (action?: DeclarationAction) => Promise<Declarations>;
+  activation?: (action?: ActivationAction) => Promise<ActivationStatus>;
+  certificate?: {
+    status(): Promise<CertificateStatus>;
+    save(data: FormData): Promise<CertificateStatus>;
+    remove(organizationId: string): Promise<CertificateStatus>;
+  };
+  census?: { available(): Promise<boolean>; check(pairs: CensusPair[]): Promise<CensusResult[]> };
   /** Asks VIES about a VAT number of another EU member state; nothing saved. Without a server there is no VIES. */
   checkVies?(request: ViesCheckRequest): Promise<ViesCheck>;
   /** Reads a stored PDF or photo with AI: a draft for a received invoice or an expense, nothing saved. */

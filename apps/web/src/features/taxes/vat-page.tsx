@@ -1,3 +1,4 @@
+import { countsAsInvoice } from "@cuentalibre/contracts";
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -72,7 +73,7 @@ function useVatDocuments(period: Period): DocumentGroup[] {
   const purchases = usePurchaseInvoices();
   return useMemo(() => {
     const issued = documents
-      .filter((d) => d.kind === "invoice" && isInPeriod(d.issuedOn, period))
+      .filter((d) => countsAsInvoice(d) && isInPeriod(d.issuedOn, period))
       .sort((a, b) => a.issuedOn.localeCompare(b.issuedOn))
       .map((d) => {
         const totals = documentTotals(d);

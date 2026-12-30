@@ -6,7 +6,6 @@ import {
   type RecordEntity,
   type SyncCommand,
 } from "@cuentalibre/contracts";
-
 import { sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client";
 import { changeLog, type LoggedEntity } from "../db/schema";
@@ -18,12 +17,20 @@ import { createPurchaseInvoice, deletePurchaseInvoice, updatePurchaseInvoice } f
 import { changesFor, type RecordRef } from "./read";
 import { createSalesDocument, deleteSalesDocument, issueInvoice, updateSalesDocument } from "./sales";
 import { saveSettings } from "./settings";
+import { invalidateIdentity } from "../verifactu/activation";
+import { denied, type Authority } from "../verifactu/authority";
+import { recordWriter, registerCorrection } from "../verifactu/register";
 import type { ViesChecks } from "../vies";
 
 export interface Scope {
   organizationId: string;
   /** Null for work the server does by itself. */
   userId: string | null;
+  /** What VERI*FACTU records are signed and sent with. Never part of a command. */
+  authority?: Authority | null;
+  /** Private operation under the same lock as issuance, never serialized into the change feed. */
+  activationChange?: (tx: Tx) => Promise<void>;
+  certificateChange?: (tx: Tx) => Promise<void>;
 }
 
 /**
@@ -48,6 +55,8 @@ export function applyCommands(
   return db.transaction(async (tx) => {
     await lockOrganization(tx, scope.organizationId);
 
+    if (scope.activationChange) await scope.activationChange(tx);
+    if (scope.certificateChange) await scope.certificateChange(tx);
     const touched: RecordRef[] = [];
     for (const command of commands) {
       const refs = await apply(tx, scope, command, viesChecks);
@@ -70,9 +79,16 @@ export function applyCommands(
 async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: ViesChecks): Promise<RecordRef[]> {
   const { organizationId } = scope;
   switch (command.type) {
-    case "issue":
-      await issueInvoice(tx, organizationId, command.data, command.number, viesChecks);
+    case "correctVerifactu":
+      if (!scope.authority) denied();
+      await registerCorrection(tx, scope.authority, organizationId, command);
+      return [{ entity: "sales_document", id: command.id }];
+    case "issue": {
+      // An import already has its number and was issued outside this system.
+      const writer = command.number ? undefined : await recordWriter(tx, organizationId, scope.authority);
+      await issueInvoice(tx, organizationId, command.data, command.number, viesChecks, writer);
       return [{ entity: "sales_document", id: command.data.id }];
+    }
     case "closeQuarter": {
       const returns = command.returns ?? [];
       await closeQuarter(tx, organizationId, command.period, command.closedOn, returns);
@@ -86,6 +102,8 @@ async function apply(tx: Tx, scope: Scope, command: SyncCommand, viesChecks: Vie
       return [{ entity: "closed_quarter", id: command.period }];
     case "saveSettings": {
       const clients = await saveSettings(tx, organizationId, command.section, command.data);
+      if (command.section === "businessProfile" || command.section === "taxSetup")
+        await invalidateIdentity(tx, organizationId);
       return [
         { entity: "organization_setting", id: command.section },
         ...clients.map(({ id }): RecordRef => ({ entity: "contact", id })),

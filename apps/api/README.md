@@ -40,6 +40,7 @@ src/routes/            Route modules, defined with @hono/zod-openapi
 src/sync/              Commands, the workspace and the change feed
 src/storage/           Uploaded files: local disk or an S3-compatible bucket
 src/outbox/            Background jobs and the worker that runs them
+src/verifactu/         Billing records, authority checks, SOAP dispatch, reconciliation and census checks
 src/email/             Outgoing email: SMTP, the queue and the account emails
 src/ai/                Reading documents with AI, and the help chat
 src/billing/           Stripe, plans and the retention of unpaid organizations
@@ -57,6 +58,9 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 - `/v1/me`, `/v1/organization`: the signed-in user, their settings and the active organization.
 - `GET /v1/workspace`, `GET /v1/sync`, `POST /v1/commands`: what the web app uses to load, follow and change the data.
 - `/v1/contacts`, `/v1/sales-documents`, `/v1/invoices`, `/v1/purchase-invoices`, `/v1/expenses`: the public API.
+- `/v1/census-checks`, `/v1/sales-documents/{id}/verifactu-responses`.
+- `GET /v1/verifactu/issuance`: whether the business can issue, and if not, why.
+- `/v1/verifactu/activation`, `/v1/verifactu/certificate` (administrator session) and `/v1/verifactu/declarations` (member session), on installations with `VERIFACTU_CERTIFICATE_KEY`.
 - `/v1/files`, `/v1/emails`, `/v1/vies-checks`, `/v1/purchases/extract`, `/v1/help-chat`, `/v1/api-keys`, `/v1/billing`.
 
 ## How it works
@@ -64,6 +68,8 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 **Sync.** The web app downloads the workspace at boot, applies its changes optimistically, sends them as commands and then follows the change feed. Every write goes through `applyCommands` (`src/sync/write.ts`): it locks the organization, validates each command and logs it in `change_log`, whose `seq` is the feed's cursor. Deletes leave a tombstone (`deleted_at`).
 
 **Invoices.** Drafts, quotes and delivery notes are plain records. An invoice only exists through the `issue` command (`src/sync/sales.ts`), which gives it the next gapless number of its series, freezes the client's data and totals, and checks the client in VIES for intra-EU invoices (`src/vies.ts`). After that it is corrected with a rectifying invoice.
+
+**VERI\*FACTU.** Both deployments send with the certificate of the business that issues, never another one. The API and the outbox worker check the activation, the producer declaration and the certificate before numbering, submitting, querying and retrying. If any is missing or invalid, only that business stops, and its pending records wait; `reason` in the activation and issuance answers says what is missing (`activationBlockerSchema`). A denial from the AEAT lasts until the certificate is replaced. The worker reconciles uncertain attempts by invoice, installation and fingerprint before retrying. `correctVerifactu` appends a record for an eligible identity error; a recipient correction also updates the invoice's frozen client. When the AEAT refuses an invoice because another one holds its number and date, it can also void it: the invoice stays with status `voided` and a RegistroAnulacion with SinRegistroPrevio goes to the AEAT, which leaves the other one alone. A fault of a whole message is reported as an error, with its code only, and retried with the same growing wait as an outage.
 
 **Closed quarters.** Closing a quarter stores its filed returns (`filed_return`) and locks the documents in it: only payments, tags, attachments and private notes can change (`409 quarter_closed`).
 
@@ -98,3 +104,28 @@ CI fails if the migrations are out of date with the schema.
 ## Tests
 
 Integration tests run against a real Postgres: the `cuentalibre_test` database on the compose server, or `TEST_DATABASE_URL`. Each run wipes and migrates it.
+
+## VERI*FACTU certificates
+
+Every business uploads its own certificate, in Cloud and self-hosted. Configure HTTPS and OpenSSL 3 or later (included in the image), and set this runtime variable. Cloud also needs the three `VERIFACTU_PRODUCER_*`; self-hosted installations name their producer in the app. `VERIFACTU_ENV` picks the AEAT's service: `production` by default, `test` in development and staging. Don't change it on an installation with real invoices. `localhost` works without HTTPS, and so does any other name in development (`NODE_ENV=development`) with `VERIFACTU_ENV=test`.
+
+- `VERIFACTU_CERTIFICATE_KEY` is a fresh 32-byte key from `openssl rand -base64 32`. Back it up separately from PostgreSQL. Replacing it requires re-enrolling each certificate. Keep it out of images and source control.
+  The upload checks the file, its password, the dates and that the holder's NIF is the business's. Whether the issuer and the kind of certificate are acceptable is for the AEAT to say: when activating in production, through the census, and on every submission. A rejection pauses that business's submissions until it replaces the certificate.
+
+The session-only `/v1/verifactu/certificate` route accepts one PKCS#12 certificate and matching private key per business. Only the leaf and key are sealed with AES-256-GCM and the organization ID as associated data. A replacement must pass the same checks. `verifactu_certificate_event` records who installed, replaced or removed a certificate, when, and its public fingerprint. Keep request body logging off at the reverse proxy. Configure SMTP for owner reminders.
+
+Submission requires verified activation and a current producer declaration. Census checks use the business's certificate and don't need an activation. Test mode never sends census requests.
+
+## Issuer activation
+
+The producer subscribes the current declaration (below). Then an owner or administrator of each business installs its certificate and confirms the activation in Configuración → Datos de la empresa. Installing the certificate alone never starts submissions. Activations reviewed under the earlier proxy design stay suspended until the business activates again with its certificate. Their pending records are kept.
+
+Trial exit requires reconciliation first. After the trial, an exit needs a real submission before year end. If none occurs, do not manufacture a record or assume the exit succeeded. Review the case and request a new exit in the next year. See [article 17 of HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138).
+
+### Installation declarations
+
+`GET /v1/verifactu/declarations` is session-only. On self-hosted installations, only the first account created can POST, from the same origin. Profile replacement and subscription are atomic. Retain the database across upgrades. Bump the system version in src/verifactu/record.ts for each release before signing: the AEAT treats every version, however small the change, as a different product with its own declaration. Cloud deploys renew it on their own once an operator has subscribed the first one (`src/verifactu/renew-cli.ts`, see [deploy/cloud](../../deploy/cloud/README.md)).
+
+Until the producer subscribes the declaration of the running version, no business can issue under VERI*FACTU. Once subscribed, active businesses continue without activating again, as long as the producer's NIF is the same. With another NIF, each business has to activate again.
+
+Cloud rejects browser writes. Set VERIFACTU_PRODUCER_NAME, VERIFACTU_PRODUCER_NIF and VERIFACTU_PRODUCER_ADDRESS at runtime only. For staging use the [runbook](../../deploy/cloud/verifactu-staging.md). The command requires a mode: `--check` tests the configuration and database, `--prepare` generates private input, `--dry-run` validates and rolls back, and `--apply` commits. In an authenticated operator workspace read the GET response, review the exact template, producer and annex and prepare the written subscription privately. Run `pnpm exec tsx --env-file-if-exists=.env src/verifactu/declare-cli.ts --apply` from apps/api with the reviewed JSON on stdin. Use organizationId from that workspace, revision from history[0].id (null initially), confirm set to true and document containing all template fields plus producer (name, taxId, address matching runtime configuration), date (YYYY-MM-DD), town and country. Never log the input or commit it. Changing configuration does not sign a declaration or authorize transmission.

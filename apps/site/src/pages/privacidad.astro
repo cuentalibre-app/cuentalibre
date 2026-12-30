@@ -47,6 +47,12 @@ const mail = `mailto:${owner.email}`;
     <li><strong>Registros técnicos:</strong> los servidores anotan cada petición (IP, fecha, ruta y resultado) para detectar errores y ataques.</li>
     <li><strong>Comunicaciones:</strong> los mensajes que nos envíes al pedir ayuda.</li>
     <li><strong>Preguntas al asistente:</strong> lo que escribes en el asistente de ayuda de la aplicación, que responde con inteligencia artificial.</li>
+    <li>
+      <strong>Certificado de VERI*FACTU:</strong> si lo instalas, el certificado de tu negocio con su clave privada, el
+      nombre y el NIF de su titular y su caducidad. Lo guardamos cifrado, con una clave que no está en la base de datos,
+      y solo lo usamos para enviar tus registros a la Agencia Tributaria, consultarlos y comprobar datos en su censo. No
+      guardamos su contraseña. Anotamos quién lo instala, sustituye o retira y cuándo.
+    </li>
     <li><strong>Pago:</strong> cuando activemos los cobros, los datos de facturación que nos des. Los datos de la tarjeta los gestiona directamente el proveedor de pagos; nosotros no los vemos.</li>
   </ul>
   <p>
@@ -96,6 +102,10 @@ const mail = `mailto:${owner.email}`;
       Las copias de seguridad que los contengan se eliminan en un máximo de 3 meses. Solo guardamos, sin nada que te
       identifique, cuándo te diste de alta, cuándo te fuiste y tu plan, para saber cuántas cuentas se van.
     </li>
+    <li>
+      <strong>El certificado de VERI*FACTU,</strong> hasta que lo sustituyes, lo retiras o se borra la empresa. No lo
+      incluimos en las copias de seguridad. El registro de quién lo gestionó se conserva mientras exista la empresa.
+    </li>
     <li><strong>Las sesiones,</strong> hasta que cierras sesión o caducan por falta de uso.</li>
     <li>
       <strong>Las preguntas al asistente</strong> no las guardamos. El proveedor de inteligencia artificial las conserva,
@@ -113,6 +123,14 @@ const mail = `mailto:${owner.email}`;
   </p>
 
   <h2>Con quién los compartimos</h2>
+  <p>
+    Al activar VERI*FACTU en Cloud, remitimos a la Agencia Tributaria por cuenta del negocio los registros
+    de facturación. Incluyen la identificación del emisor y, cuando proceda, del destinatario, el número,
+    la fecha, la descripción de la operación, los importes, el desglose fiscal, la huella y la identificación
+    del sistema y su productor. Conservamos las respuestas para consultar y subsanar incidencias. La
+    comprobación censal comunica el NIF y el nombre a la AEAT. Los usuarios autenticados de la instalación
+    pueden consultar las declaraciones del productor con su nombre, NIF y dirección postal.
+  </p>
   <p>
     No vendemos ni cedemos tus datos. Los tratan, por nuestra cuenta y con un contrato de encargo que les obliga a
     protegerlos, estos proveedores:

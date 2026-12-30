@@ -61,3 +61,57 @@ En cuentalibre Cloud, **Configuración › Plan y facturación** muestra tu plan
 Una semana y un día antes de que acabe la prueba te avisamos por email, si aún no te has suscrito. Si la prueba acaba o cancelas la suscripción, tu empresa pasa a solo lectura: tus datos siguen ahí y puedes consultarlos y exportarlos, pero para emitir facturas y registrar gastos tienes que suscribirte. Si sigue en solo lectura 12 meses, la borramos con todos sus datos; antes te avisamos por email seis meses, un mes y una semana antes, para que puedas suscribirte o exportarlos.
 
 Si usas cuentalibre en tu propio servidor, no hay planes de pago: lo usas gratis.
+
+## VERI*FACTU
+
+Con VERI*FACTU, cuentalibre envía a la AEAT el registro de cada factura al emitirla. Se configura en **Datos de la empresa**, en el apartado VERI*FACTU, y solo pueden hacerlo los propietarios y administradores. En cuentalibre Cloud aún no está disponible. En una instalación propia, si no ves el apartado, [falta configurarlo](/docs/instalar#verifactu).
+
+Cada negocio usa su propio certificado. No hacen falta apoderamientos ni trámites previos en la sede de la AEAT.
+
+### Antes de activarlo
+
+- Comprueba qué facturas emites. Con VERI*FACTU activo, cuentalibre aún no permite emitir facturas a clientes varios ni con recargo de equivalencia: puedes guardarlas en borrador, pero no emitirlas. Tampoco admite otros regímenes especiales de IVA, salvo el criterio de caja.
+- Solo está disponible para negocios de la Península y Baleares.
+- Si este año ya has emitido facturas con otro programa, crea antes una serie nueva en **Configuración › Facturas** y márcala por defecto. Así no repites números que ya has usado. Haz lo mismo si vas a seguir facturando con los dos.
+
+### Instalar el certificado
+
+1. Guarda el NIF y el nombre fiscal de la empresa.
+2. En **Certificado**, pulsa **Añadir certificado**, elige el archivo .p12 o .pfx y escribe su contraseña.
+3. Pulsa **Instalar**.
+
+El NIF del titular, o el de la empresa representada si es un certificado de representante, debe coincidir con el de la ficha. Verás el titular, el NIF y la fecha de caducidad. Instalarlo no activa los envíos.
+
+El certificado se guarda cifrado en el servidor de cuentalibre Cloud o, si usas tu propia instalación, en el tuyo. Solo se usa para enviar y consultar tus registros y para comprobar datos en el censo de la AEAT. La contraseña no se guarda.
+
+### Activar los envíos
+
+Comprueba el emisor y pulsa **Activar VERI*FACTU**. Tras confirmarlo, se envía el registro de cada factura nueva. Las anteriores no cambian.
+
+Al activar, cuentalibre comprueba en el censo de la AEAT el NIF y el nombre del emisor. Si no coinciden, corrige los datos de la empresa. En un entorno de pruebas no se hace esta comprobación.
+
+Desde entonces, una factura emitida no se puede modificar ni eliminar, solo rectificar. En [Estado del registro VERI*FACTU](/docs/guia/facturas#estado-del-registro-verifactu) tienes qué significa cada estado y cómo corregir un registro.
+
+La declaración responsable del programa está en **Declaración responsable**, en la misma página. En cuentalibre Cloud la suscribe quien presta el servicio. En una instalación propia, [la suscribe quien la administra](/docs/instalar#verifactu).
+
+### Renovar o retirar el certificado
+
+La aplicación avisa cuando quedan 30 y 7 días para que caduque. Si la instalación tiene correo configurado, también avisa a los propietarios por correo. Pulsa **Sustituir** para instalar el nuevo: si falla, se conserva el anterior y no hace falta activar otra vez.
+
+**Retirar** borra el certificado y pausa la emisión y los envíos. Los registros pendientes se conservan.
+
+### Si aparece «Suspendido»
+
+No puedes emitir facturas ni se envían los registros pendientes, que se conservan. El apartado indica qué falta:
+
+- **Falta un certificado vigente:** ha caducado, se ha retirado o su NIF no es el del negocio. Instala uno válido.
+- **La AEAT ha rechazado el certificado** (error 4112): la AEAT no indica siempre la causa. Comprueba que el certificado está vigente, no está revocado y es del negocio o de su representante, y sustitúyelo. El mismo certificado no reanuda los envíos.
+- **Ha cambiado el nombre fiscal, la región o el productor:** comprueba los datos y vuelve a pulsar **Activar VERI*FACTU**.
+- **El NIF no es el mismo:** vuelve a poner el NIF con el que activaste VERI*FACTU.
+- **Falta la declaración responsable de esta versión:** la suscribe quien administra la instalación.
+
+Al resolverlo, los registros pendientes se envían solos y en orden. No vuelvas a emitir las facturas.
+
+### Dejar de usarlo
+
+Pulsa **Solicitar baja**. Hasta el 5 de octubre de 2028 se aplica al momento, pero antes tienen que haberse enviado los registros pendientes. Desde el 6 de octubre de 2028, sigues enviando registros hasta el 31 de diciembre y la baja se comunica en el siguiente envío del año. Si no hay ninguno, no tiene efecto.

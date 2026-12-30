@@ -20,12 +20,11 @@ import { LogoMark } from "@/components/logo";
 import { Page } from "@/components/page";
 import { APP_VERSION } from "@/lib/app-version";
 import { copyText } from "@/lib/clipboard";
+import { NEW_ISSUE_URL, REPO_URL, SUPPORT_EMAIL } from "@/lib/support";
 import { CAN_CHECK_UPDATES, UPDATE_GUIDE_URL, useUpdate } from "@/lib/update-check";
 import { SettingsHeader } from "./settings-parts";
 
-const SUPPORT_EMAIL = "soporte@cuentalibre.es";
 const WEBSITE_URL = SITE_URL || "https://cuentalibre.es";
-const REPO_URL = "https://github.com/cuentalibre-app/cuentalibre";
 const DISCORD_URL = "https://discord.gg/Cj35X5vnQ";
 
 export function HelpPage() {
@@ -109,7 +108,7 @@ export function HelpPage() {
               </a>
             )}
             <LinkButton icon={MessagesSquare} href={DISCORD_URL} label={t("help.discord")} />
-            <LinkButton icon={Bug} href={`${REPO_URL}/issues/new`} label={t("help.reportIssue")} />
+            <LinkButton icon={Bug} href={NEW_ISSUE_URL} label={t("help.reportIssue")} />
           </div>
         </div>
 

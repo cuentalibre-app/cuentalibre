@@ -79,3 +79,46 @@ Al cerrar un trimestre se congelan sus libros (ver [Trimestres cerrados](/docs/a
 - `{ "type": "reopenQuarter", "period": "2026-T3" }` lo reabre. Si no estaba cerrado, responde `404`.
 
 Los trimestres cerrados (`closedQuarters`, `{ period, closedOn }`) y los modelos presentados (`filedReturns`) están en `GET /v1/workspace`.
+
+## Certificado de VERI*FACTU
+
+Cada negocio usa su propio certificado. Solo está disponible si `GET /v1/sign-in-methods` devuelve `certificates: true`. Requiere una sesión de propietario o administrador. Las claves de API no dan acceso.
+
+- `GET /v1/verifactu/certificate` devuelve `organizationId` y `certificate`. Este último es nulo o contiene `holder`, `taxId`, `expires` y `warning` (nulo, `month`, `week` o `expired`).
+- `PUT /v1/verifactu/certificate` instala o sustituye el certificado mediante `multipart/form-data` con `organizationId`, `file` (.p12 o .pfx de hasta 512 KB) y `password`. Un fallo conserva el anterior.
+- `DELETE /v1/verifactu/certificate?organizationId=…` retira el certificado y conserva los registros pendientes.
+
+Ambas operaciones de escritura exigen el origen de la aplicación y devuelven el mismo estado que la consulta. Si la validación falla, el error 400 distingue `certificate_file`, `certificate_password`, `certificate_key`, `certificate_future`, `certificate_expired` y `certificate_holder`. El error 503 `certificate_service` indica que no se pudo ejecutar la comprobación. La respuesta nunca incluye la contraseña ni la clave privada.
+
+## Activación de VERI*FACTU
+
+En instalaciones configuradas, solo el propietario o un administrador con sesión puede gestionar el alta desde **Datos de la empresa**. Las claves de API no dan acceso a estas operaciones. Sin ese permiso, o al escribir desde otro origen, se devuelve `403 forbidden`.
+
+- `GET /v1/verifactu/activation` devuelve el negocio, la revisión, el emisor, la región y el estado (`inactive`, `active`, `suspended` o `scheduled`). `reason` indica lo que falta para enviar, o es nulo si no falta nada.
+- `POST /v1/verifactu/activation` requiere el origen de la aplicación y los valores actuales de `organizationId`, `revision`, `issuer` y `region`. La acción `activate` confirma la emisión a partir de la próxima factura. `exit` solicita la baja. La respuesta tiene la misma forma que la consulta.
+
+Si la AEAT no acepta el certificado se devuelve `400 certificate_rejected`. Si el censo no identifica al emisor, `400 issuer_unidentified`. Si no responde, `503 census_unavailable`. El rechazo de autorización `403 verifactu_unauthorized` puede impedir la emisión antes de asignar número. Ante un rechazo 4112 de la AEAT hay que sustituir el certificado.
+
+Hasta el 5 de octubre de 2028 hay que resolver los envíos pendientes antes de salir (`409 verifactu_pending`). Para la baja anual, `exit` indica la fecha prevista y `notified` si se ha comunicado en una remisión. Sin un nuevo envío no se presupone la baja.
+
+`GET /v1/verifactu/issuance` admite claves de API. Indica si el negocio puede emitir una nueva factura (`allowed`), si su registro se enviará a la AEAT con VERI*FACTU (`verifactu`) y, si no puede emitir, el motivo (`reason`). La API vuelve a comprobarlo antes de asignar el número.
+
+```json
+{ "allowed": false, "verifactu": false, "reason": "certificate" }
+```
+
+| `reason`      | Qué falta                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `issuer`      | Un NIF y un nombre fiscal válidos, una región compatible o el mismo NIF con el que se activó.                   |
+| `declaration` | La declaración responsable de la versión instalada.                                                            |
+| `certificate` | Un certificado vigente con el NIF del negocio.                                                                 |
+| `rejected`    | Otro certificado: la AEAT ha rechazado el instalado (`4112`).                                                  |
+| `activation`  | Confirmar la activación, también si ha cambiado el nombre fiscal, la región o el productor.                    |
+
+Todos se resuelven en la aplicación, en **Datos de la empresa**. Los registros pendientes se conservan y se envían al reanudar: no vuelvas a emitir las facturas.
+
+## Declaraciones de VERI*FACTU
+
+Con sesión de usuario y negocio activo, `GET /v1/verifactu/declarations` devuelve `organizationId`, permiso `editable`, plantilla `template`, perfil local `producer`, identificador vigente `current` e historial `history` con el texto suscrito en `written`. Las claves de API no tienen acceso.
+
+En instalaciones propias, solo el administrador de la instalación puede hacer `POST` desde el origen de la aplicación. Envía `organizationId`, `revision` (primer identificador del historial o `null`), `document` (plantilla exacta con `producer` de campos `name`, `taxId` y `address`, más `date` en formato AAAA-MM-DD, `town` y `country`) y `confirm: true`. Devuelve el estado actualizado. Ante un 403, comprueba los permisos y revisa de nuevo la versión y los datos antes de suscribir.

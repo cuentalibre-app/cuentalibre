@@ -21,9 +21,13 @@ import {
   outOfOrderInSeries,
   parseSeriesNumber,
   paymentStatus,
+  prepareVerifactuInvoice,
   rectifiedPastZero,
   type Cents,
+  type VerifactuInvoice,
   countryOf,
+  verifactuAmounts,
+  verifactuToday,
   viesCheckApplies,
   viesNumber,
   viesVatNumber,
@@ -31,7 +35,8 @@ import {
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "../db/client";
-import { contact, salesDocument, salesLine, salesPayment } from "../db/schema";
+import { contact, salesDocument, salesLine, salesPayment, verifactuRecord } from "../db/schema";
+import { invoiceStates } from "../verifactu/status";
 import { ApiError } from "../errors";
 import { checkQuarterOpen } from "./closing";
 import { checkAttachments } from "./files";
@@ -46,7 +51,7 @@ type PaymentRow = typeof salesPayment.$inferSelect;
 
 /** Fields stored as columns of `sales_document`, as the record names them. */
 const FIELDS = (Object.keys(storedSalesDocumentSchema.shape) as (keyof StoredSalesDocument)[]).filter(
-  (field) => field !== "lines" && field !== "payments" && field !== "issued",
+  (field) => field !== "lines" && field !== "payments" && field !== "issued" && field !== "verifactu",
 );
 /** Columns of a line, as the record names them. */
 export const LINE_FIELDS = [
@@ -275,6 +280,7 @@ export async function updateSalesDocument(
   if ("lateClaim" in changes || ("payments" in changes && record.lateClaim))
     await checkClaim(tx, organizationId, current, record);
   if (current.kind === "invoice") {
+    const voided = current.status === "voided";
     const touched = touchedFields<StoredSalesDocument>(current, record, changes);
     if (
       record.lateClaim &&
@@ -283,6 +289,8 @@ export async function updateSalesDocument(
       )
     )
       invalid("lateClaim: remove the claim before changing its basis.");
+    if (voided && touched.some((field) => field === "payments" || field === "lateClaim"))
+      invalid("status: a voided invoice is not collected.");
     if (touched.some((field) => !MUTABLE_WHEN_ISSUED.has(field))) {
       await reviseInvoice(tx, organizationId, current, record, touched);
       return;
@@ -291,7 +299,7 @@ export async function updateSalesDocument(
       .update(salesDocument)
       .set({
         // Follows the collections, whatever status was sent
-        status: collectionStatus(row.total!, record.payments),
+        status: voided ? "voided" : collectionStatus(row.total!, record.payments),
         tags: record.tags ?? null,
         attachments: record.attachments ?? null,
         lateClaim: record.lateClaim ?? null,
@@ -312,6 +320,15 @@ export async function updateSalesDocument(
   if ("lines" in changes) await writeLines(tx, organizationId, record);
 }
 
+async function checkUnregistered(tx: Tx, organizationId: string, id: string) {
+  const [record] = await tx
+    .select({ position: verifactuRecord.position })
+    .from(verifactuRecord)
+    .where(and(eq(verifactuRecord.organizationId, organizationId), eq(verifactuRecord.invoiceId, id)))
+    .limit(1);
+  if (record) invalid("A registered invoice can only be rectified.");
+}
+
 /**
  * Rewrites an issued invoice while its quarter is open, like deleting it. Its
  * number and series stay; a new date must keep it in order within them.
@@ -324,6 +341,7 @@ async function reviseInvoice(
   touched: string[],
 ) {
   const settings = await readSettings(tx, organizationId);
+  await checkUnregistered(tx, organizationId, current.id);
   const fixed = touched.find((field) => FIXED_WHEN_REVISED.has(field));
   if (touched.includes("clientType") && !touched.includes("clientId"))
     invalid("clientType: can't be changed on an issued invoice.");
@@ -374,6 +392,7 @@ export async function deleteSalesDocument(tx: Tx, organizationId: string, id: st
   const row = await liveRow(tx, organizationId, id);
   if (!row) notFound();
   if (row.kind === "invoice") {
+    await checkUnregistered(tx, organizationId, id);
     const settings = await readSettings(tx, organizationId);
     if (row.lateClaim?.entries.length) invalid("lateClaim: remove claim entries before deleting the invoice.");
     await checkQuarterOpen(tx, organizationId, row.issuedOn);
@@ -409,6 +428,43 @@ export async function deleteSalesDocument(tx: Tx, organizationId: string, id: st
 }
 
 /**
+ * Voids an issued invoice the AEAT refused because another one, issued elsewhere, holds its
+ * number and date. It keeps its number and stays listed, but counts nowhere. Its collections
+ * would count without it, so they go first.
+ */
+export async function voidInvoice(tx: Tx, organizationId: string, id: string) {
+  const row = await liveRow(tx, organizationId, id);
+  if (row?.kind !== "invoice" || row.status === "voided") notFound();
+  await checkQuarterOpen(tx, organizationId, row.issuedOn);
+  const payments = (await detailsOf(tx, organizationId, [id])).payments.get(id);
+  if (payments?.length || row.lateClaim?.entries.length)
+    throw new ApiError(409, "invoice_collected", "Remove the invoice's collections before voiding it.");
+  const [rectifying] = await tx
+    .select({ number: salesDocument.number })
+    .from(salesDocument)
+    .where(rectifyingOf(organizationId, id))
+    .limit(1);
+  if (rectifying) throw new ApiError(409, "in_use", `Rectifying invoice ${rectifying.number} corrects this one.`);
+  await tx
+    .update(salesDocument)
+    .set({ status: "voided" })
+    .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, id)));
+}
+
+/** The rectifying invoices of an original that count: neither deleted nor voided. */
+const rectifyingOf = (organizationId: string, originalId: string) =>
+  and(
+    eq(salesDocument.organizationId, organizationId),
+    eq(salesDocument.rectifiesId, originalId),
+    eq(salesDocument.kind, "invoice"),
+    ne(salesDocument.status, "voided"),
+    isNull(salesDocument.deletedAt),
+  );
+
+/** Writes the record in the invoice transaction. Only the server can supply this writer. */
+export type RegisterVerifactuInvoice = (tx: Tx, organizationId: string, invoice: VerifactuInvoice) => Promise<void>;
+
+/**
  * Issues an invoice: a new one, or the draft with the same ID. It takes the
  * next number of its series (or `number`, for an imported invoice), and its
  * client data and totals are frozen.
@@ -419,6 +475,7 @@ export async function issueInvoice(
   data: unknown,
   number: string | undefined,
   viesChecks: ViesChecks = new Map(),
+  register?: RegisterVerifactuInvoice,
 ) {
   const { issued: _, ...record } = parse(data);
   if (record.lateClaim) invalid("lateClaim: only on an already issued invoice.");
@@ -439,7 +496,7 @@ export async function issueInvoice(
   const client = (await checkClient(tx, organizationId, record.clientId))!;
   if (record.lines.length === 0) invalid("lines: an invoice needs at least one line.");
   await checkQuarterOpen(tx, organizationId, record.issuedOn);
-  await checkRectified(tx, organizationId, record, number !== undefined);
+  const original = await checkRectified(tx, organizationId, record, number !== undefined);
 
   const settings = await readSettings(tx, organizationId);
   const missing = missingIssuerFields(settings.businessProfile);
@@ -478,6 +535,14 @@ export async function issueInvoice(
   if (series.active === false && number === undefined)
     throw new ApiError(409, "series_inactive", `${series.name} is inactive and takes no new invoices.`);
 
+  // An import already has its number and was issued outside this system.
+  const issuedAt = new Date();
+  const prepared =
+    register && number === undefined
+      ? prepareVerifactuInvoice(record, settings, client, verifactuToday(issuedAt), original)
+      : undefined;
+  if (prepared?.problem) invalid(`${prepared.problem}: can't register this invoice with VERI*FACTU.`);
+
   const issued = await issuedInvoices(tx, organizationId);
   if (number !== undefined) {
     // Imported numbers of a custom series follow its mask; the built-in series only tell rectifying ones by "R-"
@@ -507,7 +572,7 @@ export async function issueInvoice(
     // Stated on the invoice, so any later read agrees on it
     ...(record.series === "rectifying" && { rectification: record.rectification ?? DEFAULT_RECTIFICATION }),
   };
-  const values = { ...toColumns(invoice), organizationId, issuedAt: new Date() };
+  const values = { ...toColumns(invoice), organizationId, issuedAt };
   if (existing)
     await tx
       .update(salesDocument)
@@ -516,13 +581,28 @@ export async function issueInvoice(
   else await tx.insert(salesDocument).values(values);
   await writeLines(tx, organizationId, invoice);
   await writePayments(tx, organizationId, invoice);
-  await freezeInvoice(tx, organizationId, invoice, client);
+  const { totals, storedLines } = await freezeInvoice(tx, organizationId, invoice, client);
+  if (register && prepared?.data) {
+    // Storage rounds unit prices and quantities. Check the definitive amounts too.
+    const rectified = prepared.data.rectified;
+    const amounts = verifactuAmounts(
+      rectified?.method === "S" ? invoiceTotals(storedLines.slice(rectified.lineCount)) : totals,
+    );
+    if (!amounts) invalid("amount: the stored amounts do not fit the billing record.");
+    await register(tx, organizationId, {
+      id: invoice.id,
+      number: invoice.number,
+      issuedAt,
+      ...prepared.data,
+      ...amounts,
+    });
+  }
 }
 
 /**
  * Stores what an issued invoice keeps as it was: its client's fiscal data and
  * its totals, from the lines as stored so they match what a later read returns.
- * Answers the stored lines.
+ * Returns the same totals for the billing record.
  */
 async function freezeInvoice(
   tx: Tx,
@@ -531,11 +611,8 @@ async function freezeInvoice(
   client: NonNullable<Awaited<ReturnType<typeof checkClient>>>,
 ) {
   const lines = (await detailsOf(tx, organizationId, [invoice.id])).lines.get(invoice.id) ?? [];
-  const totals = invoiceTotals(
-    lines.map((line) => ({ ...line, surchargeRate: line.surchargeRate ?? undefined })),
-    WITHHOLDING_RATES[invoice.withholding],
-    (invoice.supplies ?? 0) as Cents,
-  );
+  const storedLines = lines.map((line) => ({ ...line, surchargeRate: line.surchargeRate ?? undefined }));
+  const totals = invoiceTotals(storedLines, WITHHOLDING_RATES[invoice.withholding], (invoice.supplies ?? 0) as Cents);
   await tx
     .update(salesDocument)
     .set({
@@ -557,7 +634,7 @@ async function freezeInvoice(
       status: collectionStatus(totals.total, invoice.payments),
     })
     .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, invoice.id)));
-  return lines;
+  return { totals, storedLines };
 }
 
 /**
@@ -582,20 +659,12 @@ async function checkRectified(tx: Tx, organizationId: string, record: StoredSale
     .select()
     .from(salesDocument)
     .where(and(eq(salesDocument.organizationId, organizationId), eq(salesDocument.id, record.rectifiesId)));
-  if (original?.kind !== "invoice" || original.series !== "normal")
+  if (original?.kind !== "invoice" || original.series !== "normal" || original.status === "voided")
     invalid("rectifiesId: must be an issued invoice of the normal series.");
   const others = await tx
     .select({ id: salesDocument.id, number: salesDocument.number })
     .from(salesDocument)
-    .where(
-      and(
-        eq(salesDocument.organizationId, organizationId),
-        eq(salesDocument.rectifiesId, original.id),
-        eq(salesDocument.kind, "invoice"),
-        ne(salesDocument.id, record.id),
-        isNull(salesDocument.deletedAt),
-      ),
-    );
+    .where(and(rectifyingOf(organizationId, original.id), ne(salesDocument.id, record.id)));
   const stored = (await detailsOf(tx, organizationId, [original.id, ...others.map((other) => other.id)])).lines;
   const linesOf = (id: string) =>
     (stored.get(id) ?? []).map((line) => ({ ...line, surchargeRate: line.surchargeRate ?? undefined }));
@@ -606,7 +675,15 @@ async function checkRectified(tx: Tx, organizationId: string, record: StoredSale
       "rectified_past_zero",
       `Invoice ${original.number} would go past zero; rectify at most what its rectifying invoices left of it.`,
     );
-  if (record.rectification?.method !== "substitution") return undefined;
+  const reference = {
+    number: original.number!,
+    issuedOn: original.issuedOn,
+    lineCount: lines.length,
+    base: original.totalBase! as Cents,
+    vat: original.totalVat! as Cents,
+    surcharge: original.totalSurcharge! as Cents,
+  };
+  if (record.rectification?.method !== "substitution") return reference;
 
   if (record.withholding !== original.withholding || record.operationType !== original.operationType)
     invalid("A rectifying invoice by substitution keeps the original's withholding and kind of operation.");
@@ -620,14 +697,7 @@ async function checkRectified(tx: Tx, organizationId: string, record: StoredSale
       "already_rectified",
       `Rectifying invoice ${other.number} already corrects this one; rectify by differences instead.`,
     );
-  return {
-    number: original.number!,
-    issuedOn: original.issuedOn,
-    lineCount: lines.length,
-    base: original.totalBase! as Cents,
-    vat: original.totalVat! as Cents,
-    surcharge: original.totalSurcharge! as Cents,
-  };
+  return reference;
 }
 
 /** Invoices that aren't deleted: a deleted invoice frees its number for the next one. */
@@ -653,7 +723,11 @@ export async function liveSalesDocuments(tx: Tx, organizationId: string) {
     .where(and(eq(salesDocument.organizationId, organizationId), isNull(salesDocument.deletedAt)))
     .orderBy(salesDocument.id);
   const { lines, payments } = await detailsOf(tx, organizationId);
-  return rows.map((row) => toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []));
+  const states = await invoiceStates(tx, organizationId);
+  return rows.map((row) => ({
+    ...toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []),
+    verifactu: states.get(row.id),
+  }));
 }
 
 /** Current rows, tombstones included, for the given IDs, with their lines. */
@@ -668,10 +742,14 @@ export async function salesDocumentsById(tx: Tx, organizationId: string, ids: st
     organizationId,
     rows.filter((row) => !row.deletedAt).map((row) => row.id),
   );
+  const states = await invoiceStates(tx, organizationId, ids);
   return rows.map((row) => ({
     id: row.id,
     deleted: row.deletedAt !== null,
-    record: toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []),
+    record: {
+      ...toSalesDocument(row, lines.get(row.id) ?? [], payments.get(row.id) ?? []),
+      verifactu: states.get(row.id),
+    },
   }));
 }
 
@@ -724,14 +802,7 @@ async function checkClaim(tx: Tx, organizationId: string, current: StoredSalesDo
     const [credit] = await tx
       .select({ id: salesDocument.id })
       .from(salesDocument)
-      .where(
-        and(
-          eq(salesDocument.organizationId, organizationId),
-          eq(salesDocument.rectifiesId, current.id),
-          eq(salesDocument.kind, "invoice"),
-          isNull(salesDocument.deletedAt),
-        ),
-      )
+      .where(rectifyingOf(organizationId, current.id))
       .limit(1);
     if (credit) invalid("lateClaim: rectified invoice.");
     const r = claim.revisions.at(-1)!;

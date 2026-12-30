@@ -107,6 +107,7 @@ Tipos históricos, solo para facturas de antes de cada cambio: `legacyProfession
 
 | Qué                                        | Valores                                                       |
 | ------------------------------------------ | ------------------------------------------------------------- |
-| Facturas y borradores (`status`)           | `pending`, `paid`                                             |
+| Borradores (`status`)                      | `pending`, `paid`                                             |
+| Facturas (`status`)                        | `pending`, `paid`, `voided` (anulada)                         |
 | Presupuestos y albaranes (`status`)        | `created`, `sent`, `accepted`, `rejected`, `invoiced`         |
 | Correos (`status`)                         | `queued`, `sent`, `failed`                                    |

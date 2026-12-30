@@ -1,3 +1,4 @@
+import { DeclarationSection } from "./declaration-section";
 import { useTranslation, Trans } from "react-i18next";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -18,6 +19,7 @@ import {
   profileErrors,
 } from "./settings-model";
 import { settingsStore, useSettings } from "./settings-store";
+import { VerifactuSection } from "./verifactu-section";
 import { Page } from "@/components/page";
 
 /** How the issuer block of an invoice will look with the current draft. */
@@ -70,6 +72,7 @@ function InvoicePreview({ profile }: { profile: BusinessProfile }) {
 
 export function BusinessPage() {
   const { t } = useTranslation();
+  const [revision, refresh] = useState(0);
   const saved = useSettings().profile;
   const { draft, set, dirty, justSaved, markSaved } = useDraft(saved);
   const [showErrors, setShowErrors] = useState(false);
@@ -226,6 +229,8 @@ export function BusinessPage() {
                 </Field>
               </div>
             </Section>
+            <VerifactuSection revision={revision} dirty={dirty} />
+            <DeclarationSection onSigned={() => refresh((r) => r + 1)} />
           </div>
 
           <InvoicePreview profile={draft} />

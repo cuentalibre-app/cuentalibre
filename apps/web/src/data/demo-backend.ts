@@ -7,6 +7,7 @@ import { sampleInvoicePdf, sampleTicketPdf } from "@/mocks/sample-pdfs";
 import { initialPaymentMethods, initialProfile } from "@/mocks/settings";
 import { ApiError } from "./api";
 import type { Backend } from "./backend";
+import { demoVerifactu } from "./demo-verifactu";
 
 /*
  * The backend of the demo: data lives only in memory and every change is
@@ -14,9 +15,9 @@ import type { Backend } from "./backend";
  * as the app does and say they need an account when used, or leave them out.
  */
 export const demoBackend = {
-  send: () => Promise.resolve(),
   fileUrl: sampleFileUrl,
   checkVies: demoViesCheck,
+  ...demoVerifactu,
 } satisfies Backend;
 
 /**
