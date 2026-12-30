@@ -138,6 +138,12 @@ jobs:
       - run: pnpm --filter @cuentalibre/web exec playwright install --with-deps --only-shell chromium
       # Writes the page again and shows what changed, if anything
       - run: pnpm --filter @cuentalibre/web screens && git diff --exit-code -- apps/site/src/content/docs/guia/pantallas.md
+      # The built app starts, stays put and opens its screens, under its CSP
+      - run: pnpm --filter @cuentalibre/web build
+        env:
+          VITE_API_URL: https://api.cuentalibre.es
+          VITE_SITE_URL: https://cuentalibre.es
+      - run: pnpm --filter @cuentalibre/web smoke
 
   check:
     needs: [build, test, screens]

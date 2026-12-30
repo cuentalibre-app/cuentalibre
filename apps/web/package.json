@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "screens": "node scripts/screens.ts",
+    "smoke": "node scripts/smoke.ts",
     "thumbnails": "node scripts/template-thumbnails.ts",
     "announcement-shots": "node scripts/announcement-shots.ts"
   },

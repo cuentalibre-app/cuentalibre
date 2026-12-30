@@ -48,6 +48,7 @@ pnpm format      # Prettier
 CI also fails when a generated file is out of date. Before you open a pull request:
 
 - If you changed anything a user sees in the app (a title, button, label or menu), run `pnpm --filter @cuentalibre/web screens` and commit the regenerated `apps/site/src/content/docs/guia/pantallas.md`. The help chat answers from it.
+- If you changed how the app starts, its CSP or its build, run `pnpm --filter @cuentalibre/web build` and then `pnpm --filter @cuentalibre/web smoke`, which opens the built app in a browser.
 - If you changed the navigation, run `pnpm --filter @cuentalibre/web test -u` to regenerate `guia/mapa.md`.
 - If you changed the database schema, commit the migration (see [Database](#database)).
 - If you added or upgraded a dependency, run `pnpm audit --prod --audit-level high`.
