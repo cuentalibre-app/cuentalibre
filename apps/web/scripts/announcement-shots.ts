@@ -156,10 +156,13 @@ async function changelogPicture(version: string) {
   await page.evaluate(openWindow, version);
   const dialog = page.getByRole("dialog");
   await dialog.waitFor();
-  // Only the window, so its corners are transparent; a hairline sets it apart from a white page
+  // Only the window, so its corners are transparent; a hairline sets it apart from a white page.
+  // Without its buttons, which do nothing in a picture, and with larger text, as the page shows it smaller
   await page.addStyleTag({
     content: `body > :not([role=dialog]) { visibility: hidden !important }
       html, body { background: transparent !important }
+      [role=dialog] > button, [role=dialog] a { display: none !important }
+      [role=dialog] :is(h2, ol) { zoom: 1.2 }
       [role=dialog] { border: 1px solid var(--border) !important; box-shadow: none !important }`,
   });
   await page.waitForLoadState("networkidle");
