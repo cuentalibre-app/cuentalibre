@@ -6,8 +6,13 @@
 (function () {
   var KEY = "cuentalibre:boot-reloaded";
 
+  // Only the app's own: Cloudflare adds its analytics as a module too, and the CSP blocks it on every load
   function isAppScript(target) {
-    return target instanceof HTMLScriptElement && target.type === "module";
+    return (
+      target instanceof HTMLScriptElement &&
+      target.type === "module" &&
+      target.src.startsWith(location.origin + "/assets/")
+    );
   }
 
   /** Whether the page was already reloaded for this, noting that it now is; true when it can't be noted. */
