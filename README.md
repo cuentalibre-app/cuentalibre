@@ -245,6 +245,7 @@ pnpm workspaces with [Turborepo](https://turborepo.com):
 apps/web               The app (Vite + React + TypeScript + Tailwind CSS v4)
 apps/api               The backend (Hono + Drizzle + PostgreSQL, Better Auth)
 apps/site              Public site and documentation (Astro, static)
+apps/e2e               End-to-end tests (Playwright)
 packages/core          Domain logic shared by front and back: periods, tax calculations, filing calendar
 packages/contracts     zod schemas of the stored data; types are inferred from them
 packages/ui            Design system: tokens, base styles and components
