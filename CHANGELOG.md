@@ -8,6 +8,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ![Screens with what's new in 1.7.0](apps/site/src/assets/changelog/1.7.0.webp)
 
+### Changes
+
 * Update pnpm and domutils to patched versions ([#348](https://github.com/cuentalibre-app/cuentalibre/pull/348))
 * Reboot servers at night when an update needs it ([#347](https://github.com/cuentalibre-app/cuentalibre/pull/347))
 * Update Docker automatically, at night, on new servers ([#351](https://github.com/cuentalibre-app/cuentalibre/pull/351))
@@ -26,6 +28,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 [Compare v1.6.0...v1.7.0](https://github.com/cuentalibre-app/cuentalibre/compare/v1.6.0...v1.7.0)
 
 ## 1.6.0 (2026-12-21)
+
+### Changes
 
 * Scope demo session mock to its test ([#295](https://github.com/cuentalibre-app/cuentalibre/pull/295))
 * Check CI before promoting the API to production ([#297](https://github.com/cuentalibre-app/cuentalibre/pull/297))
@@ -47,6 +51,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 [Compare v1.5.0...v1.6.0](https://github.com/cuentalibre-app/cuentalibre/compare/v1.5.0...v1.6.0)
 
 ## 1.5.0 (2026-12-17)
+
+### Changes
 
 * Serve cuentalibre.es from jesuspb.dev's IPs ([#253](https://github.com/cuentalibre-app/cuentalibre/pull/253))
 * Shorter API and deploy READMEs for self-hosters ([#258](https://github.com/cuentalibre-app/cuentalibre/pull/258))
@@ -72,6 +78,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.4.3 (2026-12-11)
 
+### Changes
+
 * Link the community Discord and stop announcing the launch offer ([#247](https://github.com/cuentalibre-app/cuentalibre/pull/247))
 * Validate the post-sign-in destination after URL normalization ([#251](https://github.com/cuentalibre-app/cuentalibre/pull/251))
 * Check intra-EU clients' VAT numbers against VIES ([#252](https://github.com/cuentalibre-app/cuentalibre/pull/252))
@@ -82,6 +90,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 [Compare v1.4.2...v1.4.3](https://github.com/cuentalibre-app/cuentalibre/compare/v1.4.2...v1.4.3)
 
 ## 1.4.2 (2026-12-07)
+
+### Changes
 
 * Add a GitHub Sponsors button and how to support the project ([#226](https://github.com/cuentalibre-app/cuentalibre/pull/226))
 * Move the export pages into settings ([#223](https://github.com/cuentalibre-app/cuentalibre/pull/223))
@@ -101,6 +111,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.4.1 (2026-12-03)
 
+### Changes
+
 * Block newsletter contacts on opt-out instead of deleting them ([#218](https://github.com/cuentalibre-app/cuentalibre/pull/218))
 * Keep newsletter contacts on the list when they opt out ([#220](https://github.com/cuentalibre-app/cuentalibre/pull/220))
 * Give template thumbnail elements unique keys ([#221](https://github.com/cuentalibre-app/cuentalibre/pull/221))
@@ -109,6 +121,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 [Compare v1.4.0...v1.4.1](https://github.com/cuentalibre-app/cuentalibre/compare/v1.4.0...v1.4.1)
 
 ## 1.4.0 (2026-12-02)
+
+### Changes
 
 * Link the changelog from the site footer ([#210](https://github.com/cuentalibre-app/cuentalibre/pull/210))
 * Show what the app does on self-hosted sign-in and sign-up ([#211](https://github.com/cuentalibre-app/cuentalibre/pull/211))
@@ -122,12 +136,16 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.3.10 (2026-12-02)
 
+### Changes
+
 * Tell self-hosters when a newer version is out ([#209](https://github.com/cuentalibre-app/cuentalibre/pull/209))
 * Add a Help page to Settings with contact, release notes, and the version ([#207](https://github.com/cuentalibre-app/cuentalibre/pull/207))
 
 [Compare v1.3.9...v1.3.10](https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.9...v1.3.10)
 
 ## 1.3.9 (2026-12-01)
+
+### Changes
 
 * Allow CartoCiudad in the app's content security policy ([#192](https://github.com/cuentalibre-app/cuentalibre/pull/192))
 * Head emails like an invoice on a white sheet ([#193](https://github.com/cuentalibre-app/cuentalibre/pull/193))
@@ -142,6 +160,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 [Compare v1.3.8...v1.3.9](https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.8...v1.3.9)
 
 ## 1.3.8 (2026-11-30)
+
+### Changes
 
 * Email owners a week and a day before the free trial ends ([#176](https://github.com/cuentalibre-app/cuentalibre/pull/176))
 * Let people opt in to news by email, and redesign and complete the account emails ([#185](https://github.com/cuentalibre-app/cuentalibre/pull/185))
@@ -159,12 +179,16 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.3.7 (2026-11-30)
 
+### Changes
+
 * Keep the demo in 2026 and open it on the whole year ([#178](https://github.com/cuentalibre-app/cuentalibre/pull/178))
 * Show server features in the demo, and make each new one a decision ([#179](https://github.com/cuentalibre-app/cuentalibre/pull/179))
 
 [Compare v1.3.6...v1.3.7](https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.6...v1.3.7)
 
 ## 1.3.6 (2026-11-29)
+
+### Changes
 
 * Translate the app with i18next, starting with the user menu ([#162](https://github.com/cuentalibre-app/cuentalibre/pull/162))
 * Extract demo Home copy for community translations ([#163](https://github.com/cuentalibre-app/cuentalibre/pull/163))
@@ -179,12 +203,16 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.3.5 (2026-11-25)
 
+### Changes
+
 * Ask contributors to accept a CLA in the pull request template ([#1](https://github.com/cuentalibre-app/cuentalibre/pull/1))
 * Publish versions with a deploy key ([#161](https://github.com/cuentalibre-app/cuentalibre/pull/161))
 
 [Compare v1.3.4...v1.3.5](https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.4...v1.3.5)
 
 ## 1.3.4 (2026-11-24)
+
+### Changes
 
 * Back up uploaded file versions nightly ([#156](https://github.com/cuentalibre-app/cuentalibre/pull/156))
 * Encrypt Google OAuth tokens at rest ([#157](https://github.com/cuentalibre-app/cuentalibre/pull/157))
@@ -195,11 +223,15 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.3.3 (2026-11-20)
 
+### Changes
+
 * Make the tax ID optional at checkout ([#141](https://github.com/cuentalibre-app/cuentalibre/pull/141))
 
 [Compare v1.3.2...v1.3.3](https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.2...v1.3.3)
 
 ## 1.3.2 (2026-11-20)
+
+### Changes
 
 * Prepare billing for live Stripe ([#137](https://github.com/cuentalibre-app/cuentalibre/pull/137))
 
@@ -207,11 +239,15 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.3.1 (2026-11-20)
 
+### Changes
+
 * Group self-hosting and Cloud under deploy/selfhost and deploy/cloud ([#138](https://github.com/cuentalibre-app/cuentalibre/pull/138))
 
 [Compare v1.3.0...v1.3.1](https://github.com/cuentalibre-app/cuentalibre/compare/v1.3.0...v1.3.1)
 
 ## 1.3.0 (2026-11-20)
+
+### Changes
 
 * Explain read-only deletion and period switches in the terms ([#131](https://github.com/cuentalibre-app/cuentalibre/pull/131))
 * Delete organizations left read-only for 12 months, after reminder emails ([#132](https://github.com/cuentalibre-app/cuentalibre/pull/132))
@@ -223,11 +259,15 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.2.1 (2026-11-18)
 
+### Changes
+
 * Rework the panel beside the sign-in and sign-up forms ([#130](https://github.com/cuentalibre-app/cuentalibre/pull/130))
 
 [Compare v1.2.0...v1.2.1](https://github.com/cuentalibre-app/cuentalibre/compare/v1.2.0...v1.2.1)
 
 ## 1.2.0 (2026-11-17)
+
+### Changes
 
 * Announce the Three Kings launch offer on the site ([#125](https://github.com/cuentalibre-app/cuentalibre/pull/125))
 * Update hono, @hono/node-server and nodemailer ([#126](https://github.com/cuentalibre-app/cuentalibre/pull/126))
@@ -237,6 +277,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 [Compare v1.1.0...v1.2.0](https://github.com/cuentalibre-app/cuentalibre/compare/v1.1.0...v1.2.0)
 
 ## 1.1.0 (2026-11-17)
+
+### Changes
 
 * Answer the help chat from the docs, streamed from the API ([#105](https://github.com/cuentalibre-app/cuentalibre/pull/105))
 * List OpenAI as a processor: document reading and help chat ([#106](https://github.com/cuentalibre-app/cuentalibre/pull/106))
@@ -259,6 +301,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 1.0.0 (2026-11-15)
 
+### Changes
+
 * Generate the changelog in English from merged PRs ([#87](https://github.com/cuentalibre-app/cuentalibre/pull/87))
 * Read a VAT line from invoices without VAT ([#88](https://github.com/cuentalibre-app/cuentalibre/pull/88))
 * Stop the app from zooming on a phone ([#89](https://github.com/cuentalibre-app/cuentalibre/pull/89))
@@ -276,6 +320,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 0.1.4 (2026-11-14)
 
+### Changes
+
 * Open the demo in the same tab on phones ([#79](https://github.com/cuentalibre-app/cuentalibre/pull/79))
 * Read received invoices and receipts with AI (API) ([#81](https://github.com/cuentalibre-app/cuentalibre/pull/81))
 * Count and cache documents read with AI ([#83](https://github.com/cuentalibre-app/cuentalibre/pull/83))
@@ -288,11 +334,15 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 ## 0.1.3 (2026-11-12)
 
+### Changes
+
 * Keep the demo banner visible in Chrome on iPhone ([#78](https://github.com/cuentalibre-app/cuentalibre/pull/78))
 
 [Compare v0.1.2...v0.1.3](https://github.com/cuentalibre-app/cuentalibre/compare/v0.1.2...v0.1.3)
 
 ## 0.1.2 (2026-11-12)
+
+### Changes
 
 * Lead the landing with the free self-hosted edition ([#77](https://github.com/cuentalibre-app/cuentalibre/pull/77))
 * Lead the landing with the free edition and add the /online page ([#76](https://github.com/cuentalibre-app/cuentalibre/pull/76))
@@ -300,6 +350,8 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 [Compare v0.1.1...v0.1.2](https://github.com/cuentalibre-app/cuentalibre/compare/v0.1.1...v0.1.2)
 
 ## 0.1.1 (2026-11-11)
+
+### Changes
 
 * Mobile redesign and UI harmony on shared primitives ([#53](https://github.com/cuentalibre-app/cuentalibre/pull/53))
 * Restore the mobile redesign commits left out of #53 ([#54](https://github.com/cuentalibre-app/cuentalibre/pull/54))

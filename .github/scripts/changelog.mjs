@@ -13,9 +13,8 @@ if (command !== "release" || !notesFile) {
 
 const notes = readFileSync(notesFile, "utf8")
   .split("\n")
-  // The version heading already says what changed; the rest moves one level down under it
-  .filter((line) => line.trim() !== "## What's Changed")
-  .map((line) => (line.startsWith("## ") ? `#${line}` : line))
+  // GitHub's headings move one level down, under the version's
+  .map((line) => (line.trim() === "## What's Changed" ? "### Changes\n" : line.startsWith("## ") ? `#${line}` : line))
   .join("\n")
   .replace(/\n{3,}/g, "\n\n")
   .trim();

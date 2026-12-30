@@ -15,6 +15,40 @@ const demoLinksInNewTab = {
   },
 };
 
+const element = (tagName, properties, children) => ({ type: "element", tagName, properties, children });
+const text = (value) => ({ type: "text", value });
+
+/**
+ * Wraps each version of the changelog in a section, so its heading can stay in view while its
+ * changes scroll by, and splits that heading, `1.7.0 (2026-12-28)`, to set the date apart.
+ */
+const changelogVersions = {
+  name: "changelog-versions",
+  after(root, ctx) {
+    if (!ctx.fileURL?.pathname.endsWith("/CHANGELOG.md")) return;
+    const intro = [];
+    const versions = [];
+    for (const node of root.children) {
+      const heading = node.type === "element" && node.tagName === "h2" ? ctx.textContent(node) : "";
+      const [, version, date] = /^(\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)$/.exec(heading) ?? [];
+      if (version) versions.push({ version, date, changes: [] });
+      else (versions.at(-1)?.changes ?? intro).push(node);
+    }
+    const sections = versions.map(({ version, date, changes }) => {
+      const day = new Date(date).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" });
+      return element("section", {}, [
+        element("h2", {}, [
+          element("span", {}, [text(version)]),
+          text(" "),
+          element("time", { dateTime: date }, [text(day)]),
+        ]),
+        element("div", {}, changes),
+      ]);
+    });
+    ctx.setField(root, "children", [...intro, ...sections]);
+  },
+};
+
 export default defineConfig({
   // Public URL of the site, used for canonical links. Set SITE_URL when deploying.
   site: process.env.SITE_URL ?? "http://localhost:4321",
@@ -23,7 +57,7 @@ export default defineConfig({
   build: { format: "file" },
   trailingSlash: "never",
   markdown: {
-    processor: satteri({ hastPlugins: [demoLinksInNewTab] }),
+    processor: satteri({ hastPlugins: [demoLinksInNewTab, changelogVersions] }),
     // Code blocks take their colors from CSS variables (see global.css)
     shikiConfig: { theme: "css-variables" },
   },
