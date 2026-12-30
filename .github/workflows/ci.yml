@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  # Three jobs run side by side; check, at the end, is the one pull requests require.
+  # Four jobs run side by side; check, at the end, is the one pull requests require.
   build:
     runs-on: ubuntu-latest
     outputs:
@@ -138,15 +138,35 @@ jobs:
       - run: pnpm --filter @cuentalibre/web exec playwright install --with-deps --only-shell chromium
       # Writes the page again and shows what changed, if anything
       - run: pnpm --filter @cuentalibre/web screens && git diff --exit-code -- apps/site/src/content/docs/guia/pantallas.md
-      # The built app starts, stays put and opens its screens, under its CSP
+
+  # The built app works in a browser, under its CSP
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @cuentalibre/e2e exec playwright install --with-deps --only-shell chromium
       - run: pnpm --filter @cuentalibre/web build
         env:
           VITE_API_URL: https://api.cuentalibre.es
           VITE_SITE_URL: https://cuentalibre.es
-      - run: pnpm --filter @cuentalibre/web smoke
+      - run: pnpm --filter @cuentalibre/e2e e2e
+      - name: Keep the report of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: apps/e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
 
   check:
-    needs: [build, test, screens]
+    needs: [build, test, screens, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     outputs:

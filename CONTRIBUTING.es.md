@@ -39,6 +39,7 @@ pnpm format      # Prettier
 La integración continua también falla cuando un fichero generado no está al día. Antes de abrir una pull request:
 
 - Si cambiaste algo que se ve en la aplicación (un título, botón, etiqueta o menú), ejecuta `pnpm --filter @cuentalibre/web screens` y haz commit del `apps/site/src/content/docs/guia/pantallas.md` regenerado. El chat de ayuda responde a partir de él.
+- Si cambiaste cómo arranca la aplicación, su CSP o su build, ejecuta `pnpm --filter @cuentalibre/web build` y después `pnpm --filter @cuentalibre/e2e e2e`, que abre la aplicación construida en un navegador (la primera vez, instálalo con `pnpm --filter @cuentalibre/e2e exec playwright install chromium`).
 - Si cambiaste la navegación, ejecuta `pnpm --filter @cuentalibre/web test -u` para regenerar `guia/mapa.md`.
 - Si cambiaste el esquema de la base de datos, haz commit de la migración (mira [Base de datos](#base-de-datos)).
 - Si añadiste o actualizaste una dependencia, ejecuta `pnpm audit --prod --audit-level high`.
@@ -63,14 +64,15 @@ Los textos de la aplicación están en `apps/web/src/i18n/locales/`, un JSON por
 
 ### Dónde va cada cosa
 
-| Qué                                    | Dónde                                                                                                                                          |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reglas fiscales, de dinero y de fechas | `packages/core`, como funciones puras con tests. Nunca en componentes de React ni en rutas de la API.                                          |
-| Formas de los datos                    | `packages/contracts`, como esquemas zod; los tipos se infieren de ellos. No declares tipos de entidades en ningún otro sitio.                  |
-| Pantallas                              | `apps/web/src/features/<área>`.                                                                                                                |
-| Lecturas y escrituras de la aplicación | A través de los stores de `apps/web/src/data`: cada cambio es un comando, se aplica al momento y se deshace si la API lo rechaza.              |
-| Rutas de la API                        | `apps/api/src/routes`, definidas con `@hono/zod-openapi`. Toda escritura pasa por `applyCommands` y toda consulta filtra por `organizationId`. |
-| Datos de ejemplo de la demo            | `apps/web/src/mocks`.                                                                                                                          |
+| Qué                                    | Dónde                                                                                                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reglas fiscales, de dinero y de fechas | `packages/core`, como funciones puras con tests. Nunca en componentes de React ni en rutas de la API.                                                                 |
+| Formas de los datos                    | `packages/contracts`, como esquemas zod; los tipos se infieren de ellos. No declares tipos de entidades en ningún otro sitio.                                         |
+| Pantallas                              | `apps/web/src/features/<área>`.                                                                                                                                       |
+| Lecturas y escrituras de la aplicación | A través de los stores de `apps/web/src/data`: cada cambio es un comando, se aplica al momento y se deshace si la API lo rechaza.                                     |
+| Rutas de la API                        | `apps/api/src/routes`, definidas con `@hono/zod-openapi`. Toda escritura pasa por `applyCommands` y toda consulta filtra por `organizationId`.                        |
+| Datos de ejemplo de la demo            | `apps/web/src/mocks`.                                                                                                                                                 |
+| Tests de extremo a extremo             | `apps/e2e`, con Playwright. Los de `tests/smoke` se ejecutan también en producción, así que nunca escriben datos. Los unitarios y de integración van junto al código. |
 
 ### Código
 

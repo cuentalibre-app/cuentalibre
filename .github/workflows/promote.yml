@@ -217,11 +217,12 @@ jobs:
         run: npx --yes wrangler@4.145.0 deploy
       # What only production has, such as what Cloudflare adds to the page. If it fails, production
       # already runs this commit, but it isn't published: roll back by running this from the last tag.
-      - run: pnpm --filter @cuentalibre/web exec playwright install --with-deps --only-shell chromium
+      - run: pnpm --filter @cuentalibre/e2e exec playwright install --with-deps --only-shell chromium
       - name: Check production works
-        run: pnpm --filter @cuentalibre/web smoke https://app.cuentalibre.es
+        run: pnpm --filter @cuentalibre/e2e e2e
         env:
-          SMOKE_REVISION: ${{ github.sha }}
+          E2E_URL: https://app.cuentalibre.es
+          E2E_REVISION: ${{ github.sha }}
 
   # Self-hosters get what production now runs; rolling back publishes nothing
   publish-version:

@@ -6,6 +6,7 @@ Accounting and tax app for Spanish self-employed workers (autónomos). pnpm + Tu
 apps/web            App (Vite + React + Tailwind v4); /demo runs on sample data from src/mocks
 apps/api            Backend (Hono + Drizzle + PostgreSQL, Better Auth)
 apps/site           Public site and user docs (Astro, Spanish)
+apps/e2e            End-to-end tests (Playwright); tests/smoke also runs on production, never write data there
 packages/core       Tax, money and date rules
 packages/contracts  zod schemas of stored data
 packages/ui         Design tokens, base styles, components

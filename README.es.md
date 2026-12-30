@@ -243,6 +243,7 @@ Workspaces de pnpm con [Turborepo](https://turborepo.com):
 apps/web               La aplicación (Vite + React + TypeScript + Tailwind CSS v4)
 apps/api               El backend (Hono + Drizzle + PostgreSQL, Better Auth)
 apps/site              Web pública y documentación (Astro, estática)
+apps/e2e               Tests de extremo a extremo (Playwright)
 packages/core          Lógica de dominio compartida por front y back: periodos, cálculo de impuestos, calendario fiscal
 packages/contracts     Esquemas zod de los datos guardados; los tipos se infieren de ellos
 packages/ui            Sistema de diseño: tokens, estilos base y componentes
