@@ -4,6 +4,14 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.7.2 (2026-12-30)
+
+### Changes
+
+* Stop the app from reloading over and over ([#374](https://github.com/cuentalibre-app/cuentalibre/pull/374))
+
+[Compare v1.7.1...v1.7.2](https://github.com/cuentalibre-app/cuentalibre/compare/v1.7.1...v1.7.2)
+
 ## 1.7.1 (2026-12-30)
 
 ### Changes
