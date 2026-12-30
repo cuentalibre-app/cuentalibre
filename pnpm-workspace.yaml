@@ -27,6 +27,13 @@ overrides:
   # css-select 6, through the site's build tooling (astro > svgo), asks for domutils 3, which has no patched
   # version (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr). Drop once svgo moves to css-select 7.
   "css-select@6>domutils": "^4.1.0"
+  # Same chain: svgo 4 and css-select 6 ask for css-what 7, which has no patched version (GHSA-4x64-245j-54h4,
+  # GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff). Drop once svgo moves to css-what 8.
+  "css-select@6>css-what": "^8.1.0"
+  "svgo@4>css-what": "^8.1.0"
+  # Sentry's bundler plugins, which we don't load, ask for glob 14, which has no patched version
+  # (GHSA-ph72-6qx5-m2gq). Drop once they move to glob 15.
+  "@sentry/bundler-plugins>glob": "^15.0.5"
 
 packageExtensions:
   # astro2tsx pins @emnapi/core 1.11.3 but leaves @emnapi/runtime to peer resolution, which picks rolldown's
