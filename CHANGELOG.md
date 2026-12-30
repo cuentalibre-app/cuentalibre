@@ -4,6 +4,18 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.7.1 (2026-12-30)
+
+### Changes
+
+* Ask about form 130 only what the books can't tell ([#370](https://github.com/cuentalibre-app/cuentalibre/pull/370))
+* Announce versions inside the app ([#369](https://github.com/cuentalibre-app/cuentalibre/pull/369))
+* Recover when the app's script fails to load ([#371](https://github.com/cuentalibre-app/cuentalibre/pull/371))
+* Show the announcement window in the changelog ([#372](https://github.com/cuentalibre-app/cuentalibre/pull/372))
+* Keep each version in view while reading the changelog ([#373](https://github.com/cuentalibre-app/cuentalibre/pull/373))
+
+[Compare v1.7.0...v1.7.1](https://github.com/cuentalibre-app/cuentalibre/compare/v1.7.0...v1.7.1)
+
 ## 1.7.0 (2026-12-28)
 
 ![Screens with what's new in 1.7.0](apps/site/src/assets/changelog/1.7.0.webp)
