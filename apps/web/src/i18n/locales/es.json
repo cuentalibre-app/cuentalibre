@@ -89,6 +89,8 @@
     "nif": "NIF de la empresa",
     "expires": "Caduca el",
     "file": "Archivo .p12 o .pfx",
+    "drop": "Arrastra aquí el certificado o ",
+    "pick": "Elige el certificado",
     "password": "Contraseña del certificado",
     "add": "Añadir certificado",
     "install": "Instalar",

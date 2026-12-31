@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FileKey } from "lucide-react";
 import { verifactuToday } from "@cuentalibre/core";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
@@ -8,6 +9,7 @@ import { ApiError } from "@/data/api";
 import { currentBackend } from "@/data/backend";
 import { sessionState } from "@/features/auth/session";
 import { Field } from "@/features/sales/form-fields";
+import { DropZone } from "@/features/transfer/transfer-parts";
 import { formatDate } from "@/lib/format";
 import { CertificateContext } from "./certificate-status";
 
@@ -26,6 +28,7 @@ export function CertificatePanel({ dirty }: { dirty: boolean }) {
   const state = useContext(CertificateContext);
   const api = currentBackend().certificate;
   const [mode, setMode] = useState<"save" | "remove" | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const demo = sessionState() === "demo";
@@ -33,6 +36,7 @@ export function CertificatePanel({ dirty }: { dirty: boolean }) {
   const { certificate, organizationId } = state.status;
   function change(next: typeof mode) {
     setMode(next);
+    setFile(null);
     setError("");
   }
   async function submit(data?: FormData) {
@@ -87,18 +91,27 @@ export function CertificatePanel({ dirty }: { dirty: boolean }) {
           className="grid min-w-0 gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit(new FormData(e.currentTarget));
+            const data = new FormData(e.currentTarget);
+            if (file) data.set("file", file);
+            void submit(data);
           }}
         >
           {demo ? (
             <p className="m-0 text-sm">{t("certificate.demo")}</p>
           ) : (
             <>
-              <Field label={t("certificate.file")} required>
-                {(p) => (
-                  <Input {...p} required type="file" name="file" accept=".p12,.pfx" className="min-w-0 truncate" />
-                )}
-              </Field>
+              <DropZone
+                file={file}
+                onPick={(picked) => {
+                  setFile(picked);
+                  setError("");
+                }}
+                accept=".p12,.pfx"
+                icon={FileKey}
+                prompt={t("certificate.drop")}
+                pickLabel={t("certificate.pick")}
+                formats={t("certificate.file")}
+              />
               <Field label={t("certificate.password")}>
                 {(p) => <Input {...p} type="password" autoComplete="new-password" name="password" />}
               </Field>
@@ -110,7 +123,7 @@ export function CertificatePanel({ dirty }: { dirty: boolean }) {
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={dirty || busy}>
+            <Button type="submit" disabled={dirty || busy || (!demo && !file)}>
               {t("certificate.install")}
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => change(null)}>
