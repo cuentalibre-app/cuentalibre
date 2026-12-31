@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState, type DragEvent } from "react";
-import { Download, FileSpreadsheet, Upload, X } from "lucide-react";
+import { Download, FileSpreadsheet, Upload, X, type LucideIcon } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { WithHelpTip } from "@/components/page";
 
-/* Building blocks shared by the export and import pages. */
+/* Building blocks shared by the export and import pages. The certificate panel also uses DropZone. */
 
 const ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
 
@@ -50,7 +50,26 @@ export function RadioOption({
   );
 }
 
-export function DropZone({ file, onPick }: { file: File | null; onPick: (file: File | null) => void }) {
+/** Picks one file, dropped or browsed for. The texts default to those of a spreadsheet to import. */
+export function DropZone({
+  file,
+  onPick,
+  accept = ACCEPT,
+  icon: Icon = FileSpreadsheet,
+  prompt,
+  pickLabel,
+  formats,
+}: {
+  file: File | null;
+  onPick: (file: File | null) => void;
+  accept?: string;
+  icon?: LucideIcon;
+  /** Before the link to browse, on desktop. */
+  prompt?: string;
+  /** The button on phones, which have nothing to drag from. */
+  pickLabel?: string;
+  formats?: string;
+}) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -69,14 +88,14 @@ export function DropZone({ file, onPick }: { file: File | null; onPick: (file: F
       onDragLeave={() => setOver(false)}
       onDrop={drop}
       className={cn(
-        "flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors duration-150",
+        "flex min-h-28 min-w-0 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors duration-150",
         over ? "border-primary bg-primary-soft" : "border-border",
       )}
     >
       <input
         ref={input}
         type="file"
-        accept={ACCEPT}
+        accept={accept}
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
@@ -85,10 +104,10 @@ export function DropZone({ file, onPick }: { file: File | null; onPick: (file: F
         }}
       />
       {file ? (
-        <div className="flex items-center gap-2.5">
-          <FileSpreadsheet className="size-5 text-primary" strokeWidth={1.8} aria-hidden="true" />
-          <span className="font-medium">{file.name}</span>
-          <span className="text-sm text-muted-foreground">
+        <div className="flex max-w-full items-center gap-2.5">
+          <Icon className="size-5 shrink-0 text-primary" strokeWidth={1.8} aria-hidden="true" />
+          <span className="min-w-0 truncate font-medium">{file.name}</span>
+          <span className="shrink-0 text-sm text-muted-foreground">
             {t("transfer.transferParts.dropZone.message", { max: Math.max(1, Math.round(file.size / 1024)) })}
           </span>
           <Button
@@ -105,14 +124,16 @@ export function DropZone({ file, onPick }: { file: File | null; onPick: (file: F
           <Upload className="size-6 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
           {/* Phones have nothing to drag from: just the button to pick the file */}
           <p className="m-0">
-            <span className="max-lg:hidden">{t("transfer.transferParts.dropZone.fileImport")} </span>
+            <span className="max-lg:hidden">{prompt ?? t("transfer.transferParts.dropZone.fileImport")} </span>
             <Button variant="link" onClick={() => input.current?.click()}>
               <span className="max-lg:hidden">{t("transfer.transferParts.dropZone.message2")}</span>
-              <span className="lg:hidden">{t("transfer.transferParts.dropZone.fileImport2")}</span>
+              <span className="lg:hidden">{pickLabel ?? t("transfer.transferParts.dropZone.fileImport2")}</span>
             </Button>
             <span className="max-lg:hidden">.</span>
           </p>
-          <p className="m-0 text-xs text-muted-foreground">{t("transfer.transferParts.dropZone.description")}</p>
+          <p className="m-0 text-xs text-muted-foreground">
+            {formats ?? t("transfer.transferParts.dropZone.description")}
+          </p>
         </>
       )}
     </div>
