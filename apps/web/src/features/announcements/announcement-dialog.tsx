@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { Check } from "lucide-react";
 import { buttonVariants } from "@cuentalibre/ui/components/button";
 import { Dialog, DialogContent, DialogTitle } from "@cuentalibre/ui/components/dialog";
 import { cn } from "@cuentalibre/ui/lib/cn";
@@ -13,9 +14,11 @@ const CHANGELOG_URL = `${SITE_URL || "https://cuentalibre.es"}/changelog`;
 
 /** What's new in an announced version. Closing it leaves it among the notices. */
 export function AnnouncementDialog() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { open, announcement } = useAnnouncementWindow();
   const { version, items, shots } = announcement;
+  const headline = announcement.headline?.[i18n.language as Language];
+  const title = t("announcements.title", { version });
 
   useEffect(() => showNewAnnouncement(), []);
 
@@ -36,8 +39,10 @@ export function AnnouncementDialog() {
             <LogoMark className="h-5" />
             cuentalibre
           </span>
-          <DialogTitle className="min-h-0 pr-0 text-2xl">{t("announcements.title", { version })}</DialogTitle>
-          <News items={items} />
+          {headline && <span className="mb-1 text-sm font-medium text-muted-foreground">{title}</span>}
+          <DialogTitle className="min-h-0 pr-0 text-2xl text-balance">{headline?.title ?? title}</DialogTitle>
+          {headline && <p className="m-0 mt-2 text-md text-pretty text-muted-foreground">{headline.detail}</p>}
+          <News items={items} numbered={!headline} />
           <a
             href={CHANGELOG_URL}
             target="_blank"
@@ -52,16 +57,17 @@ export function AnnouncementDialog() {
   );
 }
 
-/** The news, in the user's language. */
-function News({ items }: Pick<Announcement, "items">) {
+/** The news, in the user's language; or the details of the only one, which aren't numbered. */
+function News({ items, numbered }: Pick<Announcement, "items"> & { numbered: boolean }) {
   const { i18n } = useTranslation();
   const news = items.map((item) => item[i18n.language as Language]);
+  const List = numbered ? "ol" : "ul";
   return (
-    <ol className="m-0 mt-5 flex list-none flex-col border-t border-divider p-0">
+    <List className="m-0 mt-5 flex list-none flex-col border-t border-divider p-0">
       {news.map((item, index) => (
         <li key={item.title} className="flex gap-4 border-b border-divider py-2.5">
           <span aria-hidden="true" className="w-4 shrink-0 amount text-md text-muted-foreground">
-            {index + 1}
+            {numbered ? index + 1 : <Check className="mt-1 size-4 text-primary" strokeWidth={2} />}
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="text-md font-medium">{item.title}</span>
@@ -69,7 +75,7 @@ function News({ items }: Pick<Announcement, "items">) {
           </span>
         </li>
       ))}
-    </ol>
+    </List>
   );
 }
 

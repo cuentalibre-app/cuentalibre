@@ -77,7 +77,9 @@
     "total": "Total",
     "actions": "Actions",
     "pending": "Pending",
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "vat": "VAT",
+    "withholding": "Withholding"
   },
   "home": {
     "invoices": {
@@ -101,7 +103,9 @@
   "sales": {
     "sales": {
       "kinds": {
-        "invoiceNewLabel": "New invoice"
+        "invoiceNewLabel": "New invoice",
+        "invoiceSingular": "Invoice",
+        "invoiceNoun": "the invoice"
       }
     },
     "salesList": {
@@ -118,6 +122,12 @@
       "invoices": {
         "invoice": "1 invoice",
         "invoices": "{{n}} invoices"
+      },
+      "statusFilter": {
+        "message": "All statuses"
+      },
+      "salesListPage": {
+        "numberClientTaxIdPlaceholder": "Number, client or tax ID"
       }
     },
     "selection": {
@@ -149,6 +159,22 @@
         "label3": "Background color",
         "preview": "Preview",
         "action": "Reset"
+      }
+    },
+    "documentEditor": {
+      "totals": {
+        "message": "Subtotal",
+        "vat": "VAT"
+      }
+    },
+    "issuedNotice": {
+      "invoiceCorrective2": "Create a corrective invoice",
+      "invoiceCorrective": " To correct it, create a corrective invoice."
+    },
+    "salesForm": {
+      "concepts": "Items",
+      "infoTitle": {
+        "information": "Information about {{replace}}"
       }
     }
   },
@@ -183,6 +209,16 @@
       "vatRegimes": {
         "generalLabel": "General regime"
       }
+    },
+    "business": {
+      "invoicePreview": {
+        "invoices": "How you appear on your invoices",
+        "message": "Issuer",
+        "template": "The logo, template and footer of your invoices are set in <action>Invoice settings</action>."
+      },
+      "businessPage": {
+        "detailsBusiness": "Business details"
+      }
     }
   },
   "installments": {
@@ -202,5 +238,31 @@
     "changelog": "See all changes",
     "heading": "New version",
     "remove": "Remove notice"
+  },
+  "activation": {
+    "title": "VERI*FACTU",
+    "active": "Active",
+    "issuer": "Issuer",
+    "exit": "Request to stop",
+    "demo": "Simulation, nothing is sent to the AEAT"
+  },
+  "certificate": {
+    "title": "Certificate",
+    "holder": "Holder",
+    "nif": "Business tax ID",
+    "expires": "Expires on",
+    "replace": "Replace",
+    "remove": "Remove"
+  },
+  "verifactu": {
+    "title": "VERI*FACTU",
+    "aeat": "AEAT",
+    "status": {
+      "accepted": "Accepted"
+    },
+    "locked": "An issued invoice can't be changed or deleted.",
+    "qr": {
+      "label": "QR code to check the invoice with the AEAT"
+    }
   }
 }
