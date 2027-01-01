@@ -13,7 +13,7 @@ import windowsVideo from "./videos/certificado-windows.mp4";
 import windowsPoster from "./videos/certificado-windows.webp";
 
 const videos = {
-  get: { src: getVideo, poster: getPoster, height: 920, duration: "1:14" },
+  get: { src: getVideo, poster: getPoster, height: 920, duration: "1:19" },
   mac: { src: macVideo, poster: macPoster, height: 924, duration: "0:35" },
   windows: { src: windowsVideo, poster: windowsPoster, height: 920, duration: "0:49" },
 } as const;
