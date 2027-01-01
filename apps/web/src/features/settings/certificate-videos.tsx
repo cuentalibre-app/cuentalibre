@@ -3,11 +3,14 @@ import { Play } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@cuentalibre/ui/components/dialog";
 import macVideo from "./videos/certificado-mac.mp4";
 import macPoster from "./videos/certificado-mac.webp";
+import getVideo from "./videos/certificado-obtener.mp4";
+import getPoster from "./videos/certificado-obtener.webp";
 import windowsVideo from "./videos/certificado-windows.mp4";
 import windowsPoster from "./videos/certificado-windows.webp";
 
 /** The help videos, in the order they are listed. A new one needs its files here and its title in the locales. */
 const videos = [
+  { id: "get", src: getVideo, poster: getPoster, height: 920, duration: "1:14" },
   { id: "mac", src: macVideo, poster: macPoster, height: 924, duration: "0:35" },
   { id: "windows", src: windowsVideo, poster: windowsPoster, height: 920, duration: "0:49" },
 ] as const;

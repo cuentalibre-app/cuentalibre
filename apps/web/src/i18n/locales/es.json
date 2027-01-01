@@ -105,6 +105,7 @@
     "demo": "La demo instala un certificado de ejemplo. No tienes que subir ningún archivo.",
     "videos": {
       "label": "Vídeos de ayuda",
+      "get": "Sacarse el certificado",
       "mac": "Exportar desde un Mac",
       "windows": "Exportar desde Windows"
     },

@@ -80,6 +80,8 @@ Cada negocio usa su propio certificado. No hacen falta apoderamientos ni trámit
 2. En **Certificado**, pulsa **Añadir certificado**, elige el archivo .p12 o .pfx y escribe su contraseña.
 3. Pulsa **Instalar**.
 
+¿Aún no tienes certificado? El vídeo **Sacarse el certificado**, en ese mismo apartado, enseña a pedirlo a la FNMT desde casa, con el móvil y el DNI en vigor. Cuesta 2,99 € más impuestos y tarda unas 48 horas hábiles. Usa el mismo ordenador y el mismo usuario de principio a fin, apunta la contraseña que crees y guarda la copia de seguridad al descargarlo: es el archivo que se instala aquí. Si ya tienes uno de la FNMT, expórtalo en lugar de pedir otro: al emitirse el nuevo, el anterior deja de valer.
+
 ¿Lo tienes instalado en el ordenador y no encuentras el archivo? Los vídeos **Exportar desde un Mac** y **Exportar desde Windows**, en ese mismo apartado, enseñan a sacarlo. En Windows, marca «Exportar la clave privada»: sin ella, el archivo no sirve.
 
 El NIF del titular, o el de la empresa representada si es un certificado de representante, debe coincidir con el de la ficha. Verás el titular, el NIF y la fecha de caducidad. Instalarlo no activa los envíos.
