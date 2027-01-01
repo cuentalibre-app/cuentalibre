@@ -4,6 +4,21 @@ What changes in each version of cuentalibre, newest first. If you run it on your
 
 <!-- Generated on release from the PRs merged since the previous version; don't edit by hand. -->
 
+## 1.8.0 (2027-01-01)
+
+![Screens with what's new in 1.8.0](apps/site/src/assets/changelog/1.8.0.webp)
+
+### Changes
+
+* Send invoice records to the AEAT with VERI*FACTU ([#367](https://github.com/cuentalibre-app/cuentalibre/pull/367))
+* Open the built app in a browser before and after publishing it ([#376](https://github.com/cuentalibre-app/cuentalibre/pull/376))
+* Update dependencies with known vulnerabilities ([#378](https://github.com/cuentalibre-app/cuentalibre/pull/378))
+* Let the certificate file be dropped in ([#379](https://github.com/cuentalibre-app/cuentalibre/pull/379))
+* Add certificate help videos and shorten the VERI*FACTU texts ([#380](https://github.com/cuentalibre-app/cuentalibre/pull/380))
+* Announce VERI*FACTU in 1.8.0 ([#385](https://github.com/cuentalibre-app/cuentalibre/pull/385))
+
+[Compare v1.7.2...v1.8.0](https://github.com/cuentalibre-app/cuentalibre/compare/v1.7.2...v1.8.0)
+
 ## 1.7.2 (2026-12-30)
 
 ### Changes
