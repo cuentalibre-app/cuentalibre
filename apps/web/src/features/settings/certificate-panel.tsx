@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarClock, FileKey } from "lucide-react";
+import { FileKey, TriangleAlert } from "lucide-react";
 import { verifactuDeadline, verifactuToday } from "@cuentalibre/core";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
@@ -61,7 +61,6 @@ export function CertificatePanel({ dirty, optional }: { dirty: boolean; optional
         <h3 className="m-0 text-base font-semibold">{t("certificate.title")}</h3>
         <HelpTip>{t("certificate.help")}</HelpTip>
       </div>
-      {!certificate && optional && verifactuToday(new Date()) < verifactuDeadline && <NotRequiredYet />}
       {certificate && (
         <dl className="m-0 grid min-w-0 gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-6">
           {[
@@ -98,6 +97,7 @@ export function CertificatePanel({ dirty, optional }: { dirty: boolean; optional
             void submit(data);
           }}
         >
+          {!certificate && optional && verifactuToday(new Date()) < verifactuDeadline && <NotRequiredYet />}
           {demo ? (
             <p className="m-0 text-sm">{t("certificate.demo")}</p>
           ) : (
@@ -161,14 +161,11 @@ export function CertificatePanel({ dirty, optional }: { dirty: boolean; optional
 function NotRequiredYet() {
   const { t } = useTranslation();
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-primary-soft px-3.5 py-3 text-primary-soft-foreground">
-      <CalendarClock className="mt-0.5 size-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <strong className="font-semibold">
-          {t("certificate.optional.title", { date: formatLongDate(verifactuDeadline) })}
-        </strong>
-        <p className="m-0 text-sm">{t("certificate.optional.text")}</p>
-      </div>
+    <div className="flex items-start gap-3 rounded-xl bg-warning-soft px-3.5 py-3 text-sm text-foreground">
+      <TriangleAlert className="size-5 shrink-0 text-warning" strokeWidth={1.8} aria-hidden="true" />
+      <strong className="min-w-0 font-semibold">
+        {t("certificate.optional", { date: formatLongDate(verifactuDeadline) })}
+      </strong>
     </div>
   );
 }

@@ -82,10 +82,7 @@
     "census_unavailable": "El censo de la AEAT no está disponible. Inténtalo más tarde."
   },
   "certificate": {
-    "optional": {
-      "title": "VERI*FACTU no es obligatorio hasta el {{date}}",
-      "text": "Hasta entonces puedes seguir facturando sin VERI*FACTU ni certificado."
-    },
+    "optional": "VERI*FACTU no es obligatorio hasta el {{date}}",
     "title": "Certificado",
     "help": "El de la empresa o el de su representante. Se guarda cifrado y solo se usa con la AEAT.",
     "holder": "Titular",
