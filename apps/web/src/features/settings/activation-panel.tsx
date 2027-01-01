@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { verifactuExit, verifactuToday } from "@cuentalibre/core";
 import type { ActivationAction, ActivationStatus } from "@cuentalibre/contracts";
@@ -6,7 +6,9 @@ import { Button } from "@cuentalibre/ui/components/button";
 import { currentBackend } from "@/data/backend";
 import { ApiError } from "@/data/api";
 import { sessionState } from "@/features/auth/session";
+import { useInstance } from "@/features/auth/use-instance";
 import { formatDate } from "@/lib/format";
+import { CertificateContext } from "./certificate-status";
 import { regionLabel } from "./settings-model";
 import { useSettings } from "./settings-store";
 
@@ -23,6 +25,8 @@ export function ActivationPanel({
   const { t } = useTranslation();
   const api = currentBackend().activation;
   const { tax } = useSettings();
+  const { billing: cloud } = useInstance();
+  const installed = useContext(CertificateContext)?.status?.certificate;
   // Tied to the status it was asked for: a newer one closes the confirmation
   const [asked, setAsked] = useState<{ action: ActivationAction["action"]; data: ActivationStatus } | null>(null);
   const confirm = asked?.data === data ? asked.action : null;
@@ -35,6 +39,8 @@ export function ActivationPanel({
   const today = verifactuToday(new Date());
   const canExit = state === "active" || (state === "scheduled" && !data.notified && !!data.exit && data.exit < today);
   const ready = reason === "activation";
+  // Before activating, the certificate form below already says that there is none
+  const explained = state === "inactive" && reason === "certificate" && !installed;
   async function act(action?: ActivationAction["action"]) {
     if (busy || dirty) return;
     wait(true);
@@ -70,7 +76,10 @@ export function ActivationPanel({
         <div>{t("activation.dirty")}</div>
       ) : (
         <>
-          {reason && (!ready || state === "suspended") && <div>{t(`activation.reason.${reason}`)}</div>}
+          {reason && !explained && (!ready || state === "suspended") && (
+            // On Cloud the operator subscribes the declaration, so users can only wait
+            <div>{t(`activation.reason.${cloud && reason === "declaration" ? "unavailable" : reason}`)}</div>
+          )}
           {state === "scheduled" && data.exit && (
             <div>
               {t("activation.scheduledInfo", { date: formatDate(data.exit) })}{" "}
@@ -98,7 +107,7 @@ export function ActivationPanel({
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 empty:hidden">
               {state === "suspended" && !ready && (
                 <Button variant="secondary" disabled={busy} onClick={() => void act()}>
                   {t("activation.refresh")}

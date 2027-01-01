@@ -59,6 +59,7 @@
     "reason": {
       "issuer": "La activación requiere un NIF válido, nombre fiscal y una región compatible. Si ya usabas VERI*FACTU, el NIF debe ser el mismo.",
       "declaration": "Falta la declaración responsable de esta versión.",
+      "unavailable": "VERI*FACTU no está disponible ahora mismo. Inténtalo más tarde.",
       "certificate": "Falta un certificado vigente con el NIF del negocio.",
       "rejected": "La AEAT ha rechazado el certificado. Sustitúyelo para reanudar los envíos.",
       "activation": "Ha cambiado el nombre fiscal, la región o el productor. Comprueba los datos y activa de nuevo para reanudar los envíos."

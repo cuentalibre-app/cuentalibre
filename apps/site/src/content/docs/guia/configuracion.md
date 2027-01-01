@@ -117,6 +117,7 @@ No puedes emitir facturas ni se envían los registros pendientes, que se conserv
 - **Ha cambiado el nombre fiscal, la región o el productor:** comprueba los datos y vuelve a pulsar **Activar VERI*FACTU**.
 - **El NIF no es el mismo:** vuelve a poner el NIF con el que activaste VERI*FACTU.
 - **Falta la declaración responsable de esta versión:** la suscribe quien administra la instalación.
+- VERI*FACTU **no está disponible ahora mismo** (solo en cuentalibre Cloud): no tienes que hacer nada. Vuelve a intentarlo más tarde.
 
 Al resolverlo, los registros pendientes se envían solos y en orden. No vuelvas a emitir las facturas.
 
