@@ -80,7 +80,7 @@ Cada negocio usa su propio certificado. No hacen falta apoderamientos ni trámit
 2. En **Certificado**, pulsa **Añadir certificado**, elige el archivo .p12 o .pfx y escribe su contraseña.
 3. Pulsa **Instalar**.
 
-¿Lo tienes instalado en un Mac y no encuentras el archivo? El vídeo **Exportar desde un Mac**, en ese mismo apartado, enseña a sacar el certificado de Acceso a Llaveros.
+¿Lo tienes instalado en el ordenador y no encuentras el archivo? Los vídeos **Exportar desde un Mac** y **Exportar desde Windows**, en ese mismo apartado, enseñan a sacarlo. En Windows, marca «Exportar la clave privada»: sin ella, el archivo no sirve.
 
 El NIF del titular, o el de la empresa representada si es un certificado de representante, debe coincidir con el de la ficha. Verás el titular, el NIF y la fecha de caducidad. Instalarlo no activa los envíos.
 

@@ -105,7 +105,8 @@
     "demo": "La demo instala un certificado de ejemplo. No tienes que subir ningún archivo.",
     "videos": {
       "label": "Vídeos de ayuda",
-      "mac": "Exportar desde un Mac"
+      "mac": "Exportar desde un Mac",
+      "windows": "Exportar desde Windows"
     },
     "failed": "No se ha podido actualizar el certificado. Vuelve a intentarlo.",
     "certificate_password": "Revisa la contraseña del certificado.",
