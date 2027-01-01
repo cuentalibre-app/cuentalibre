@@ -50,7 +50,6 @@
   "activation": {
     "blocked": "No se puede emitir ahora. Revisa VERI*FACTU en Datos de la empresa o guarda un borrador.",
     "title": "VERI*FACTU",
-    "help": "El negocio sigue siendo el emisor. La activación afecta a las próximas facturas y no modifica las anteriores. Si falta autorización, la emisión se suspende.",
     "inactive": "Sin activar",
     "active": "Activo",
     "suspended": "Suspendido",
@@ -84,7 +83,7 @@
   },
   "certificate": {
     "title": "Certificado",
-    "help": "Usa un certificado cualificado de la empresa o de su representante. El certificado de representante debe incluir el NIF de la empresa representada. Se guarda cifrado y solo se usa para enviar y consultar tus registros y comprobar datos en el censo de la AEAT. Instalarlo no activa los envíos.",
+    "help": "El de la empresa o el de su representante. Se guarda cifrado y solo se usa con la AEAT.",
     "holder": "Titular",
     "nif": "NIF de la empresa",
     "expires": "Caduca el",
@@ -97,7 +96,7 @@
     "replace": "Sustituir",
     "remove": "Retirar",
     "cancel": "Cancelar",
-    "confirm": "¿Retirar el certificado? Si usas VERI*FACTU, se pausarán la emisión y los envíos hasta que instales otro. Los registros pendientes se conservarán.",
+    "confirm": "¿Retirar el certificado? Con VERI*FACTU no podrás emitir hasta que instales otro.",
     "month": "Tu certificado de VERI*FACTU caduca en 30 días o menos.",
     "week": "Tu certificado de VERI*FACTU caduca en 7 días o menos.",
     "expired": "Tu certificado de VERI*FACTU ha caducado.",

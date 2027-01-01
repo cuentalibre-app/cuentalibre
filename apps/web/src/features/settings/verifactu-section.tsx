@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ActivationStatus } from "@cuentalibre/contracts";
-import { HelpTip } from "@/components/page";
 import { currentBackend } from "@/data/backend";
 import { Section } from "@/features/sales/form-fields";
 import { ActivationPanel } from "./activation-panel";
@@ -33,11 +32,7 @@ export function VerifactuSection({ revision, dirty }: { revision: number; dirty:
   }, [api, profile, tax, certificate, revision]);
   if (!activation && !certificate) return null;
   return (
-    <Section
-      index={3}
-      title={<VerifactuLogo label={t("activation.title")} className="h-7" />}
-      action={<HelpTip>{t("activation.help")}</HelpTip>}
-    >
+    <Section index={3} title={<VerifactuLogo label={t("activation.title")} className="h-7" />}>
       {activation && <ActivationPanel data={activation} set={setActivation} dirty={dirty} />}
       {activation && certificate && <hr className="m-0 w-full border-0 border-t border-divider" />}
       {certificate && <CertificatePanel dirty={dirty} />}
