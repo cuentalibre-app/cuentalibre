@@ -12,7 +12,7 @@ import { Field } from "@/features/sales/form-fields";
 import { DropZone } from "@/features/transfer/transfer-parts";
 import { formatDate } from "@/lib/format";
 import { CertificateContext } from "./certificate-status";
-import { CertificateVideos } from "./certificate-videos";
+import { CertificateGuide } from "./certificate-guide";
 
 const failures = [
   "certificate_holder",
@@ -151,7 +151,7 @@ export function CertificatePanel({ dirty }: { dirty: boolean }) {
           {error}
         </div>
       )}
-      {(!certificate || mode === "save") && <CertificateVideos />}
+      {(!certificate || mode === "save") && <CertificateGuide />}
     </div>
   );
 }

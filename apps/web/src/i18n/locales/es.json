@@ -103,8 +103,20 @@
     "renew": "Renovar certificado",
     "dirty": "Guarda primero los cambios de la empresa.",
     "demo": "La demo instala un certificado de ejemplo. No tienes que subir ningún archivo.",
+    "guide": {
+      "none": "No tengo certificado",
+      "request": "Entra en la web de la FNMT, instala su programa y solicítalo. Te llegará un código por correo.",
+      "identify": "Identifícate por vídeo con el móvil y el DNI. Cuesta 2,99 € más impuestos y tardan unas 48 horas hábiles en aprobarlo.",
+      "download": "Descárgalo en el mismo ordenador y guarda la copia de seguridad: es el archivo que se añade aquí.",
+      "company": "Una sociedad necesita un certificado de representante. En la web de la FNMT puedes ver cuál te corresponde y solicitarlo.",
+      "watch": "Ver cómo se hace",
+      "site": "Ir a la web de la FNMT",
+      "installed": "Ya lo tengo en el ordenador",
+      "export": "Expórtalo a un archivo y añádelo aquí. Elige tu ordenador para ver cómo:",
+      "mac": "Mac",
+      "windows": "Windows"
+    },
     "videos": {
-      "label": "Vídeos de ayuda",
       "get": "Sacarse el certificado",
       "mac": "Exportar desde un Mac",
       "windows": "Exportar desde Windows"
