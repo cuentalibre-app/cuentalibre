@@ -64,7 +64,7 @@ Si usas cuentalibre en tu propio servidor, no hay planes de pago: lo usas gratis
 
 ## VERI*FACTU
 
-Con VERI*FACTU, cuentalibre envía a la AEAT el registro de cada factura al emitirla. Se configura en **Datos de la empresa**, en el apartado VERI*FACTU, y solo pueden hacerlo los propietarios y administradores. En cuentalibre Cloud aún no está disponible. En una instalación propia, si no ves el apartado, [falta configurarlo](/docs/instalar#verifactu).
+Con VERI*FACTU, cuentalibre envía a la AEAT el registro de cada factura al emitirla. Se configura en **Datos de la empresa**, en el apartado VERI*FACTU, y solo pueden hacerlo los propietarios y administradores. En una instalación propia, si no ves el apartado, [falta configurarlo](/docs/instalar#verifactu).
 
 Cada negocio usa su propio certificado. No hacen falta apoderamientos ni trámites previos en la sede de la AEAT.
 
