@@ -35,7 +35,7 @@ export function VerifactuSection({ revision, dirty }: { revision: number; dirty:
     <Section index={3} title={<VerifactuLogo label={t("activation.title")} className="h-7" />}>
       {activation && <ActivationPanel data={activation} set={setActivation} dirty={dirty} />}
       {activation && certificate && <hr className="m-0 w-full border-0 border-t border-divider" />}
-      {certificate && <CertificatePanel dirty={dirty} />}
+      {certificate && <CertificatePanel dirty={dirty} optional={activation?.state === "inactive"} />}
     </Section>
   );
 }

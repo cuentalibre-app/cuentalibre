@@ -76,6 +76,8 @@ Cada negocio usa su propio certificado. No hacen falta apoderamientos ni trámit
 
 ### Instalar el certificado
 
+VERI*FACTU no es obligatorio hasta el 6 de octubre de 2028. Hasta entonces puedes seguir facturando sin activarlo y sin certificado.
+
 1. Guarda el NIF y el nombre fiscal de la empresa.
 2. En **Certificado**, pulsa **Añadir certificado**, elige el archivo .p12 o .pfx y escribe su contraseña.
 3. Pulsa **Instalar**.

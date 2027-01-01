@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FileKey } from "lucide-react";
-import { verifactuToday } from "@cuentalibre/core";
+import { CalendarClock, FileKey } from "lucide-react";
+import { verifactuDeadline, verifactuToday } from "@cuentalibre/core";
 import { Button } from "@cuentalibre/ui/components/button";
 import { Input } from "@cuentalibre/ui/components/input";
 import { HelpTip } from "@/components/page";
@@ -10,7 +10,7 @@ import { currentBackend } from "@/data/backend";
 import { sessionState } from "@/features/auth/session";
 import { Field } from "@/features/sales/form-fields";
 import { DropZone } from "@/features/transfer/transfer-parts";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatLongDate } from "@/lib/format";
 import { CertificateContext } from "./certificate-status";
 import { CertificateGuide } from "./certificate-guide";
 
@@ -23,8 +23,8 @@ const failures = [
   "certificate_file",
   "certificate_service",
 ] as const;
-/** The certificate that signs the business's records, inside the VERI*FACTU section. */
-export function CertificatePanel({ dirty }: { dirty: boolean }) {
+/** The certificate that signs the business's records, inside the VERI*FACTU section. `optional`: it is not sending any. */
+export function CertificatePanel({ dirty, optional }: { dirty: boolean; optional: boolean }) {
   const { t } = useTranslation();
   const state = useContext(CertificateContext);
   const api = currentBackend().certificate;
@@ -61,6 +61,7 @@ export function CertificatePanel({ dirty }: { dirty: boolean }) {
         <h3 className="m-0 text-base font-semibold">{t("certificate.title")}</h3>
         <HelpTip>{t("certificate.help")}</HelpTip>
       </div>
+      {!certificate && optional && verifactuToday(new Date()) < verifactuDeadline && <NotRequiredYet />}
       {certificate && (
         <dl className="m-0 grid min-w-0 gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-6">
           {[
@@ -152,6 +153,22 @@ export function CertificatePanel({ dirty }: { dirty: boolean }) {
         </div>
       )}
       {(!certificate || mode === "save") && <CertificateGuide />}
+    </div>
+  );
+}
+
+/** Before the deadline most businesses need neither VERI*FACTU nor its certificate. */
+function NotRequiredYet() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-start gap-3 rounded-xl bg-primary-soft px-3.5 py-3 text-primary-soft-foreground">
+      <CalendarClock className="mt-0.5 size-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <strong className="font-semibold">
+          {t("certificate.optional.title", { date: formatLongDate(verifactuDeadline) })}
+        </strong>
+        <p className="m-0 text-sm">{t("certificate.optional.text")}</p>
+      </div>
     </div>
   );
 }
