@@ -41,6 +41,12 @@ export function formatDate(isoDate: string): string {
   });
 }
 
+/** "28 de septiembre de 2026", as it reads inside a sentence. */
+export function formatLongDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return t("date.long", { day, month: dateLabels.monthInSentence(month! - 1), year });
+}
+
 /** "12 KB", "1,4 MB", "1 GB": a file's size. */
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;

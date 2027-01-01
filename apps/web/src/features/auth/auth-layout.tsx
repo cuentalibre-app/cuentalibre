@@ -1,12 +1,12 @@
 import { t } from "@/i18n";
 import { useTranslation } from "react-i18next";
-import { useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import type { ComponentProps, FormEvent, ReactNode } from "react";
 import { Bot, CalendarCheck, ChartColumn, FileText, Percent, ScanText, type LucideIcon } from "lucide-react";
 import { Button } from "@cuentalibre/ui/components/button";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { LegalLinks, SITE_URL } from "@/components/legal-links";
 import { LogoMark } from "@/components/logo";
-import { signInMethods } from "./auth-api";
+import { useInstance } from "./use-instance";
 import appScreen from "./assets/inicio.webp";
 
 interface AuthLayoutProps {
@@ -57,19 +57,6 @@ export function AuthLayout({ title, description, children, footer, eyebrow, wide
       <BrandPanel ai={ai} />
     </div>
   );
-}
-
-/** Whether this instance is cuentalibre Cloud (it charges for a plan) and whether it reads documents with AI. */
-function useInstance() {
-  const [instance, setInstance] = useState({ billing: false, ai: false });
-  useEffect(() => {
-    let active = true;
-    void signInMethods().then(({ billing, ai }) => active && setInstance({ billing, ai }));
-    return () => {
-      active = false;
-    };
-  }, []);
-  return instance;
 }
 
 /** Logo and name: back to the public site, or to the app's start on instances without one. */

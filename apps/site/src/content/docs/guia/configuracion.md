@@ -76,9 +76,17 @@ Cada negocio usa su propio certificado. No hacen falta apoderamientos ni trámit
 
 ### Instalar el certificado
 
+VERI*FACTU no es obligatorio hasta el 6 de octubre de 2028. Hasta entonces puedes seguir facturando sin activarlo y sin certificado.
+
 1. Guarda el NIF y el nombre fiscal de la empresa.
 2. En **Certificado**, pulsa **Añadir certificado**, elige el archivo .p12 o .pfx y escribe su contraseña.
 3. Pulsa **Instalar**.
+
+¿Aún no tienes certificado? En **No tengo certificado** tienes los pasos, el enlace a la web de la FNMT y el vídeo **Ver cómo se hace**, que enseña a pedirlo desde casa, con el móvil y el DNI en vigor. Cuesta 2,99 € más impuestos y tarda unas 48 horas hábiles. Usa el mismo ordenador y el mismo usuario de principio a fin, apunta la contraseña que crees y guarda la copia de seguridad al descargarlo: es el archivo que se instala aquí. Si ya tienes uno de la FNMT, expórtalo en lugar de pedir otro: al emitirse el nuevo, el anterior deja de valer.
+
+Una sociedad necesita un certificado de representante: el enlace lleva a la página de la FNMT que explica cuál pedir.
+
+¿Lo tienes instalado en el ordenador y no encuentras el archivo? En **Ya lo tengo en el ordenador**, elige **Mac** o **Windows** para ver un vídeo que enseña a sacarlo. En Windows, marca «Exportar la clave privada»: sin ella, el archivo no sirve.
 
 El NIF del titular, o el de la empresa representada si es un certificado de representante, debe coincidir con el de la ficha. Verás el titular, el NIF y la fecha de caducidad. Instalarlo no activa los envíos.
 
@@ -109,6 +117,7 @@ No puedes emitir facturas ni se envían los registros pendientes, que se conserv
 - **Ha cambiado el nombre fiscal, la región o el productor:** comprueba los datos y vuelve a pulsar **Activar VERI*FACTU**.
 - **El NIF no es el mismo:** vuelve a poner el NIF con el que activaste VERI*FACTU.
 - **Falta la declaración responsable de esta versión:** la suscribe quien administra la instalación.
+- VERI*FACTU **no está disponible ahora mismo** (solo en cuentalibre Cloud): no tienes que hacer nada. Vuelve a intentarlo más tarde.
 
 Al resolverlo, los registros pendientes se envían solos y en orden. No vuelvas a emitir las facturas.
 
