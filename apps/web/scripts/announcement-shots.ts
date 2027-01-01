@@ -29,38 +29,60 @@ interface Shot {
   prepare?: (page: Page) => Promise<void>;
 }
 
+/** Runs in the page: turns VERI*FACTU on with the demo's sample certificate and registers its invoices. */
+async function registerInvoices() {
+  const verifactu = "/src/data/demo-verifactu.ts";
+  const sales = "/src/features/sales/sales-store.ts";
+  const { demoVerifactu } = await import(verifactu);
+  const { salesStore } = await import(sales);
+  await demoVerifactu.certificate.save();
+  await demoVerifactu.activation({ action: "activate" });
+  const invoices = (salesStore.all() as { kind: string; number?: string }[]).filter(
+    (doc) => doc.kind === "invoice" && doc.number,
+  );
+  await demoVerifactu.send(invoices.map((data) => ({ type: "issue", data })));
+  // The screens read the activation again
+  window.dispatchEvent(new Event("focus"));
+}
+
 const SHOTS: Shot[] = [
   {
-    name: "installments",
-    place: "middle",
-    path: "/configuracion/impuestos",
-    // Shows who is exempt from form 130
-    prepare: async (page) => {
-      await page.getByRole("combobox", { name: /^(Cómo pagas el 130|How you pay form 130)/ }).click();
-      await page.getByRole("option", { name: /^(No tengo que presentarlo|I don't have to file it)$/ }).click();
-      // Closing, the list gives the focus back to the field, whose ring would show
-      await page.getByRole("listbox").waitFor({ state: "detached" });
-      await page.locator("main [role=combobox]:focus").blur();
-      await page.mouse.move(5, 5);
-    },
-  },
-  {
-    name: "selection",
+    name: "records",
     place: "back",
     path: "/ventas/facturas",
+    prepare: (page) => page.evaluate(registerInvoices),
+  },
+  {
+    name: "activation",
+    place: "middle",
+    path: "/configuracion/empresa",
     prepare: async (page) => {
-      for (let row = 0; row < 3; row++) await page.locator("tbody input[type=checkbox]").nth(row).click();
-      await page.mouse.move(5, 5);
+      await page.evaluate(registerInvoices);
+      await page.getByText(/^(Activo|Active)$/).waitFor();
+      // Says that the demo sends nothing
+      await page
+        .getByText(/^(Simulación sin envíos a la AEAT|Simulation, nothing is sent to the AEAT)$/)
+        .evaluate((note) => note.remove());
+      await page
+        .locator("section", { has: page.locator("#certificado") })
+        .last()
+        .evaluate((section) => {
+          // Room to bring the last section to the top
+          section.closest("main")!.style.paddingBottom = "100vh";
+          section.style.scrollMarginTop = "24px";
+          section.scrollIntoView();
+        });
     },
   },
   {
-    name: "templates",
+    name: "invoice",
     place: "phone",
-    path: "/configuracion/facturas",
-    prepare: (page) =>
-      page
-        .getByRole("heading", { name: /^(Plantilla de factura|Invoice template)$/ })
-        .evaluate((heading) => window.scrollTo(0, heading.getBoundingClientRect().top + window.scrollY - 50)),
+    path: "/ventas/facturas",
+    prepare: async (page) => {
+      await page.evaluate(registerInvoices);
+      await page.locator("main li a[href*='/ventas/facturas/']").first().click();
+      await page.getByRole("img", { name: /QR/ }).waitFor();
+    },
   },
 ];
 
@@ -162,7 +184,7 @@ async function changelogPicture(version: string) {
     content: `body > :not([role=dialog]) { visibility: hidden !important }
       html, body { background: transparent !important }
       [role=dialog] > button, [role=dialog] a { display: none !important }
-      [role=dialog] :is(h2, ol) { zoom: 1.2 }
+      [role=dialog] :is(h2, h2 ~ p, ol, ul) { zoom: 1.2 }
       [role=dialog] { border: 1px solid var(--border) !important; box-shadow: none !important }`,
   });
   await page.waitForLoadState("networkidle");
