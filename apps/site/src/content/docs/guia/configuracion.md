@@ -80,6 +80,8 @@ Cada negocio usa su propio certificado. No hacen falta apoderamientos ni trámit
 2. En **Certificado**, pulsa **Añadir certificado**, elige el archivo .p12 o .pfx y escribe su contraseña.
 3. Pulsa **Instalar**.
 
+¿Lo tienes instalado en un Mac y no encuentras el archivo? El vídeo **Exportar desde un Mac**, en ese mismo apartado, enseña a sacar el certificado de Acceso a Llaveros.
+
 El NIF del titular, o el de la empresa representada si es un certificado de representante, debe coincidir con el de la ficha. Verás el titular, el NIF y la fecha de caducidad. Instalarlo no activa los envíos.
 
 El certificado se guarda cifrado en el servidor de cuentalibre Cloud o, si usas tu propia instalación, en el tuyo. Solo se usa para enviar y consultar tus registros y para comprobar datos en el censo de la AEAT. La contraseña no se guarda.

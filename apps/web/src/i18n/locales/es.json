@@ -103,6 +103,10 @@
     "renew": "Renovar certificado",
     "dirty": "Guarda primero los cambios de la empresa.",
     "demo": "La demo instala un certificado de ejemplo. No tienes que subir ningún archivo.",
+    "videos": {
+      "label": "Vídeos de ayuda",
+      "mac": "Exportar desde un Mac"
+    },
     "failed": "No se ha podido actualizar el certificado. Vuelve a intentarlo.",
     "certificate_password": "Revisa la contraseña del certificado.",
     "certificate_file": "Elige un archivo .p12 o .pfx válido de hasta 512 KB.",
