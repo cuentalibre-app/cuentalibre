@@ -3,6 +3,7 @@ import { activationRoutes } from "./routes/activation";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
+import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import type { AiProvider } from "./ai";
 import { hasGoogleSignIn, type Auth } from "./auth";
@@ -140,7 +141,7 @@ export function createApp({
     }
     const safe = redactError(error);
     console.error(safe);
-    reportError(safe, { method: c.req.method, route: c.req.routePath });
+    reportError(safe, { method: c.req.method, route: routePath(c) });
     return errorResponse(c, 500, "internal_error", "Something went wrong.");
   });
 
