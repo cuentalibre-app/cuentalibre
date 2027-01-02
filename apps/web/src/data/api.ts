@@ -12,6 +12,7 @@ import {
   type Me,
   type OrganizationMember,
   type ExtractionUsage,
+  type ImportStructure,
   type PurchaseExtraction,
   type ViesCheck,
   type StoredFile,
@@ -251,6 +252,8 @@ export function createApiBackend(
 
     extractPurchase: (fileId) =>
       request<PurchaseExtraction>("/v1/purchases/extract", { method: "POST", body: JSON.stringify({ fileId }) }),
+    importStructure: (body) =>
+      request<ImportStructure>("/v1/imports/structure", { method: "POST", body: JSON.stringify(body) }),
     extractionUsage: () => request<ExtractionUsage>("/v1/purchases/extract/usage"),
 
     async helpChat(question, onText, signal) {

@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { excelSerialToIso, formatSpanishDate, isoToExcelSerial } from "@cuentalibre/core";
+import { excelSerialToIso, formatSpanishDate, isoToExcelSerial, type SpreadsheetSheet } from "@cuentalibre/core";
 
 /*
  * Just enough of the Office Open XML spreadsheet format to export listings and
@@ -214,26 +214,35 @@ const byTag = (node: Document | Element, tag: string) => Array.from(node.getElem
 /** Built-in number formats that show a date. */
 const DATE_FORMAT_IDS = new Set([14, 15, 16, 17, 22, 27, 30, 36, 45, 46, 47, 50, 57]);
 
-/** Which cell styles format their number as a date. */
-function dateStyles(stylesXml: string | undefined): Set<number> {
+/** Built-in number formats that show a percentage. */
+const PERCENT_FORMAT_IDS = new Set([9, 10]);
+
+/** Which cell styles format their number as a date, and which as a percentage. */
+function numberStyles(stylesXml: string | undefined): { dates: Set<number>; percents: Set<number> } {
   const dates = new Set<number>();
-  if (!stylesXml) return dates;
+  const percents = new Set<number>();
+  if (!stylesXml) return { dates, percents };
   const doc = parseXml(stylesXml);
   const custom = new Map(
     byTag(doc, "numFmt").map((f) => [Number(f.getAttribute("numFmtId")), f.getAttribute("formatCode") ?? ""]),
   );
-  const isDateCode = (code: string) => /[dmy]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]/g, ""));
+  const unquoted = (code: string) => code.replace(/"[^"]*"|\[[^\]]*\]/g, "");
+  const isDateCode = (code: string) => /[dmy]/i.test(unquoted(code));
   const cellXfs = byTag(doc, "cellXfs")[0];
-  if (!cellXfs) return dates;
+  if (!cellXfs) return { dates, percents };
   byTag(cellXfs, "xf").forEach((xf, i) => {
     const id = Number(xf.getAttribute("numFmtId") ?? 0);
     if (DATE_FORMAT_IDS.has(id) || (custom.has(id) && isDateCode(custom.get(id)!))) dates.add(i);
+    else if (PERCENT_FORMAT_IDS.has(id) || unquoted(custom.get(id) ?? "").includes("%")) percents.add(i);
   });
-  return dates;
+  return { dates, percents };
 }
 
-/** Rows of the first sheet of an .xlsx file, as text. Dates come back as dd/mm/yyyy. */
-function readXlsx(data: Uint8Array): string[][] {
+/** A stored number as it is written in Spain, so "1.125" isn't taken for one thousand. */
+const numberText = (raw: string) => (/[.e]/i.test(raw) ? String(Number(raw)).replace(".", ",") : raw);
+
+/** The sheets of an .xlsx file, as text. Dates come back as dd/mm/yyyy, and percentages as they show: "21%". */
+function readXlsx(data: Uint8Array): SpreadsheetSheet[] {
   let files: Record<string, Uint8Array>;
   try {
     files = unzipSync(data);
@@ -244,19 +253,6 @@ function readXlsx(data: Uint8Array): string[][] {
   const workbook = text("xl/workbook.xml");
   if (!workbook) throw new SpreadsheetError(t("transfer.files.notWorkbook"));
 
-  // The first sheet in the workbook's order, through its relationship
-  const firstSheet = byTag(parseXml(workbook), "sheet")[0];
-  const relId = firstSheet?.getAttributeNS(REL_NS, "id") ?? firstSheet?.getAttribute("r:id");
-  const rels = text("xl/_rels/workbook.xml.rels");
-  let target = "worksheets/sheet1.xml";
-  if (rels && relId) {
-    const rel = byTag(parseXml(rels), "Relationship").find((r) => r.getAttribute("Id") === relId);
-    target = rel?.getAttribute("Target") ?? target;
-  }
-  const sheetPath = target.startsWith("/") ? target.slice(1) : `xl/${target.replace(/^\.\//, "")}`;
-  const sheet = text(sheetPath);
-  if (!sheet) throw new SpreadsheetError(t("transfer.files.noSheet"));
-
   const sharedXml = text("xl/sharedStrings.xml");
   const shared = sharedXml
     ? byTag(parseXml(sharedXml), "si").map((si) =>
@@ -266,8 +262,27 @@ function readXlsx(data: Uint8Array): string[][] {
           .join(""),
       )
     : [];
-  const dates = dateStyles(text("xl/styles.xml"));
+  const { dates, percents } = numberStyles(text("xl/styles.xml"));
 
+  // The sheets in the workbook's order, through their relationships
+  const rels = text("xl/_rels/workbook.xml.rels");
+  const targets = new Map(
+    rels ? byTag(parseXml(rels), "Relationship").map((r) => [r.getAttribute("Id"), r.getAttribute("Target")]) : [],
+  );
+  const sheets = byTag(parseXml(workbook), "sheet").flatMap((sheet, i) => {
+    const target =
+      targets.get(sheet.getAttributeNS(REL_NS, "id") ?? sheet.getAttribute("r:id")) ?? `worksheets/sheet${i + 1}.xml`;
+    const xml = text(target.startsWith("/") ? target.slice(1) : `xl/${target.replace(/^\.\//, "")}`);
+    // Sheets that only hold a chart have no rows
+    return xml && !target.includes("chartsheets/")
+      ? [{ name: sheet.getAttribute("name") ?? "", rows: sheetRows(xml, shared, dates, percents) }]
+      : [];
+  });
+  if (sheets.length === 0) throw new SpreadsheetError(t("transfer.files.noSheet"));
+  return sheets;
+}
+
+function sheetRows(sheet: string, shared: string[], dates: Set<number>, percents: Set<number>): string[][] {
   const rows: string[][] = [];
   for (const row of byTag(parseXml(sheet), "row")) {
     const index = Number(row.getAttribute("r") ?? rows.length + 1) - 1;
@@ -287,7 +302,9 @@ function readXlsx(data: Uint8Array): string[][] {
       else if (type === "str" || type === "e") value = raw;
       else if (raw !== "" && dates.has(Number(c.getAttribute("s") ?? 0)))
         value = formatSpanishDate(excelSerialToIso(Number(raw)));
-      else value = raw;
+      else if (raw !== "" && percents.has(Number(c.getAttribute("s") ?? 0)))
+        value = `${numberText(String(Number((Number(raw) * 100).toPrecision(12))))}%`;
+      else value = raw && numberText(raw);
       cells[col] = value;
     });
     rows[index] = Array.from(cells, (v) => v ?? "");
@@ -295,11 +312,19 @@ function readXlsx(data: Uint8Array): string[][] {
   return Array.from(rows, (r) => r ?? []);
 }
 
-/** Rows of a CSV file. The separator is the one (; , or tab) that appears most in the first line. */
+/** Lines looked at to tell the separator: exports may start with a title or a date range. */
+const SEPARATOR_SEARCH_LINES = 20;
+
+/**
+ * Rows of a CSV file. The separator is the one (; , or tab) that splits one of the first
+ * lines into the most fields outside quotes: the header's, even under a title.
+ */
 export function parseCsv(text: string): string[][] {
   const content = text.replace(/^﻿/, "");
-  const firstLine = content.split(/\r?\n/, 1)[0] ?? "";
-  const separator = [";", ",", "\t"].map((s) => ({ s, n: firstLine.split(s).length })).sort((a, b) => b.n - a.n)[0]!.s;
+  const lines = content.split(/\r?\n/, SEPARATOR_SEARCH_LINES);
+  const separator = [";", ",", "\t"]
+    .map((s) => ({ s, n: Math.max(...lines.map((line) => line.replace(/"[^"]*"/g, "").split(s).length)) }))
+    .sort((a, b) => b.n - a.n)[0]!.s;
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -331,8 +356,11 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-/** Rows of an imported .xlsx or .csv file, as text, header included. */
-export async function readSpreadsheet(file: File): Promise<string[][]> {
+/** Rows of the first sheet of an imported .xlsx or .csv file, as text, header included. */
+export const readSpreadsheet = async (file: File): Promise<string[][]> => (await readWorkbook(file))[0]!.rows;
+
+/** Every sheet of an imported .xlsx file, as text; a .csv one is a single sheet. */
+export async function readWorkbook(file: File): Promise<SpreadsheetSheet[]> {
   const name = file.name.toLowerCase();
   const data = new Uint8Array(await file.arrayBuffer());
   // .xlsx files are ZIP archives: "PK"
@@ -347,5 +375,5 @@ export async function readSpreadsheet(file: File): Promise<string[][]> {
   } catch {
     text = new TextDecoder("windows-1252").decode(data);
   }
-  return parseCsv(text);
+  return [{ name: file.name.replace(/\.[^.]+$/, ""), rows: parseCsv(text) }];
 }

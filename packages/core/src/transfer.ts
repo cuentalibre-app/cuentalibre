@@ -10,10 +10,14 @@ import { INVOICE_VAT_RATES, SURCHARGE_RATES, WITHHOLDING_RATES, type Withholding
 /**
  * An amount in euros: "1250€", "2251,2 €", "1.250,50", "1,250.50", "-2100". The last
  * separator followed by one or two digits is the decimal one; a lone dot followed by
- * three digits ("1.250") is a thousands separator, as written in Spain.
+ * three digits ("1.250") is a thousands separator, as written in Spain, unless the
+ * number starts with 0 ("0.125").
  */
 export function parseAmount(text: string): number | null {
-  let s = text.trim().replace(/[\s €]/g, "").replace(/^\+/, "");
+  let s = text
+    .trim()
+    .replace(/[\s €]/g, "")
+    .replace(/^\+/, "");
   if (s === "") return null;
   // (1.250,00) is an accounting negative
   const parenthesized = /^\((.*)\)$/.exec(s);
@@ -27,7 +31,7 @@ export function parseAmount(text: string): number | null {
   } else if (lastComma >= 0) {
     // Several commas are thousands separators ("1,250,000"); one is the decimal comma
     s = s.split(",").length > 2 ? s.replaceAll(",", "") : s.replace(",", ".");
-  } else if (lastDot >= 0 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+  } else if (lastDot >= 0 && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
     s = s.replaceAll(".", "");
   }
   if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
@@ -48,12 +52,12 @@ function isoIfValid(year: number, month: number, day: number): string | null {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-/** A date as ISO (YYYY-MM-DD) from "31/03/2026", "31-3-26", "31.03.2026" or "2026-03-31". */
+/** A date as ISO (YYYY-MM-DD) from "31/03/2026", "31-3-26", "31.03.2026" or "2026-03-31", with or without a time. */
 export function parseDate(text: string): string | null {
   const s = text.trim();
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(s);
   if (iso) return isoIfValid(Number(iso[1]), Number(iso[2]), Number(iso[3]));
-  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(s);
+  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:,? \d{1,2}:.*)?$/.exec(s);
   if (!dmy) return null;
   const year = dmy[3]!.length === 2 ? 2000 + Number(dmy[3]) : Number(dmy[3]);
   return isoIfValid(year, Number(dmy[2]), Number(dmy[1]));

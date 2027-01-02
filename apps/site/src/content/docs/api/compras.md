@@ -23,6 +23,27 @@ Las facturas que te envían tus proveedores. Su trimestre lo decide `bookedOn`, 
 
 Si el PDF tiene más de 10 páginas o se extraen más de 50.000 caracteres de texto, la API responde `413 document_too_long`. El intento no consume cuota de lectura.
 
+## Reconocer un Excel de otro programa
+
+`POST /v1/imports/structure` dice qué contiene cada hoja y cada columna de una hoja de cálculo. Recibe solo las cabeceras y unas pocas filas de muestra, sin datos personales:
+
+```json
+{
+  "fileName": "ventas.xlsx",
+  "sheets": [
+    {
+      "name": "Ventas",
+      "rows": [
+        { "row": 0, "cells": ["Nº", "Fecha", "Base"] },
+        { "row": 1, "cells": ["F-1", "05/01/2026", "100"] }
+      ]
+    }
+  ]
+}
+```
+
+Devuelve, por hoja, su tipo (`kind`: `sales`, `purchases`, `expenses`, `clients`, `suppliers`, `assets`, `quotes`, `catalog` u `other`), la fila de la cabecera (`headerRow`), qué columna corresponde a cada campo de la plantilla de importación (`columns`) y, si el archivo mezcla tipos de fila, cómo distinguirlos (`rowKinds`). Las posiciones empiezan en 0. No importa nada: las facturas y los gastos se registran después con sus rutas. Cuenta como una lectura con IA; sin IA en el servidor responde `503 ai_unavailable`.
+
 ## Campos
 
 | Campo                            | Tipo                                                      |                                                                                                                                                                                                                                                     |

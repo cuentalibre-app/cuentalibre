@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvText, csvTextField } from "./xlsx";
+import { csvText, csvTextField, parseCsv } from "./xlsx";
 
 describe("csvTextField", () => {
   it("keeps formula-like text as text", () => {
@@ -36,5 +36,15 @@ describe("csvText", () => {
   it("prints date cells as text", () => {
     const sheet = { name: "Ventas", header: ["Fecha"], rows: [[{ date: "2026-02-01" }]] };
     expect(csvText(sheet)).toBe(`﻿"Fecha"\r\n"01/02/2026"`);
+  });
+});
+
+describe("parseCsv", () => {
+  it("tells the separator by the header under a title, without those inside quotes", () => {
+    expect(parseCsv('Informe de facturas\nNum;Concepto;Base\nF-1;"Papel, tinta, sobres, cajas";10,00')).toEqual([
+      ["Informe de facturas"],
+      ["Num", "Concepto", "Base"],
+      ["F-1", "Papel, tinta, sobres, cajas", "10,00"],
+    ]);
   });
 });

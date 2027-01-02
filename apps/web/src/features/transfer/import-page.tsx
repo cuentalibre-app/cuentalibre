@@ -2,9 +2,10 @@ import { useTranslation, Trans } from "react-i18next";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CircleAlert, CircleCheck, FileSpreadsheet, TriangleAlert } from "lucide-react";
-import { sumBy } from "@cuentalibre/core";
+import { sumBy, type ImportKind } from "@cuentalibre/core";
 import { Badge } from "@cuentalibre/ui/components/badge";
 import { Button, buttonVariants } from "@cuentalibre/ui/components/button";
+import { SegmentedControl } from "@cuentalibre/ui/components/segmented-control";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
@@ -13,12 +14,14 @@ import { Page } from "@/components/page";
 import { CatalogImport } from "@/features/catalog/catalog-import";
 import { IMPORT_KIND_OPTIONS, type CatalogImportKind } from "@/features/catalog/catalog-transfer";
 import { useLockedQuarter } from "@/features/closing/closing-store";
+import { useCanReadDocuments } from "@/features/purchases/reading";
 import { Field, GroupedSelect } from "@/features/sales/form-fields";
 import { SettingsHeader } from "@/features/settings/settings-parts";
 import { formatDate } from "@/lib/format";
 import { SpreadsheetError, downloadBlob, readSpreadsheet, xlsxBlob } from "@/lib/xlsx";
-import { IMPORT_KINDS, commitImport, previewImport, type ImportKind, type ImportPreview } from "./import-model";
+import { IMPORT_KINDS, commitImport, previewImport, type ImportPreview } from "./import-model";
 import { DropZone } from "./transfer-parts";
+import { WorkbookImport } from "./workbook-import";
 import { CATALOG_IMPORT_PARAMS } from "./transfer-model";
 
 const DOCUMENT_KINDS: ImportKind[] = ["sales", "purchases", "expenses"];
@@ -37,7 +40,11 @@ const KINDS: { value: Kind; label: string; param: string }[] = [
 export function ImportPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const kind = KINDS.find((k) => k.param === params.get("tipo"))?.value ?? "sales";
+  const asked = KINDS.find((k) => k.param === params.get("tipo"))?.value;
+  const kind = asked ?? "sales";
+  // Without a model, or for a given kind of data, files follow our template
+  const canRead = useCanReadDocuments();
+  const fromOtherApp = canRead && !asked;
   // Switching between the catalog and invoices remounts the form, select included: keep its focus
   const picked = useRef(false);
   const keepFocus = (el: HTMLElement | null) => {
@@ -70,12 +77,33 @@ export function ImportPage() {
         <SettingsHeader
           title={t("transfer.import.importPage.imports")}
           description={
-            isCatalogKind(kind)
-              ? t("transfer.import.importPage.description")
-              : t("transfer.import.importPage.description2")
+            fromOtherApp
+              ? t("importReview.help")
+              : isCatalogKind(kind)
+                ? t("transfer.import.importPage.description")
+                : t("transfer.import.importPage.description2")
           }
         />
-        {isCatalogKind(kind) ? (
+        {canRead && (
+          <SegmentedControl
+            label={t("importReview.mode.label")}
+            className="self-start max-sm:w-full max-sm:[&>button]:flex-1"
+            options={[
+              { value: "otherApp", label: t("importReview.mode.otherApp") },
+              { value: "template", label: t("importReview.mode.template") },
+            ]}
+            value={fromOtherApp ? "otherApp" : "template"}
+            onChange={(mode) =>
+              setParams(mode === "template" ? { tipo: KINDS[0]!.param } : {}, {
+                replace: true,
+                preventScrollReset: true,
+              })
+            }
+          />
+        )}
+        {fromOtherApp ? (
+          <WorkbookImport />
+        ) : isCatalogKind(kind) ? (
           <CatalogImport kind={kind} kindField={kindField} />
         ) : (
           <DocumentImport kind={kind} kindField={kindField} />

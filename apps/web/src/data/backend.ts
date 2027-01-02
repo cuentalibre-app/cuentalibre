@@ -18,6 +18,8 @@ import type {
   OrganizationMember,
   ExtractionUsage,
   HelpChatRequest,
+  ImportStructure,
+  ImportStructureRequest,
   Issuance,
   PurchaseExtraction,
   ViesCheck,
@@ -80,6 +82,8 @@ export interface Backend {
   checkVies?(request: ViesCheckRequest): Promise<ViesCheck>;
   /** Reads a stored PDF or photo with AI: a draft for a received invoice or an expense, nothing saved. */
   extractPurchase?(fileId: string): Promise<PurchaseExtraction>;
+  /** What each sheet and column of another app's spreadsheet holds, told with AI from a masked sample. */
+  importStructure?(request: ImportStructureRequest): Promise<ImportStructure>;
   /** Documents read with AI this month, against the server's limit. */
   extractionUsage?(): Promise<ExtractionUsage>;
   /**

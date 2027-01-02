@@ -1,5 +1,7 @@
 import { t } from "@/i18n";
 import {
+  IMPORT_COLUMNS,
+  SPAIN,
   newId,
   WITHHOLDING_RATES,
   cents,
@@ -13,6 +15,7 @@ import {
   isDuplicateExpense,
   isDuplicatePurchase,
   isValidImputation,
+  normalizeHeader,
   normalizeTaxId,
   operationChargesVat,
   parseAmount,
@@ -22,11 +25,14 @@ import {
   paymentStatus,
   purchaseCarriesVat,
   storedTaxId,
+  statedTotal,
   sumBy,
   surchargeRateFromPercent,
   vatRateFromPercent,
   withholdingFromPercent,
   type Cents,
+  type DocumentRow,
+  type ImportKind,
   type OperationType,
   type Period,
   type PurchaseOperationType,
@@ -62,6 +68,7 @@ import { salesStore } from "@/features/sales/sales-store";
 import { METHOD_TYPES, defaultPaymentMethodId } from "@/features/settings/settings-model";
 import { settingsStore } from "@/features/settings/settings-store";
 import type { Cell } from "@/lib/xlsx";
+import { formatEUR } from "@cuentalibre/ui/lib/format";
 
 /*
  * Importing issued invoices, received invoices and expenses from a spreadsheet
@@ -69,47 +76,6 @@ import type { Cell } from "@/lib/xlsx";
  * hand) comes back in as-is. Invoices take one row per concept: consecutive rows
  * with the same number belong to the same invoice.
  */
-
-export type ImportKind = "sales" | "purchases" | "expenses";
-
-const CONCEPT_COLUMNS = [
-  "Concepto - Inicio servicio",
-  "Concepto - Fin servicio",
-  "Concepto - Descripción",
-  "Concepto - Descripción detallada",
-  "Concepto - Base imponible unitaria",
-  "Concepto - Cantidad",
-  "Concepto - % descuento",
-  "Concepto - Total base imponible",
-  "Concepto - % IVA",
-  "Concepto - Cuota IVA",
-  "Concepto - % RE",
-  "Concepto - Cuota RE",
-  "Concepto - % Retención",
-  "Concepto - Cuota Retención",
-];
-
-const contactColumns = (who: "Cliente" | "Proveedor") =>
-  [
-    "NIF",
-    "Nombre o Razón Social",
-    "Dirección",
-    "Cód. Postal",
-    "Población",
-    "Provincia",
-    "País",
-    "Telf",
-    "Fax",
-    "Email",
-  ].map((c) => `${who} - ${c}`);
-
-const paymentColumns = (prefix: "Cobro" | "Pago", noun: "cobro" | "pago") => [
-  `${prefix} - Fecha`,
-  `${prefix} - Importe`,
-  `${prefix} - Método de ${noun}`,
-  `${prefix} - Tipo de método de ${noun}`,
-  `${prefix} - Número de cuenta o tarjeta`,
-];
 
 const SAMPLE_CONTACT = [
   "B00000000",
@@ -144,23 +110,7 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
       return t("navigation.labels.issuedInvoices");
     },
     param: "emitidas",
-    columns: [
-      "Serie",
-      "Número",
-      "Período",
-      "Número de factura que rectifica (sólo para facturas rectificativas)",
-      "Fecha factura",
-      "Fecha vencimiento",
-      "Estado",
-      "Tipo ingreso",
-      "Notas privadas",
-      "Notas en la factura",
-      "Fecha operación",
-      "Tipo operación",
-      ...CONCEPT_COLUMNS,
-      ...contactColumns("Cliente"),
-      ...paymentColumns("Cobro", "cobro"),
-    ],
+    columns: IMPORT_COLUMNS.sales,
     required: ["Número", "Fecha factura", "Concepto - Base imponible unitaria"],
     sample: [
       // prettier-ignore
@@ -182,24 +132,7 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
       return t("navigation.labels.receivedInvoices");
     },
     param: "recibidas",
-    columns: [
-      "Número",
-      "Período",
-      "Fecha factura",
-      "Fecha vencimiento",
-      "Estado",
-      "Tipo de gasto",
-      "% Imputación",
-      "Imputación a IVA",
-      "Número DUA/H7 (solo para facturas de importación)",
-      "Notas privadas",
-      "Notas en la factura",
-      "Fecha operación",
-      "Tipo operación",
-      ...CONCEPT_COLUMNS,
-      ...contactColumns("Proveedor"),
-      ...paymentColumns("Pago", "pago"),
-    ],
+    columns: IMPORT_COLUMNS.purchases,
     required: ["Número", "Fecha factura", "Concepto - Base imponible unitaria"],
     sample: [
       // prettier-ignore
@@ -219,29 +152,7 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
       return t("navigation.labels.expenses");
     },
     param: "gastos",
-    columns: [
-      "Número recibo",
-      "Período",
-      "Fecha",
-      "Importe",
-      "% Imputación",
-      "Tipo de gasto",
-      "Concepto",
-      "Notas privadas",
-      "NIF",
-      "Proveedor - Nombre o Razón Social",
-      "Proveedor - Dirección",
-      "Proveedor - Cód. Postal",
-      "Proveedor - Población",
-      "Proveedor - Provincia",
-      "Proveedor - País",
-      "Cliente - Teléfono",
-      "Proveedor - Fax",
-      "Proveedor - Email",
-      "Método de pago",
-      "Tipo de método de pago",
-      "Número de cuenta o tarjeta",
-    ],
+    columns: IMPORT_COLUMNS.expenses,
     required: ["Fecha", "Importe", "Concepto"],
     sample: [
       // prettier-ignore
@@ -258,19 +169,13 @@ export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
   },
 };
 
-/** Header text compared without accents, case or extra spaces. */
-const norm = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+const norm = normalizeHeader;
 
-/** Looks a cell up by column name in a row of the file. */
-type Getter = (row: string[], column: string) => string;
+type Cells = Record<string, string>;
+const get = (cells: Cells, column: string) => (cells[column] ?? "").trim();
 
-function columnGetter(header: string[]): { get: Getter; has: (column: string) => boolean } {
+/** Looks cells up by column name in the rows of a file with the template's columns. */
+function columnGetter(header: string[]) {
   const index = new Map(header.map((h, i) => [norm(h), i] as const));
   // Some expense files call the phone column "Cliente - Teléfono"; accept either spelling
   const aliases: Record<string, string[]> = {
@@ -282,26 +187,67 @@ function columnGetter(header: string[]): { get: Getter; has: (column: string) =>
     return (aliases[key] ?? []).map((a) => index.get(a)).find((i) => i !== undefined);
   };
   return {
-    get: (row, column) => {
-      const i = find(column);
-      return i === undefined ? "" : (row[i] ?? "").trim();
-    },
-    has: (column) => find(column) !== undefined,
+    cells: (kind: ImportKind, row: string[]): Cells =>
+      Object.fromEntries(
+        IMPORT_COLUMNS[kind].flatMap((column) => {
+          const i = find(column);
+          return i === undefined ? [] : [[column, row[i] ?? ""]];
+        }),
+      ),
+    has: (column: string) => find(column) !== undefined,
   };
+}
+
+/**
+ * What is wrong with a document. `cell`: a cell is missing or can't be read. `owned`: it is already in
+ * cuentalibre. `repeated`: another document of the file is the same. `foreign` and `total` don't keep it
+ * from being imported, but what the file says looks wrong.
+ */
+export type ImportIssueCode =
+  "cell" | "taxId" | "account" | "operation" | "locked" | "owned" | "repeated" | "foreign" | "total";
+
+export interface ImportIssue {
+  code: ImportIssueCode;
+  message: string;
+  /** The cells that would fix it, by the document's row (from 0) and template column. */
+  cells: { row: number; column: string }[];
+}
+
+const isBlocking = (issue: ImportIssue) => issue.code !== "foreign" && issue.code !== "total";
+
+/** The problems found in a document while reading it. */
+class Issues {
+  readonly list: ImportIssue[] = [];
+  add(code: ImportIssueCode, message: string, columns: string[] = [], row = 0) {
+    this.list.push({ code, message, cells: columns.map((column) => ({ row, column })) });
+  }
+  cell(message: string, column: string, row = 0) {
+    this.add("cell", message, [column], row);
+  }
+  get errors() {
+    return this.list.filter(isBlocking).map((issue) => issue.message);
+  }
 }
 
 /** One document of the file, ready to import when it has no errors. */
 export interface ImportItem {
+  /** The ID it is imported with. */
+  id: string;
   /** Spreadsheet row numbers (1 is the header). */
   rows: number[];
   number: string;
   date: string;
   contactName: string;
+  /** The client or supplier, saved or new, if it has one. */
+  contact?: Contact;
   total: Cents;
+  /** Before taxes, as far as it could be read; what an expense without an invoice costs. */
+  base: Cents;
+  issues: ImportIssue[];
   errors: string[];
   warnings: string[];
-  /** Adds the document to its store. */
-  commit: () => void;
+  /** Adds the document to its store. Settles once the server has answered. */
+  commit: () => Promise<void>;
 }
 
 export interface ImportPreview {
@@ -313,8 +259,13 @@ export interface ImportPreview {
   newContacts: Contact[];
 }
 
-interface Context {
+export interface ImportContext {
   isLocked: (isoDate: string) => Period | null;
+  /**
+   * For another app's file, reviewed before importing it: the documents already imported from it. It
+   * may say less than our template, so what it leaves out is asked rather than taken for granted.
+   */
+  review?: { imported: ReadonlySet<string> };
 }
 
 const blank = (row: string[]) => row.every((c) => !c.trim());
@@ -351,7 +302,7 @@ function operationFor<T extends string>(text: string, options: { value: T; sourc
 }
 
 /** "Pagada", "Cobrado", "Pagado"… */
-const isPaidStatus = (text: string) => /^(pagad|cobrad)[oa]s?$/.test(norm(text));
+const isPaidStatus = (text: string) => /^(pagad|cobrad|saldad|liquidad)[oa]s?$/.test(norm(text));
 
 /** Contacts found by tax ID, or by name when there is none; new ones are kept until the import. */
 class ContactResolver {
@@ -405,12 +356,12 @@ interface ParsedLines {
 
 /** Concepts of an invoice's rows. Withholding is per invoice here, so every concept must agree. */
 function parseLines(
-  rows: string[][],
-  get: Getter,
+  rows: Cells[],
   chargesVat: boolean,
-  errors: string[],
+  issues: Issues,
   warnings: string[],
   rowNumbers: number[],
+  asksVat: boolean,
 ): ParsedLines {
   const lines: SalesLine[] = [];
   const withholdings = new Set<WithholdingKind>();
@@ -422,32 +373,35 @@ function parseLines(
     if (!concept && !unit) return;
     const unitPrice = parseAmount(unit);
     if (unitPrice === null) {
-      errors.push(t("transfer.import.parseLines.base", { at }));
+      issues.cell(t("transfer.import.parseLines.base", { at }), "Concepto - Base imponible unitaria", i);
       return;
     }
     const quantity = get(row, "Concepto - Cantidad") ? parseAmount(get(row, "Concepto - Cantidad")) : 1;
-    if (quantity === null) errors.push(t("transfer.import.parseLines.quantity", { at }));
+    if (quantity === null) issues.cell(t("transfer.import.parseLines.quantity", { at }), "Concepto - Cantidad", i);
     const discountText = get(row, "Concepto - % descuento");
     const discount = discountText ? parsePercent(discountText) : 0;
     if (discount === null || discount < 0 || discount > 100)
-      errors.push(t("transfer.import.parseLines.discount", { at }));
+      issues.cell(t("transfer.import.parseLines.discount", { at }), "Concepto - % descuento", i);
     const vatText = get(row, "Concepto - % IVA");
-    const vatPercent = vatText ? parsePercent(vatText) : chargesVat ? 21 : 0;
+    const vatPercent = vatText ? parsePercent(vatText) : !chargesVat ? 0 : asksVat ? null : 21;
     const vatRate = vatPercent === null ? null : vatRateFromPercent(vatPercent);
-    if (vatRate === null) errors.push(t("transfer.import.parseLines.typeVat", { at, vatText }));
+    if (vatRate === null) issues.cell(t("transfer.import.parseLines.typeVat", { at, vatText }), "Concepto - % IVA", i);
     const reText = get(row, "Concepto - % RE");
     const rePercent = reText ? parsePercent(reText) : 0;
     const surchargeRate = rePercent === null ? null : surchargeRateFromPercent(rePercent);
-    if (surchargeRate === null) errors.push(t("transfer.import.parseLines.surcharge", { at }));
+    if (surchargeRate === null) issues.cell(t("transfer.import.parseLines.surcharge", { at }), "Concepto - % RE", i);
     const whText = get(row, "Concepto - % Retención");
     const whPercent = whText ? parsePercent(whText) : 0;
     const withholding = whPercent === null ? null : withholdingFromPercent(whPercent);
-    if (withholding === null) errors.push(t("transfer.import.parseLines.withholding", { at, whText }));
+    if (withholding === null)
+      issues.cell(t("transfer.import.parseLines.withholding", { at, whText }), "Concepto - % Retención", i);
     else withholdings.add(withholding);
     const from = get(row, "Concepto - Inicio servicio");
     const to = get(row, "Concepto - Fin servicio");
-    if (from && !parseDate(from)) errors.push(t("transfer.import.parseLines.startService", { at }));
-    if (to && !parseDate(to)) errors.push(t("transfer.import.parseLines.service", { at }));
+    if (from && !parseDate(from))
+      issues.cell(t("transfer.import.parseLines.startService", { at }), "Concepto - Inicio servicio", i);
+    if (to && !parseDate(to))
+      issues.cell(t("transfer.import.parseLines.service", { at }), "Concepto - Fin servicio", i);
     const line: SalesLine = {
       id: newId(),
       concept,
@@ -468,189 +422,272 @@ function parseLines(
       );
     lines.push(line);
   });
-  if (lines.length === 0) errors.push(t("transfer.import.parseLines.concept"));
-  if (withholdings.size > 1) errors.push(t("transfer.import.parseLines.conceptsWithholdings"));
+  if (lines.length === 0) issues.cell(t("transfer.import.parseLines.concept"), "Concepto - Base imponible unitaria");
+  if (withholdings.size > 1)
+    issues.list.push({
+      code: "cell",
+      message: t("transfer.import.parseLines.conceptsWithholdings"),
+      cells: rows.flatMap((cells, row) =>
+        get(cells, "Concepto - Base imponible unitaria") ? [{ row, column: "Concepto - % Retención" }] : [],
+      ),
+    });
   return { lines, withholding: [...withholdings][0] ?? "none" };
 }
 
-function requiredDate(text: string, label: string, errors: string[]): string {
+function requiredDate(text: string, label: string, column: string, issues: Issues): string {
   if (!text) {
-    errors.push(t("transfer.import.requiredDate.message", { label }));
+    issues.cell(t("transfer.import.requiredDate.message", { label }), column);
     return "";
   }
   const iso = parseDate(text);
   if (!iso)
-    errors.push(
+    issues.cell(
       t("transfer.import.requiredDate.message2", { upperCase: label[0]!.toUpperCase(), slice: label.slice(1), text }),
+      column,
     );
   return iso ?? "";
 }
 
-function optionalDate(text: string, label: string, errors: string[]): string | null {
+function optionalDate(text: string, label: string, column: string, issues: Issues, row = 0): string | null {
   if (!text) return null;
   const iso = parseDate(text);
-  if (!iso) errors.push(t("transfer.import.optionalDate.message", { label, text }));
+  if (!iso) issues.cell(t("transfer.import.optionalDate.message", { label, text }), column, row);
   return iso;
 }
 
-function lockedError(date: string, ctx: Context, errors: string[]) {
+function lockedError(date: string, ctx: ImportContext, issues: Issues) {
   const locked = date ? ctx.isLocked(date) : null;
-  if (locked) errors.push(t("transfer.import.lockedError.closed", { quarter: locked.quarter, year: locked.year }));
+  if (locked)
+    issues.add("locked", t("transfer.import.lockedError.closed", { quarter: locked.quarter, year: locked.year }));
 }
 
-function parseSales(body: { row: string[]; line: number }[], get: Getter, ctx: Context): ImportPreview {
+/** A foreign party's operation isn't national, unless it charges Spanish VAT. */
+const isForeignAsNational = (contact: Contact, type: OperationType | PurchaseOperationType, vat: Cents) =>
+  type === "national" && vat === 0 && countryOf(contact) !== SPAIN;
+
+/** Compares the total worked out from the concepts with the file's, allowing a cent of rounding per concept. */
+function checkTotal(rows: Cells[], total: Cents, issues: Issues) {
+  const stated = statedTotal(rows);
+  if (stated === null || issues.errors.length || Math.abs(eurosToCents(stated) - total) <= rows.length) return;
+  const concepts = rows.flatMap((cells, row) => (get(cells, "Concepto - Base imponible unitaria") ? [row] : []));
+  issues.list.push({
+    code: "total",
+    message: t("transfer.import.items.totalFile", {
+      stated: formatEUR(eurosToCents(stated)),
+      total: formatEUR(total),
+    }),
+    cells: concepts.flatMap((row) =>
+      ["Concepto - Base imponible unitaria", "Concepto - % IVA", "Concepto - % Retención"].map((column) => ({
+        row,
+        column,
+      })),
+    ),
+  });
+}
+
+function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPreview {
   const contacts = new ContactResolver("client");
   const accepted: SalesDocument[] = [];
   // Rows without an income type take the one proposed for the main activity, as new invoices do
   const proposedIncomeType = defaultIncomeAccount(settingsStore.get().tax.activities[0]);
-  const items = groupRows(body, (r) => `${get(r.row, "Serie")}|${get(r.row, "Número")}`.replace(/^\|$/, "")).map(
-    (group): ImportItem => {
-      const rows = group.map((g) => g.row);
-      const first = rows[0]!;
-      const at = (column: string) => get(first, column);
-      const errors: string[] = [];
-      const warnings: string[] = [];
-      const number = at("Número");
-      if (!number) errors.push(t("transfer.import.items.numberInvoice"));
-      const issuedOn = requiredDate(at("Fecha factura"), t("transfer.import.issuedOn.dateInvoice"), errors);
-      const dueOn = optionalDate(at("Fecha vencimiento"), t("transfer.import.dueOn.dateDueDate"), errors);
-      const operationOn = optionalDate(at("Fecha operación"), t("transfer.import.operationOn.dateOperation"), errors);
-      // A series of the settings by its name; otherwise the built-in series that the name suggests
-      const named = invoiceSeriesList().find((series) => norm(series.name) === norm(at("Serie")));
-      const rectifying = named ? named.type === "rectifying" : norm(at("Serie")).includes("rectificativa");
-      const seriesRef = named
-        ? seriesRefOf(named)
-        : { series: rectifying ? ("rectifying" as const) : ("normal" as const) };
-      if (named && seriesRef.seriesId && number && !parseSeriesNumber(named.mask, number))
-        errors.push(t("transfer.import.items.number", { number, mask: named.mask, name: named.name }));
-      const operationType: OperationType | null = at("Tipo operación")
-        ? operationFor(at("Tipo operación"), OPERATION_TYPES)
-        : "national";
-      if (!operationType) errors.push(t("transfer.import.items.typeOperation", { at: at("Tipo operación") }));
-      const incomeType = (
-        at("Tipo ingreso")
-          ? accountCode(
-              at("Tipo ingreso"),
-              INCOME_TYPE_GROUPS.flatMap((g) => g.options),
-            )
-          : proposedIncomeType
-      ) as IncomeType | null;
-      if (!incomeType || !INCOME_TYPES.has(incomeType))
-        errors.push(t("transfer.import.items.typeIncome", { at: at("Tipo ingreso") }));
-      const client = contacts.resolve((c) => at(c), "Cliente");
-      if (!client) errors.push(t("transfer.import.items.clientTaxId"));
-      const clientTaxIdError = client && contacts.taxIdError(client, "cliente");
-      if (clientTaxIdError) errors.push(clientTaxIdError);
-      const { lines, withholding } = parseLines(
-        rows,
-        get,
-        operationChargesVat(operationType ?? "national"),
-        errors,
-        warnings,
-        group.map((g) => g.line),
-      );
+  const items = documents.map((group): ImportItem => {
+    const rows = group.map((g) => g.cells);
+    const first = rows[0]!;
+    const at = (column: string) => get(first, column);
+    const issues = new Issues();
+    const warnings: string[] = [];
+    const number = at("Número");
+    if (!number) issues.cell(t("transfer.import.items.numberInvoice"), "Número");
+    const issuedOn = requiredDate(
+      at("Fecha factura"),
+      t("transfer.import.issuedOn.dateInvoice"),
+      "Fecha factura",
+      issues,
+    );
+    const dueOn = optionalDate(
+      at("Fecha vencimiento"),
+      t("transfer.import.dueOn.dateDueDate"),
+      "Fecha vencimiento",
+      issues,
+    );
+    const operationOn = optionalDate(
+      at("Fecha operación"),
+      t("transfer.import.operationOn.dateOperation"),
+      "Fecha operación",
+      issues,
+    );
+    // A series of the settings by its name; otherwise the built-in series that the name suggests
+    const named = invoiceSeriesList().find((series) => norm(series.name) === norm(at("Serie")));
+    const rectifying = named ? named.type === "rectifying" : norm(at("Serie")).includes("rectificativa");
+    const seriesRef = named
+      ? seriesRefOf(named)
+      : { series: rectifying ? ("rectifying" as const) : ("normal" as const) };
+    if (named && seriesRef.seriesId && number && !parseSeriesNumber(named.mask, number))
+      issues.cell(t("transfer.import.items.number", { number, mask: named.mask, name: named.name }), "Número");
+    const operationType: OperationType | null = at("Tipo operación")
+      ? operationFor(at("Tipo operación"), OPERATION_TYPES)
+      : "national";
+    if (!operationType)
+      issues.add("operation", t("transfer.import.items.typeOperation", { at: at("Tipo operación") }), [
+        "Tipo operación",
+      ]);
+    const incomeType = (
+      at("Tipo ingreso")
+        ? accountCode(
+            at("Tipo ingreso"),
+            INCOME_TYPE_GROUPS.flatMap((g) => g.options),
+          )
+        : proposedIncomeType
+    ) as IncomeType | null;
+    if (!incomeType || !INCOME_TYPES.has(incomeType))
+      issues.add("account", t("transfer.import.items.typeIncome", { at: at("Tipo ingreso") }), ["Tipo ingreso"]);
+    const client = contacts.resolve((c) => at(c), "Cliente");
+    if (!client)
+      issues.add("cell", t("transfer.import.items.clientTaxId"), ["Cliente - Nombre o Razón Social", "Cliente - NIF"]);
+    const clientTaxIdError = client && contacts.taxIdError(client, "cliente");
+    if (clientTaxIdError) issues.add("taxId", clientTaxIdError, ["Cliente - NIF", "Cliente - País"]);
+    const { lines, withholding } = parseLines(
+      rows,
+      operationChargesVat(operationType ?? "national"),
+      issues,
+      warnings,
+      group.map((g) => g.line),
+      Boolean(ctx.review),
+    );
 
-      let rectifiesId: string | undefined;
-      const rectifiesNumber = at("Número de factura que rectifica (sólo para facturas rectificativas)");
-      if (rectifiesNumber) {
-        rectifiesId = salesStore.all().find((d) => d.kind === "invoice" && d.number === rectifiesNumber)?.id;
-        if (!rectifiesId) warnings.push(t("transfer.import.items.invoice", { rectifiesNumber }));
-      }
+    let rectifiesId: string | undefined;
+    const rectifiesNumber = at("Número de factura que rectifica (sólo para facturas rectificativas)");
+    if (rectifiesNumber) {
+      rectifiesId = salesStore.all().find((d) => d.kind === "invoice" && d.number === rectifiesNumber)?.id;
+      if (!rectifiesId) warnings.push(t("transfer.import.items.invoice", { rectifiesNumber }));
+    }
 
-      const year = issuedOn.slice(0, 4);
-      const taken = (d: SalesDocument) =>
-        d.kind === "invoice" && d.number === number && d.issuedOn.slice(0, 4) === year;
-      if (number && issuedOn && salesStore.all().some(taken))
-        errors.push(t("transfer.import.items.invoice2", { number, year }));
-      else if (number && issuedOn && accepted.some(taken))
-        errors.push(t("transfer.import.items.invoiceFile", { number }));
-      lockedError(issuedOn, ctx, errors);
+    const year = issuedOn.slice(0, 4);
+    // Numbers aren't used again, not even in another year: the server refuses them
+    const taken = (d: SalesDocument) => d.kind === "invoice" && d.number === number;
+    const same = number && issuedOn ? salesStore.all().find(taken) : undefined;
+    if (same && !ctx.review?.imported.has(same.id) && same.issuedOn.slice(0, 4) === year)
+      issues.add("owned", t("transfer.import.items.invoice2", { number, year }), ["Número"]);
+    else if (same && !ctx.review?.imported.has(same.id))
+      issues.cell(t("transfer.import.items.invoice2", { number, year: same.issuedOn.slice(0, 4) }), "Número");
+    else if (same || (number && issuedOn && accepted.some(taken)))
+      issues.add("repeated", t("transfer.import.items.invoiceFile", { number }), ["Número"]);
+    lockedError(issuedOn, ctx, issues);
 
-      // Each row with a date is a collection; without an amount it collects what is left
-      const total = invoiceTotals(lines, WITHHOLDING_RATES[withholding]).total;
-      const payments: Payment[] = [];
-      for (const row of rows) {
-        const date = get(row, "Cobro - Fecha");
-        if (!date) continue;
-        const iso = optionalDate(date, t("transfer.import.iso.dateCollection"), errors);
-        const amountText = get(row, "Cobro - Importe");
-        const amount = amountText ? parseAmount(amountText) : null;
-        if (amountText && amount === null) errors.push(t("transfer.import.items.amountCollection", { amountText }));
-        if (!iso) continue;
-        const collected = amount === null ? cents(total - sumBy(payments, (p) => p.amount)) : eurosToCents(amount);
-        if (collected === 0) continue;
-        payments.push({
-          id: newId(),
-          date: iso,
-          amount: collected,
-          paymentMethodId: paymentMethodFor(
-            get(row, "Cobro - Método de cobro"),
-            get(row, "Cobro - Tipo de método de cobro"),
-            warnings,
-          ),
-        });
-      }
-      if (payments.length === 0 && isPaidStatus(at("Estado")) && issuedOn)
-        payments.push({ id: newId(), date: issuedOn, amount: total, paymentMethodId: defaultPaymentMethodId() });
-      const paid = paymentStatus(
-        total,
-        payments.map((p) => p.amount),
-      );
-
-      const doc: SalesDocument = {
+    // Each row with a date is a collection; without an amount it collects what is left
+    const total = invoiceTotals(lines, WITHHOLDING_RATES[withholding]).total;
+    const payments: Payment[] = [];
+    for (const [i, row] of rows.entries()) {
+      const date = get(row, "Cobro - Fecha");
+      if (!date) continue;
+      const iso = optionalDate(date, t("transfer.import.iso.dateCollection"), "Cobro - Fecha", issues, i);
+      const amountText = get(row, "Cobro - Importe");
+      const amount = amountText ? parseAmount(amountText) : null;
+      if (amountText && amount === null)
+        issues.cell(t("transfer.import.items.amountCollection", { amountText }), "Cobro - Importe", i);
+      if (!iso) continue;
+      const collected = amount === null ? cents(total - sumBy(payments, (p) => p.amount)) : eurosToCents(amount);
+      if (collected === 0) continue;
+      payments.push({
         id: newId(),
-        kind: "invoice",
-        number,
-        ...seriesRef,
-        clientId: client?.id ?? "",
-        issuedOn,
-        dueOn,
-        incomeType: incomeType ?? proposedIncomeType,
-        withholding,
-        operationType: operationType ?? "national",
-        operationOn,
-        cashBasis: false,
-        rental: incomeType === "752",
-        rectifiesId,
-        lines,
-        status: paid === "paid" ? "paid" : "pending",
-        payments: payments.length ? payments : undefined,
-        publicNotes: at("Notas en la factura"),
-        privateNotes: at("Notas privadas"),
-      };
-      if (errors.length === 0) accepted.push(doc);
-      return {
-        rows: group.map((g) => g.line),
-        number,
-        date: issuedOn,
-        contactName: client?.name ?? "",
-        total: errors.length ? cents(0) : documentTotals(doc).total,
-        errors,
-        warnings,
-        commit: () => salesStore.issue(doc, { imported: true }),
-      };
-    },
-  );
+        date: iso,
+        amount: collected,
+        paymentMethodId: paymentMethodFor(
+          get(row, "Cobro - Método de cobro"),
+          get(row, "Cobro - Tipo de método de cobro"),
+          warnings,
+        ),
+      });
+    }
+    if (payments.length === 0 && isPaidStatus(at("Estado")) && issuedOn)
+      payments.push({ id: newId(), date: issuedOn, amount: total, paymentMethodId: defaultPaymentMethodId() });
+    const paid = paymentStatus(
+      total,
+      payments.map((p) => p.amount),
+    );
+
+    const doc: SalesDocument = {
+      id: newId(),
+      kind: "invoice",
+      number,
+      ...seriesRef,
+      clientId: client?.id ?? "",
+      issuedOn,
+      dueOn,
+      incomeType: incomeType ?? proposedIncomeType,
+      withholding,
+      operationType: operationType ?? "national",
+      operationOn,
+      cashBasis: false,
+      rental: incomeType === "752",
+      rectifiesId,
+      lines,
+      status: paid === "paid" ? "paid" : "pending",
+      payments: payments.length ? payments : undefined,
+      publicNotes: at("Notas en la factura"),
+      privateNotes: at("Notas privadas"),
+    };
+    const totals = documentTotals(doc);
+    if (ctx.review) {
+      if (client && isForeignAsNational(client, doc.operationType, totals.vat))
+        issues.add("foreign", t("transfer.import.items.foreignClient"), ["Tipo operación"]);
+      checkTotal(rows, totals.total, issues);
+    }
+    const { errors } = issues;
+    if (errors.length === 0) accepted.push(doc);
+    return {
+      id: doc.id,
+      rows: group.map((g) => g.line),
+      number,
+      date: issuedOn,
+      contactName: client?.name ?? "",
+      contact: client ?? undefined,
+      total: totals.total,
+      base: totals.base,
+      issues: issues.list,
+      errors,
+      warnings,
+      commit: () => salesStore.issue(doc, { imported: true }),
+    };
+  });
   return { kind: "sales", items, fileErrors: [], newContacts: contacts.created };
 }
 
-function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ctx: Context): ImportPreview {
+function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportPreview {
   const contacts = new ContactResolver("supplier");
   const accepted: PurchaseInvoice[] = [];
-  const items = groupRows(body, (r) => get(r.row, "Número")).map((group): ImportItem => {
-    const rows = group.map((g) => g.row);
+  const items = documents.map((group): ImportItem => {
+    const rows = group.map((g) => g.cells);
     const first = rows[0]!;
     const at = (column: string) => get(first, column);
-    const errors: string[] = [];
+    const issues = new Issues();
     const warnings: string[] = [];
     const number = at("Número");
-    const issuedOn = requiredDate(at("Fecha factura"), t("transfer.import.issuedOn.dateInvoice"), errors);
-    const dueOn = optionalDate(at("Fecha vencimiento"), t("transfer.import.dueOn.dateDueDate"), errors);
-    const operationOn = optionalDate(at("Fecha operación"), t("transfer.import.operationOn.dateOperation"), errors);
+    const issuedOn = requiredDate(
+      at("Fecha factura"),
+      t("transfer.import.issuedOn.dateInvoice"),
+      "Fecha factura",
+      issues,
+    );
+    const dueOn = optionalDate(
+      at("Fecha vencimiento"),
+      t("transfer.import.dueOn.dateDueDate"),
+      "Fecha vencimiento",
+      issues,
+    );
+    const operationOn = optionalDate(
+      at("Fecha operación"),
+      t("transfer.import.operationOn.dateOperation"),
+      "Fecha operación",
+      issues,
+    );
     const operationType: PurchaseOperationType | null = at("Tipo operación")
       ? operationFor(at("Tipo operación"), PURCHASE_OPERATION_TYPES)
       : "national";
-    if (!operationType) errors.push(t("transfer.import.items.typeOperation", { at: at("Tipo operación") }));
+    if (!operationType)
+      issues.add("operation", t("transfer.import.items.typeOperation", { at: at("Tipo operación") }), [
+        "Tipo operación",
+      ]);
     const expenseType = (
       at("Tipo de gasto")
         ? accountCode(
@@ -660,44 +697,56 @@ function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ct
         : "600"
     ) as ExpenseType | null;
     if (!expenseType || !EXPENSE_TYPES.has(expenseType))
-      errors.push(t("transfer.import.items.typeExpense", { at: at("Tipo de gasto") }));
+      issues.add("account", t("transfer.import.items.typeExpense", { at: at("Tipo de gasto") }), ["Tipo de gasto"]);
     const imputation = at("% Imputación") ? parsePercent(at("% Imputación")) : 100;
-    if (imputation === null || !isValidImputation(imputation)) errors.push(t("transfer.import.items.number2"));
+    if (imputation === null || !isValidImputation(imputation))
+      issues.cell(t("transfer.import.items.number2"), "% Imputación");
     const vatImputation = at("Imputación a IVA") ? parsePercent(at("Imputación a IVA")) : null;
     if (at("Imputación a IVA") && (vatImputation === null || !isValidImputation(vatImputation)))
-      errors.push(t("transfer.import.items.vat"));
+      issues.cell(t("transfer.import.items.vat"), "Imputación a IVA");
     const supplier = contacts.resolve((c) => at(c), "Proveedor");
-    if (!supplier) errors.push(t("transfer.import.items.supplierTaxId"));
+    if (!supplier)
+      issues.add("cell", t("transfer.import.items.supplierTaxId"), [
+        "Proveedor - Nombre o Razón Social",
+        "Proveedor - NIF",
+      ]);
     const supplierTaxIdError = supplier && contacts.taxIdError(supplier, "proveedor");
-    if (supplierTaxIdError) errors.push(supplierTaxIdError);
+    if (supplierTaxIdError) issues.add("taxId", supplierTaxIdError, ["Proveedor - NIF", "Proveedor - País"]);
     const { lines, withholding } = parseLines(
       rows,
-      get,
       purchaseCarriesVat(operationType ?? "national"),
-      errors,
+      issues,
       warnings,
       group.map((g) => g.line),
+      Boolean(ctx.review),
     );
     const totals = invoiceTotals(lines, WITHHOLDING_RATES[withholding]);
 
     if (supplier && number && issuedOn) {
       const candidate = { supplierId: supplier.id, number, issuedOn };
-      if (isDuplicatePurchase(candidate, purchasesStore.all()))
-        errors.push(t("transfer.import.items.invoice3", { number }));
-      else if (isDuplicatePurchase(candidate, accepted))
-        errors.push(t("transfer.import.items.invoiceFile", { number }));
+      const session = ctx.review?.imported;
+      if (
+        isDuplicatePurchase(
+          candidate,
+          session ? purchasesStore.all().filter((p) => !session.has(p.id)) : purchasesStore.all(),
+        )
+      )
+        issues.add("owned", t("transfer.import.items.invoice3", { number }), ["Número"]);
+      else if (isDuplicatePurchase(candidate, [...accepted, ...(session ? purchasesStore.all() : [])]))
+        issues.add("repeated", t("transfer.import.items.invoiceFile", { number }), ["Número"]);
     }
-    if (!number) errors.push(t("transfer.import.items.numberInvoice"));
-    lockedError(issuedOn, ctx, errors);
+    if (!number) issues.cell(t("transfer.import.items.numberInvoice"), "Número");
+    lockedError(issuedOn, ctx, issues);
 
     const payments: Payment[] = [];
-    for (const row of rows) {
+    for (const [i, row] of rows.entries()) {
       const date = get(row, "Pago - Fecha");
       if (!date) continue;
-      const iso = optionalDate(date, t("transfer.import.iso.datePayment"), errors);
+      const iso = optionalDate(date, t("transfer.import.iso.datePayment"), "Pago - Fecha", issues, i);
       const amountText = get(row, "Pago - Importe");
       const amount = amountText ? parseAmount(amountText) : null;
-      if (amountText && amount === null) errors.push(t("transfer.import.items.amountPayment", { amountText }));
+      if (amountText && amount === null)
+        issues.cell(t("transfer.import.items.amountPayment", { amountText }), "Pago - Importe", i);
       if (!iso) continue;
       payments.push({
         id: newId(),
@@ -718,7 +767,11 @@ function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ct
         paymentMethodId: defaultPaymentMethodId(),
       });
     if (Math.abs(sumBy(payments, (p) => p.amount)) > Math.abs(totals.total))
-      errors.push(t("transfer.import.items.paymentsTotal"));
+      issues.list.push({
+        code: "cell",
+        message: t("transfer.import.items.paymentsTotal"),
+        cells: rows.flatMap((cells, row) => (get(cells, "Pago - Fecha") ? [{ row, column: "Pago - Importe" }] : [])),
+      });
 
     const notes = [at("Notas privadas"), at("Notas en la factura")].filter(Boolean).join(" · ");
     const doc: PurchaseInvoice = {
@@ -742,13 +795,23 @@ function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ct
       payments,
       privateNotes: notes,
     };
+    if (ctx.review) {
+      if (supplier && isForeignAsNational(supplier, doc.operationType, totals.vat))
+        issues.add("foreign", t("transfer.import.items.foreignSupplier"), ["Tipo operación"]);
+      checkTotal(rows, totals.total, issues);
+    }
+    const { errors } = issues;
     if (errors.length === 0) accepted.push(doc);
     return {
+      id: doc.id,
       rows: group.map((g) => g.line),
       number,
       date: issuedOn,
       contactName: supplier?.name ?? "",
-      total: errors.length ? cents(0) : totals.total,
+      contact: supplier ?? undefined,
+      total: totals.total,
+      base: totals.base,
+      issues: issues.list,
       errors,
       warnings,
       commit: () => purchasesStore.add(doc),
@@ -757,20 +820,23 @@ function parsePurchases(body: { row: string[]; line: number }[], get: Getter, ct
   return { kind: "purchases", items, fileErrors: [], newContacts: contacts.created };
 }
 
-function parseExpenses(body: { row: string[]; line: number }[], get: Getter, ctx: Context): ImportPreview {
+function parseExpenses(documents: DocumentRow[][], ctx: ImportContext): ImportPreview {
   const accepted: Expense[] = [];
-  const items = body.map(({ row, line }): ImportItem => {
-    const at = (column: string) => get(row, column);
-    const errors: string[] = [];
+  const items = documents.map(([first]): ImportItem => {
+    const { cells, line } = first!;
+    const at = (column: string) => get(cells, column);
+    const issues = new Issues();
     const warnings: string[] = [];
-    const date = requiredDate(at("Fecha"), "fecha", errors);
+    const date = requiredDate(at("Fecha"), "fecha", "Fecha", issues);
     const amount = parseAmount(at("Importe"));
     if (amount === null)
-      errors.push(
+      issues.cell(
         at("Importe") ? t("transfer.import.items.amount", { at: at("Importe") }) : t("transfer.import.items.amount2"),
+        "Importe",
       );
     const imputation = at("% Imputación") ? parsePercent(at("% Imputación")) : 100;
-    if (imputation === null || !isValidImputation(imputation)) errors.push(t("transfer.import.items.number2"));
+    if (imputation === null || !isValidImputation(imputation))
+      issues.cell(t("transfer.import.items.number2"), "% Imputación");
     const expenseType = (
       at("Tipo de gasto")
         ? accountCode(
@@ -780,10 +846,10 @@ function parseExpenses(body: { row: string[]; line: number }[], get: Getter, ctx
         : "629"
     ) as ExpenseType | null;
     if (!expenseType || !EXPENSE_TYPES.has(expenseType))
-      errors.push(t("transfer.import.items.typeExpense", { at: at("Tipo de gasto") }));
+      issues.add("account", t("transfer.import.items.typeExpense", { at: at("Tipo de gasto") }), ["Tipo de gasto"]);
     const concept = at("Concepto");
-    if (!concept) errors.push(t("transfer.import.items.concept"));
-    lockedError(date, ctx, errors);
+    if (!concept) issues.cell(t("transfer.import.items.concept"), "Concepto");
+    lockedError(date, ctx, issues);
 
     // A saved supplier when the NIF matches; otherwise a one-off payee, as the expense form allows
     const taxId = at("NIF");
@@ -811,19 +877,27 @@ function parseExpenses(body: { row: string[]; line: number }[], get: Getter, ctx
       rental: false,
       privateNotes: at("Notas privadas"),
     };
-    if (errors.length === 0) {
-      const identity = expenseIdentity(expense);
-      const known = [...expensesStore.all(), ...accepted].map(expenseIdentity);
-      if (isDuplicateExpense({ ...identity, id: undefined }, known)) errors.push(t("transfer.import.items.expense"));
-      else accepted.push(expense);
+    if (date && amount !== null) {
+      const identity = { ...expenseIdentity(expense), id: undefined };
+      const session = ctx.review?.imported;
+      const saved = expensesStore.all();
+      const owned = session ? saved.filter((e) => !session.has(e.id)) : saved;
+      if (isDuplicateExpense(identity, owned.map(expenseIdentity)))
+        issues.add("owned", t("transfer.import.items.expense"), ["Número recibo"]);
+      else if (isDuplicateExpense(identity, [...accepted, ...(session ? saved : [])].map(expenseIdentity)))
+        issues.add("repeated", t("transfer.import.items.expenseFile"), ["Número recibo"]);
     }
+    if (issues.errors.length === 0) accepted.push(expense);
     return {
+      id: expense.id,
       rows: [line],
       number: expense.number,
       date,
       contactName: supplier?.name ?? name,
-      total: errors.length ? cents(0) : expense.amount,
-      errors,
+      total: expense.amount,
+      base: expense.amount,
+      issues: issues.list,
+      errors: issues.errors,
       warnings,
       commit: () => expensesStore.add(expense),
     };
@@ -832,12 +906,12 @@ function parseExpenses(body: { row: string[]; line: number }[], get: Getter, ctx
 }
 
 /** Reads the rows of a file (header first) as documents of `kind`, with what's wrong with each. */
-export function previewImport(kind: ImportKind, table: string[][], ctx: Context): ImportPreview {
+export function previewImport(kind: ImportKind, table: string[][], ctx: ImportContext): ImportPreview {
   const headerIndex = table.findIndex((row) => !blank(row));
   const empty: ImportPreview = { kind, items: [], fileErrors: [], newContacts: [] };
   if (headerIndex < 0) return { ...empty, fileErrors: [t("transfer.import.previewImport.file")] };
   const header = table[headerIndex]!;
-  const { get, has } = columnGetter(header);
+  const { cells, has } = columnGetter(header);
   const missing = IMPORT_KINDS[kind].required.filter((c) => !has(c));
   if (missing.length)
     return {
@@ -850,21 +924,36 @@ export function previewImport(kind: ImportKind, table: string[][], ctx: Context)
       ],
     };
   const body = table
-    .map((row, i) => ({ row, line: i + 1 }))
+    .map((row, i) => ({ blank: blank(row), cells: cells(kind, row), line: i + 1 }))
     .slice(headerIndex + 1)
-    .filter((r) => !blank(r.row));
+    .filter((r) => !r.blank);
   if (body.length === 0) return { ...empty, fileErrors: [t("transfer.import.previewImport.file2")] };
-  if (kind === "sales") return parseSales(body, get, ctx);
-  if (kind === "purchases") return parsePurchases(body, get, ctx);
-  return parseExpenses(body, get, ctx);
+  // Consecutive rows with the same number are one invoice; every row is an expense
+  const documents =
+    kind === "expenses"
+      ? body.map((row) => [row])
+      : groupRows(body, (r) => `${get(r.cells, "Serie")}|${get(r.cells, "Número")}`.replace(/^\|$/, ""));
+  return previewDocuments(kind, documents, ctx);
 }
 
-/** Adds the valid documents, and the contacts they need, to the stores. Returns how many were imported. */
+/** What importing each document, a list of rows, would save, with what's wrong with it. */
+export function previewDocuments(kind: ImportKind, documents: DocumentRow[][], ctx: ImportContext): ImportPreview {
+  if (kind === "sales") return parseSales(documents, ctx);
+  if (kind === "purchases") return parsePurchases(documents, ctx);
+  return parseExpenses(documents, ctx);
+}
+
+/** Adds documents of a preview, and the contacts they need, to the stores. Each promise settles once the server has answered. */
+export function commitItems(preview: ImportPreview, items: ImportItem[]): Promise<void>[] {
+  const role: ContactRole = preview.kind === "sales" ? "client" : "supplier";
+  const used = new Set(items.map((i) => i.contact));
+  for (const contact of preview.newContacts) if (used.has(contact)) void contactsStore.add(role, contact);
+  return items.map((item) => item.commit());
+}
+
+/** Adds the valid documents of a preview. Returns how many were imported. */
 export function commitImport(preview: ImportPreview): number {
   const valid = preview.items.filter((i) => i.errors.length === 0);
-  const role: ContactRole = preview.kind === "sales" ? "client" : "supplier";
-  const used = new Set(valid.map((i) => i.contactName));
-  for (const contact of preview.newContacts) if (used.has(contact.name)) contactsStore.add(role, contact);
-  for (const item of valid) item.commit();
+  void commitItems(preview, valid);
   return valid.length;
 }

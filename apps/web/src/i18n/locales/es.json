@@ -5831,7 +5831,11 @@
         "amount": "Importe no válido: «{{at}}».",
         "amount2": "Falta el importe.",
         "concept": "Falta el concepto.",
-        "expense": "Este gasto ya está registrado."
+        "expense": "Este gasto ya está registrado.",
+        "expenseFile": "Este gasto está repetido en el archivo.",
+        "foreignClient": "El cliente es extranjero y la factura figura como nacional.",
+        "foreignSupplier": "El proveedor es extranjero y la factura figura como nacional.",
+        "totalFile": "El total del archivo es {{stated}} y sus conceptos suman {{total}}."
       },
       "issuedOn": {
         "dateInvoice": "fecha de la factura"
@@ -5999,6 +6003,170 @@
         "quantity": "Cantidad",
         "methodCollectionPayment": "Método de cobro / pago"
       }
+    }
+  },
+  "importReview": {
+    "mode": {
+      "label": "Cómo importar",
+      "otherApp": "Desde otro programa",
+      "template": "Con plantilla"
+    },
+    "help": "Sube el Excel o CSV tal como lo exporta tu programa anterior. La IA solo ve las cabeceras y unas filas con los datos personales ocultos, para saber qué es cada hoja y columna; las filas y los importes los lee cuentalibre. No se guarda nada hasta que lo confirmas.",
+    "drop": {
+      "prompt": "Arrastra aquí el Excel de tu programa anterior o ",
+      "pick": "Elige el Excel de tu programa anterior"
+    },
+    "reading": "Leyendo el archivo…",
+    "demo": "En la demo no se pueden leer archivos. Con tu cuenta puedes traer el Excel completo de tu programa anterior.",
+    "nothing": "No hemos encontrado facturas ni gastos que se puedan importar en este archivo.",
+    "title": "Revisa lo que vas a importar",
+    "otherFile": "Cambiar archivo",
+    "documents": {
+      "sales_one": "{{count}} factura emitida",
+      "sales_other": "{{count}} facturas emitidas",
+      "purchases_one": "{{count}} factura recibida",
+      "purchases_other": "{{count}} facturas recibidas",
+      "expenses_one": "{{count}} gasto",
+      "expenses_other": "{{count}} gastos"
+    },
+    "kinds": {
+      "sales": "Emitidas",
+      "purchases": "Recibidas",
+      "expenses": "Gastos"
+    },
+    "decisions": {
+      "title_one": "{{count}} decisión",
+      "title_other": "{{count}} decisiones",
+      "settledTitle": "Decisiones",
+      "open": {
+        "taxId": "{{documents}} sin un NIF válido",
+        "foreign": {
+          "sales_one": "{{documents}} a clientes extranjeros figura como nacional",
+          "sales_other": "{{documents}} a clientes extranjeros figuran como nacionales",
+          "purchases_one": "{{documents}} de proveedores extranjeros figura como nacional",
+          "purchases_other": "{{documents}} de proveedores extranjeros figuran como nacionales"
+        },
+        "account": "{{documents}} con una categoría que cuentalibre no tiene",
+        "operation": "{{documents}} con un tipo de operación desconocido",
+        "total_one": "{{documents}} con un total que no cuadra",
+        "total_other": "{{documents}} con totales que no cuadran",
+        "locked_one": "{{documents}} de un trimestre cerrado",
+        "locked_other": "{{documents}} de trimestres cerrados",
+        "repeated": "{{documents}} con otra igual en el archivo",
+        "cell": "{{documents}} con datos que faltan o no se entienden"
+      },
+      "left": {
+        "taxId_one": "{{documents}} sin NIF: no se importa",
+        "taxId_other": "{{documents}} sin NIF: no se importan",
+        "foreign_one": "{{documents}}: sigue como nacional",
+        "foreign_other": "{{documents}}: siguen como nacionales",
+        "account": "{{documents}}: en la categoría «{{category}}»",
+        "operation_one": "{{documents}} con un tipo de operación desconocido: no se importa",
+        "operation_other": "{{documents}} con un tipo de operación desconocido: no se importan",
+        "total_one": "{{documents}}: se importa con la suma de sus conceptos",
+        "total_other": "{{documents}}: se importan con la suma de sus conceptos",
+        "locked_one": "{{documents}} de un trimestre cerrado: no se importa",
+        "locked_other": "{{documents}} de trimestres cerrados: no se importan",
+        "repeated_one": "{{documents}} con otra igual en el archivo: no se importa",
+        "repeated_other": "{{documents}} con otra igual en el archivo: no se importan",
+        "cell_one": "{{documents}} con datos incompletos: no se importa",
+        "cell_other": "{{documents}} con datos incompletos: no se importan"
+      },
+      "fixed_one": "{{documents}} corregida",
+      "fixed_other": "{{documents}} corregidas",
+      "fixedExpenses_one": "{{documents}} corregido",
+      "fixedExpenses_other": "{{documents}} corregidos",
+      "fix": "Corregir",
+      "leave": "Dejar como está",
+      "undo": "Deshacer"
+    },
+    "dialog": {
+      "taxId": "NIF que faltan o no son válidos",
+      "foreign": "Tipo de operación",
+      "account": "Categorías",
+      "operation": "Tipo de operación",
+      "total": "Totales que no cuadran",
+      "locked": "Trimestres cerrados",
+      "repeated": "Documentos repetidos",
+      "cell": "Datos que faltan o no se entienden",
+      "save": "Aplicar",
+      "affected": "Ver los documentos",
+      "lockedText": "El {{quarter}} está cerrado. Para importar en él, reábrelo y vuelve a cerrarlo después.",
+      "reopen": "Reabrir {{quarter}}",
+      "row": "{{column}} (fila {{line}})",
+      "noCategory": "Sin categoría",
+      "unchanged": "Cambia algún dato para aplicarlo."
+    },
+    "list": {
+      "title": "Documentos",
+      "all": "Todo",
+      "kindFilter": "Tipo de documento",
+      "quarterFilter": "Trimestre",
+      "allQuarters": "Todos los trimestres",
+      "select": "Importar {{name}}",
+      "selectAll": "Seleccionar todas las listas",
+      "more": "Ver más",
+      "empty": "No hay documentos con estos filtros.",
+      "unnamed": "Sin nombre"
+    },
+    "status": {
+      "ready": "Lista",
+      "pending": "Por decidir",
+      "saving": "Guardando",
+      "imported": "Importada",
+      "owned": "Ya la tienes",
+      "noTaxId": "Sin NIF",
+      "blocked": "No se importa"
+    },
+    "statusExpense": {
+      "ready": "Listo",
+      "imported": "Importado",
+      "owned": "Ya lo tienes"
+    },
+    "sheets": {
+      "title": "Cómo hemos leído tu archivo",
+      "notYet": "Todavía no se importa",
+      "other": "No contiene facturas ni gastos",
+      "unreadable": "No hemos encontrado las columnas necesarias",
+      "tooMany": "Solo se leen las primeras {{max}} hojas",
+      "kind": {
+        "sales": "Facturas emitidas",
+        "purchases": "Facturas recibidas",
+        "expenses": "Gastos",
+        "clients": "Clientes",
+        "suppliers": "Proveedores",
+        "assets": "Bienes de inversión",
+        "quotes": "Presupuestos y albaranes",
+        "catalog": "Productos y servicios",
+        "other": "Otros datos"
+      }
+    },
+    "bar": {
+      "import_one": "Importar la lista",
+      "import_other": "Importar las {{count}} listas",
+      "visible": "Solo lo que ves ({{count}})",
+      "waiting_one": "Queda {{count}} por decidir",
+      "waiting_other": "Quedan {{count}} por decidir",
+      "saving": "Guardando {{done}} de {{total}}. No cierres esta página.",
+      "nothing": "No hay nada listo para importar"
+    },
+    "check": {
+      "title": "Comprueba los trimestres",
+      "help": "Ingresos y gastos sin impuestos (los gastos sin factura, con su importe completo). En cuentalibre se cuenta todo lo registrado en el trimestre, también lo que no viene de este archivo.",
+      "quarter": "Trimestre",
+      "income": "Ingresos",
+      "expenses": "Gastos",
+      "file": "Archivo",
+      "app": "cuentalibre",
+      "complete": "Está todo",
+      "missing_one": "Falta {{count}}",
+      "missing_other": "Faltan {{count}}"
+    },
+    "filed": {
+      "title": "¿Ya presentaste los impuestos de estos trimestres?",
+      "help": "Se cierran en cuentalibre, que deja de recordártelos y no permite cambiar sus facturas ni gastos. Puedes reabrirlos en Cierre de trimestre.",
+      "action_one": "Marcar como presentado",
+      "action_other": "Marcar como presentados"
     }
   }
 }

@@ -39,9 +39,21 @@ Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc,
 
 ## Importar desde otro programa
 
-Si llevabas tus cuentas en otro programa o en una hoja de cálculo, impórtalas en **Configuración › Importaciones**, desde el ordenador:
+Si llevabas tus cuentas en otro programa, trae el Excel o CSV que exporta, tal cual, en **Configuración › Importaciones**. Puede tener varias hojas: cuentalibre lee las facturas emitidas, las recibidas y los gastos, con sus clientes y proveedores.
 
-1. Elige qué importar: **Facturas emitidas**, **Facturas recibidas**, **Gastos** o los productos y servicios del catálogo.
+1. Sube el archivo. La IA reconoce qué es cada hoja y cada columna; solo ve las cabeceras y unas filas con los datos personales ocultos.
+2. Resuelve las **decisiones**: facturas sin NIF, proveedores extranjeros que figuran como nacionales, totales que no cuadran… En cada una puedes **Corregir** o **Dejar como está**, y **Deshacer** hasta que importes esas facturas.
+3. Repasa los **documentos**, por tipo y por trimestre, y desmarca los que no quieras. Los que ya están en cuentalibre salen como **Ya la tienes** y no se repiten. En **Cómo hemos leído tu archivo** ves en qué se ha convertido cada columna.
+4. Pulsa el botón de importar, siempre a la vista al final de la pantalla. Lo que esté por decidir se queda esperando. Un archivo de cientos de documentos tarda unos minutos: no cierres la página hasta que termine, porque la revisión no se guarda.
+5. Al acabar, **Comprueba los trimestres** compara los ingresos y gastos del archivo con los de cuentalibre. Si ya presentaste los impuestos de esos trimestres, pulsa **Marcar como presentados** para que no te los recuerde.
+
+Los bienes de inversión, presupuestos, albaranes y productos del archivo todavía no se importan así. Si el IVA está repartido en una columna por tipo, revisa los totales que no cuadran.
+
+### Con plantilla
+
+Para importar el catálogo, o si tu servidor no tiene IA, usa nuestra plantilla desde el ordenador:
+
+1. En **Con plantilla**, elige qué importar: **Facturas emitidas**, **Facturas recibidas**, **Gastos** o los productos y servicios del catálogo. Sin IA, es lo único que aparece.
 2. Pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
 3. Prepara tu archivo con esas columnas y súbelo (Excel .xlsx o CSV).
 4. Revisa la vista previa: te dice qué filas tienen errores y qué clientes o proveedores se crearán. Corrige el archivo si hace falta y vuelve a subirlo.
