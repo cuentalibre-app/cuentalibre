@@ -18,7 +18,6 @@ import {
   isSupportedDate,
   lineBase,
   operationChargesVat,
-  quantitiesByProduct,
   rectifiedPastZero,
   unrectifiedLines,
   substitutionLines,
@@ -210,13 +209,6 @@ function initialSeries(kind: SalesKind, base: SalesDocument | undefined, isCopy:
   return seriesRefOf(defaultSeries("normal"));
 }
 
-/** Invoicing a delivery note copies its lines or, if the settings say so, one line per tax rate. */
-const groupsNoteLines = (kind: SalesKind, base: SalesDocument | undefined, isCopy: boolean) =>
-  kind === "invoice" &&
-  isCopy &&
-  base?.kind === "deliveryNote" &&
-  !documentSettingsStore.get("deliveryNote").keepLinesOnInvoice;
-
 /** The form starts from an existing document (edit), a source to copy (duplicate, rectify, convert) or blank. */
 function initialState(kind: SalesKind, base: SalesDocument | undefined, isCopy: boolean, rectify: boolean): FormState {
   const today = toIsoDate(new Date());
@@ -224,6 +216,12 @@ function initialState(kind: SalesKind, base: SalesDocument | undefined, isCopy: 
   // Only invoices have rectifying series; the other kinds have a single series of their own
   const { series, seriesId } = initialSeries(kind, base, isCopy, rectify);
   const dueOn = KINDS[kind].dueLabel === null ? null : isCopy || !base ? addDays(issuedOn, 30) : base.dueOn;
+  // Invoicing a delivery note copies its lines or, if the settings say so, one line per tax rate
+  const groupedOnInvoice =
+    kind === "invoice" &&
+    isCopy &&
+    base?.kind === "deliveryNote" &&
+    !documentSettingsStore.get("deliveryNote").keepLinesOnInvoice;
   const number =
     base && !isCopy && base.number ? base.number : nextNumber(kind, { series, seriesId }, issuedOn, salesStore.all());
   const rectified = base?.rectifiesId && salesStore.all().find((d) => d.id === base.rectifiesId);
@@ -256,7 +254,7 @@ function initialState(kind: SalesKind, base: SalesDocument | undefined, isCopy: 
     paymentMethodId: base?.payments?.at(-1)?.paymentMethodId ?? defaultPaymentMethodId(),
     lines: (rectify && base
       ? linesToRectify(base, salesStore.all())
-      : groupsNoteLines(kind, base, isCopy)
+      : groupedOnInvoice
         ? groupLinesByTax(base!)
         : shown?.lines
     )?.map((l) => toLineDraft(l)) ?? [emptyLine(settingsStore.get().tax.defaultVatRate)],
@@ -560,17 +558,12 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   };
 
   /** The delivery note it invoices, directly or through a draft, for the stock rules. */
-  const deliveryNote = (asKind: SalesKind): Pick<SalesDocument, "deliveryNoteId" | "deliveryNoteUnits"> => {
-    if (existing) return { deliveryNoteId: existing.deliveryNoteId, deliveryNoteUnits: existing.deliveryNoteUnits };
-    if (source?.kind !== "deliveryNote" || (asKind !== "invoice" && asKind !== "draft")) return {};
-    return {
-      deliveryNoteId: source.id,
-      // Lines grouped by tax rate name no products
-      deliveryNoteUnits: groupsNoteLines(kind, source, true)
-        ? [...quantitiesByProduct(source.lines)].map(([productId, quantity]) => ({ productId, quantity }))
-        : undefined,
-    };
-  };
+  const deliveryNoteId = (asKind: SalesKind) =>
+    existing
+      ? existing.deliveryNoteId
+      : source?.kind === "deliveryNote" && (asKind === "invoice" || asKind === "draft")
+        ? source.id
+        : undefined;
 
   /** What's wrong with the lines saved as `asKind`: an incomplete line, or stock that falls short. */
   const linesProblem = (asKind: SalesKind) =>
@@ -580,7 +573,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         id: existing?.id ?? "",
         kind: asKind,
         lines: booked(toLines(form.lines), totals.supplies).lines,
-        ...deliveryNote(asKind),
+        deliveryNoteId: deliveryNoteId(asKind),
       },
       salesStore.all(),
     );
@@ -734,7 +727,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       rental: form.rental,
       rentalLocation: form.rental ? form.rentalLocation : undefined,
       cadastralRef: form.rental ? form.cadastralRef.trim() || undefined : undefined,
-      ...deliveryNote(asKind),
+      deliveryNoteId: deliveryNoteId(asKind),
       lines,
       supplies: supplies || undefined,
       status: asInvoice

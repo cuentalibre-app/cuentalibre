@@ -218,7 +218,7 @@ describe("plain records", () => {
     expect(stored.stockMovements).toEqual([initial, closing]);
   });
 
-  it("saves the longest document with every stock movement it can make", async () => {
+  it("saves the longest document with as many stock movements as fit in a request", async () => {
     const ana = await member();
     const shoot = product();
     const draft = document("");
@@ -227,13 +227,13 @@ describe("plain records", () => {
       { type: "create", entity: "salesDocuments", data: draft },
     ]);
     const lines = Array.from({ length: 1000 }, () => line({ productId: shoot.id, detail: "x".repeat(320) }));
-    const movements = Array.from({ length: 2000 }, (_, i) => ({
+    const movements = Array.from({ length: 5000 }, (_, i) => ({
       type: "create" as const,
       entity: "stockMovements" as const,
       data: {
         id: newId(),
         productId: shoot.id,
-        quantity: i < 1000 ? 1 : -1,
+        quantity: i < 2500 ? 1 : -1,
         at: "2026-10-01T09:30:00",
         kind: "deliveryNote" as const,
         documentId: draft.id,
@@ -245,7 +245,7 @@ describe("plain records", () => {
       ...movements,
     ]);
     expect(response.status).toBe(200);
-    expect((await workspace(ana)).stockMovements).toHaveLength(2000);
+    expect((await workspace(ana)).stockMovements).toHaveLength(5000);
   }, 30_000);
 
   it("keeps products' optional fields and clears them with null", async () => {

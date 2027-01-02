@@ -91,7 +91,6 @@ export const salesDocument = pgTable(
     rectifiesId: uuid(),
     rectification: jsonb().$type<RectificationData>(),
     deliveryNoteId: uuid(),
-    deliveryNoteUnits: jsonb().$type<DeliveryNoteUnits[]>(),
     /** Cents. */
     supplies: amount(),
     tags: text().array(),
@@ -149,6 +148,7 @@ export const salesLine = pgTable(
     documentId: uuid().notNull(),
     position: integer().notNull(),
     ...lineColumns(),
+    deliveryNoteUnits: jsonb().$type<DeliveryNoteUnits[]>(),
   },
   (table) => [
     primaryKey({ columns: [table.organizationId, table.documentId, table.position] }),

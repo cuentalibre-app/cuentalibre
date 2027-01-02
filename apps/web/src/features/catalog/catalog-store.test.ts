@@ -4,6 +4,7 @@ import { localBackend, setBackend } from "@/data/backend";
 import { applyChanges } from "@/data/sync";
 import { initialCatalogSettings, initialProducts } from "@/mocks/catalog";
 import { initialSalesDocuments } from "@/mocks/sales";
+import { groupLinesByTax } from "@/features/sales/sales-model";
 import { salesStore } from "@/features/sales/sales-store";
 import { catalogStore, stockShortageMessage } from "./catalog-store";
 
@@ -263,9 +264,7 @@ it.each([
     id: `${productId}-${id}`,
     kind: "invoice" as const,
     deliveryNoteId: note.id,
-    ...(grouped
-      ? { lines: [{ ...line(1), productId: undefined }], deliveryNoteUnits: [{ productId, quantity: 5 }] }
-      : { lines: [line(5)] }),
+    ...(grouped ? { lines: groupLinesByTax(note) } : { lines: [line(5)] }),
   });
   await catalogStore.updateSettings({
     ...initialCatalogSettings,
@@ -292,4 +291,59 @@ it.each([
   expect(stock()).toBe(7);
   await salesStore.remove(invoice("second").id);
   expect(stock()).toBe(12);
+});
+
+it("stops taking the products of a grouped line removed from the invoice", async () => {
+  const base = initialSalesDocuments[0]!;
+  const line = (productId: string, vatRate: number) => ({ ...base.lines[0]!, productId, vatRate, quantity: 3 });
+  const note = {
+    ...base,
+    id: "rates-note",
+    kind: "deliveryNote" as const,
+    lines: [line("general", 0.21), line("reduced", 0.1)],
+  };
+  await catalogStore.updateSettings({
+    ...initialCatalogSettings,
+    rules: { invoices: "never", deliveryNotes: "invoice" },
+  });
+  for (const id of ["general", "reduced"])
+    await catalogStore.addProduct({ ...initialProducts[0]!, id, stock: { allowWithoutStock: false, alarm: null } }, 5);
+  salesStore.add(note);
+  await salesStore.issue({
+    ...note,
+    id: "rates-sale",
+    kind: "invoice",
+    deliveryNoteId: note.id,
+    lines: groupLinesByTax(note).slice(0, 1),
+  });
+  expect(["general", "reduced"].map((id) => stockOf(catalogStore.get().movements, id))).toEqual([2, 5]);
+});
+
+it("deletes a document and returns its stock in one request", async () => {
+  const product = { ...initialProducts[0]!, id: "together", stock: { allowWithoutStock: true, alarm: null } };
+  const line = { ...initialSalesDocuments[0]!.lines[0]!, productId: product.id, quantity: 2 };
+  const note = { ...initialSalesDocuments[0]!, id: "together-note", kind: "deliveryNote" as const, lines: [line] };
+  await catalogStore.updateSettings({
+    ...initialCatalogSettings,
+    rules: { invoices: "never", deliveryNotes: "createEdit" },
+  });
+  await catalogStore.addProduct(product, 5);
+  salesStore.add(note);
+  const send = vi.fn(() => Promise.reject(new Error("rejected")));
+  setBackend({ send });
+  try {
+    await salesStore.remove(note.id);
+  } finally {
+    setBackend(localBackend);
+  }
+  expect(send.mock.calls).toMatchObject([
+    [
+      [
+        { type: "delete", entity: "salesDocuments" },
+        { type: "create", entity: "stockMovements", data: { quantity: 2 } },
+      ],
+    ],
+  ]);
+  expect(salesStore.get(note.id)).toBeDefined();
+  expect(stockOf(catalogStore.get().movements, product.id)).toBe(3);
 });

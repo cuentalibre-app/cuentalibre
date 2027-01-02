@@ -1,0 +1,1 @@
+ALTER TABLE "sales_line" ADD COLUMN "delivery_note_units" jsonb;

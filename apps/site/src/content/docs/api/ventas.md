@@ -42,7 +42,6 @@ Los borradores, los presupuestos y los albaranes se crean y se cambian librement
 | `rentalLocation`, `cadastralRef` |                                                             | Situación y referencia catastral del inmueble arrendado. `rentalLocation`: `spain`, `basqueCountry`, `navarre`, `noCadastralRef` o `abroad`.         |
 | `rectifiesId`                    | id                                                          | En una rectificativa, la factura que corrige.                                                                                                        |
 | `deliveryNoteId`                 | id                                                          | El albarán que factura, para no descontar dos veces el stock.                                                                                        |
-| `deliveryNoteUnits` | lista de `{ productId, quantity }` | Las unidades del albarán que factura, cuando las líneas de la factura no llevan sus productos. |
 | `lines`                          | lista de [líneas](/docs/api/ventas#líneas)                  | Obligatorio.                                                                                                                                         |
 | `supplies`                       | céntimos                                                    | Suplidos: gastos pagados en nombre del cliente, fuera de la base imponible.                                                                          |
 | `payments`                       | lista de [pagos](/docs/api/ventas#pagos)                    | Cobros, del más antiguo al más reciente. Solo las facturas tienen cobros.                                                                            |
@@ -81,6 +80,7 @@ El estado de una factura sigue a sus cobros: es `paid` cuando los `payments` cub
 | `surchargeRate`            | fracción | Recargo de equivalencia, si aplica (`0.052` con el 21 %).     |
 | `serviceFrom`, `serviceTo` | fecha    | Periodo del servicio.                                         |
 | `productId`, `unit`        |          | Producto del catálogo y su unidad de medida.                  |
+| `deliveryNoteUnits` | lista | `{ productId, quantity }` de cada producto del albarán que agrupa la línea, por unidad de la línea. |
 
 ## Pagos
 

@@ -70,7 +70,6 @@ Invoices, drafts, quotes and delivery notes, told apart by `kind`: `invoice`, `d
 | `rentalLocation`, `cadastralRef` |                                                   | Location (values.md) and cadastral reference of the rented property.                                                                                                                       |
 | `rectifiesId`                    | id                                                | Rectifying invoices: the invoice it corrects. Only on `series: "rectifying"`.                                                                                                              |
 | `deliveryNoteId`                 | id                                                | The delivery note it invoices, so the web app doesn't take its stock twice.                                                                                                                |
-| `deliveryNoteUnits`              | list of `{ productId, quantity }`                 | Units of that note it invoices, when its own lines don't name the products.                                                                                                                |
 | `lines`                          | list of lines                                     | Required. Up to 1000.                                                                                                                                                                      |
 | `supplies`                       | cents                                             | Suplidos: paid on the client's behalf, outside the taxable base.                                                                                                                           |
 | `payments`                       | list of payments                                  | Collections, oldest first. **Only invoices** take payments.                                                                                                                                |
@@ -86,18 +85,19 @@ Invoices, drafts, quotes and delivery notes, told apart by `kind`: `invoice`, `d
 
 ### Lines (sales and received invoices)
 
-| Field                      | Type     |                                                                                   |
-| -------------------------- | -------- | --------------------------------------------------------------------------------- |
-| `id`                       | text     | Required, unique in the document (`"1"`, `"2"`…).                                 |
-| `concept`                  | text     | Required.                                                                         |
-| `detail`                   | text     | Longer description under the concept.                                             |
-| `unitPrice`                | number   | Required. **Euros**, without VAT.                                                 |
-| `quantity`                 | number   | Required. Negative in rectifying invoices that subtract.                          |
-| `discount`                 | fraction | Required. `0`, or `0.1` for 10 %.                                                 |
-| `vatRate`                  | fraction | Required. `0.21`, `0.1`, `0.04`, `0`…                                             |
-| `surchargeRate`            | fraction | Recargo de equivalencia (`0.052` with 21 %, `0.014` with 10 %, `0.005` with 4 %). |
-| `serviceFrom`, `serviceTo` | date     | Service period.                                                                   |
-| `productId`, `unit`        |          | Catalog product and its unit (values.md).                                         |
+| Field                      | Type     |                                                                                                            |
+| -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`                       | text     | Required, unique in the document (`"1"`, `"2"`…).                                                          |
+| `concept`                  | text     | Required.                                                                                                  |
+| `detail`                   | text     | Longer description under the concept.                                                                      |
+| `unitPrice`                | number   | Required. **Euros**, without VAT.                                                                          |
+| `quantity`                 | number   | Required. Negative in rectifying invoices that subtract.                                                   |
+| `discount`                 | fraction | Required. `0`, or `0.1` for 10 %.                                                                          |
+| `vatRate`                  | fraction | Required. `0.21`, `0.1`, `0.04`, `0`…                                                                      |
+| `surchargeRate`            | fraction | Recargo de equivalencia (`0.052` with 21 %, `0.014` with 10 %, `0.005` with 4 %).                          |
+| `serviceFrom`, `serviceTo` | date     | Service period.                                                                                            |
+| `productId`, `unit`        |          | Catalog product and its unit (values.md).                                                                  |
+| `deliveryNoteUnits`        | list     | Sales only. `{ productId, quantity }` of each delivery note product the line groups, per unit of the line. |
 
 ### Payments (sales and received invoices)
 

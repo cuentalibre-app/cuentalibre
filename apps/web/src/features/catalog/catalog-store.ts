@@ -220,11 +220,16 @@ export const catalogStore = {
 
 /* Stock taken by sales documents */
 
-type StockDocument = Pick<SalesDocument, "id" | "kind" | "lines" | "deliveryNoteId" | "deliveryNoteUnits">;
+type StockDocument = Pick<SalesDocument, "id" | "kind" | "lines" | "deliveryNoteId">;
 
 /** Units a document sells, with those of the delivery note that its grouped lines stand for. */
-export const unitsSold = (doc: Pick<SalesDocument, "lines" | "deliveryNoteUnits">) =>
-  quantitiesByProduct([...doc.lines, ...(doc.deliveryNoteUnits ?? [])]);
+export const unitsSold = (doc: Pick<SalesDocument, "lines">) =>
+  quantitiesByProduct(
+    doc.lines.flatMap((line) => [
+      line,
+      ...(line.deliveryNoteUnits ?? []).map((u) => ({ ...u, quantity: u.quantity * line.quantity })),
+    ]),
+  );
 
 /** What a document took, from its movements: they survive reloads and include the ones made in other tabs. */
 const takenBy = (documentId: string) =>
@@ -317,9 +322,8 @@ export function syncDocumentStock(doc: SalesDocument, documents: readonly SalesD
   if (takesStock(doc)) addMovements(documentMovements(doc, documents));
 }
 
-/** Moves the stock of a document being created or changed, to be saved or rejected with it. */
-export function takeDocumentStock(doc: SalesDocument, documents: readonly SalesDocument[]): Linked {
-  const added = takesStock(doc) ? documentMovements(doc, documents) : [];
+/** Movements applied now, to be saved or rejected with the document that makes them. */
+function linkMovements(added: StockMovement[]): Linked {
   if (added.length) take({ movements: [...catalog.get().movements, ...added] });
   return {
     commands: created("stockMovements", added),
@@ -327,10 +331,21 @@ export function takeDocumentStock(doc: SalesDocument, documents: readonly SalesD
   };
 }
 
-/** A deleted or voided document gives back the units it took, except those the invoices of a delivery note still sell. */
-export function releaseDocumentStock(doc: SalesDocument, documents: readonly SalesDocument[]) {
-  if (doc.kind === "invoice" || doc.kind === "deliveryNote") addMovements(documentMovements(doc, documents, true));
-}
+/** Moves the stock of a document being created or changed, to be saved or rejected with it. */
+export const takeDocumentStock = (doc: SalesDocument, documents: readonly SalesDocument[]) =>
+  linkMovements(takesStock(doc) ? documentMovements(doc, documents) : []);
+
+/** What a document that goes gives back: the units it took, except those the invoices of a delivery note still sell. */
+const returnedMovements = (doc: SalesDocument, documents: readonly SalesDocument[]) =>
+  doc.kind === "invoice" || doc.kind === "deliveryNote" ? documentMovements(doc, documents, true) : [];
+
+/** Gives back the stock of a document being deleted, to be saved or rejected with it. */
+export const returnDocumentStock = (doc: SalesDocument, documents: readonly SalesDocument[]) =>
+  linkMovements(returnedMovements(doc, documents));
+
+/** Gives back the stock of an invoice the server has just voided. */
+export const releaseVoidedStock = (doc: SalesDocument, documents: readonly SalesDocument[]) =>
+  addMovements(returnedMovements(doc, documents));
 
 /**
  * Message when saving the document would leave a product that can't be sold without

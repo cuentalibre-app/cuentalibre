@@ -40,7 +40,7 @@ export const expenseTypeSchema = z.enum([
 ]);
 export type ExpenseType = z.infer<typeof expenseTypeSchema>;
 
-export const purchaseLineSchema = salesLineSchema;
+export const purchaseLineSchema = salesLineSchema.omit({ deliveryNoteUnits: true });
 export type PurchaseLine = z.infer<typeof purchaseLineSchema>;
 
 /** What turns a received invoice into an investment good: how it is amortized. */

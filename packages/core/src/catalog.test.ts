@@ -207,6 +207,7 @@ describe("stock and documents", () => {
       ["b", 3],
     ]);
     expect(stockShortages(wanted, available)).toEqual([{ productId: "b", wanted: 10, available: 3 }]);
+    expect(stockShortages(new Map([["a", 0.2]]), new Map([["a", 0.3 - 0.1]]))).toEqual([]);
   });
 });
 

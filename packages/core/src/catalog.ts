@@ -246,8 +246,8 @@ export function stockShortages(
   available: ReadonlyMap<string, number>,
 ): { productId: string; wanted: number; available: number }[] {
   return [...wanted]
-    .filter(([id, qty]) => available.has(id) && qty > available.get(id)!)
-    .map(([productId, qty]) => ({ productId, wanted: qty, available: available.get(productId)! }));
+    .filter(([id, qty]) => available.has(id) && roundQty(qty - available.get(id)!) > 0)
+    .map(([productId, qty]) => ({ productId, wanted: qty, available: roundQty(available.get(productId)!) }));
 }
 
 /* Families */

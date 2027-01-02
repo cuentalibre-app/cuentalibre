@@ -1,5 +1,5 @@
 {
-  "id": "758215e3-c953-4b68-9088-63e78f28185e",
+  "id": "f74325c8-b6ba-4767-b6ca-d68e473615c3",
   "prevId": "62187435-4bb6-45e1-b25f-b3b275bf15d7",
   "version": "7",
   "dialect": "postgresql",
@@ -3639,12 +3639,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "delivery_note_units": {
-          "name": "delivery_note_units",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "supplies": {
           "name": "supplies",
           "type": "bigint",
@@ -3984,6 +3978,12 @@
         "unit": {
           "name": "unit",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivery_note_units": {
+          "name": "delivery_note_units",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         }

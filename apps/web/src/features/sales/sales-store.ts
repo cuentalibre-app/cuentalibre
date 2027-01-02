@@ -3,7 +3,8 @@ import { stockChanges } from "@cuentalibre/core";
 import { createCollection } from "@/data/collection";
 import { syncCollection } from "@/data/sync";
 import {
-  releaseDocumentStock,
+  releaseVoidedStock,
+  returnDocumentStock,
   syncDocumentStock,
   takeDocumentStock,
   unitsSold,
@@ -92,13 +93,12 @@ export const salesStore = {
   async voidInvoice(doc: SalesDocument) {
     await salesStore.correct(doc, { void: true });
     const voided = documents.get(doc.id)?.status === "voided";
-    if (voided) releaseDocumentStock(doc, documents.all());
+    if (voided) releaseVoidedStock(doc, documents.all());
     return voided;
   },
   async remove(id: string) {
     const doc = documents.get(id);
     if (!doc) return;
-    await documents.remove(id);
-    if (!documents.get(id)) releaseDocumentStock(doc, documents.all());
+    await documents.remove(id, returnDocumentStock(doc, documents.all()));
   },
 };

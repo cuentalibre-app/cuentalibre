@@ -16,7 +16,7 @@ export interface Collection<T extends { id: string }> {
   add: (item: T, linked?: Linked) => Promise<void>;
   update: (id: string, changes: Partial<T>, linked?: Linked) => Promise<void>;
   updateMany: (ids: Set<string>, changes: Partial<T>) => Promise<void>;
-  remove: (id: string) => Promise<void>;
+  remove: (id: string, linked?: Linked) => Promise<void>;
   /**
    * Puts a record in place, new or replacing its current version, and sends
    * the given commands instead of a plain create or update: for changes with
@@ -110,12 +110,13 @@ export function createCollection<T extends { id: string }>(
       });
     },
 
-    remove(id) {
+    remove(id, linked) {
       const index = items().findIndex((item) => item.id === id);
       if (index < 0) return Promise.resolve();
       const removed = items()[index]!;
       set(items().filter((item) => item.id !== id));
-      return send([{ type: "delete", entity, id }], () => {
+      return send([{ type: "delete", entity, id }, ...(linked?.commands ?? [])], () => {
+        linked?.undo();
         if (items().some((item) => item.id === id)) return;
         const next = [...items()];
         next.splice(Math.min(index, next.length), 0, removed);

@@ -45,8 +45,8 @@ const sync = createRoute({
   },
 });
 
-/** A document of 1,000 lines that swaps every product: itself, 1,000 units given back and 1,000 taken. */
-const MAX_COMMANDS = 2001;
+/** A delivery note of 1,000 products that is deleted: itself, its 1,000 returns and what up to four invoices keep of each. */
+const MAX_COMMANDS = 5001;
 
 const commands = createRoute({
   method: "post",
