@@ -107,6 +107,16 @@ describe("sales documents", () => {
     expect(await salesDocuments(ana)).toEqual([draft]);
   });
 
+  it("remembers that an invoice was made from a delivery note, also through its draft", async () => {
+    const ana = await seller();
+    const draft = document(ana.norte.id, { fromDeliveryNote: true });
+    await send(ana, [{ type: "create", entity: "salesDocuments", data: draft }]);
+    expect(await salesDocuments(ana)).toEqual([draft]);
+    const issued = await send(ana, [{ type: "issue", data: { ...draft, kind: "invoice" } }]);
+    expect(issued.status).toBe(200);
+    expect(await salesDocuments(ana)).toMatchObject([{ kind: "invoice", fromDeliveryNote: true }]);
+  });
+
   it("clears an optional field with null and keeps null in a nullable one", async () => {
     const ana = await seller();
     const draft = document(ana.norte.id, { cadastralRef: "1234" });

@@ -1,4 +1,5 @@
-import type { CorrectVerifactu, SalesDocument, SalesKind } from "@cuentalibre/contracts";
+import type { CorrectVerifactu, SalesDocument } from "@cuentalibre/contracts";
+import { quantitiesByProduct, stockChanges } from "@cuentalibre/core";
 import { createCollection } from "@/data/collection";
 import { syncCollection } from "@/data/sync";
 import { releaseDocumentStock, syncDocumentStock } from "@/features/catalog/catalog-store";
@@ -15,21 +16,25 @@ export function useSalesDocuments(): SalesDocument[] {
 /** Invoices sent to be issued whose answer hasn't come: they take no stock until it does. */
 const issuing = new Set<string>();
 
-/** Changes to document lines or kind can move stock. */
+/** Changes to a document's kind or units can move stock. */
 export const salesStore = {
   get: documents.get,
   all: documents.all,
-  /** Drafts, quotes and delivery notes; invoices are issued. `origin` is the kind it was made from. */
-  add: (doc: SalesDocument, origin?: SalesKind) => {
+  /** Drafts, quotes and delivery notes; invoices are issued. */
+  add: (doc: SalesDocument) => {
     void documents.add(doc);
-    syncDocumentStock(doc, origin);
+    syncDocumentStock(doc);
   },
   update: (id: string, changes: Partial<SalesDocument>) => {
     const before = documents.get(id);
     if (!before) return;
     void documents.update(id, changes);
-    if (!issuing.has(id) && (changes.lines || (changes.kind && changes.kind !== before.kind)))
-      syncDocumentStock(documents.get(id)!);
+    const after = documents.get(id)!;
+    // The form sends every field, so what counts is whether the units differ
+    const moved =
+      after.kind !== before.kind ||
+      stockChanges(quantitiesByProduct(before.lines), quantitiesByProduct(after.lines)).size > 0;
+    if (!issuing.has(id) && moved) syncDocumentStock(after);
   },
   /**
    * Issues an invoice, new or from the draft with the same ID. The number it
@@ -38,11 +43,7 @@ export const salesStore = {
    * only then does the invoice take its stock, so a refused one (the store already rolled back)
    * leaves no stock movement behind.
    */
-  issue: async (
-    invoice: SalesDocument,
-    { origin, imported = false }: { origin?: SalesKind; imported?: boolean } = {},
-  ) => {
-    const before = documents.get(invoice.id);
+  issue: async (invoice: SalesDocument, { imported = false }: { imported?: boolean } = {}) => {
     issuing.add(invoice.id);
     try {
       await documents.write(invoice, [
@@ -53,8 +54,7 @@ export const salesStore = {
     }
     // As it is now, with whatever changed while the answer came
     const issued = documents.get(invoice.id);
-    if (issued?.kind !== "invoice") return;
-    syncDocumentStock(issued, before && before.kind !== invoice.kind ? before.kind : origin);
+    if (issued?.kind === "invoice") syncDocumentStock(issued);
   },
 
   /** Settles once the server has answered. */

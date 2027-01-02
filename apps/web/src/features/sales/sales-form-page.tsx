@@ -557,17 +557,21 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     setForm((f) => ({ ...f, language, numberFormat: defaultNumberFormat(language) }));
   };
 
-  /** Kind of the document this one is made from when it converts it (quote → invoice…), for the stock rules. */
-  const originKind = (asKind: SalesKind) =>
-    existing && existing.kind !== asKind ? existing.kind : source && source.kind !== asKind ? source.kind : undefined;
+  /** Whether it invoices a delivery note, directly or through a draft, for the stock rules. */
+  const fromDeliveryNote = (asKind: SalesKind) =>
+    existing
+      ? existing.fromDeliveryNote
+      : (source?.kind === "deliveryNote" && (asKind === "invoice" || asKind === "draft")) || undefined;
 
   /** What's wrong with the lines saved as `asKind`: an incomplete line, or stock that falls short. */
   const linesProblem = (asKind: SalesKind) =>
     linesError(form.lines) ??
-    stockShortageMessage(
-      { id: existing?.id ?? "", kind: asKind, lines: booked(toLines(form.lines), totals.supplies).lines },
-      originKind(asKind),
-    );
+    stockShortageMessage({
+      id: existing?.id ?? "",
+      kind: asKind,
+      lines: booked(toLines(form.lines), totals.supplies).lines,
+      fromDeliveryNote: fromDeliveryNote(asKind),
+    });
 
   function validate(asKind: SalesKind): Errors {
     const next: Errors = {};
@@ -718,6 +722,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       rental: form.rental,
       rentalLocation: form.rental ? form.rentalLocation : undefined,
       cadastralRef: form.rental ? form.cadastralRef.trim() || undefined : undefined,
+      fromDeliveryNote: fromDeliveryNote(asKind),
       lines,
       supplies: supplies || undefined,
       status: asInvoice
@@ -753,9 +758,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         status: existing.status,
         issued: undefined,
       });
-    else if (asInvoice) void salesStore.issue(doc, { origin: originKind(asKind) });
+    else if (asInvoice) void salesStore.issue(doc);
     else if (existing) salesStore.update(existing.id, doc);
-    else salesStore.add(doc, originKind(asKind));
+    else salesStore.add(doc);
     // Invoicing a quote or delivery note closes it
     if (source && (source.kind === "quote" || source.kind === "deliveryNote") && (asInvoice || asKind === "draft"))
       salesStore.update(source.id, { status: "invoiced" });

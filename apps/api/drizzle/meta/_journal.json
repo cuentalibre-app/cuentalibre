@@ -267,6 +267,13 @@
       "when": 1798231112233,
       "tag": "0037_verifactu",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798895111137,
+      "tag": "0038_sales_from_delivery_note",
+      "breakpoints": true
     }
   ]
 }

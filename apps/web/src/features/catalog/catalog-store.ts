@@ -7,7 +7,6 @@ import {
   stockOf,
   stockShortages,
   type CatalogFamily,
-  type StockDocumentKind,
   type StockMovement,
   type StockReason,
 } from "@cuentalibre/core";
@@ -28,8 +27,6 @@ export interface CatalogState {
   families: CatalogFamily[];
   movements: StockMovement[];
   settings: CatalogSettings;
-  /** Conversion history for the stock rules, e.g. an invoice made from a delivery note. */
-  conversions: Record<string, { kind: StockDocumentKind; origin?: StockDocumentKind }>;
 }
 
 const catalog = createStore<CatalogState>({
@@ -38,7 +35,6 @@ const catalog = createStore<CatalogState>({
   families: initialFamilies,
   movements: initialMovements,
   settings: initialCatalogSettings,
-  conversions: {},
 });
 
 const take = (changes: Partial<CatalogState>) => catalog.set({ ...catalog.get(), ...changes });
@@ -223,7 +219,7 @@ export const catalogStore = {
 /* Stock taken by sales documents */
 
 /** Units of products with stock control, the only ones documents move. */
-function controlledQuantities(lines: SalesDocument["lines"]): Map<string, number> {
+function controlledQuantities(lines: readonly { productId?: string; quantity: number }[]): Map<string, number> {
   const controlled = new Set(
     catalog
       .get()
@@ -233,32 +229,24 @@ function controlledQuantities(lines: SalesDocument["lines"]): Map<string, number
   return quantitiesByProduct(lines.filter((l) => l.productId && controlled.has(l.productId)));
 }
 
-/** Movements survive reloads and include adjustments made in other tabs. */
-function takenBy(documentId: string) {
-  return quantitiesByProduct(
-    catalog
-      .get()
-      .movements.filter((m) => m.documentId === documentId)
-      .map(({ productId, quantity }) => ({ productId, quantity: -quantity })),
-  );
-}
+/** What a document took, from its movements: they survive reloads and include the ones made in other tabs. */
+const takenBy = (documentId: string) =>
+  catalog
+    .get()
+    .movements.filter((m) => m.documentId === documentId)
+    .map(({ productId, quantity }) => ({ productId, quantity: -quantity }));
 
-function originOf(doc: Pick<SalesDocument, "id" | "kind">, origin?: StockDocumentKind): StockDocumentKind | undefined {
-  const before = catalog.get().conversions[doc.id];
-  return origin ?? (before && before.kind !== doc.kind ? before.kind : before?.origin);
-}
+const takesStock = (doc: Pick<SalesDocument, "kind" | "fromDeliveryNote">) =>
+  documentTakesStock(doc.kind, doc.fromDeliveryNote ? "deliveryNote" : undefined, catalog.get().settings.rules);
 
 /**
  * Brings the stock in line with a sales document after it is created or changed: it takes
- * (or gives back) the difference from what it had taken. `origin` is the kind of document it
- * was made from, such as the quote it invoices.
+ * (or gives back) the difference from what it had taken.
  */
-export function syncDocumentStock(doc: SalesDocument, origin?: StockDocumentKind) {
-  const from = originOf(doc, origin);
-  const before = takenBy(doc.id);
-  const after = documentTakesStock(doc.kind, from, catalog.get().settings.rules)
-    ? controlledQuantities(doc.lines)
-    : new Map();
+export function syncDocumentStock(doc: SalesDocument) {
+  if (!takesStock(doc)) return;
+  const before = controlledQuantities(takenBy(doc.id));
+  const after = controlledQuantities(doc.lines);
   const kind = doc.kind === "deliveryNote" ? "deliveryNote" : "invoice";
   const label = t(
     doc.kind === "deliveryNote"
@@ -271,20 +259,12 @@ export function syncDocumentStock(doc: SalesDocument, origin?: StockDocumentKind
   const added = [...stockChanges(before, after)].map(([productId, quantity]) =>
     movement(productId, quantity, { kind, documentId: doc.id, comments: label }),
   );
-  const state = catalog.get();
-  void write(
-    {
-      movements: added.length ? [...state.movements, ...added] : state.movements,
-      conversions: { ...state.conversions, [doc.id]: { kind: doc.kind, origin: from } },
-    },
-    created("stockMovements", added),
-  );
+  if (added.length) void write({ movements: [...catalog.get().movements, ...added] }, created("stockMovements", added));
 }
 
 /** A deleted document gives back the units it took. */
 export function releaseDocumentStock(doc: SalesDocument) {
-  const { [doc.id]: _, ...conversions } = catalog.get().conversions;
-  const given = [...stockChanges(takenBy(doc.id), new Map())].map(([productId, quantity]) =>
+  const given = [...stockChanges(quantitiesByProduct(takenBy(doc.id)), new Map())].map(([productId, quantity]) =>
     movement(productId, quantity, {
       kind: doc.kind === "deliveryNote" ? "deliveryNote" : "invoice",
       documentId: doc.id,
@@ -296,11 +276,7 @@ export function releaseDocumentStock(doc: SalesDocument) {
       ).trim(),
     }),
   );
-  const { movements } = catalog.get();
-  void write(
-    { conversions, movements: given.length ? [...movements, ...given] : movements },
-    created("stockMovements", given),
-  );
+  if (given.length) void write({ movements: [...catalog.get().movements, ...given] }, created("stockMovements", given));
 }
 
 /**
@@ -308,10 +284,9 @@ export function releaseDocumentStock(doc: SalesDocument) {
  * stock below zero; undefined when there is stock enough or the document doesn't take it.
  */
 export function stockShortageMessage(
-  doc: Pick<SalesDocument, "id" | "kind" | "lines">,
-  origin?: StockDocumentKind,
+  doc: Pick<SalesDocument, "id" | "kind" | "lines" | "fromDeliveryNote">,
 ): string | undefined {
-  if (!documentTakesStock(doc.kind, originOf(doc, origin), catalog.get().settings.rules)) return undefined;
+  if (!takesStock(doc)) return undefined;
   const strict = new Set(
     catalog
       .get()
@@ -319,7 +294,7 @@ export function stockShortageMessage(
       .map((p) => p.id),
   );
   const wanted = new Map([...controlledQuantities(doc.lines)].filter(([id]) => strict.has(id)));
-  const already = takenBy(doc.id);
+  const already = quantitiesByProduct(takenBy(doc.id));
   const available = new Map(
     [...wanted.keys()].map((id) => [id, stockOf(catalog.get().movements, id) + (already.get(id) ?? 0)] as const),
   );

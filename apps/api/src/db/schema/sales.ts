@@ -89,6 +89,7 @@ export const salesDocument = pgTable(
     cadastralRef: text(),
     rectifiesId: uuid(),
     rectification: jsonb().$type<RectificationData>(),
+    fromDeliveryNote: boolean(),
     /** Cents. */
     supplies: amount(),
     tags: text().array(),

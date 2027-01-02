@@ -1,6 +1,6 @@
 {
-  "id": "3e1a1934-be16-4160-892b-decf5fe154ac",
-  "prevId": "42a094cd-8c37-475b-8635-e223f1f8d4c6",
+  "id": "2f40da57-4d5f-44a1-a539-31a9108bed2e",
+  "prevId": "3e1a1934-be16-4160-892b-decf5fe154ac",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3630,6 +3630,12 @@
         "rectification": {
           "name": "rectification",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "from_delivery_note": {
+          "name": "from_delivery_note",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         },
