@@ -1,7 +1,7 @@
 import type { Expense, Product, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
 import { newId, type Cents, type StockMovement } from "@cuentalibre/core";
 import { describe, expect, it } from "vitest";
-import { changes, client, document, errorCode, issuer, member, send, workspace } from "./test/sync";
+import { changes, client, document, errorCode, issuer, line, member, send, workspace } from "./test/sync";
 
 const method = () =>
   ({ id: newId(), type: "transfer", name: "Transferencia", number: "ES91…1332", active: true }) as const;
@@ -217,6 +217,36 @@ describe("plain records", () => {
     expect(stored.products).toEqual([]);
     expect(stored.stockMovements).toEqual([initial, closing]);
   });
+
+  it("saves the longest document with as many stock movements as fit in a request", async () => {
+    const ana = await member();
+    const shoot = product();
+    const draft = document("");
+    await send(ana, [
+      { type: "create", entity: "products", data: shoot },
+      { type: "create", entity: "salesDocuments", data: draft },
+    ]);
+    const lines = Array.from({ length: 1000 }, () => line({ productId: shoot.id, detail: "x".repeat(320) }));
+    const movements = Array.from({ length: 5000 }, (_, i) => ({
+      type: "create" as const,
+      entity: "stockMovements" as const,
+      data: {
+        id: newId(),
+        productId: shoot.id,
+        quantity: i < 2500 ? 1 : -1,
+        at: "2026-10-01T09:30:00",
+        kind: "deliveryNote" as const,
+        documentId: draft.id,
+        comments: "Albarán A-2026-0001",
+      },
+    }));
+    const response = await send(ana, [
+      { type: "update", entity: "salesDocuments", id: draft.id, changes: { lines } },
+      ...movements,
+    ]);
+    expect(response.status).toBe(200);
+    expect((await workspace(ana)).stockMovements).toHaveLength(5000);
+  }, 30_000);
 
   it("keeps products' optional fields and clears them with null", async () => {
     const ana = await member();

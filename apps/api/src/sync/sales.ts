@@ -53,7 +53,7 @@ type PaymentRow = typeof salesPayment.$inferSelect;
 const FIELDS = (Object.keys(storedSalesDocumentSchema.shape) as (keyof StoredSalesDocument)[]).filter(
   (field) => field !== "lines" && field !== "payments" && field !== "issued" && field !== "verifactu",
 );
-/** Columns of a line, as the record names them. */
+/** Columns of a sales or purchase line, as the record names them. */
 export const LINE_FIELDS = [
   "id",
   "concept",
@@ -68,6 +68,7 @@ export const LINE_FIELDS = [
   "productId",
   "unit",
 ] as const;
+const SALES_LINE_FIELDS = [...LINE_FIELDS, "deliveryNoteUnits"] as const;
 
 /** What can still change once an invoice is issued: its collections and the app's own bookkeeping. */
 const MUTABLE_WHEN_ISSUED = new Set<string>(["status", "payments", "tags", "attachments", "privateNotes", "lateClaim"]);
@@ -88,7 +89,7 @@ export function toSalesDocument(row: DocumentRow, lines: LineRow[], payments: Pa
   out.clientId = row.clientId ?? "";
   out.lines = lines.map((line) => {
     const record: Record<string, unknown> = {};
-    for (const field of LINE_FIELDS) if (line[field] != null) record[field] = line[field];
+    for (const field of SALES_LINE_FIELDS) if (line[field] != null) record[field] = line[field];
     return record;
   });
   if (payments.length > 0)
@@ -217,7 +218,7 @@ async function writeLines(tx: Tx, organizationId: string, record: StoredSalesDoc
       organizationId,
       documentId: record.id,
       position,
-      ...Object.fromEntries(LINE_FIELDS.map((field) => [field, line[field] ?? null])),
+      ...Object.fromEntries(SALES_LINE_FIELDS.map((field) => [field, line[field] ?? null])),
     })) as (typeof salesLine.$inferInsert)[],
   );
 }

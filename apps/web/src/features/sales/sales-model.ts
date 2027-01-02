@@ -24,6 +24,7 @@ import {
   nextInvoiceNumber,
   paymentStatus,
   periodKey,
+  quantitiesByProduct,
   quarterOfMonth,
   sumCents,
   type Cents,
@@ -571,15 +572,18 @@ export function deleteBlocker(invoice: SalesDocument, docs: SalesDocument[]): st
 
 /**
  * One line per tax rate (VAT and surcharge) naming the source document, for invoicing a delivery
- * note without copying its lines. Discounts are folded into each line's amount.
+ * note without copying its lines. Discounts are folded into each line's amount, and each line
+ * keeps the units of the products it groups, for the stock.
  */
 export function groupLinesByTax(doc: SalesDocument): SalesLine[] {
   const name = `${KINDS[doc.kind].singular} ${doc.number ?? ""}`.trim();
   const groups = new Map<string, SalesLine>();
+  const grouped = new Map<string, SalesLine[]>();
   for (const line of doc.lines) {
     const surchargeRate = line.surchargeRate ?? 0;
     const key = `${line.vatRate}|${surchargeRate}`;
     const group = groups.get(key);
+    grouped.set(key, [...(grouped.get(key) ?? []), line]);
     // Unit prices are in euros; add the line bases as cents so the sum stays exact
     if (group) group.unitPrice = centsToEuros(eurosToCents(group.unitPrice + centsToEuros(lineBase(line))));
     else
@@ -592,6 +596,10 @@ export function groupLinesByTax(doc: SalesDocument): SalesLine[] {
         vatRate: line.vatRate,
         surchargeRate,
       });
+  }
+  for (const [key, group] of groups) {
+    const units = [...quantitiesByProduct(grouped.get(key)!)];
+    if (units.length) group.deliveryNoteUnits = units.map(([productId, quantity]) => ({ productId, quantity }));
   }
   const lines = [...groups.values()];
   if (lines.length > 1) for (const line of lines) line.concept = `${name} (IVA ${ratePercent(line.vatRate)})`;

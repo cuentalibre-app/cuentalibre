@@ -2,15 +2,21 @@ import { send } from "./backend";
 import type { Command, Entity } from "./commands";
 import { createStore } from "./store";
 
+/** Changes to other stores, already applied, that are saved or rejected with a record's. */
+export interface Linked {
+  commands: Command[];
+  undo: () => void;
+}
+
 export interface Collection<T extends { id: string }> {
   all: () => T[];
   get: (id: string) => T | undefined;
   /** Subscribes the component to the whole collection. */
   use: () => T[];
-  add: (item: T) => Promise<void>;
-  update: (id: string, changes: Partial<T>) => Promise<void>;
+  add: (item: T, linked?: Linked) => Promise<void>;
+  update: (id: string, changes: Partial<T>, linked?: Linked) => Promise<void>;
   updateMany: (ids: Set<string>, changes: Partial<T>) => Promise<void>;
-  remove: (id: string) => Promise<void>;
+  remove: (id: string, linked?: Linked) => Promise<void>;
   /**
    * Puts a record in place, new or replacing its current version, and sends
    * the given commands instead of a plain create or update: for changes with
@@ -43,7 +49,7 @@ export function createCollection<T extends { id: string }>(
 
   const insert = (item: T) => (addAt === "start" ? [item, ...items()] : [...items(), item]);
 
-  function updateMany(ids: Set<string>, changes: Partial<T>) {
+  function updateMany(ids: Set<string>, changes: Partial<T>, linked?: Linked) {
     const previous = new Map<string, Partial<T>>();
     const keys = Object.keys(changes) as (keyof T)[];
     set(
@@ -56,8 +62,12 @@ export function createCollection<T extends { id: string }>(
       }),
     );
     return send(
-      [...previous.keys()].map((id) => ({ type: "update", entity, id, changes })),
+      [
+        ...[...previous.keys()].map((id): Command => ({ type: "update", entity, id, changes })),
+        ...(linked?.commands ?? []),
+      ],
       () => {
+        linked?.undo();
         set(items().map((item) => (previous.has(item.id) ? { ...item, ...previous.get(item.id) } : item)));
       },
     );
@@ -80,13 +90,16 @@ export function createCollection<T extends { id: string }>(
 
     replace: set,
 
-    add(item) {
+    add(item, linked) {
       set(insert(item));
-      return send([{ type: "create", entity, data: item }], () => set(items().filter((other) => other.id !== item.id)));
+      return send([{ type: "create", entity, data: item }, ...(linked?.commands ?? [])], () => {
+        linked?.undo();
+        set(items().filter((other) => other.id !== item.id));
+      });
     },
 
-    update: (id, changes) => updateMany(new Set([id]), changes),
-    updateMany,
+    update: (id, changes, linked) => updateMany(new Set([id]), changes, linked),
+    updateMany: (ids, changes) => updateMany(ids, changes),
 
     write(item, commands) {
       const before = items().find((other) => other.id === item.id);
@@ -97,12 +110,13 @@ export function createCollection<T extends { id: string }>(
       });
     },
 
-    remove(id) {
+    remove(id, linked) {
       const index = items().findIndex((item) => item.id === id);
       if (index < 0) return Promise.resolve();
       const removed = items()[index]!;
       set(items().filter((item) => item.id !== id));
-      return send([{ type: "delete", entity, id }], () => {
+      return send([{ type: "delete", entity, id }, ...(linked?.commands ?? [])], () => {
+        linked?.undo();
         if (items().some((item) => item.id === id)) return;
         const next = [...items()];
         next.splice(Math.min(index, next.length), 0, removed);

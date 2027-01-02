@@ -8,6 +8,7 @@ import {
   priceBreakdown,
   quantitiesByProduct,
   resolveFamilyPath,
+  shareStock,
   stockAlarm,
   stockChanges,
   stockLevel,
@@ -150,29 +151,49 @@ describe("stock and documents", () => {
 
   it("never takes stock with the default settings", () => {
     for (const kind of ["invoice", "draft", "quote", "deliveryNote"] as const)
-      expect(documentTakesStock(kind, undefined, never)).toBe(false);
+      expect(documentTakesStock(kind, false, never)).toBe(false);
   });
 
   it("takes stock on invoices and delivery notes when they are created", () => {
     const rules: StockRules = { ...never, invoices: "createEdit", deliveryNotes: "createEdit" };
-    expect(documentTakesStock("invoice", undefined, rules)).toBe(true);
-    expect(documentTakesStock("deliveryNote", undefined, rules)).toBe(true);
-    expect(documentTakesStock("quote", undefined, rules)).toBe(false);
-    // The delivery note already took it
-    expect(documentTakesStock("invoice", "deliveryNote", rules)).toBe(false);
+    expect(documentTakesStock("invoice", false, rules)).toBe(true);
+    expect(documentTakesStock("deliveryNote", false, rules)).toBe(true);
+    expect(documentTakesStock("quote", false, rules)).toBe(false);
   });
 
   it("takes stock when a delivery note is invoiced", () => {
-    expect(documentTakesStock("invoice", "deliveryNote", { ...never, deliveryNotes: "invoice" })).toBe(true);
-    expect(documentTakesStock("deliveryNote", undefined, { ...never, deliveryNotes: "invoice" })).toBe(false);
+    const rules: StockRules = { ...never, deliveryNotes: "invoice" };
+    expect(documentTakesStock("invoice", true, rules)).toBe(true);
+    expect(documentTakesStock("invoice", false, rules)).toBe(false);
+    expect(documentTakesStock("deliveryNote", false, rules)).toBe(false);
   });
 
-  it("treats documents made from a quote or draft like any other invoice or delivery note", () => {
-    const rules: StockRules = { invoices: "createEdit", deliveryNotes: "createEdit" };
-    expect(documentTakesStock("invoice", "draft", rules)).toBe(true);
-    expect(documentTakesStock("invoice", "quote", rules)).toBe(true);
-    expect(documentTakesStock("deliveryNote", "quote", rules)).toBe(true);
-    expect(documentTakesStock("invoice", "draft", never)).toBe(false);
+  const none = { before: 0, after: 0 };
+  const note = (before: number, after = before) => ({ before, after });
+  it.each([
+    ["an invoice on its own takes what it sells", "invoice", none, [[2, 0]], [2]],
+    ["a deleted invoice gives back what it took", "invoice", none, [[0, 2]], [0]],
+    ["an invoice takes none of its note's units", "invoice", note(2), [[2, 0]], [0]],
+    ["an invoice takes what it adds to its note", "invoice", note(2), [[2.5, 0]], [0.5]],
+    ["an invoice with fewer units gives none back", "invoice", note(2), [[1, 0]], [0]],
+    ["a second invoice takes what the note no longer covers", "invoice", note(2), [[2, 0], [2, 0]], [2, 0]], // prettier-ignore
+    ["two invoices can split a note", "invoice", note(4), [[2, 0], [2, 0]], [0, 0]], // prettier-ignore
+    ["the note covers the invoice left", "invoice", note(2), [[0, 0], [2, 2]], [0, 0]], // prettier-ignore
+    ["an invoice doesn't take for another that took none", "invoice", none, [[2, 0], [5, 0]], [2, 0]], // prettier-ignore
+    ["a reduced note leaves its sold units to the invoice", "deliveryNote", note(5, 2), [[5, 0]], [3]],
+    ["a deleted note leaves them to all its invoices", "deliveryNote", note(4, 0), [[3, 0], [1, 0]], [3, 1]], // prettier-ignore
+    ["a deleted note leaves only units it took", "deliveryNote", note(1, 0), [[5, 0]], [1]],
+    ["a raised note takes back what the invoice took", "deliveryNote", note(2, 3), [[3, 1]], [0]],
+    ["returns work the same way", "invoice", note(-2), [[-3, 0]], [-1]],
+    ["a sale can become a return", "invoice", none, [[-1, 2]], [-1]],
+  ] as const)("%s", (_, changed, units, invoices, expected) => {
+    expect(
+      shareStock(
+        changed,
+        units,
+        invoices.map(([sold, taken]) => ({ sold, taken })),
+      ),
+    ).toEqual(expected);
   });
 
   it("finds sales that would leave a product without stock", () => {
@@ -186,6 +207,7 @@ describe("stock and documents", () => {
       ["b", 3],
     ]);
     expect(stockShortages(wanted, available)).toEqual([{ productId: "b", wanted: 10, available: 3 }]);
+    expect(stockShortages(new Map([["a", 0.2]]), new Map([["a", 0.3 - 0.1]]))).toEqual([]);
   });
 });
 

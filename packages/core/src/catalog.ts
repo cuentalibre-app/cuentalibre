@@ -187,30 +187,54 @@ export interface StockRules {
 
 export type StockDocumentKind = "invoice" | "draft" | "quote" | "deliveryNote";
 
-/**
- * Whether a document takes stock, given its kind and the kind of document it was made
- * from (a quote turned into a delivery note, a draft issued as an invoice…). An invoice
- * made from a delivery note that already took the stock doesn't take it again.
- */
-export function documentTakesStock(
-  kind: StockDocumentKind,
-  origin: StockDocumentKind | undefined,
-  rules: StockRules,
-): boolean {
+/** Whether a document takes stock, given its kind and whether it invoices a delivery note. */
+export function documentTakesStock(kind: StockDocumentKind, fromDeliveryNote: boolean, rules: StockRules): boolean {
   switch (kind) {
-    case "invoice": {
-      if (origin === "deliveryNote") {
-        if (rules.deliveryNotes === "createEdit") return false;
-        if (rules.deliveryNotes === "invoice") return true;
-      }
-      return rules.invoices === "createEdit";
-    }
+    case "invoice":
+      return rules.invoices === "createEdit" || (fromDeliveryNote && rules.deliveryNotes === "invoice");
     case "deliveryNote":
       return rules.deliveryNotes === "createEdit";
     case "quote":
     case "draft":
       return false;
   }
+}
+
+/**
+ * Units of a product that each invoice of a delivery note takes once one of these documents
+ * changes or goes: together, only what they sell beyond the units the note takes.
+ *
+ * - `note`: units it took before and after the change; both 0 when there is no delivery note.
+ * - `invoices`: units each one sells and had taken, with the changed one first. One being
+ *   deleted sells none.
+ *
+ * A changed invoice takes what is missing. When it's the note that takes fewer, its invoices
+ * take over the units they still sell. Units taken twice are given back.
+ */
+export function shareStock(
+  changed: "invoice" | "deliveryNote",
+  note: { before: number; after: number },
+  invoices: readonly { sold: number; taken: number }[],
+): number[] {
+  const sum = (values: number[]) => roundQty(values.reduce((acc, n) => acc + n, 0));
+  const totalSold = sum(invoices.map((i) => i.sold));
+  // Returns have negative units: count them as positive and turn them back at the end
+  const sign = Math.sign(note.after || totalSold || note.before || sum(invoices.map((i) => i.taken))) || 1;
+  const taken = invoices.map((i) => i.taken * sign);
+  if (changed === "invoice" && invoices[0]) taken[0] = Math.min(taken[0]!, Math.max(0, invoices[0].sold * sign));
+
+  let missing = roundQty(Math.max(0, (totalSold - note.after) * sign) - sum(taken));
+  if (changed === "deliveryNote" && missing > 0)
+    missing = Math.min(missing, Math.max(0, roundQty((note.before - note.after) * sign)));
+  return invoices.map(({ sold }, i) => {
+    const own = taken[i]!;
+    let change = 0;
+    if (missing < 0) change = -Math.min(Math.max(0, own), -missing);
+    else if (changed === "deliveryNote" || i === 0) change = Math.min(Math.max(0, sold * sign - own), missing);
+    missing = roundQty(missing - change);
+    // `|| 0` turns -0 into 0
+    return roundQty((own + change) * sign) || 0;
+  });
 }
 
 /**
@@ -222,8 +246,8 @@ export function stockShortages(
   available: ReadonlyMap<string, number>,
 ): { productId: string; wanted: number; available: number }[] {
   return [...wanted]
-    .filter(([id, qty]) => available.has(id) && qty > available.get(id)!)
-    .map(([productId, qty]) => ({ productId, wanted: qty, available: available.get(productId)! }));
+    .filter(([id, qty]) => available.has(id) && roundQty(qty - available.get(id)!) > 0)
+    .map(([productId, qty]) => ({ productId, wanted: qty, available: roundQty(available.get(productId)!) }));
 }
 
 /* Families */

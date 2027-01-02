@@ -50,6 +50,7 @@ export interface LineDraft {
   serviceTo: string;
   productId?: string;
   unit?: string;
+  deliveryNoteUnits?: SalesLine["deliveryNoteUnits"];
 }
 
 /** A blank line; `discount` is the contact's default, as typed in the form. */
@@ -91,6 +92,7 @@ export function toLineDraft(line: SalesLine, negate = false): LineDraft {
     serviceTo: line.serviceTo ?? "",
     productId: line.productId,
     unit: line.unit,
+    deliveryNoteUnits: line.deliveryNoteUnits,
   };
 }
 
@@ -107,6 +109,7 @@ export function toLines(drafts: LineDraft[]): SalesLine[] {
       serviceTo: l.serviceTo || undefined,
       productId: l.productId,
       unit: l.unit,
+      deliveryNoteUnits: l.deliveryNoteUnits,
     }));
 }
 
@@ -344,6 +347,7 @@ export function LinesEditor({
     return {
       productId: p.id,
       unit: p.unit ?? undefined,
+      deliveryNoteUnits: undefined,
       concept: conceptFor(p, settings.conceptText),
       unitPrice: formatDecimalInput(sale ? p.price : (p.cost ?? 0)),
       discount: sale ? formatDecimalInput(p.discount * 100) : "0",
