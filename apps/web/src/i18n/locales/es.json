@@ -5963,7 +5963,7 @@
     }
   },
   "importReview": {
-    "help": "Sube el Excel o CSV de tu programa anterior y revísalo antes de importar. La IA solo ve las cabeceras y unas filas con los datos personales ocultos.",
+    "help": "Sube el Excel o CSV de tu programa anterior y revísalo antes de importar.",
     "drop": {
       "prompt": "Arrastra aquí el Excel de tu programa anterior o ",
       "pick": "Elige el Excel de tu programa anterior"
