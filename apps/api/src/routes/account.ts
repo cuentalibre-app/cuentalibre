@@ -16,6 +16,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { newId } from "@cuentalibre/core";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { routePath } from "hono/route";
 import { BREACHED_PASSWORD, BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "../breached-passwords";
 import type { AppEnv } from "../context";
 import type { Db } from "../db/client";
@@ -399,7 +400,7 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
       return { removed, organizations: goneNames };
     });
 
-    const request = { method: c.req.method, route: c.req.routePath };
+    const request = { method: c.req.method, route: routePath(c) };
     await cleanUpDeleted(deleted.removed, c.get("storage"), c.get("billing"), request);
     const accountMailer = c.get("accountMailer");
     if (accountMailer)
