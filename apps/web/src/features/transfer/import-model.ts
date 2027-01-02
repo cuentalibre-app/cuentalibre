@@ -248,6 +248,16 @@ export interface ImportItem {
   warnings: string[];
   /** Adds the document to its store. Settles once the server has answered. */
   commit: () => Promise<void>;
+  /** What it would save, with what couldn't be read left blank or at its default. */
+  document: ImportedDocument;
+}
+
+export type ImportedDocument = SalesDocument | PurchaseInvoice | Expense;
+
+/** A document of the file as the user saved it in its form, with the contact it is with. */
+export interface SavedDocument {
+  document: ImportedDocument;
+  contact?: Contact;
 }
 
 export interface ImportPreview {
@@ -265,7 +275,11 @@ export interface ImportContext {
    * For another app's file, reviewed before importing it: the documents already imported from it. It
    * may say less than our template, so what it leaves out is asked rather than taken for granted.
    */
-  review?: { imported: ReadonlySet<string> };
+  review?: {
+    imported: ReadonlySet<string>;
+    /** By the document's place among those given. */
+    saved?: (SavedDocument | undefined)[];
+  };
 }
 
 const blank = (row: string[]) => row.every((c) => !c.trim());
@@ -338,6 +352,17 @@ class ContactResolver {
     return contact;
   }
 
+  /** The contact a document was saved with: the one with its ID or tax ID, or else itself, still to be created. */
+  adopt(contact: Contact): Contact {
+    const pool = [...contactsStore.all(this.role), ...this.created];
+    const found =
+      pool.find((c) => c.id === contact.id) ??
+      pool.find((c) => c.taxId && normalizeTaxId(c.taxId) === normalizeTaxId(contact.taxId));
+    if (found) return found;
+    this.created.push(contact);
+    return contact;
+  }
+
   /** Why a contact the import would create can't be saved: every new one needs a valid tax ID. */
   taxIdError(contact: Contact, label: "cliente" | "proveedor"): string | undefined {
     if (!this.created.includes(contact)) return undefined;
@@ -372,10 +397,8 @@ function parseLines(
     // A row with no concept only carries a payment
     if (!concept && !unit) return;
     const unitPrice = parseAmount(unit);
-    if (unitPrice === null) {
+    if (unitPrice === null)
       issues.cell(t("transfer.import.parseLines.base", { at }), "Concepto - Base imponible unitaria", i);
-      return;
-    }
     const quantity = get(row, "Concepto - Cantidad") ? parseAmount(get(row, "Concepto - Cantidad")) : 1;
     if (quantity === null) issues.cell(t("transfer.import.parseLines.quantity", { at }), "Concepto - Cantidad", i);
     const discountText = get(row, "Concepto - % descuento");
@@ -408,7 +431,7 @@ function parseLines(
       detail: get(row, "Concepto - Descripción detallada") || undefined,
       serviceFrom: parseDate(from) ?? undefined,
       serviceTo: parseDate(to) ?? undefined,
-      unitPrice: unitPrice,
+      unitPrice: unitPrice ?? 0,
       quantity: quantity ?? 1,
       discount: (discount ?? 0) / 100,
       vatRate: vatRate ?? 0,
@@ -468,7 +491,9 @@ const isForeignAsNational = (contact: Contact, type: OperationType | PurchaseOpe
 /** Compares the total worked out from the concepts with the file's, allowing a cent of rounding per concept. */
 function checkTotal(rows: Cells[], total: Cents, issues: Issues) {
   const stated = statedTotal(rows);
-  if (stated === null || issues.errors.length || Math.abs(eurosToCents(stated) - total) <= rows.length) return;
+  // Without one of its amounts the sum says nothing
+  const unread = issues.list.some((i) => i.code === "cell" && i.cells.some((c) => c.column.startsWith("Concepto - ")));
+  if (stated === null || unread || Math.abs(eurosToCents(stated) - total) <= rows.length) return;
   const concepts = rows.flatMap((cells, row) => (get(cells, "Concepto - Base imponible unitaria") ? [row] : []));
   issues.list.push({
     code: "total",
@@ -490,7 +515,54 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
   const accepted: SalesDocument[] = [];
   // Rows without an income type take the one proposed for the main activity, as new invoices do
   const proposedIncomeType = defaultIncomeAccount(settingsStore.get().tax.activities[0]);
-  const items = documents.map((group): ImportItem => {
+  const checkNumber = (number: string, issuedOn: string, issues: Issues) => {
+    const year = issuedOn.slice(0, 4);
+    // Numbers aren't used again, not even in another year: the server refuses them
+    const taken = (d: SalesDocument) => d.kind === "invoice" && d.number === number;
+    const same = number && issuedOn ? salesStore.all().find(taken) : undefined;
+    if (same && !ctx.review?.imported.has(same.id) && same.issuedOn.slice(0, 4) === year)
+      issues.add("owned", t("transfer.import.items.invoice2", { number, year }), ["Número"]);
+    else if (same && !ctx.review?.imported.has(same.id))
+      issues.cell(t("transfer.import.items.invoice2", { number, year: same.issuedOn.slice(0, 4) }), "Número");
+    else if (same || (number && issuedOn && accepted.some(taken)))
+      issues.add("repeated", t("transfer.import.items.invoiceFile", { number }), ["Número"]);
+  };
+  const toItem = (
+    doc: SalesDocument,
+    group: DocumentRow[],
+    client: Contact | null,
+    issues: Issues,
+    warnings: string[],
+  ): ImportItem => {
+    const totals = documentTotals(doc);
+    const { errors } = issues;
+    if (errors.length === 0) accepted.push(doc);
+    return {
+      id: doc.id,
+      rows: group.map((g) => g.line),
+      number: doc.number ?? "",
+      date: doc.issuedOn,
+      contactName: client?.name ?? "",
+      contact: client ?? undefined,
+      total: totals.total,
+      base: totals.base,
+      issues: issues.list,
+      errors,
+      warnings,
+      commit: () => salesStore.issue(doc, { imported: true }),
+      document: doc,
+    };
+  };
+  const items = documents.map((group, i): ImportItem => {
+    const saved = ctx.review?.saved?.[i];
+    if (saved) {
+      const client = contacts.adopt(saved.contact!);
+      const doc = { ...(saved.document as SalesDocument), clientId: client.id };
+      const issues = new Issues();
+      checkNumber(doc.number ?? "", doc.issuedOn, issues);
+      lockedError(doc.issuedOn, ctx, issues);
+      return toItem(doc, group, client, issues, []);
+    }
     const rows = group.map((g) => g.cells);
     const first = rows[0]!;
     const at = (column: string) => get(first, column);
@@ -562,16 +634,7 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
       if (!rectifiesId) warnings.push(t("transfer.import.items.invoice", { rectifiesNumber }));
     }
 
-    const year = issuedOn.slice(0, 4);
-    // Numbers aren't used again, not even in another year: the server refuses them
-    const taken = (d: SalesDocument) => d.kind === "invoice" && d.number === number;
-    const same = number && issuedOn ? salesStore.all().find(taken) : undefined;
-    if (same && !ctx.review?.imported.has(same.id) && same.issuedOn.slice(0, 4) === year)
-      issues.add("owned", t("transfer.import.items.invoice2", { number, year }), ["Número"]);
-    else if (same && !ctx.review?.imported.has(same.id))
-      issues.cell(t("transfer.import.items.invoice2", { number, year: same.issuedOn.slice(0, 4) }), "Número");
-    else if (same || (number && issuedOn && accepted.some(taken)))
-      issues.add("repeated", t("transfer.import.items.invoiceFile", { number }), ["Número"]);
+    checkNumber(number, issuedOn, issues);
     lockedError(issuedOn, ctx, issues);
 
     // Each row with a date is a collection; without an amount it collects what is left
@@ -633,22 +696,7 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
         issues.add("foreign", t("transfer.import.items.foreignClient"), ["Tipo operación"]);
       checkTotal(rows, totals.total, issues);
     }
-    const { errors } = issues;
-    if (errors.length === 0) accepted.push(doc);
-    return {
-      id: doc.id,
-      rows: group.map((g) => g.line),
-      number,
-      date: issuedOn,
-      contactName: client?.name ?? "",
-      contact: client ?? undefined,
-      total: totals.total,
-      base: totals.base,
-      issues: issues.list,
-      errors,
-      warnings,
-      commit: () => salesStore.issue(doc, { imported: true }),
-    };
+    return toItem(doc, group, client, issues, warnings);
   });
   return { kind: "sales", items, fileErrors: [], newContacts: contacts.created };
 }
@@ -656,7 +704,55 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
 function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportPreview {
   const contacts = new ContactResolver("supplier");
   const accepted: PurchaseInvoice[] = [];
-  const items = documents.map((group): ImportItem => {
+  const checkNumber = (candidate: Pick<PurchaseInvoice, "supplierId" | "number" | "issuedOn">, issues: Issues) => {
+    const { supplierId, number, issuedOn } = candidate;
+    if (!supplierId || !number || !issuedOn) return;
+    const session = ctx.review?.imported;
+    const stored = purchasesStore.all();
+    if (
+      isDuplicatePurchase({ supplierId, number, issuedOn }, session ? stored.filter((p) => !session.has(p.id)) : stored)
+    )
+      issues.add("owned", t("transfer.import.items.invoice3", { number }), ["Número"]);
+    else if (isDuplicatePurchase({ supplierId, number, issuedOn }, [...accepted, ...(session ? stored : [])]))
+      issues.add("repeated", t("transfer.import.items.invoiceFile", { number }), ["Número"]);
+  };
+  const toItem = (
+    doc: PurchaseInvoice,
+    group: DocumentRow[],
+    supplier: Contact | null,
+    issues: Issues,
+    warnings: string[],
+  ): ImportItem => {
+    const totals = invoiceTotals(doc.lines, WITHHOLDING_RATES[doc.withholding]);
+    const { errors } = issues;
+    if (errors.length === 0) accepted.push(doc);
+    return {
+      id: doc.id,
+      rows: group.map((g) => g.line),
+      number: doc.number,
+      date: doc.issuedOn,
+      contactName: supplier?.name ?? "",
+      contact: supplier ?? undefined,
+      total: totals.total,
+      base: totals.base,
+      issues: issues.list,
+      errors,
+      warnings,
+      commit: () => purchasesStore.add(doc),
+      document: doc,
+    };
+  };
+  const items = documents.map((group, i): ImportItem => {
+    const saved = ctx.review?.saved?.[i];
+    if (saved) {
+      const supplier = contacts.adopt(saved.contact!);
+      const doc = { ...(saved.document as PurchaseInvoice), supplierId: supplier.id };
+      const issues = new Issues();
+      checkNumber(doc, issues);
+      // The booking date decides the quarter
+      lockedError(doc.bookedOn, ctx, issues);
+      return toItem(doc, group, supplier, issues, []);
+    }
     const rows = group.map((g) => g.cells);
     const first = rows[0]!;
     const at = (column: string) => get(first, column);
@@ -722,19 +818,7 @@ function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportP
     );
     const totals = invoiceTotals(lines, WITHHOLDING_RATES[withholding]);
 
-    if (supplier && number && issuedOn) {
-      const candidate = { supplierId: supplier.id, number, issuedOn };
-      const session = ctx.review?.imported;
-      if (
-        isDuplicatePurchase(
-          candidate,
-          session ? purchasesStore.all().filter((p) => !session.has(p.id)) : purchasesStore.all(),
-        )
-      )
-        issues.add("owned", t("transfer.import.items.invoice3", { number }), ["Número"]);
-      else if (isDuplicatePurchase(candidate, [...accepted, ...(session ? purchasesStore.all() : [])]))
-        issues.add("repeated", t("transfer.import.items.invoiceFile", { number }), ["Número"]);
-    }
+    checkNumber({ supplierId: supplier?.id ?? "", number, issuedOn }, issues);
     if (!number) issues.cell(t("transfer.import.items.numberInvoice"), "Número");
     lockedError(issuedOn, ctx, issues);
 
@@ -800,30 +884,59 @@ function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportP
         issues.add("foreign", t("transfer.import.items.foreignSupplier"), ["Tipo operación"]);
       checkTotal(rows, totals.total, issues);
     }
-    const { errors } = issues;
-    if (errors.length === 0) accepted.push(doc);
-    return {
-      id: doc.id,
-      rows: group.map((g) => g.line),
-      number,
-      date: issuedOn,
-      contactName: supplier?.name ?? "",
-      contact: supplier ?? undefined,
-      total: totals.total,
-      base: totals.base,
-      issues: issues.list,
-      errors,
-      warnings,
-      commit: () => purchasesStore.add(doc),
-    };
+    return toItem(doc, group, supplier, issues, warnings);
   });
   return { kind: "purchases", items, fileErrors: [], newContacts: contacts.created };
 }
 
 function parseExpenses(documents: DocumentRow[][], ctx: ImportContext): ImportPreview {
   const accepted: Expense[] = [];
-  const items = documents.map(([first]): ImportItem => {
+  const checkRepeated = (expense: Expense, issues: Issues) => {
+    const identity = { ...expenseIdentity(expense), id: undefined };
+    const session = ctx.review?.imported;
+    const stored = expensesStore.all();
+    const owned = session ? stored.filter((e) => !session.has(e.id)) : stored;
+    if (isDuplicateExpense(identity, owned.map(expenseIdentity)))
+      issues.add("owned", t("transfer.import.items.expense"), ["Número recibo"]);
+    else if (isDuplicateExpense(identity, [...accepted, ...(session ? stored : [])].map(expenseIdentity)))
+      issues.add("repeated", t("transfer.import.items.expenseFile"), ["Número recibo"]);
+  };
+  const toItem = (
+    expense: Expense,
+    line: number,
+    contactName: string,
+    issues: Issues,
+    warnings: string[],
+  ): ImportItem => {
+    if (issues.errors.length === 0) accepted.push(expense);
+    return {
+      id: expense.id,
+      rows: [line],
+      number: expense.number,
+      date: expense.date,
+      contactName,
+      total: expense.amount,
+      base: expense.amount,
+      issues: issues.list,
+      errors: issues.errors,
+      warnings,
+      commit: () => expensesStore.add(expense),
+      document: expense,
+    };
+  };
+  const items = documents.map(([first], i): ImportItem => {
     const { cells, line } = first!;
+    const saved = ctx.review?.saved?.[i];
+    if (saved) {
+      const expense = saved.document as Expense;
+      const issues = new Issues();
+      lockedError(expense.date, ctx, issues);
+      checkRepeated(expense, issues);
+      const payee = expense.supplierId
+        ? contactsStore.get("supplier", expense.supplierId)?.name
+        : expense.otherPayee?.name;
+      return toItem(expense, line, payee ?? "", issues, []);
+    }
     const at = (column: string) => get(cells, column);
     const issues = new Issues();
     const warnings: string[] = [];
@@ -877,30 +990,8 @@ function parseExpenses(documents: DocumentRow[][], ctx: ImportContext): ImportPr
       rental: false,
       privateNotes: at("Notas privadas"),
     };
-    if (date && amount !== null) {
-      const identity = { ...expenseIdentity(expense), id: undefined };
-      const session = ctx.review?.imported;
-      const saved = expensesStore.all();
-      const owned = session ? saved.filter((e) => !session.has(e.id)) : saved;
-      if (isDuplicateExpense(identity, owned.map(expenseIdentity)))
-        issues.add("owned", t("transfer.import.items.expense"), ["Número recibo"]);
-      else if (isDuplicateExpense(identity, [...accepted, ...(session ? saved : [])].map(expenseIdentity)))
-        issues.add("repeated", t("transfer.import.items.expenseFile"), ["Número recibo"]);
-    }
-    if (issues.errors.length === 0) accepted.push(expense);
-    return {
-      id: expense.id,
-      rows: [line],
-      number: expense.number,
-      date,
-      contactName: supplier?.name ?? name,
-      total: expense.amount,
-      base: expense.amount,
-      issues: issues.list,
-      errors: issues.errors,
-      warnings,
-      commit: () => expensesStore.add(expense),
-    };
+    if (date && amount !== null) checkRepeated(expense, issues);
+    return toItem(expense, line, supplier?.name ?? name, issues, warnings);
   });
   return { kind: "expenses", items, fileErrors: [], newContacts: [] };
 }

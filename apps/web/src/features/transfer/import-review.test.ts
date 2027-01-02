@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FileDocument, ImportKind } from "@cuentalibre/core";
+import type { PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
 import { contactsStore } from "@/features/contacts/contacts-store";
 import { purchasesStore } from "@/features/purchases/purchases-store";
 import { salesStore } from "@/features/sales/sales-store";
 import { commitItems } from "./import-model";
 import {
-  answerCorrections,
   checkQuarters,
-  decisionQuestions,
-  leaveDecision,
+  doubtField,
+  nextPending,
   quartersToFile,
   reviewDocuments,
-  unsolvedIssues,
-  type Settled,
+  sharedAnswer,
+  type Answers,
 } from "./import-review";
 
 const invoice = (key: string, cells: Record<string, string> = {}): FileDocument => ({
@@ -42,8 +42,8 @@ const files = (kind: ImportKind, ...documents: FileDocument[]) => ({
 });
 
 let imported: Map<string, string>;
-const review = (given: ReturnType<typeof files>, settled: Settled[] = []) =>
-  reviewDocuments(given, settled, { isLocked: () => null, imported, saving: new Set() });
+const review = (given: ReturnType<typeof files>, answers: Answers = new Map()) =>
+  reviewDocuments(given, answers, { isLocked: () => null, imported, saving: new Set() });
 const statuses = (r: ReturnType<typeof review>) => r.documents.map((d) => d.status);
 
 beforeEach(() => {
@@ -58,95 +58,125 @@ describe("reviewDocuments", () => {
     "Concepto - % IVA": "0",
   };
 
-  it("asks once about the invoices of a foreign supplier, and imports them as settled", () => {
-    const given = files("purchases", invoice("1", foreign), invoice("2", foreign), invoice("3"));
+  it("applies the operation of a foreign supplier's invoice to its others, also when it stays national", () => {
+    const other = { ...foreign, "Proveedor - NIF": "FR83404833048", "Proveedor - Nombre o Razón Social": "Lyon SARL" };
+    const given = files("purchases", invoice("1", foreign), invoice("2", foreign), invoice("3", other), invoice("4"));
     const before = review(given);
-    expect(statuses(before)).toEqual(["pending", "pending", "ready"]);
-    expect(before.decisions.map((d) => [d.code, d.documents.length])).toEqual([["foreign", 2]]);
+    expect(statuses(before)).toEqual(["pending", "pending", "pending", "ready"]);
+    const [first] = before.documents;
+    expect(first!.doubts.map((d) => [d.code, doubtField(d)])).toEqual([["foreign", "operationType"]]);
 
-    const [question, ...others] = decisionQuestions(before.decisions[0]!, "600");
-    expect(others).toEqual([]);
-    expect(question!.fields).toEqual([{ row: 0, column: "Tipo operación", value: "intraEu", proposed: true }]);
-    const fixed: Settled = {
-      id: "s",
-      code: "foreign",
-      kind: "purchases",
-      how: "fixed",
-      documents: ["1", "2"],
-      corrections: answerCorrections(question!, ["intraEu"]),
-    };
-    expect(statuses(review(given, [fixed]))).toEqual(["ready", "ready", "ready"]);
-    expect(statuses(review(given, [leaveDecision(before.decisions[0]!, "s")]))).toEqual(["ready", "ready", "ready"]);
+    for (const operationType of ["intraEu", "national"] as const) {
+      const saved = {
+        document: { ...(first!.item.document as PurchaseInvoice), operationType },
+        contact: first!.item.contact,
+      };
+      const shared = sharedAnswer(first!, saved, before.documents, new Map());
+      expect([...shared.answers.keys()]).toEqual(["2"]);
+      expect(shared.codes).toEqual(["foreign"]);
+      const after = review(given, new Map([["1", { saved }], ...shared.answers]));
+      expect(statuses(after)).toEqual(["ready", "ready", "pending", "ready"]);
+      const operations = after.documents.slice(0, 2).map((d) => (d.item.document as PurchaseInvoice).operationType);
+      expect(operations).toEqual([operationType, operationType]);
+      // Both are with the one supplier the import creates
+      expect(after.documents[0]!.item.contact).toBe(after.documents[1]!.item.contact);
+      expect(nextPending(before.documents, "1", new Set(["2"]))?.key).toBe("3");
+    }
   });
 
   it("doesn't ask about a foreign supplier that charges Spanish VAT", () => {
-    expect(review(files("purchases", invoice("1", { ...foreign, "Concepto - % IVA": "21" }))).decisions).toEqual([]);
+    expect(statuses(review(files("purchases", invoice("1", { ...foreign, "Concepto - % IVA": "21" }))))).toEqual([
+      "ready",
+    ]);
   });
 
-  it("keeps invoices without a tax ID out until it is given", () => {
-    const given = files("purchases", invoice("1", { "Proveedor - NIF": "" }));
-    const { decisions } = review(given);
-    expect(decisions[0]!.code).toBe("taxId");
-    expect(statuses(review(given, [leaveDecision(decisions[0]!, "s")]))).toEqual(["noTaxId"]);
-    const [question] = decisionQuestions(decisions[0]!, "600");
-    const fixed: Settled = {
-      ...leaveDecision(decisions[0]!, "s"),
-      how: "fixed",
-      corrections: answerCorrections(question!, ["B22222228", ""]),
-    };
-    expect(statuses(review(given, [fixed]))).toEqual(["ready"]);
+  it("keeps invoices without a tax ID out until it is given, for all of the supplier's at once", () => {
+    const given = files("purchases", invoice("1", { "Proveedor - NIF": "" }), invoice("2", { "Proveedor - NIF": "" }));
+    const before = review(given);
+    const [first] = before.documents;
+    expect(first!.doubts.map((d) => [d.code, doubtField(d)])).toEqual([["taxId", "supplierId"]]);
+    const contact = { ...first!.item.contact!, taxId: "B22222228" };
+    const saved = { document: first!.item.document, contact };
+    const shared = sharedAnswer(first!, saved, before.documents, new Map());
+    expect(statuses(review(given, new Map([["1", { saved }], ...shared.answers])))).toEqual(["ready", "ready"]);
   });
 
-  it("asks for every wrong cell of a document at once, and tells which are still wrong", () => {
+  it("gives a category to the invoices with the same unknown one", () => {
+    const software = { "Tipo de gasto": "Software" };
+    const given = files(
+      "purchases",
+      invoice("1", software),
+      invoice("2", software),
+      invoice("3", { "Tipo de gasto": "Ocio" }),
+    );
+    const before = review(given);
+    const [first] = before.documents;
+    const document = { ...(first!.item.document as PurchaseInvoice), expenseType: "629" as const };
+    const saved = { document, contact: first!.item.contact };
+    const shared = sharedAnswer(first!, saved, before.documents, new Map());
+    const after = review(given, new Map([["1", { saved }], ...shared.answers]));
+    expect(statuses(after)).toEqual(["ready", "ready", "pending"]);
+    expect((after.documents[1]!.item.document as PurchaseInvoice).expenseType).toBe("629");
+  });
+
+  it("tells every doubt of a document, and keeps what could be read for its form", () => {
     const given = files(
       "purchases",
       invoice("1", { "Fecha factura": "ayer", "Concepto - Base imponible unitaria": "mucho" }),
-    );
-    const [decision] = review(given).decisions;
-    const [question] = decisionQuestions(decision!, "600");
-    const columns = question!.fields.map((f) => f.column);
-    expect(columns).toEqual(["Fecha factura", "Concepto - Base imponible unitaria"]);
-    const answered = (values: string[]) =>
-      review(given, [
-        { ...leaveDecision(decision!, "s"), how: "fixed", corrections: answerCorrections(question!, values) },
-      ]).documents[0]!;
-    const half = answered(["15/02/2019", "mucho"]);
-    expect(unsolvedIssues(question!, "cell", half).every((i) => i.cells[0]!.column === columns[1])).toBe(true);
-    expect(unsolvedIssues(question!, "cell", half)).not.toEqual([]);
-    expect(answered(["15/02/2019", "100"]).status).toBe("ready");
-  });
-
-  it("takes an answer that uncovers a problem in another cell, which is asked next", () => {
-    const given = files(
-      "purchases",
-      invoice("1", { "Concepto - Base imponible unitaria": "mucho", "Concepto - % IVA": "99" }),
-    );
-    const [decision] = review(given).decisions;
-    const [question] = decisionQuestions(decision!, "600");
-    const fixed: Settled = {
-      ...leaveDecision(decision!, "s"),
-      how: "fixed",
-      corrections: answerCorrections(question!, ["100"]),
-    };
-    const after = review(given, [fixed]);
-    expect(unsolvedIssues(question!, "cell", after.documents[0]!)).toEqual([]);
-    expect(decisionQuestions(after.decisions[0]!, "600")[0]!.fields.map((f) => f.column)).toEqual(["Concepto - % IVA"]);
-  });
-
-  it("asks about a total that doesn't match, a VAT rate the file doesn't say, and unknown categories", () => {
-    const given = files(
-      "purchases",
-      invoice("1", { "Total del documento": "130" }),
-      invoice("2", { "Concepto - % IVA": "" }),
-      invoice("3", { "Tipo de gasto": "Software" }),
+      invoice("2", { "Total del documento": "130" }),
+      invoice("3", { "Concepto - % IVA": "" }),
       invoice("4", { "Total del documento": "121,01" }),
+      // One doubt doesn't hide another
+      invoice("5", { "Total del documento": "130", Número: "" }),
     );
-    const { decisions } = review(given);
-    expect(decisions.map((d) => d.code)).toEqual(["cell", "account", "total"]);
-    const left = decisions.map((d) => leaveDecision(d, d.id));
-    const after = review(given, left);
-    expect(statuses(after)).toEqual(["ready", "blocked", "ready", "ready"]);
-    expect(after.decisions).toEqual([]);
+    const { documents } = review(given);
+    expect(documents.map((d) => d.doubts.map(doubtField))).toEqual([
+      ["issuedOn", "lines"],
+      ["lines"],
+      ["lines"],
+      [],
+      ["number", "lines"],
+    ]);
+    const read = documents[0]!.item.document as PurchaseInvoice;
+    expect(read.issuedOn).toBe("");
+    expect(read.lines.map((l) => [l.concept, l.unitPrice, l.vatRate])).toEqual([["Servicio", 0, 0.21]]);
+  });
+
+  it("imports a document as it was saved in its form, checking again its number and its quarter", async () => {
+    const given = files("purchases", invoice("1"), invoice("2"));
+    const [first] = review(given).documents;
+    const contact = first!.item.contact;
+    const document = { ...(first!.item.document as PurchaseInvoice), number: "FORM-1", issuedOn: "2019-03-01" };
+    const after = review(given, new Map([["1", { saved: { document, contact } }]]));
+    const { item } = after.documents[0]!;
+    await Promise.all(commitItems(after.previews.purchases, [item]));
+    const stored = purchasesStore.get(item.id)!;
+    expect([stored.number, stored.issuedOn]).toEqual(["FORM-1", "2019-03-01"]);
+    expect(contactsStore.get("supplier", stored.supplierId)?.taxId).toBe("B22222228");
+
+    const repeated = { document: { ...document, id: "other", number: "IMP-1" }, contact };
+    expect(statuses(review(given, new Map([["2", { saved: repeated }]])))).toEqual(["ready", "pending"]);
+    const locked = reviewDocuments(
+      given,
+      new Map([["1", { saved: { document: { ...document, number: "FORM-2" }, contact } }]]),
+      {
+        isLocked: (date) => (date === document.bookedOn ? { year: 2019, quarter: 1 } : null),
+        imported,
+        saving: new Set(),
+      },
+    );
+    expect(locked.documents[0]!.doubts.map((d) => d.code)).toEqual(["locked"]);
+  });
+
+  it("keeps the number an issued invoice was saved with", () => {
+    const client = { "Cliente - NIF": "B22222228", "Cliente - Nombre o Razón Social": "Bien S.L." };
+    const given = files("sales", invoice("1", { ...client, Número: "" }));
+    const [first] = review(given).documents;
+    expect(first!.doubts.map(doubtField)).toEqual(["number"]);
+    const document = { ...(first!.item.document as SalesDocument), number: "OLD-7" };
+    const after = review(given, new Map([["1", { saved: { document, contact: first!.item.contact } }]]));
+    expect(after.documents[0]!.status).toBe("ready");
+    expect(after.documents[0]!.item.number).toBe("OLD-7");
   });
 
   it("recognizes what was imported, skips it the next time, and still tells a repeated row", async () => {
@@ -161,7 +191,7 @@ describe("reviewDocuments", () => {
     imported.set("dup", item.id);
     const after = review(given);
     expect(statuses(after)).toEqual(["imported", "pending"]);
-    expect(after.decisions[0]!.code).toBe("repeated");
+    expect(after.documents[1]!.doubts[0]!.code).toBe("repeated");
     imported.clear();
     expect(statuses(review(given))).toEqual(["owned", "owned"]);
   });

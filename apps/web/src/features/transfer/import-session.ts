@@ -13,7 +13,7 @@ import { readingError } from "@/data/extraction";
 import { createStore } from "@/data/store";
 import { accountKey } from "@/features/settings/user-store";
 import { SpreadsheetError, readWorkbook } from "@/lib/xlsx";
-import type { Settled } from "./import-review";
+import type { Answers } from "./import-review";
 import { storeReview, storedReview } from "./import-storage";
 
 /*
@@ -31,7 +31,7 @@ export interface Workbook {
 /** The file read and everything the user has answered about it. */
 export interface StoredReview {
   workbook: Workbook;
-  settled: Settled[];
+  answers: Answers;
   unchecked: ReadonlySet<string>;
   /** The ID each document was imported with. A rejected one leaves its store, and is to import again. */
   sent: ReadonlyMap<string, string>;
@@ -92,7 +92,7 @@ export async function pickImport(file: File | null) {
   patch({ file, error: null, status: reads ? "reading" : "idle" });
   if (!reads) return;
   try {
-    setReview({ workbook: await readFile(file), settled: [], unchecked: new Set(), sent: new Map() });
+    setReview({ workbook: await readFile(file), answers: new Map(), unchecked: new Set(), sent: new Map() });
   } catch (e) {
     patch({ error: e instanceof SpreadsheetError ? e.message : readingError(e) });
   } finally {

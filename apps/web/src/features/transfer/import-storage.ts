@@ -8,7 +8,7 @@ import type { StoredReview } from "./import-session";
 const DATABASE = "cuentalibre-import";
 const REVIEWS = "reviews";
 /** Raise it when `StoredReview`, or anything in it, changes shape: reviews stored before are dropped. */
-const VERSION = 1;
+const VERSION = 2;
 
 async function inDatabase<T>(run: (reviews: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const database = await new Promise<IDBDatabase>((resolve, reject) => {

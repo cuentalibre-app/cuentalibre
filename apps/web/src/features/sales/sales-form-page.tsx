@@ -18,9 +18,11 @@ import {
   isSupportedDate,
   lineBase,
   operationChargesVat,
+  parseSeriesNumber,
   rectifiedPastZero,
   unrectifiedLines,
   substitutionLines,
+  sumCents,
   toIsoDate,
   type Cents,
   type InvoiceLine,
@@ -61,7 +63,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TooltipProvider } from "@cuentalibre/ui/components/tooltip";
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
+import { totalDiffers } from "@/features/purchases/reading-model";
 import { useFormErrors } from "@/components/form-error-summary";
+import {
+  LinesDoubt,
+  ReviewActions,
+  ReviewBackLink,
+  ReviewNotice,
+  reviewFlags,
+  withReviewed,
+  type FormReview,
+} from "@/features/transfer/form-review";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { stockShortageMessage } from "@/features/catalog/catalog-store";
 import { lockedMessage } from "@/features/closing/closing-model";
@@ -256,7 +268,9 @@ function initialState(kind: SalesKind, base: SalesDocument | undefined, isCopy: 
       ? linesToRectify(base, salesStore.all())
       : groupedOnInvoice
         ? groupLinesByTax(base!)
-        : shown?.lines
+        : shown?.lines.length
+          ? shown.lines
+          : undefined
     )?.map((l) => toLineDraft(l)) ?? [emptyLine(settingsStore.get().tax.defaultVatRate)],
     supplies: shown?.supplies ? formatEurosInput(shown.supplies) : "0",
     noteBlocks: rectify ? [] : (base?.noteBlocks ?? []),
@@ -341,6 +355,8 @@ interface SalesFormProps {
   rectify: boolean;
   /** From "Nueva factura" on a client's sheet. */
   presetClient?: Contact;
+  /** From another app's spreadsheet: saving settles the invoice, which is imported later with the number it has. */
+  review?: FormReview<SalesDocument>;
 }
 
 /** Switching clients replaces untouched defaults, even on a saved draft. Existing documents keep their other terms. */
@@ -372,14 +388,16 @@ function withClientDefaults(form: FormState, client: Contact | undefined, keepTe
   };
 }
 
-function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormProps) {
+export function SalesForm({ kind, existing, source, rectify, presetClient, review }: SalesFormProps) {
   const navigate = useNavigate();
   const config = KINDS[kind];
   const [form, setForm] = useState(() => {
+    // A number missing in the file is asked for, not given the next one of the series
+    if (review) return { ...initialState(kind, review.document, false, false), number: review.document.number ?? "" };
     const initial = initialState(kind, existing ?? source, !existing, rectify);
     return presetClient ? withClientDefaults(initial, presetClient) : initial;
   });
-  const clients = useContacts("client");
+  const clients = withReviewed(useContacts("client"), review?.contact);
   const [creatingClient, setCreatingClient] = useState(false);
   const [creatingMethod, setCreatingMethod] = useState(false);
   const [creatingSeries, setCreatingSeries] = useState(false);
@@ -389,15 +407,21 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   /** The document just saved to be sent, and where to go after. */
   const [sending, setSending] = useState<{ doc: SalesDocument; next: string } | null>(null);
   const { t } = useTranslation();
-  const formErrors = useFormErrors<keyof Errors>({
-    clientId: t("formErrors.fields.client"),
-    number: t("formErrors.fields.number"),
-    rectifiesId: t("formErrors.fields.rectifies"),
-    issuedOn: t("formErrors.fields.date"),
-    operationType: t("formErrors.fields.operationType"),
-    lines: t("formErrors.fields.lines"),
-    paymentMethodId: t("formErrors.fields.collectionMethod"),
-  });
+  const formErrors = useFormErrors<keyof Errors>(
+    {
+      clientId: t("formErrors.fields.client"),
+      number: t("formErrors.fields.number"),
+      rectifiesId: t("formErrors.fields.rectifies"),
+      issuedOn: t("formErrors.fields.date"),
+      operationType: t("formErrors.fields.operationType"),
+      lines: t("formErrors.fields.lines"),
+      paymentMethodId: t("formErrors.fields.collectionMethod"),
+    },
+    { fromStart: Boolean(review) },
+  );
+  // What the file leaves in doubt, until it is changed
+  const [flags, setFlags] = useState(() => reviewFlags(review));
+  const clearFlag = (key: string) => setFlags((f) => (key in f ? { ...f, [key]: undefined } : f));
   // The kind the last save tried, whose rules check the errors it found until they're fixed
   const [savedAs, setSavedAs] = useState<SalesKind>(kind);
   /** The original a rectifying invoice would take past zero, and what's left of it. */
@@ -410,7 +434,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const revisable = issued && !locked && !existing.verifactu;
   const readOnly = issued && !revisable;
   // New invoices and drafts are the documents this form issues
-  const issuable = (kind === "invoice" && !existing) || kind === "draft";
+  const issuable = !review && ((kind === "invoice" && !existing) || kind === "draft");
   const issuance = useIssuance();
   /** The invoice about to be issued and sent to the AEAT, and how `save` goes on once confirmed. */
   const [confirming, setConfirming] = useState<{ summary: IssueSummary; go: () => void } | null>(null);
@@ -424,11 +448,19 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   // The collection date follows the invoice date until the user picks another one
   const [paidOnFollows, setPaidOnFollows] = useState(() => form.paidOn === form.issuedOn);
   const [dueTerm, setDueTerm] = useState<number | null | "custom">(() =>
-    form.dueOn === null ? null : (DUE_TERMS.find((d) => addDays(form.issuedOn, d) === form.dueOn) ?? "custom"),
+    form.dueOn === null
+      ? null
+      : (form.issuedOn && DUE_TERMS.find((d) => addDays(form.issuedOn, d) === form.dueOn)) || "custom",
   );
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
-  const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => setForm((f) => ({ ...f, lines: update(f.lines) }));
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    clearFlag(key);
+  };
+  const setLines = (update: (lines: LineDraft[]) => LineDraft[]) => {
+    setForm((f) => ({ ...f, lines: update(f.lines) }));
+    clearFlag("lines");
+  };
   const setLine = (lineId: string, changes: Partial<LineDraft>) =>
     setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, ...changes } : l)));
 
@@ -455,7 +487,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const lineDiscount = client?.discount ? formatDecimalInput(client.discount) : "0";
 
   const changeClient = (picked: Contact | undefined) => {
-    setForm((f) => withClientDefaults(f, picked, Boolean(existing || substitution)));
+    setForm((f) => withClientDefaults(f, picked, Boolean(existing || substitution || review)));
+    clearFlag("clientId");
   };
   /** Whether another invoice already rectifies this one: then only by differences, as the server checks. */
   const alreadyRectified = (id: string) =>
@@ -507,9 +540,11 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     .filter((d) => countsAsInvoice(d) && d.series === "normal" && d.id !== existing?.id);
   const title = existing
     ? `${config.singular} ${existing.number ?? t("sales.salesForm.title.withoutNumber")}`
-    : rectify
-      ? t("sales.salesForm.title.newInvoiceCorrective")
-      : config.newLabel;
+    : review
+      ? `${config.singular} ${review.document.number || t("sales.salesForm.title.withoutNumber")}`
+      : rectify
+        ? t("sales.salesForm.title.newInvoiceCorrective")
+        : config.newLabel;
 
   const changeIssuedOn = (issuedOn: string) => {
     setForm((f) => ({
@@ -518,19 +553,20 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       dueOn: typeof dueTerm === "number" && issuedOn ? addDays(issuedOn, dueTerm) : f.dueOn,
       paidOn: paidOnFollows && issuedOn ? issuedOn : f.paidOn,
     }));
+    clearFlag("issuedOn");
   };
 
   const suggestedNumber = (series: SeriesRef) =>
     nextNumber(kind, series, form.issuedOn || toIsoDate(new Date()), salesStore.all());
   // The server numbers invoices when they are issued: a new one shows the number it will most likely get
   const invoiceNumber = (asKind: SalesKind) =>
-    asKind === "invoice" && !issued
+    asKind === "invoice" && !issued && !review
       ? nextNumber("invoice", form, form.issuedOn || toIsoDate(new Date()), salesStore.all())
       : null;
 
   const pickSeries = (series: InvoiceSeriesDefinition) => {
     const ref = seriesRefOf(series);
-    setForm((f) => ({ ...f, ...ref, number: existing ? f.number : suggestedNumber(ref) }));
+    setForm((f) => ({ ...f, ...ref, number: existing || review ? f.number : suggestedNumber(ref) }));
   };
   const changeSeries = (value: string) => {
     // "Crear nueva serie" opens its dialog in place, so nothing typed is lost
@@ -541,6 +577,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
   const changeOperationType = (operationType: OperationType) => {
     const vat = operationChargesVat(operationType);
+    clearFlag("operationType");
     setForm((f) => ({
       ...f,
       operationType,
@@ -580,7 +617,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
 
   function validate(asKind: SalesKind): Errors {
     const next: Errors = {};
-    if (KINDS[asKind].clientRequired && !form.clientId) next.clientId = t("sales.salesForm.validate.client");
+    if (KINDS[asKind].clientRequired && !form.clientId)
+      next.clientId = flags.clientId ?? t("sales.salesForm.validate.client");
     if (!form.issuedOn) next.issuedOn = t("sales.salesForm.validate.date");
     else if (!isSupportedDate(form.issuedOn)) next.issuedOn = t("sales.salesForm.validate.date2");
     else if (asKind === "invoice" && lockedQuarterOf(form.issuedOn))
@@ -596,7 +634,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             date: formatDate(jumped.issuedOn),
           });
       }
-    } else if (asKind === "invoice" && !issued) {
+    } else if (asKind === "invoice" && !issued && !review) {
       const later = laterInvoice(form, form.issuedOn, salesStore.all());
       if (later)
         next.issuedOn = t("sales.salesForm.validate.invoiceSeries2", {
@@ -605,23 +643,39 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
         });
     }
     // Invoices take the next number of their series, so only the other kinds' own number is checked
-    if (asKind === kind && asKind !== "invoice") {
+    if (review) {
+      const number = form.number.trim();
+      const own = form.seriesId ? invoiceSeriesList(storedSeries).find((s) => s.id === form.seriesId) : undefined;
+      if (!number) next.number = t("sales.salesForm.validate.number");
+      else if ([...salesStore.all(), ...review.others].some((d) => d.kind === "invoice" && d.number === number))
+        next.number = t("sales.salesForm.validate.documentNumber");
+      else if (own && !parseSeriesNumber(own.mask, number))
+        next.number = t("transfer.import.items.number", { number, mask: own.mask, name: own.name });
+    } else if (asKind === kind && asKind !== "invoice") {
       if (!form.number.trim()) next.number = t("sales.salesForm.validate.number");
       else if (
         salesStore.all().some((d) => d.id !== existing?.id && d.kind === asKind && d.number === form.number.trim())
       )
         next.number = t("sales.salesForm.validate.documentNumber");
     }
-    if (rectifying && !existing && !form.rectifiesId) next.rectifiesId = t("sales.salesForm.validate.invoice");
+    if (rectifying && !existing && !review && !form.rectifiesId)
+      next.rectifiesId = t("sales.salesForm.validate.invoice");
     // Its last check, made before issuing (see save), says the client can't take an intra-EU invoice
-    if (asKind === "invoice" && !issued && validateVies && form.operationType === "intraEu" && client?.viesCheck) {
+    if (
+      asKind === "invoice" &&
+      !issued &&
+      !review &&
+      validateVies &&
+      form.operationType === "intraEu" &&
+      client?.viesCheck
+    ) {
       const { viesCheck } = client;
       if (!viesCheck.valid && viesCheckIsCurrent(viesCheck, client, form.issuedOn))
         next.operationType = t("vies.issue.fieldError", { name: client.name });
     }
     if (asKind === "invoice" && form.markPaid && !form.paymentMethodId)
       next.paymentMethodId = t("sales.salesForm.validate.method");
-    next.lines = linesProblem(asKind);
+    next.lines = linesProblem(asKind) ?? (review?.asksLines ? flags.lines : undefined);
     return next;
   }
 
@@ -639,7 +693,9 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     confirmed = false,
   ) {
     if (readOnly || (checkingVies && !viesCheckedFor)) return;
-    if (asKind === "invoice" && !issued && !issuance.allowed) {
+    // One from the file was issued elsewhere: none of what issuing asks applies
+    const issues = asKind === "invoice" && !issued && !review;
+    if (issues && !issuance.allowed) {
       window.alert(t("activation.blocked"));
       return;
     }
@@ -654,14 +710,14 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       }
     }
     // Asked once the rest is valid, so saving the profile goes on to issue
-    if (asKind === "invoice" && !issued && missingIssuer && !issuerReady) {
+    if (issues && missingIssuer && !issuerReady) {
       setAskingIssuer({ issue: { asKind, after } });
       return;
     }
     // The server refuses an intra-EU invoice VIES rejects: ask first, so it can go out with Spanish VAT
     // A client picked while the last check ran is checked too
     const viesPending = viesCheckedFor !== client?.id;
-    if (asKind === "invoice" && !issued && viesPending && validateVies && form.operationType === "intraEu" && client) {
+    if (issues && viesPending && validateVies && form.operationType === "intraEu" && client) {
       setCheckingVies(true);
       void clientFailsVies(client, form.issuedOn).then((fails) => {
         setCheckingVies(false);
@@ -675,7 +731,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     }
 
     // A record sent to the AEAT can only be rectified: show what it will say first
-    if (asKind === "invoice" && !issued && issuance.verifactu && !confirmed) {
+    if (issues && issuance.verifactu && !confirmed) {
       const invoice = {
         ...form,
         operationOn: form.operationOn || null,
@@ -708,15 +764,15 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       invoiceNumber(asKind) ??
       (asKind === kind ? form.number.trim() : nextNumber(asKind, form, form.issuedOn, salesStore.all()));
     const doc: SalesDocument = {
-      id: existing?.id ?? newId(),
+      id: existing?.id ?? review?.document.id ?? newId(),
       kind: asKind,
       number,
       series: form.series,
       seriesId: form.seriesId,
       rectifiesId: rectifying ? form.rectifiesId || undefined : undefined,
-      rectification: rectifying ? form.rectification : undefined,
+      rectification: rectifying && !review ? form.rectification : undefined,
       clientId: form.clientId,
-      clientType: asInvoice ? (clientType ?? (issued ? undefined : "unspecified")) : form.clientType,
+      clientType: asInvoice ? (clientType ?? (issued || review ? undefined : "unspecified")) : form.clientType,
       issuedOn: form.issuedOn,
       dueOn: KINDS[asKind].dueLabel === null ? null : form.dueOn,
       incomeType: form.incomeType,
@@ -755,6 +811,18 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       attachments: existing?.attachments,
     };
 
+    if (review) {
+      // The form shows one collection of the whole total: the file's stay unless that changed
+      const { payments = [], status } = review.document;
+      const last = payments.at(-1);
+      const keeps = paid
+        ? sumCents(payments.map((p) => p.amount)) === charged &&
+          last?.date === form.paidOn &&
+          last.paymentMethodId === form.paymentMethodId
+        : status !== "paid";
+      review.onSave(keeps && payments.length > 0 ? { ...doc, payments } : doc, client);
+      return;
+    }
     // A revised invoice keeps its collections; the server freezes its client and totals again
     if (issued)
       salesStore.update(existing.id, {
@@ -793,47 +861,55 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
   const secondary =
     kind === "draft" ? { label: t("sales.salesForm.secondary.issueInvoice"), onClick: () => save("invoice") } : null;
 
-  const actions = (className?: string) => (
-    <div className={cn("flex gap-2.5", className)}>
-      {secondary && (
-        <Button variant="secondary" onClick={secondary.onClick} disabled={checkingVies} className="flex-1 lg:flex-none">
-          {secondary.label}
-        </Button>
-      )}
-      {!existing ? (
-        <div className="flex flex-1 lg:flex-none">
-          <Button type="submit" disabled={checkingVies} className="flex-1 rounded-r-none lg:flex-none">
+  const actions = (className?: string) =>
+    review ? (
+      <ReviewActions remaining={review.remaining} className={className} />
+    ) : (
+      <div className={cn("flex gap-2.5", className)}>
+        {secondary && (
+          <Button
+            variant="secondary"
+            onClick={secondary.onClick}
+            disabled={checkingVies}
+            className="flex-1 lg:flex-none"
+          >
+            {secondary.label}
+          </Button>
+        )}
+        {!existing ? (
+          <div className="flex flex-1 lg:flex-none">
+            <Button type="submit" disabled={checkingVies} className="flex-1 rounded-r-none lg:flex-none">
+              {primaryLabel}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={t("sales.salesForm.actions.methodsCreate")}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "rounded-l-none border-l border-primary-foreground/25 px-2.5",
+                )}
+              >
+                <ChevronDown aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => save(kind, "edit")}>
+                  <FilePen aria-hidden="true" />
+                  {t("sales.salesForm.actions.create")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => save(kind, "send")}>
+                  <Mail aria-hidden="true" />
+                  {t("sales.salesForm.actions.createSend")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ) : (
+          <Button type="submit" disabled={checkingVies} className="flex-1 lg:flex-none">
             {primaryLabel}
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={t("sales.salesForm.actions.methodsCreate")}
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "rounded-l-none border-l border-primary-foreground/25 px-2.5",
-              )}
-            >
-              <ChevronDown aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => save(kind, "edit")}>
-                <FilePen aria-hidden="true" />
-                {t("sales.salesForm.actions.create")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => save(kind, "send")}>
-                <Mail aria-hidden="true" />
-                {t("sales.salesForm.actions.createSend")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ) : (
-        <Button type="submit" disabled={checkingVies} className="flex-1 lg:flex-none">
-          {primaryLabel}
-        </Button>
-      )}
-    </div>
-  );
+        )}
+      </div>
+    );
 
   const vatLabel = (line: InvoiceLine | null) => (line ? formatEUR(applyRate(lineBase(line), line.vatRate)) : "—");
 
@@ -847,19 +923,28 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
           <PageHeader
             title={<span className="block truncate">{title}</span>}
             back={
-              <BackLink to={config.path} label={t("sales.salesForm.back", { lowerCase: config.title.toLowerCase() })} />
+              review ? (
+                <ReviewBackLink />
+              ) : (
+                <BackLink
+                  to={config.path}
+                  label={t("sales.salesForm.back", { lowerCase: config.title.toLowerCase() })}
+                />
+              )
             }
             actions={
               <>
-                <SettingsLink
-                  to={SETTINGS_PATH}
-                  from={title[0]!.toLowerCase() + title.slice(1)}
-                  aria-label={t("sales.salesForm.configure", { lowerCase: config.singular.toLowerCase() })}
-                  title={t("sales.salesForm.configure", { lowerCase: config.singular.toLowerCase() })}
-                  className={buttonVariants({ variant: "secondary", size: "icon" })}
-                >
-                  <Settings strokeWidth={1.8} aria-hidden="true" />
-                </SettingsLink>
+                {!review && (
+                  <SettingsLink
+                    to={SETTINGS_PATH}
+                    from={title[0]!.toLowerCase() + title.slice(1)}
+                    aria-label={t("sales.salesForm.configure", { lowerCase: config.singular.toLowerCase() })}
+                    title={t("sales.salesForm.configure", { lowerCase: config.singular.toLowerCase() })}
+                    className={buttonVariants({ variant: "secondary", size: "icon" })}
+                  >
+                    <Settings strokeWidth={1.8} aria-hidden="true" />
+                  </SettingsLink>
+                )}
                 {!readOnly && (
                   <Button variant="secondary" className="hidden sm:inline-flex" onClick={() => setCreatingClient(true)}>
                     {t("sales.newClient")}
@@ -870,6 +955,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             }
           />
 
+          {review && <ReviewNotice review={review} date={form.issuedOn} flags={flags} errors={errors} />}
           {issued && <RecordDetail doc={existing} />}
           {locked ? (
             <LockedNotice period={locked} noun={t("purchases.purchaseForm.thisInvoice")} />
@@ -943,9 +1029,10 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   name="clientId"
                   required={config.clientRequired}
                   error={errors.clientId}
+                  warning={flags.clientId}
                   action={
                     <Button variant="link" onClick={() => setCreatingClient(true)}>
-                      {t("sales.newClient")}
+                      {t(review?.newContact && !form.clientId ? "importReview.form.addTaxId" : "sales.newClient")}
                     </Button>
                   }
                 >
@@ -997,7 +1084,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   ) : (
                     <ClientTypeField transaction value={clientType} onChange={(value) => set("clientType", value)} />
                   ))}
-                {isInvoice ? (
+                {isInvoice && !review ? (
                   <Field
                     label={t("sales.salesForm.number")}
                     help={issued ? t("sales.salesForm.numberHelp") : t("sales.salesForm.issueInvoiceHelp")}
@@ -1012,11 +1099,14 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                     name="number"
                     required
                     error={errors.number}
-                    help={t("sales.salesForm.numberSeriesHelp")}
+                    warning={flags.number}
+                    help={review ? undefined : t("sales.salesForm.numberSeriesHelp")}
                     action={
-                      <Button variant="link" onClick={() => set("number", suggestedNumber(form))}>
-                        {t("sales.salesForm.assignNumber")}
-                      </Button>
+                      !review && (
+                        <Button variant="link" onClick={() => set("number", suggestedNumber(form))}>
+                          {t("sales.salesForm.assignNumber")}
+                        </Button>
+                      )
                     }
                   >
                     {(p) => (
@@ -1074,7 +1164,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   </Field>
                 )}
 
-                {rectifying && (
+                {rectifying && !review && (
                   <>
                     <Field label={t("sales.salesForm.reason")} required>
                       {(p) => (
@@ -1101,7 +1191,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   </>
                 )}
 
-                <Field label={t("common.date")} name="issuedOn" required error={errors.issuedOn}>
+                <Field
+                  label={t("common.date")}
+                  name="issuedOn"
+                  required
+                  error={errors.issuedOn}
+                  warning={flags.issuedOn}
+                >
                   {(p) => (
                     <Input {...p} type="date" value={form.issuedOn} onChange={(e) => changeIssuedOn(e.target.value)} />
                   )}
@@ -1110,6 +1206,8 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 {config.dueLabel && (
                   <Field
                     label={config.dueLabel}
+                    name="dueOn"
+                    warning={flags.dueOn}
                     hint={
                       form.dueOn
                         ? t("sales.salesForm.hint", {
@@ -1155,7 +1253,12 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                 )}
 
                 {isInvoice && (
-                  <Field label={t("sales.salesForm.typeIncome")} help={t("sales.salesForm.accountPlanHelp")}>
+                  <Field
+                    label={t("sales.salesForm.typeIncome")}
+                    name="incomeType"
+                    warning={flags.incomeType}
+                    help={t("sales.salesForm.accountPlanHelp")}
+                  >
                     {(p) => (
                       <GroupedSelect
                         {...p}
@@ -1167,7 +1270,12 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   </Field>
                 )}
 
-                <Field label={t("common.withholding")} help={t("sales.salesForm.clientHelp")}>
+                <Field
+                  label={t("common.withholding")}
+                  name="withholding"
+                  warning={flags.withholding}
+                  help={t("sales.salesForm.clientHelp")}
+                >
                   {(p) => (
                     <GroupedSelect
                       {...p}
@@ -1229,10 +1337,17 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   }
                   onReorder={() => setReordering(true)}
                 />
-                {errors.lines && (
-                  <p role="alert" className="m-0 text-sm text-destructive">
-                    {errors.lines}
-                  </p>
+                {review && flags.lines ? (
+                  <LinesDoubt
+                    message={flags.lines}
+                    onConfirm={linesError(form.lines) ? undefined : () => clearFlag("lines")}
+                  />
+                ) : (
+                  errors.lines && (
+                    <p role="alert" className="m-0 text-sm text-destructive">
+                      {errors.lines}
+                    </p>
+                  )
                 )}
               </div>
               <Button
@@ -1258,6 +1373,17 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
               onSuppliesChange={(v) => set("supplies", v)}
             />
 
+            {review?.statedTotal != null &&
+              !flags.lines &&
+              totalDiffers(review.statedTotal, totals.total, form.lines.length) && (
+                <Notice tone="warning">
+                  {t("importReview.form.total", {
+                    stated: formatEUR(review.statedTotal),
+                    total: formatEUR(totals.total),
+                  })}
+                </Notice>
+              )}
+
             <Section title={t("sales.salesForm.notes")} index={3}>
               <div className="grid items-start gap-4 sm:grid-cols-2">
                 <InvoiceNotes
@@ -1277,7 +1403,12 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
             {isInvoice && (
               <Section title={t("sales.salesForm.titleText")} index={4}>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={t("sales.salesForm.dateOperation")} hint={t("sales.salesForm.dateHint")}>
+                  <Field
+                    label={t("sales.salesForm.dateOperation")}
+                    name="operationOn"
+                    warning={flags.operationOn}
+                    hint={t("sales.salesForm.dateHint")}
+                  >
                     {(p) => (
                       <Input
                         {...p}
@@ -1291,6 +1422,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                     label={t("sales.salesForm.typeOperation")}
                     name="operationType"
                     error={errors.operationType}
+                    warning={flags.operationType}
                     help={t("sales.salesForm.vatHelp")}
                   >
                     {(p) => (
@@ -1371,12 +1503,16 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                   )}
                   {/* An issued invoice's collections are managed from the list */}
                   {!issued && (
-                    <>
+                    <div data-field="payments" className="flex flex-col gap-4">
                       <CheckField
                         label={t("sales.salesForm.markInvoice")}
                         checked={form.markPaid}
-                        onChange={(v) => set("markPaid", v)}
+                        onChange={(v) => {
+                          set("markPaid", v);
+                          clearFlag("payments");
+                        }}
                       />
+                      {flags.payments && <p className="m-0 text-sm text-destructive">{flags.payments}</p>}
                       {form.markPaid && (
                         <div className="flex flex-wrap items-end gap-3 pl-7.5">
                           <Field label={t("sales.salesForm.dateCollection")} className="w-44">
@@ -1414,7 +1550,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
                           </Button>
                         </div>
                       )}
-                    </>
+                    </div>
                   )}
                 </div>
               </Section>
@@ -1436,6 +1572,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
           <NewContactDialog
             role="client"
             open={creatingClient}
+            initial={form.clientId ? undefined : review?.newContact}
             onOpenChange={setCreatingClient}
             onCreated={changeClient}
           />

@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
-import { SAMPLE_MAX_SHEETS, newId } from "@cuentalibre/core";
+import { SAMPLE_MAX_SHEETS } from "@cuentalibre/core";
 import { Button } from "@cuentalibre/ui/components/button";
 import { DemoNotice } from "@/components/demo-notice";
 import { Notice } from "@/components/page";
 import { sessionState } from "@/features/auth/session";
-import { useClosedQuarters, useLockedQuarter } from "@/features/closing/closing-store";
-import { useContacts } from "@/features/contacts/contacts-store";
+import { useClosedQuarters } from "@/features/closing/closing-store";
 import { useExpenses } from "@/features/purchases/expenses-store";
 import { usePurchaseInvoices } from "@/features/purchases/purchases-store";
 import { IssuerDialog } from "@/features/sales/issuer-dialog";
@@ -15,16 +14,7 @@ import { useSalesDocuments } from "@/features/sales/sales-store";
 import { missingIssuerData } from "@/features/settings/settings-model";
 import { settingsStore } from "@/features/settings/settings-store";
 import { commitItems } from "./import-model";
-import {
-  REVIEW_KINDS,
-  checkQuarters,
-  leaveDecision,
-  quartersToFile,
-  reviewDocuments,
-  type Decision,
-  type ReviewDocument,
-  type Settled,
-} from "./import-review";
+import { REVIEW_KINDS, checkQuarters, quartersToFile, type ReviewDocument } from "./import-review";
 import {
   closeImport,
   pickImport,
@@ -34,9 +24,9 @@ import {
   useImportSession,
   type StoredReview,
 } from "./import-session";
-import { DecisionDialog } from "./review-decision-dialog";
-import { DecisionList, DocumentList, FiledQuarters, ImportBar, QuarterChecks, SheetsRead } from "./review-parts";
+import { DocumentList, FiledQuarters, ImportBar, QuarterChecks, SheetsRead } from "./review-parts";
 import { DropZone } from "./transfer-parts";
+import { useReview } from "./use-review";
 
 /** Importing the spreadsheet of another app, whatever it holds: pick it, review it, import it. */
 export function WorkbookImport() {
@@ -74,38 +64,22 @@ export function WorkbookImport() {
 }
 
 function WorkbookReview({ stored }: { stored: StoredReview }) {
-  const { workbook, settled, unchecked, sent } = stored;
+  const { workbook, unchecked, sent } = stored;
   const { saving } = useImportSession();
   const { t } = useTranslation();
-  const isLocked = useLockedQuarter();
   const closed = useClosedQuarters();
   const sales = useSalesDocuments();
   const purchases = usePurchaseInvoices();
   const expenses = useExpenses();
-  const clients = useContacts("client");
-  const suppliers = useContacts("supplier");
-  const [deciding, setDeciding] = useState<Decision | null>(null);
   const [visible, setVisible] = useState<ReviewDocument[] | null>(null);
   const [asksIssuer, setAsksIssuer] = useState<ReviewDocument[] | null>(null);
-
-  const context = useMemo(() => {
-    const stored = new Set([...sales, ...purchases, ...expenses].map((d) => d.id));
-    return { isLocked, saving, imported: new Map([...sent].filter(([, id]) => stored.has(id))) };
-  }, [isLocked, saving, sent, sales, purchases, expenses]);
-  // Contacts are read from their stores: a new one may own a tax ID of the file
-  const review = useMemo(
-    () => reviewDocuments(workbook.files, settled, context),
-    [workbook, settled, context, clients, suppliers],
-  );
-  const { documents, decisions } = review;
+  const review = useReview(stored);
+  const { documents } = review;
   const checked = (list: ReviewDocument[]) => list.filter((d) => d.status === "ready" && !unchecked.has(d.key));
   const ready = checked(documents);
+  const waiting = documents.filter((d) => d.status === "pending").length;
   const finished =
-    documents.length > 0 &&
-    ready.length === 0 &&
-    decisions.length === 0 &&
-    saving.size === 0 &&
-    documents.some((d) => d.status === "imported" || d.status === "owned");
+    ready.length === 0 && saving.size === 0 && documents.some((d) => d.status === "imported" || d.status === "owned");
 
   const send = (list: ReviewDocument[]) => {
     updateReview((r) => ({ sent: new Map([...r.sent, ...list.map((d) => [d.key, d.item.id] as const)]) }));
@@ -124,10 +98,6 @@ function WorkbookReview({ stored }: { stored: StoredReview }) {
     else send(list);
   };
 
-  const settle = (decision: Settled) => updateReview((r) => ({ settled: [...r.settled, decision] }));
-  const canUndo = ({ documents: keys }: Settled) =>
-    !documents.some((d) => keys.includes(d.key) && (d.status === "imported" || d.status === "saving"));
-
   const sheets = <SheetsRead sheets={workbook.sheets} structure={workbook.structure} />;
   const unread = workbook.sheets.slice(SAMPLE_MAX_SHEETS);
   const unreadNotice = unread.length > 0 && (
@@ -144,6 +114,12 @@ function WorkbookReview({ stored }: { stored: StoredReview }) {
         <DropAnother name={workbook.name} />
       </>
     );
+  const closing = finished && (
+    <>
+      <QuarterChecks checks={checkQuarters(documents, { sales, purchases, expenses })} />
+      <FiledQuarters quarters={quartersToFile(documents, new Set(closed.map((c) => c.period)), new Date())} />
+    </>
+  );
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -151,22 +127,7 @@ function WorkbookReview({ stored }: { stored: StoredReview }) {
         {saving.size === 0 && <DropAnother name={workbook.name} />}
       </div>
       {unreadNotice}
-      {finished && (
-        <>
-          <QuarterChecks checks={checkQuarters(documents, { sales, purchases, expenses })} />
-          <FiledQuarters quarters={quartersToFile(documents, new Set(closed.map((c) => c.period)), new Date())} />
-        </>
-      )}
-      {(decisions.length > 0 || settled.length > 0) && (
-        <DecisionList
-          decisions={decisions}
-          settled={settled}
-          canUndo={canUndo}
-          onFix={setDeciding}
-          onLeave={(decision) => settle(leaveDecision(decision, newId()))}
-          onUndo={(id) => updateReview((r) => ({ settled: r.settled.filter((s) => s.id !== id) }))}
-        />
-      )}
+      {waiting === 0 && closing}
       <DocumentList
         documents={documents}
         unchecked={unchecked}
@@ -181,29 +142,19 @@ function WorkbookReview({ stored }: { stored: StoredReview }) {
         }
         onFilter={setVisible}
       />
+      {/* While some are left to review, they go first */}
+      {waiting > 0 && closing}
       {sheets}
-      {!finished && (
+      {!(finished && waiting === 0) && (
         <ImportBar
           ready={ready.length}
           // The filter's documents as they are now
           visible={visible && checked(documents.filter((d) => visible.some((v) => v.key === d.key))).length}
-          waiting={documents.filter((d) => d.status === "pending").length}
+          waiting={waiting}
           saving={saving.size}
           sent={sent.size}
           onImport={() => importDocuments(ready)}
           onImportVisible={() => importDocuments(ready.filter((d) => visible!.some((v) => v.key === d.key)))}
-        />
-      )}
-      {deciding && (
-        <DecisionDialog
-          decision={deciding}
-          // What would still be wrong with the answers given
-          remaining={(answer) => reviewDocuments(workbook.files, [...settled, answer], context).documents}
-          onSettle={(answer) => {
-            settle(answer);
-            setDeciding(null);
-          }}
-          onClose={() => setDeciding(null)}
         />
       )}
       <IssuerDialog

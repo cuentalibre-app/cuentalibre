@@ -6034,69 +6034,6 @@
       "purchases": "Recibidas",
       "expenses": "Gastos"
     },
-    "decisions": {
-      "title_one": "{{count}} decisión",
-      "title_other": "{{count}} decisiones",
-      "settledTitle": "Decisiones",
-      "open": {
-        "taxId": "{{documents}} sin un NIF válido",
-        "foreign": {
-          "sales_one": "{{documents}} a clientes extranjeros figura como nacional",
-          "sales_other": "{{documents}} a clientes extranjeros figuran como nacionales",
-          "purchases_one": "{{documents}} de proveedores extranjeros figura como nacional",
-          "purchases_other": "{{documents}} de proveedores extranjeros figuran como nacionales"
-        },
-        "account": "{{documents}} con una categoría que cuentalibre no tiene",
-        "operation": "{{documents}} con un tipo de operación desconocido",
-        "total_one": "{{documents}} con un total que no cuadra",
-        "total_other": "{{documents}} con totales que no cuadran",
-        "locked_one": "{{documents}} de un trimestre cerrado",
-        "locked_other": "{{documents}} de trimestres cerrados",
-        "repeated": "{{documents}} con otra igual en el archivo",
-        "cell": "{{documents}} con datos que faltan o no se entienden"
-      },
-      "left": {
-        "taxId_one": "{{documents}} sin NIF: no se importa",
-        "taxId_other": "{{documents}} sin NIF: no se importan",
-        "foreign_one": "{{documents}}: sigue como nacional",
-        "foreign_other": "{{documents}}: siguen como nacionales",
-        "account": "{{documents}}: en la categoría «{{category}}»",
-        "operation_one": "{{documents}} con un tipo de operación desconocido: no se importa",
-        "operation_other": "{{documents}} con un tipo de operación desconocido: no se importan",
-        "total_one": "{{documents}}: se importa con la suma de sus conceptos",
-        "total_other": "{{documents}}: se importan con la suma de sus conceptos",
-        "locked_one": "{{documents}} de un trimestre cerrado: no se importa",
-        "locked_other": "{{documents}} de trimestres cerrados: no se importan",
-        "repeated_one": "{{documents}} con otra igual en el archivo: no se importa",
-        "repeated_other": "{{documents}} con otra igual en el archivo: no se importan",
-        "cell_one": "{{documents}} con datos incompletos: no se importa",
-        "cell_other": "{{documents}} con datos incompletos: no se importan"
-      },
-      "fixed_one": "{{documents}} corregida",
-      "fixed_other": "{{documents}} corregidas",
-      "fixedExpenses_one": "{{documents}} corregido",
-      "fixedExpenses_other": "{{documents}} corregidos",
-      "fix": "Corregir",
-      "leave": "Dejar como está",
-      "undo": "Deshacer"
-    },
-    "dialog": {
-      "taxId": "NIF que faltan o no son válidos",
-      "foreign": "Tipo de operación",
-      "account": "Categorías",
-      "operation": "Tipo de operación",
-      "total": "Totales que no cuadran",
-      "locked": "Trimestres cerrados",
-      "repeated": "Documentos repetidos",
-      "cell": "Datos que faltan o no se entienden",
-      "save": "Aplicar",
-      "affected": "Ver los documentos",
-      "lockedText": "El {{quarter}} está cerrado. Para importar en él, reábrelo y vuelve a cerrarlo después.",
-      "reopen": "Reabrir {{quarter}}",
-      "row": "{{column}} (fila {{line}})",
-      "noCategory": "Sin categoría",
-      "unchanged": "Cambia algún dato para aplicarlo."
-    },
     "list": {
       "title": "Documentos",
       "all": "Todo",
@@ -6107,16 +6044,15 @@
       "selectAll": "Seleccionar todas las listas",
       "more": "Ver más",
       "empty": "No hay documentos con estos filtros.",
-      "unnamed": "Sin nombre"
+      "unnamed": "Sin nombre",
+      "toReview": "Por revisar ({{count}})"
     },
     "status": {
       "ready": "Lista",
-      "pending": "Por decidir",
+      "pending": "Por revisar",
       "saving": "Guardando",
       "imported": "Importada",
-      "owned": "Ya la tienes",
-      "noTaxId": "Sin NIF",
-      "blocked": "No se importa"
+      "owned": "Ya la tienes"
     },
     "statusExpense": {
       "ready": "Listo",
@@ -6145,8 +6081,8 @@
       "import_one": "Importar la lista",
       "import_other": "Importar las {{count}} listas",
       "visible": "Solo lo que ves ({{count}})",
-      "waiting_one": "Queda {{count}} por decidir",
-      "waiting_other": "Quedan {{count}} por decidir",
+      "waiting_one": "Queda {{count}} por revisar",
+      "waiting_other": "Quedan {{count}} por revisar",
       "saving": "Guardando {{done}} de {{total}}. No cierres la pestaña.",
       "nothing": "No hay nada listo para importar"
     },
@@ -6167,6 +6103,29 @@
       "help": "Se cierran en cuentalibre, que deja de recordártelos y no permite cambiar sus facturas ni gastos. Puedes reabrirlos en Cierre de trimestre.",
       "action_one": "Marcar como presentado",
       "action_other": "Marcar como presentados"
+    },
+    "form": {
+      "back": "Volver a la importación",
+      "title": "Revisa estos datos",
+      "settled": "No queda nada por revisar",
+      "place": "Fila {{line}} de la hoja «{{sheet}}»",
+      "foreign": "Hemos puesto «{{operation}}»: comprueba que es correcto.",
+      "locked": "El {{quarter}} está cerrado. Para importar en él, reábrelo y vuelve a cerrarlo después.",
+      "reopen": "Reabrir {{quarter}}",
+      "addTaxId": "Añadir su NIF",
+      "confirm": "Es correcto",
+      "total": "El total del archivo es {{stated}} y sus conceptos suman {{total}}.",
+      "save": "Guardar",
+      "saveNext": "Guardar y seguir"
+    },
+    "share": {
+      "title": "¿Aplicar lo mismo a {{documents}} más?",
+      "text_one": "Tiene la misma duda en el archivo.",
+      "text_other": "Tienen la misma duda en el archivo.",
+      "operation": "Tipo de operación",
+      "account": "Categoría",
+      "one": "Solo aquí",
+      "all": "Aplicar también"
     }
   }
 }

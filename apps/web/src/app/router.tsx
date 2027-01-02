@@ -118,12 +118,14 @@ import { WithholdingsPage } from "@/features/taxes/withholdings-page";
 import { PaymentsPage } from "@/features/treasury/payments-page";
 import { OLD_PAYMENTS_PATH, TREASURY_PATH } from "@/features/treasury/treasury-model";
 import { ExportPage } from "@/features/transfer/export-page";
+import { ImportDocumentPage } from "@/features/transfer/import-document-page";
 import { ImportPage } from "@/features/transfer/import-page";
 import {
   CATALOG_EXPORT_PATH,
   CATALOG_IMPORT_PATH,
   CATALOG_STOCK_IMPORT_PATH,
   EXPORT_PATH,
+  IMPORT_DOCUMENT_PATH,
   IMPORT_PATH,
 } from "@/features/transfer/transfer-model";
 import { DesignSystemPage } from "@/pages/design-system";
@@ -272,6 +274,7 @@ const settingsRoutes = [
   { path: BILLING_PATH.slice(1), element: <BillingPage /> },
   { path: EXPORT_PATH.slice(1), element: <ExportPage /> },
   { path: IMPORT_PATH.slice(1), element: writable(<ImportPage />) },
+  { path: IMPORT_DOCUMENT_PATH.slice(1), element: writable(<ImportDocumentPage />) },
 ];
 
 const builtPaths = new Set(

@@ -88,6 +88,15 @@ import {
 import { AssetSection, assetDraftError, toAsset, toAssetDraft, type AssetDraft } from "./asset-fields";
 import { PercentInput, ReceiptDrop, parseImputation } from "./form-parts";
 import { NEW_EXPENSE_PATH } from "./expenses-model";
+import {
+  LinesDoubt,
+  ReviewActions,
+  ReviewBackLink,
+  ReviewNotice,
+  reviewFlags,
+  withReviewed,
+  type FormReview,
+} from "@/features/transfer/form-review";
 import { BULK_PATHS, batchOf, problemWarnings, trackSave } from "./bulk-reading";
 import { ReadSummary, ReadingNotice, handedOff, useHandoff, useReading, useSendToForm } from "./reading";
 import {
@@ -270,7 +279,7 @@ function initialState(
     rentalLocation: base?.rentalLocation ?? "spain",
     cadastralRef: base?.cadastralRef ?? "",
     rectifiesId: creditNote && base ? base.id : (base?.rectifiesId ?? ""),
-    lines: base?.lines.map((l) => toLineDraft(l, creditNote)) ?? [emptyLine()],
+    lines: base?.lines.length ? base.lines.map((l) => toLineDraft(l, creditNote)) : [emptyLine()],
     payments: isCopy ? [] : (base?.payments.map((p) => ({ ...p, amount: formatEurosInput(p.amount) })) ?? []),
     privateNotes:
       creditNote && base
@@ -354,7 +363,7 @@ const FLAG_LABELS = {
   },
 } as const;
 
-function PurchaseForm({
+export function PurchaseForm({
   kind,
   existing,
   source,
@@ -362,6 +371,7 @@ function PurchaseForm({
   justSaved,
   presetSupplierId,
   handoffId,
+  review,
 }: {
   kind: PurchaseFormKind;
   existing?: PurchaseInvoice;
@@ -373,13 +383,15 @@ function PurchaseForm({
   justSaved?: PurchaseInvoice;
   /** A file handed over to be read, from the list or the expense form. */
   handoffId: string | null;
+  /** From another app's spreadsheet: saving settles the invoice, which is imported later. */
+  review?: FormReview<PurchaseInvoice>;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const copy = FORM_KINDS[kind];
   const isAssetForm = kind === "asset";
   const [form, setForm] = useState(() => {
-    const initial = initialState(existing ?? source, !existing, creditNote, kind);
+    const initial = initialState(existing ?? source ?? review?.document, !existing && !review, creditNote, kind);
     return presetSupplierId && contactsStore.get("supplier", presetSupplierId)
       ? prefillFromSupplier(initial, presetSupplierId, kind)
       : initial;
@@ -387,18 +399,21 @@ function PurchaseForm({
   // Files picked here are only stored if the form is saved
   useDiscardOnLeave(form.attachments);
   const { t } = useTranslation();
-  const formErrors = useFormErrors<ErrorKey>({
-    supplierId: t("formErrors.fields.supplier"),
-    number: t("formErrors.fields.number"),
-    issuedOn: t("formErrors.fields.issuedOn"),
-    bookedOn: t("formErrors.fields.bookedOn"),
-    imputation: t("formErrors.fields.imputation"),
-    lines: t("formErrors.fields.lines"),
-    asset: t("formErrors.fields.asset"),
-    payments: t("formErrors.fields.payments"),
-    vatImputation: t("formErrors.fields.vatImputation"),
-    customsDocument: t("formErrors.fields.customsDocument"),
-  });
+  const formErrors = useFormErrors<ErrorKey>(
+    {
+      supplierId: t("formErrors.fields.supplier"),
+      number: t("formErrors.fields.number"),
+      issuedOn: t("formErrors.fields.issuedOn"),
+      bookedOn: t("formErrors.fields.bookedOn"),
+      imputation: t("formErrors.fields.imputation"),
+      lines: t("formErrors.fields.lines"),
+      asset: t("formErrors.fields.asset"),
+      payments: t("formErrors.fields.payments"),
+      vatImputation: t("formErrors.fields.vatImputation"),
+      customsDocument: t("formErrors.fields.customsDocument"),
+    },
+    { fromStart: Boolean(review) },
+  );
   const lockedQuarterOf = useLockedQuarter();
   // The booking date decides the quarter, so it's the one a closed quarter locks
   const locked = existing ? lockedQuarterOf(existing.bookedOn) : null;
@@ -407,12 +422,14 @@ function PurchaseForm({
   );
   const [reordering, setReordering] = useState(false);
   const [dueTerm, setDueTerm] = useState<number | null | "custom">(() =>
-    form.dueOn === null ? null : (DUE_TERMS.find((d) => addDays(form.issuedOn, d) === form.dueOn) ?? "custom"),
+    form.dueOn === null
+      ? null
+      : (form.issuedOn && DUE_TERMS.find((d) => addDays(form.issuedOn, d) === form.dueOn)) || "custom",
   );
   // Whether the booking date follows the issue date, until it is changed by hand
   const [bookedFollows, setBookedFollows] = useState(form.bookedOn === form.issuedOn);
   // Prefill from the supplier's last invoice only on a blank form, until the user picks a type
-  const [prefill, setPrefill] = useState(!existing && !source);
+  const [prefill, setPrefill] = useState(!existing && !source && !review);
 
   // "Gestionar los pagos" links straight to the payments section
   const paymentsRef = useRef<HTMLDivElement>(null);
@@ -421,9 +438,11 @@ function PurchaseForm({
   }, [location.hash]);
 
   // Fields a reading with AI flagged, until they are changed
-  const [flags, setFlags] = useState<Partial<Record<InvoiceFlag | "bookedOn" | "operationType", string>>>({});
+  const [flags, setFlags] = useState<
+    Partial<Record<InvoiceFlag | ErrorKey | "operationType" | "operationOn" | "dueOn" | "expenseType", string>>
+  >(() => reviewFlags(review));
   // The total printed on the document read, to compare with the form's
-  const [readTotal, setReadTotal] = useState<Cents | null>(null);
+  const [readTotal, setReadTotal] = useState<Cents | null>(review?.statedTotal ?? null);
   // The supplier read, when it isn't one of the user's yet
   const [readSupplier, setReadSupplier] = useState<ExtractedPurchase["supplier"] | null>(null);
   // The expense type the model proposed, when the supplier had no invoice to go by
@@ -439,8 +458,10 @@ function PurchaseForm({
   };
   const setLine = (lineId: string, changes: Partial<LineDraft>) =>
     setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, ...changes } : l)));
-  const setPayments = (update: (payments: PaymentDraft[]) => PaymentDraft[]) =>
+  const setPayments = (update: (payments: PaymentDraft[]) => PaymentDraft[]) => {
     setForm((f) => ({ ...f, payments: update(f.payments) }));
+    clearFlag("payments");
+  };
 
   const carriesVat = purchaseCarriesVat(form.operationType);
   const parsedLines = form.lines.map(parseLine);
@@ -471,7 +492,7 @@ function PurchaseForm({
         }
       : null;
 
-  const suppliers = useContacts("supplier");
+  const suppliers = withReviewed(useContacts("supplier"), review?.contact);
   const [creatingSupplier, setCreatingSupplier] = useState(false);
   const supplier = suppliers.find((s) => s.id === form.supplierId);
   // New lines take the supplier's default discount
@@ -488,9 +509,11 @@ function PurchaseForm({
     );
   const title = existing
     ? `${copy.editTitle} ${existing.number}`
-    : isCreditNote
-      ? t("purchases.purchaseForm.title.newSupplier")
-      : copy.newTitle;
+    : review
+      ? `${copy.editTitle} ${review.document.number}`
+      : isCreditNote
+        ? t("purchases.purchaseForm.title.newSupplier")
+        : copy.newTitle;
 
   const changeSupplier = (supplierId: string) => {
     setForm((f) => (prefill ? prefillFromSupplier(f, supplierId, kind) : { ...f, supplierId }));
@@ -584,14 +607,14 @@ function PurchaseForm({
 
   function validate(): Errors {
     const next: Errors = {};
-    if (!form.supplierId) next.supplierId = t("purchases.purchaseForm.validate.supplier");
+    if (!form.supplierId) next.supplierId = flags.supplierId ?? t("purchases.purchaseForm.validate.supplier");
     if (!form.number.trim()) next.number = t("purchases.purchaseForm.validate.number");
     else if (
       form.supplierId &&
       form.issuedOn &&
       isDuplicatePurchase(
         { id: existing?.id, supplierId: form.supplierId, number: form.number, issuedOn: form.issuedOn },
-        purchasesStore.all(),
+        [...purchasesStore.all(), ...(review?.others ?? [])],
       )
     )
       next.number = t("purchases.purchaseForm.validate.invoice");
@@ -607,7 +630,7 @@ function PurchaseForm({
       next.vatImputation = t("purchases.purchaseForm.validate.number3");
     if (form.operationType === "import" && totals.vat !== 0 && !form.customsDocument.trim())
       next.customsDocument = t("purchases.purchaseForm.validate.importsVatNumber");
-    next.lines = linesError(form.lines);
+    next.lines = linesError(form.lines) ?? (review?.asksLines ? flags.lines : undefined);
     if (isAssetForm) next.asset = assetError;
     next.payments = paymentsError;
     return next;
@@ -617,7 +640,7 @@ function PurchaseForm({
     if (!formErrors.passes(validate())) return;
 
     const doc: PurchaseInvoice = {
-      id: existing?.id ?? newId(),
+      id: existing?.id ?? review?.document.id ?? newId(),
       supplierId: form.supplierId,
       number: form.number.trim(),
       issuedOn: form.issuedOn,
@@ -648,6 +671,10 @@ function PurchaseForm({
       asset: isAssetForm ? toAsset(form.asset) : undefined,
     };
 
+    if (review) {
+      review.onSave(doc, supplier);
+      return;
+    }
     if (existing) purchasesStore.update(existing.id, doc);
     // Back in the batch, its row waits for the server before leaving it
     else if (batch) void trackSave(doc.attachments, purchasesStore.add(doc));
@@ -666,48 +693,51 @@ function PurchaseForm({
     save();
   };
 
-  const actions = (className?: string) => (
-    <div className={cn("flex gap-2.5", className)}>
-      {!existing ? (
-        <div className="flex flex-1 lg:flex-none">
-          <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
-            {isCreditNote
-              ? t("purchases.purchaseForm.actions.record")
-              : isAssetForm
-                ? t("purchases.purchaseForm.actions.record2")
-                : t("purchases.purchaseForm.actions.recordInvoice")}
+  const actions = (className?: string) =>
+    review ? (
+      <ReviewActions remaining={review.remaining} className={className} />
+    ) : (
+      <div className={cn("flex gap-2.5", className)}>
+        {!existing ? (
+          <div className="flex flex-1 lg:flex-none">
+            <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
+              {isCreditNote
+                ? t("purchases.purchaseForm.actions.record")
+                : isAssetForm
+                  ? t("purchases.purchaseForm.actions.record2")
+                  : t("purchases.purchaseForm.actions.recordInvoice")}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={t("purchases.purchaseForm.actions.methodsRecord")}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "rounded-l-none border-l border-primary-foreground/25 px-2.5",
+                )}
+              >
+                <ChevronDown aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => save("edit")}>
+                  <FilePen aria-hidden="true" />
+                  {t("purchases.purchaseForm.actions.record3")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => save("another")}>
+                  <FilePlus2 aria-hidden="true" />
+                  {isAssetForm
+                    ? t("purchases.purchaseForm.actions.recordAdd")
+                    : t("purchases.purchaseForm.actions.recordAdd2")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ) : (
+          <Button type="submit" className="flex-1 lg:flex-none">
+            {t("common.saveChanges")}
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={t("purchases.purchaseForm.actions.methodsRecord")}
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "rounded-l-none border-l border-primary-foreground/25 px-2.5",
-              )}
-            >
-              <ChevronDown aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => save("edit")}>
-                <FilePen aria-hidden="true" />
-                {t("purchases.purchaseForm.actions.record3")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => save("another")}>
-                <FilePlus2 aria-hidden="true" />
-                {isAssetForm
-                  ? t("purchases.purchaseForm.actions.recordAdd")
-                  : t("purchases.purchaseForm.actions.recordAdd2")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ) : (
-        <Button type="submit" className="flex-1 lg:flex-none">
-          {t("common.saveChanges")}
-        </Button>
-      )}
-    </div>
-  );
+        )}
+      </div>
+    );
 
   const vatLabel = (line: ReturnType<typeof parseLine>) =>
     line ? formatEUR(applyRate(lineBase(line), line.vatRate)) : "—";
@@ -720,7 +750,9 @@ function PurchaseForm({
       <form noValidate onSubmit={submit} className="flex flex-col gap-5 px-5 pt-6 pb-8 lg:gap-6 lg:px-8">
         <PageHeader
           back={
-            batch ? (
+            review ? (
+              <ReviewBackLink />
+            ) : batch ? (
               <BackLink to={BULK_PATHS[batch]} label={t("bulkReading.backToBatch")} />
             ) : (
               <BackLink to={copy.listPath} label={copy.back} />
@@ -740,6 +772,8 @@ function PurchaseForm({
         />
 
         {locked && <LockedNotice period={locked} noun={t("purchases.purchaseForm.thisInvoice")} />}
+
+        {review && <ReviewNotice review={review} date={form.bookedOn} flags={flags} errors={errors} />}
 
         {justSaved && !source && (
           <Notice role="status" tone="success">
@@ -762,13 +796,15 @@ function PurchaseForm({
           disabled={Boolean(locked)}
           className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0 lg:gap-6 disabled:[&_button:disabled]:opacity-60"
         >
-          <ReceiptDrop
-            attachments={form.attachments}
-            onChange={changeAttachments}
-            readLabel={autoRead ? t("purchases.purchaseForm.readWithAi") : undefined}
-            onRead={reading.available ? (a) => void reading.read(a) : undefined}
-            readingId={reading.state.status === "reading" ? reading.state.attachment.id : undefined}
-          />
+          {!review && (
+            <ReceiptDrop
+              attachments={form.attachments}
+              onChange={changeAttachments}
+              readLabel={autoRead ? t("purchases.purchaseForm.readWithAi") : undefined}
+              onRead={reading.available ? (a) => void reading.read(a) : undefined}
+              readingId={reading.state.status === "reading" ? reading.state.attachment.id : undefined}
+            />
+          )}
 
           <ReadingNotice
             state={reading.state}
@@ -820,7 +856,7 @@ function PurchaseForm({
                 warning={flags.supplierId}
                 action={
                   <Button variant="link" onClick={() => setCreatingSupplier(true)}>
-                    {t("purchases.newSupplier")}
+                    {t(review?.newContact && !form.supplierId ? "importReview.form.addTaxId" : "purchases.newSupplier")}
                   </Button>
                 }
               >
@@ -934,6 +970,8 @@ function PurchaseForm({
 
               <Field
                 label={t("purchases.purchaseForm.dueDate")}
+                name="dueOn"
+                warning={flags.dueOn}
                 hint={
                   form.dueOn
                     ? t("purchases.purchaseForm.hint2", { date: formatDate(form.dueOn) })
@@ -978,6 +1016,8 @@ function PurchaseForm({
 
               <Field
                 label={t("purchases.purchaseForm.typeExpense")}
+                name="expenseType"
+                warning={flags.expenseType}
                 help={t("purchases.purchaseForm.accountPlanHelp")}
                 hint={
                   isAssetForm
@@ -1006,6 +1046,7 @@ function PurchaseForm({
                 label={t("purchases.purchaseForm.label")}
                 name="imputation"
                 error={errors.imputation}
+                warning={flags.imputation}
                 help={t("purchases.purchaseForm.invoiceAccountHelp")}
               >
                 {(p) => <PercentInput {...p} value={form.imputation} onChange={(v) => set("imputation", v)} />}
@@ -1083,7 +1124,12 @@ function PurchaseForm({
                 }
                 onReorder={() => setReordering(true)}
               />
-              {errors.lines ? (
+              {review && flags.lines ? (
+                <LinesDoubt
+                  message={flags.lines}
+                  onConfirm={linesError(form.lines) ? undefined : () => clearFlag("lines")}
+                />
+              ) : errors.lines ? (
                 <p role="alert" className="m-0 text-sm text-destructive">
                   {errors.lines}
                 </p>
@@ -1103,7 +1149,7 @@ function PurchaseForm({
 
           <Totals totals={totals} withholding={form.withholding} advanced={advanced} />
 
-          {totalMismatch && (
+          {totalMismatch && !(review && flags.lines) && (
             <Notice tone="warning">
               {t("purchases.purchaseForm.totalDocument", { eUR: formatEUR(readTotal!), eUR2: formatEUR(totals.total) })}
             </Notice>
@@ -1147,7 +1193,7 @@ function PurchaseForm({
                   total={totals.total}
                   pending={pending}
                   status={paymentStatus(totals.total, paymentAmounts)}
-                  error={errors.payments}
+                  error={errors.payments ?? flags.payments}
                   overpaid={Boolean(errors.payments) && !incompletePayment}
                   issuedOn={form.issuedOn}
                   onChange={setPayments}
@@ -1172,9 +1218,18 @@ function PurchaseForm({
             </div>
           </Section>
 
-          <Section title={t("purchases.purchaseForm.titleText")} index={6} defaultOpen={hasAdvancedOptions(form)}>
+          <Section
+            title={t("purchases.purchaseForm.titleText")}
+            index={6}
+            defaultOpen={hasAdvancedOptions(form) || Boolean(flags.operationOn || flags.operationType)}
+          >
             <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-3">
-              <Field label={t("purchases.purchaseForm.dateOperation")} hint={t("purchases.purchaseForm.dateHint")}>
+              <Field
+                label={t("purchases.purchaseForm.dateOperation")}
+                name="operationOn"
+                warning={flags.operationOn}
+                hint={t("purchases.purchaseForm.dateHint")}
+              >
                 {(p) => (
                   <Input
                     {...p}
@@ -1218,6 +1273,7 @@ function PurchaseForm({
                 label={t("purchases.purchaseForm.vat")}
                 name="vatImputation"
                 error={errors.vatImputation}
+                warning={flags.vatImputation}
                 hint={t("purchases.purchaseForm.hint3")}
                 help={t("purchases.purchaseForm.vatHelp2")}
               >
@@ -1301,11 +1357,15 @@ function PurchaseForm({
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}
-          initial={readSupplier && !form.supplierId ? contactFromDraft(readSupplier) : undefined}
+          initial={
+            form.supplierId
+              ? undefined
+              : (review?.newContact ?? (readSupplier ? contactFromDraft(readSupplier) : undefined))
+          }
           onOpenChange={setCreatingSupplier}
           onCreated={(c) => {
             setForm((f) =>
-              existing ? { ...f, supplierId: c.id } : withSupplierDefaults({ ...f, supplierId: c.id }, c),
+              existing || review ? { ...f, supplierId: c.id } : withSupplierDefaults({ ...f, supplierId: c.id }, c),
             );
             clearFlag("supplierId");
           }}

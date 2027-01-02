@@ -42,9 +42,9 @@ Todo se descarga en Excel o en CSV. El Excel se abre en Excel, LibreOffice Calc,
 Si llevabas tus cuentas en otro programa, trae el Excel o CSV que exporta, tal cual, en **Configuración › Importaciones**. Puede tener varias hojas: cuentalibre lee las facturas emitidas, las recibidas y los gastos, con sus clientes y proveedores.
 
 1. Sube el archivo. La IA reconoce qué es cada hoja y cada columna; solo ve las cabeceras y unas filas con los datos personales ocultos.
-2. Resuelve las **decisiones**: facturas sin NIF, proveedores extranjeros que figuran como nacionales, totales que no cuadran… En cada una puedes **Corregir** o **Dejar como está**, y **Deshacer** hasta que importes esas facturas.
-3. Repasa los **documentos**, por tipo y por trimestre, y desmarca los que no quieras. Los que ya están en cuentalibre salen como **Ya la tienes** y no se repiten. En **Cómo hemos leído tu archivo** ves en qué se ha convertido cada columna.
-4. Pulsa el botón de importar, siempre a la vista al final de la pantalla. Lo que esté por decidir se queda esperando. Un archivo de cientos de documentos tarda unos minutos: puedes ir a otras pantallas, pero no cierres la pestaña hasta que termine.
+2. Repasa los **documentos**, por tipo y por trimestre, y desmarca los que no quieras. Los que ya están en cuentalibre salen como **Ya la tienes** y no se repiten. En **Cómo hemos leído tu archivo** ves en qué se ha convertido cada columna.
+3. Los que tienen algo en duda van primero, **Por revisar**, con el motivo: falta el NIF, el proveedor es extranjero y figura como nacional, el total no cuadra… Pulsa uno para abrirlo en su formulario, con sus datos puestos y lo que hay que mirar en rojo. Corrígelo o déjalo como está y pulsa **Guardar y seguir** para pasar al siguiente. Si otros tienen la misma duda, puedes aplicarles lo mismo. Hasta que los importes, puedes volver a abrirlos y cambiarlos.
+4. Pulsa el botón de importar, siempre a la vista al final de la pantalla. Lo que esté por revisar se queda esperando. Un archivo de cientos de documentos tarda unos minutos: puedes ir a otras pantallas, pero no cierres la pestaña hasta que termine.
 5. Al acabar, **Comprueba los trimestres** compara los ingresos y gastos del archivo con los de cuentalibre. Si ya presentaste los impuestos de esos trimestres, pulsa **Marcar como presentados** para que no te los recuerde.
 
 Puedes dejar la revisión a medias: se guarda en ese navegador, no en tu cuenta, y sigue ahí al volver o recargar. Se borra al pulsar **Cambiar archivo** o al cerrar sesión.

@@ -11,10 +11,11 @@ type FormErrors<K extends string> = Partial<Record<K, string | undefined>>;
  *
  * `labels` names each field for the summary, in the form's order; each key must match the `data-field` (or `Field`'s
  * `name`) around its field. `within` narrows where the first error is looked for, such as to an open dialog.
+ * With `fromStart`, a form that opens to be corrected shows every error at once, without waiting for a save.
  */
-export function useFormErrors<K extends string>(labels: Record<K, string>, { within = "" } = {}) {
+export function useFormErrors<K extends string>(labels: Record<K, string>, { within = "", fromStart = false } = {}) {
   const { t } = useTranslation();
-  const [flagged, setFlagged] = useState<K[]>([]);
+  const [flagged, setFlagged] = useState<K[]>(() => (fromStart ? (Object.keys(labels) as K[]) : []));
   const [summary, setSummary] = useState(false);
   return {
     /** The flagged fields' errors as the form stands. `validate` is the save's check, run only once a save failed. */

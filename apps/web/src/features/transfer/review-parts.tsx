@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, ChevronDown, CircleCheck, Loader2 } from "lucide-react";
+import { Link } from "react-router";
+import { ArrowRight, ChevronDown, Loader2 } from "lucide-react";
 import {
   isReadableSheet,
   parsePeriod,
@@ -25,97 +26,13 @@ import { formatDate } from "@/lib/format";
 import {
   REVIEW_KINDS,
   documentName,
-  type Decision,
   type DocumentStatus,
   type QuarterCheck,
   type ReviewDocument,
-  type Settled,
 } from "./import-review";
-import { defaultTypeOf, typeGroupsOf } from "./review-decision-dialog";
+import { importDocumentPath } from "./transfer-model";
 
 /* The blocks of the review of another app's spreadsheet, from top to bottom. */
-
-export function DecisionList({
-  decisions,
-  settled,
-  canUndo,
-  onFix,
-  onLeave,
-  onUndo,
-}: {
-  decisions: Decision[];
-  settled: Settled[];
-  canUndo: (decision: Settled) => boolean;
-  onFix: (decision: Decision) => void;
-  onLeave: (decision: Decision) => void;
-  onUndo: (id: string) => void;
-}) {
-  const { t } = useTranslation();
-  const documentsOf = (kind: ImportKind, count: number) => t(`importReview.documents.${kind}`, { count });
-
-  const question = ({ code, kind, documents }: Decision) => {
-    const count = documents.length;
-    const values = { documents: documentsOf(kind, count), count };
-    if (code === "foreign")
-      return t(`importReview.decisions.open.foreign.${kind === "sales" ? "sales" : "purchases"}`, values);
-    return t(`importReview.decisions.open.${code}`, values);
-  };
-  const answer = ({ code, kind, how, documents }: Settled) => {
-    const count = documents.length;
-    const values = { documents: documentsOf(kind, count), count };
-    if (how === "fixed") return t(`importReview.decisions.${kind === "expenses" ? "fixedExpenses" : "fixed"}`, values);
-    const type = typeGroupsOf(kind)
-      .flatMap((g) => g.options)
-      .find((o) => o.value === defaultTypeOf(kind));
-    return t(`importReview.decisions.left.${code}`, { ...values, category: type?.label ?? "" });
-  };
-
-  return (
-    <Section
-      id="import-decisions"
-      title={
-        decisions.length
-          ? t("importReview.decisions.title", { count: decisions.length })
-          : t("importReview.decisions.settledTitle")
-      }
-      bodyClassName="gap-0 py-0"
-    >
-      <ul className="m-0 flex list-none flex-col p-0">
-        {decisions.map((decision) => (
-          <DecisionRow key={decision.id} text={question(decision)}>
-            <Button variant="secondary" size="sm" onClick={() => onLeave(decision)}>
-              {t("importReview.decisions.leave")}
-            </Button>
-            <Button size="sm" onClick={() => onFix(decision)}>
-              {t("importReview.decisions.fix")}
-            </Button>
-          </DecisionRow>
-        ))}
-        {settled.map((decision) => (
-          <DecisionRow key={decision.id} text={answer(decision)} settled>
-            {canUndo(decision) && (
-              <Button variant="link" onClick={() => onUndo(decision.id)}>
-                {t("importReview.decisions.undo")}
-              </Button>
-            )}
-          </DecisionRow>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
-function DecisionRow({ text, settled, children }: { text: string; settled?: boolean; children: ReactNode }) {
-  return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-divider py-3 [&+&]:border-t">
-      <span className={cn("flex min-w-0 flex-[1_1_18rem] gap-2", settled && "text-muted-foreground")}>
-        {settled && <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={2} aria-hidden="true" />}
-        {text}
-      </span>
-      <span className="flex gap-2">{children}</span>
-    </li>
-  );
-}
 
 const STATUS_TONES: Record<DocumentStatus, BadgeProps["tone"]> = {
   ready: "success",
@@ -123,8 +40,6 @@ const STATUS_TONES: Record<DocumentStatus, BadgeProps["tone"]> = {
   saving: "neutral",
   imported: "primary",
   owned: "neutral",
-  noTaxId: "danger",
-  blocked: "danger",
 };
 
 /** Rows shown at first, and added each time more are asked for. */
@@ -146,8 +61,12 @@ export function DocumentList({
   const { periodLabel } = useDateLabels();
   const [kind, setKind] = useState<ImportKind | "all">("all");
   const [quarter, setQuarter] = useState("all");
+  const [toReview, setToReview] = useState(false);
   const [shown, setShown] = useState(PAGE);
 
+  const pending = documents.filter((d) => d.status === "pending").length;
+  // Once none is left, the filter goes with its button
+  const onlyPending = toReview && pending > 0;
   const matches = (d: ReviewDocument, k: typeof kind, q: string) =>
     (k === "all" || d.kind === k) && (q === "all" || (d.period !== null && periodKey(d.period) === q));
   const filter = (k: typeof kind, q: string) => {
@@ -156,7 +75,10 @@ export function DocumentList({
     setShown(PAGE);
     onFilter(k === "all" && q === "all" ? null : documents.filter((d) => matches(d, k, q)));
   };
-  const visible = documents.filter((d) => matches(d, kind, quarter));
+  // Those to review go first
+  const visible = documents
+    .filter((d) => matches(d, kind, quarter) && (!onlyPending || d.status === "pending"))
+    .sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
   const ready = visible.filter((d) => d.status === "ready");
   const kinds = REVIEW_KINDS.filter((k) => documents.some((d) => d.kind === k));
   const quarters = [...new Set(documents.flatMap((d) => (d.period ? [periodKey(d.period)] : [])))].sort().reverse();
@@ -192,6 +114,11 @@ export function DocumentList({
               },
             ]}
           />
+        )}
+        {pending > 0 && (
+          <Button variant="chip" aria-pressed={onlyPending} onClick={() => setToReview(!onlyPending)}>
+            {t("importReview.list.toReview", { count: pending })}
+          </Button>
         )}
         {ready.length > 0 && (
           <label className="flex cursor-pointer items-center gap-2.5 text-sm sm:ml-auto">
@@ -238,40 +165,61 @@ function DocumentRow({
   onCheck: (check: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const { kind, item, status } = document;
+  const { periodLabel } = useDateLabels();
+  const { key, kind, item, status, doubts, period } = document;
   const name = documentName(document) || t("importReview.list.unnamed");
   const label =
-    kind === "expenses" && (status === "ready" || status === "imported" || status === "owned")
+    kind === "expenses" && status !== "pending" && status !== "saving"
       ? t(`importReview.statusExpense.${status}`)
       : t(`importReview.status.${status}`);
+  const opens = status === "pending" || status === "ready";
+  const locked = status === "pending" && doubts.some((d) => d.code === "locked");
   return (
-    <li className="border-divider [&+&]:border-t">
-      <label
-        className={cn(
-          "grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5",
-          "lg:grid-cols-[18px_minmax(0,1fr)_minmax(0,10rem)_6rem_5.5rem_7rem_6.5rem]",
-          status === "ready" && "cursor-pointer hover:bg-muted",
-        )}
-      >
-        <Checkbox
-          aria-label={t("importReview.list.select", { name: [name, item.number].filter(Boolean).join(", ") })}
-          checked={checked}
-          disabled={status !== "ready"}
-          onChange={(e) => onCheck(e.target.checked)}
-          className="disabled:cursor-default disabled:opacity-40"
-        />
+    <li
+      className={cn(
+        "relative grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-divider px-4 py-2.5 [&+&]:border-t",
+        "lg:grid-cols-[18px_minmax(0,1fr)_minmax(0,10rem)_6rem_5.5rem_7rem_6.5rem]",
+        opens && "hover:bg-muted",
+      )}
+    >
+      <Checkbox
+        aria-label={t("importReview.list.select", { name: [name, item.number].filter(Boolean).join(", ") })}
+        checked={checked}
+        disabled={status !== "ready"}
+        onChange={(e) => onCheck(e.target.checked)}
+        // Over the link, which takes the whole row, with room around it to tap
+        className="relative z-1 before:absolute before:-inset-3 disabled:cursor-default disabled:opacity-40"
+      />
+      {opens ? (
+        <Link
+          to={importDocumentPath(key)}
+          className="truncate font-medium text-foreground no-underline after:absolute after:inset-0"
+        >
+          {name}
+        </Link>
+      ) : (
         <span className="truncate font-medium">{name}</span>
-        {/* Phones put the amount beside the name, and the rest on a second line */}
-        <span className="text-right amount lg:order-5">{formatEUR(item.total)}</span>
-        <span className="col-start-2 flex min-w-0 gap-x-3 text-sm text-muted-foreground lg:contents lg:text-base">
-          <span className="min-w-0 truncate tabular-nums max-lg:empty:hidden lg:order-2">{item.number}</span>
-          <span className="shrink-0 whitespace-nowrap lg:order-3">{item.date && formatDate(item.date)}</span>
-          <span className="shrink-0 text-sm max-lg:hidden lg:order-4">{t(`importReview.kinds.${kind}`)}</span>
+      )}
+      {/* Phones put the amount beside the name, and the rest on a second line */}
+      <span className="text-right amount lg:order-5">{formatEUR(item.total)}</span>
+      <span className="col-start-2 flex min-w-0 gap-x-3 text-sm text-muted-foreground lg:contents lg:text-base">
+        <span className="min-w-0 truncate tabular-nums max-lg:empty:hidden lg:order-2">{item.number}</span>
+        <span className="shrink-0 whitespace-nowrap lg:order-3">{item.date && formatDate(item.date)}</span>
+        <span className="shrink-0 text-sm max-lg:hidden lg:order-4">{t(`importReview.kinds.${kind}`)}</span>
+      </span>
+      <span className="justify-self-end lg:order-6">
+        <Badge tone={STATUS_TONES[status]}>{label}</Badge>
+      </span>
+      {status === "pending" && (
+        <span className="col-start-2 -col-end-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-destructive lg:order-7">
+          {doubts.map((d) => d.message).join(" ")}
+          {locked && period && (
+            <Button variant="link" className="relative z-1" onClick={() => void closingStore.reopen(period)}>
+              {t("importReview.form.reopen", { quarter: periodLabel(period) })}
+            </Button>
+          )}
         </span>
-        <span className="justify-self-end lg:order-6">
-          <Badge tone={STATUS_TONES[status]}>{label}</Badge>
-        </span>
-      </label>
+      )}
     </li>
   );
 }
