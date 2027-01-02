@@ -45,6 +45,17 @@ describe("readDocuments", () => {
     ]);
   });
 
+  it("leaves out the row of totals when its label is in the column of numbers or dates", () => {
+    const columns = { "Número recibo": 0, Fecha: 1, Concepto: 2, Importe: 3 };
+    const given: SheetStructure = { sheet: 0, kind: "expenses", headerRow: 0, columns, rowKinds: null };
+    const concepts = (total: string[]) => {
+      const rows = [["Núm. reg.", "Fecha", "Concepto", "Importe"], ["1", "30/01/2026", "Total", "88,56"], total];
+      return readDocuments([{ name: "Gastos", rows }], [given]).expenses.map((d) => d.rows[0]!.cells["Concepto"]);
+    };
+    expect(concepts(["TOTAL", "", "", "974,16"])).toEqual(["Total"]);
+    expect(concepts(["", "Total:", "", "974,16"])).toEqual(["Total"]);
+  });
+
   it("joins the rows of an invoice, and tells apart invoices of other contacts with its number", () => {
     const purchases = structure({
       kind: "purchases",

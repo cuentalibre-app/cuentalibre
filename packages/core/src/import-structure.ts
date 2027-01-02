@@ -213,10 +213,16 @@ function contactDirectory(sheets: SpreadsheetSheet[], structures: SheetStructure
     (taxId ? byKey.get(`id:${normalizeTaxId(taxId)}`) : byKey.get(`name:${normalizeHeader(name)}`)) ?? null;
 }
 
-/** A row that only adds up others: no number or date, and "Total" or the sum of the amounts above it. */
+const isTotalLabel = (text: string) => /^(sub)?total(es)?( general)?\s*:?$/.test(normalizeHeader(text));
+
+/**
+ * A row that only adds up others: no number or date, and "Total" or the sum of the amounts above it.
+ * The label is in the first column, which may be the one of numbers or dates.
+ */
 function isSummaryRow(cells: Record<string, string>, row: string[], amount: number | null, sum: number, count: number) {
-  if (cells["Número"] || cells["Número recibo"] || cells["Fecha factura"] || cells["Fecha"]) return false;
-  if (row.some((c) => /^(sub)?total(es)?( general)?\s*:?$/.test(normalizeHeader(c)))) return true;
+  const own = ["Número", "Número recibo", "Fecha factura", "Fecha"].map((column) => cells[column]);
+  if (own.some((text) => text && !isTotalLabel(text))) return false;
+  if (row.some(isTotalLabel)) return true;
   return count > 1 && amount !== null && Math.abs(amount - sum) < 0.015;
 }
 
