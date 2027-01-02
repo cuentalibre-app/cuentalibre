@@ -5778,17 +5778,6 @@
       }
     },
     "import": {
-      "importKinds": {
-        "salesListLabel": "facturas emitidas",
-        "salesNoun": "factura",
-        "salesNoun2": "facturas",
-        "purchasesListLabel": "facturas recibidas",
-        "expensesListLabel": "gastos",
-        "expensesNoun": "gasto"
-      },
-      "paymentMethodFor": {
-        "methodPayment": "No hay ningún método de pago llamado «{{value}}»: se usa el predeterminado."
-      },
       "taxId": "Falta el NIF del {{label}} «{{name}}».",
       "taxId2": "El NIF {{taxId}} del {{label}} «{{name}}» no es válido.",
       "at": {
@@ -5803,7 +5792,6 @@
         "withholding": "Retención no válida en la {{at}}: «{{whText}}».",
         "startService": "Inicio de servicio no válido en la {{at}}.",
         "service": "Fin de servicio no válido en la {{at}}.",
-        "baseTotalFile": "En la {{at}} la base total del archivo ({{stated}}) no cuadra con la calculada ({{centsToEuros}}).",
         "concept": "No tiene ningún concepto.",
         "conceptsWithholdings": "Los conceptos tienen retenciones distintas; usa la misma en toda la factura."
       },
@@ -5823,7 +5811,6 @@
         "typeOperation": "Tipo de operación desconocido: «{{at}}».",
         "typeIncome": "Tipo de ingreso desconocido: «{{at}}».",
         "clientTaxId": "Falta el cliente: indica su NIF o su nombre.",
-        "invoice": "No se encuentra la factura {{rectifiesNumber}} que rectifica.",
         "invoice2": "Ya existe la factura {{number}} en {{year}}.",
         "invoiceFile": "La factura {{number}} está repetida en el archivo.",
         "amountCollection": "Importe de cobro no válido: «{{amountText}}».",
@@ -5856,48 +5843,12 @@
         "dateCollection": "Fecha de cobro",
         "datePayment": "Fecha de pago"
       },
-      "previewImport": {
-        "file": "El archivo está vacío.",
-        "template": "Faltan columnas: {{join}}. Descarga la plantilla de {{lowerCase}} para ver el formato.",
-        "file2": "El archivo no tiene filas debajo de la cabecera."
-      },
       "kindField": {
         "typeDetailsImport": "Elige el tipo de datos a importar"
       },
       "importPage": {
         "imports": "Importaciones",
-        "description": "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Si el código de un producto ya existe, se actualiza.",
-        "description2": "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número."
-      },
-      "read": {
-        "fileImport": "Elige primero el archivo que quieres importar.",
-        "readFile": "No se ha podido leer el archivo."
-      },
-      "documentImport": {
-        "message": "Se ha importado 1 {{value}}",
-        "message2": "Se han importado {{value}} {{value2}}",
-        "view": "Ver {{listLabel}}",
-        "downloadSample": "Descargar Excel de ejemplo",
-        "action": "Leyendo…",
-        "newContacts_one": " y {{count}} contacto nuevo",
-        "newContacts_other": " y {{count}} contactos nuevos"
-      },
-      "preview": {
-        "importFile": "No se puede importar el archivo",
-        "viewImport": "Vista previa de la importación",
-        "view": "Vista previa",
-        "import": "<span>{{length}}</span> {{value}} para importar · <span2>{{eUR}}</span2>",
-        "message": "Fila",
-        "number": "Número",
-        "badge": "Correcta",
-        "import2": "Importar {{length}} {{value}}",
-        "errorsFile": "Corrige los errores en el archivo y vuelve a subirlo.",
-        "errors_one": "{{count}} con errores no se importará",
-        "errors_other": "{{count}} con errores no se importarán",
-        "newClients_one": "Se creará {{count}} cliente nuevo",
-        "newClients_other": "Se crearán {{count}} clientes nuevos",
-        "newSuppliers_one": "Se creará {{count}} proveedor nuevo",
-        "newSuppliers_other": "Se crearán {{count}} proveedores nuevos"
+        "description": "Sube un Excel o CSV con las columnas de la plantilla y revisa lo que se va a importar antes de confirmarlo. Si el código de un producto ya existe, se actualiza."
       },
       "action": "Importar",
       "productsWithoutStock": "Productos sin stock",
@@ -6012,12 +5963,7 @@
     }
   },
   "importReview": {
-    "mode": {
-      "label": "Cómo importar",
-      "otherApp": "Desde otro programa",
-      "template": "Con plantilla"
-    },
-    "help": "Sube el Excel o CSV tal como lo exporta tu programa anterior. La IA solo ve las cabeceras y unas filas con los datos personales ocultos, para saber qué es cada hoja y columna; las filas y los importes los lee cuentalibre. No se registra nada hasta que lo confirmas; mientras tanto, la revisión se guarda en este navegador.",
+    "help": "Sube el Excel o CSV de tu programa anterior y revísalo antes de importar. La IA solo ve las cabeceras y unas filas con los datos personales ocultos.",
     "drop": {
       "prompt": "Arrastra aquí el Excel de tu programa anterior o ",
       "pick": "Elige el Excel de tu programa anterior"
@@ -6113,7 +6059,6 @@
     "form": {
       "back": "Volver a la importación",
       "title": "Hay datos por revisar",
-      "foreign": "Hemos puesto «{{operation}}»: comprueba que es correcto.",
       "reopen": "Reabrir {{quarter}}",
       "addTaxId": "Añadir su NIF",
       "confirm": "Es correcto",

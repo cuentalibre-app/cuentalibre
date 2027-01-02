@@ -662,7 +662,7 @@ Dirección: /configuracion/exportaciones
 Dirección: /configuracion/importaciones
 
 - Botones de arriba: «Volver a configuración».
-- «Desde otro programa», «Con plantilla», «Crear cuenta», «haz clic para buscarlo».
+- «Crear cuenta», «haz clic para buscarlo».
 
 ## API y agentes
 

@@ -13,7 +13,7 @@ const structure = createRoute({
   description:
     "Send each sheet's header and a few of its rows (at most 24), with personal data masked, never the whole file. " +
     "An AI model answers what each sheet holds, where its header is, which column holds each column of the web " +
-    "app's import templates and, when rows are of several kinds (an invoice, its lines, its payments), which values " +
+    "app's import and, when rows are of several kinds (an invoice, its lines, its payments), which values " +
     "tell them apart. Nothing is saved: the client reads the rows with it. A call counts as one document towards " +
     "the monthly AI limit, if the server has one; the same sample sent again doesn't, nor do calls that fail.",
   middleware: [requireOrganization, requireWritable] as const,

@@ -101,10 +101,7 @@ function formReview(
       .map((d) => ({
         field: doubtField(d),
         label: fieldLabel(kind, doubtField(d)),
-        message:
-          d.code === "foreign"
-            ? `${d.message} ${t("importReview.form.foreign", { operation: operationLabel(kind, document) })}`
-            : d.message,
+        message: d.message,
       })),
     lineDoubts: lineDoubts(reviewed),
     asksLines: doubts.some((d) => d.code === "cell" && doubtField(d) === "lines"),

@@ -3,7 +3,6 @@ import {
   excelSerialToIso,
   isoToExcelSerial,
   formatSpanishDate,
-  groupRows,
   parseAmount,
   parseDate,
   parsePercent,
@@ -102,16 +101,5 @@ describe("rates from percentages", () => {
     expect(withholdingFromPercent(0)).toBe("none");
     expect(withholdingFromPercent(21)).toBe("legacyProfessional2014");
     expect(withholdingFromPercent(16)).toBeNull();
-  });
-});
-
-describe("groupRows", () => {
-  it("starts a document on each new key and appends rows with the same or an empty key", () => {
-    const rows = ["A", "A", "", "B", "", "C"];
-    expect(groupRows(rows, (r) => r)).toEqual([["A", "A", ""], ["B", ""], ["C"]]);
-  });
-
-  it("drops leading rows without a key", () => {
-    expect(groupRows(["", "A"], (r) => r)).toEqual([["A"]]);
   });
 });

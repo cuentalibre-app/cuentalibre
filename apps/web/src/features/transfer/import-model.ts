@@ -1,16 +1,13 @@
 import { t } from "@/i18n";
 import {
-  IMPORT_COLUMNS,
   SPAIN,
   newId,
   WITHHOLDING_RATES,
   cents,
-  centsToEuros,
   contactTaxIdProblem,
   countryOf,
   defaultIncomeAccount,
   eurosToCents,
-  groupRows,
   invoiceTotals,
   isDuplicateExpense,
   isDuplicatePurchase,
@@ -52,13 +49,12 @@ import type {
   SalesLine,
 } from "@cuentalibre/contracts";
 import { contactsStore } from "@/features/contacts/contacts-store";
-import { EXPENSES_PATH, expenseIdentity } from "@/features/purchases/expenses-model";
+import { expenseIdentity } from "@/features/purchases/expenses-model";
 import { expensesStore } from "@/features/purchases/expenses-store";
-import { EXPENSE_TYPE_GROUPS, PURCHASES_PATH, PURCHASE_OPERATION_TYPES } from "@/features/purchases/purchases-model";
+import { EXPENSE_TYPE_GROUPS, PURCHASE_OPERATION_TYPES } from "@/features/purchases/purchases-model";
 import { purchasesStore } from "@/features/purchases/purchases-store";
 import {
   INCOME_TYPE_GROUPS,
-  KINDS,
   OPERATION_TYPES,
   documentTotals,
   invoiceSeriesList,
@@ -67,136 +63,17 @@ import {
 import { salesStore } from "@/features/sales/sales-store";
 import { METHOD_TYPES, defaultPaymentMethodId } from "@/features/settings/settings-model";
 import { settingsStore } from "@/features/settings/settings-store";
-import type { Cell } from "@/lib/xlsx";
 import { formatEUR } from "@cuentalibre/ui/lib/format";
 
 /*
- * Importing issued invoices, received invoices and expenses from a spreadsheet
- * with a fixed set of columns, so an exported file (or the sample filled in by
- * hand) comes back in as-is. Invoices take one row per concept: consecutive rows
- * with the same number belong to the same invoice.
+ * Importing issued invoices, received invoices and expenses from the spreadsheet of
+ * another app, already rewritten into the columns of IMPORT_COLUMNS (@cuentalibre/core).
  */
-
-const SAMPLE_CONTACT = [
-  "B00000000",
-  "Nombre de empresa de ejemplo",
-  "Calle de ejemplo",
-  "08080",
-  "Barcelona",
-  "Barcelona",
-  "España",
-  "933333333",
-  "",
-  "email@ejemplo.com",
-];
-
-export interface ImportKindConfig {
-  label: string;
-  /** Value of ?tipo= that preselects it. */
-  param: string;
-  columns: string[];
-  /** Columns a file must have to be read as this kind. */
-  required: string[];
-  sample: Cell[][];
-  sampleName: string;
-  listPath: string;
-  listLabel: string;
-  noun: [singular: string, plural: string];
-}
-
-export const IMPORT_KINDS: Record<ImportKind, ImportKindConfig> = {
-  sales: {
-    get label() {
-      return t("navigation.labels.issuedInvoices");
-    },
-    param: "emitidas",
-    columns: IMPORT_COLUMNS.sales,
-    required: ["Número", "Fecha factura", "Concepto - Base imponible unitaria"],
-    sample: [
-      // prettier-ignore
-      ["Facturas normales", "F-2026-0001", "2026-1T", "", "15/01/2026", "14/02/2026", "Cobrada", "705", "Anotaciones solo visibles por ti", "Texto impreso en la factura", "", "Nacional", "01/01/2026", "31/01/2026", "Diseño web", "Maquetación de la página de inicio", "1250", "2", "10", "2250", "21", "472,5", "", "", "15", "337,5", ...SAMPLE_CONTACT, "20/01/2026", "2385", "Ingreso/Transferencia", "Ingreso/Transferencia", ""],
-      // prettier-ignore
-      ["Facturas normales", "F-2026-0001", "", "", "", "", "", "", "", "", "", "", "", "", "Hosting anual", "", "100", "1", "0", "100", "21", "21", "", "", "15", "15", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""],
-    ],
-    sampleName: "plantilla-facturas-emitidas",
-    listPath: KINDS.invoice.path,
-    get listLabel() {
-      return t("transfer.import.importKinds.salesListLabel");
-    },
-    get noun(): [string, string] {
-      return [t("transfer.import.importKinds.salesNoun"), t("transfer.import.importKinds.salesNoun2")];
-    },
-  },
-  purchases: {
-    get label() {
-      return t("navigation.labels.receivedInvoices");
-    },
-    param: "recibidas",
-    columns: IMPORT_COLUMNS.purchases,
-    required: ["Número", "Fecha factura", "Concepto - Base imponible unitaria"],
-    sample: [
-      // prettier-ignore
-      ["FR-2026-0001", "2026-1T", "10/01/2026", "09/02/2026", "Pagada", "6294", "100", "", "", "Portátil de trabajo", "", "", "Nacional", "", "", "Ratón inalámbrico", "", "45", "2", "0", "90", "21", "18,9", "", "", "", "", ...SAMPLE_CONTACT, "12/01/2026", "108,9", "Tarjeta", "Tarjeta", ""],
-    ],
-    sampleName: "plantilla-facturas-recibidas",
-    listPath: PURCHASES_PATH,
-    get listLabel() {
-      return t("transfer.import.importKinds.purchasesListLabel");
-    },
-    get noun(): [string, string] {
-      return [t("transfer.import.importKinds.salesNoun"), t("transfer.import.importKinds.salesNoun2")];
-    },
-  },
-  expenses: {
-    get label() {
-      return t("navigation.labels.expenses");
-    },
-    param: "gastos",
-    columns: IMPORT_COLUMNS.expenses,
-    required: ["Fecha", "Importe", "Concepto"],
-    sample: [
-      // prettier-ignore
-      ["123456", "2026-1T", "17/01/2026", "12,50", "100", "626", "Comisión de mantenimiento de la cuenta", "", "A28000115", "Banco de ejemplo S.A.", "", "", "", "", "España", "", "", "", "Cuenta principal", "Recibo bancario", ""],
-    ],
-    sampleName: "plantilla-gastos",
-    listPath: EXPENSES_PATH,
-    get listLabel() {
-      return t("transfer.import.importKinds.expensesListLabel");
-    },
-    get noun(): [string, string] {
-      return [t("transfer.import.importKinds.expensesNoun"), t("transfer.import.importKinds.expensesListLabel")];
-    },
-  },
-};
 
 const norm = normalizeHeader;
 
 type Cells = Record<string, string>;
 const get = (cells: Cells, column: string) => (cells[column] ?? "").trim();
-
-/** Looks cells up by column name in the rows of a file with the template's columns. */
-function columnGetter(header: string[]) {
-  const index = new Map(header.map((h, i) => [norm(h), i] as const));
-  // Some expense files call the phone column "Cliente - Teléfono"; accept either spelling
-  const aliases: Record<string, string[]> = {
-    [norm("Cliente - Teléfono")]: [norm("Proveedor - Teléfono"), norm("Proveedor - Telf")],
-  };
-  const find = (column: string) => {
-    const key = norm(column);
-    if (index.has(key)) return index.get(key)!;
-    return (aliases[key] ?? []).map((a) => index.get(a)).find((i) => i !== undefined);
-  };
-  return {
-    cells: (kind: ImportKind, row: string[]): Cells =>
-      Object.fromEntries(
-        IMPORT_COLUMNS[kind].flatMap((column) => {
-          const i = find(column);
-          return i === undefined ? [] : [[column, row[i] ?? ""]];
-        }),
-      ),
-    has: (column: string) => find(column) !== undefined,
-  };
-}
 
 /**
  * What is wrong with a document. `cell`: a cell is missing or can't be read. `owned`: it is already in
@@ -209,7 +86,7 @@ export type ImportIssueCode =
 export interface ImportIssue {
   code: ImportIssueCode;
   message: string;
-  /** The cells that would fix it, by the document's row (from 0) and template column. */
+  /** The cells that would fix it, by the document's row (from 0) and import column. */
   cells: { row: number; column: string }[];
 }
 
@@ -233,8 +110,6 @@ class Issues {
 export interface ImportItem {
   /** The ID it is imported with. */
   id: string;
-  /** Spreadsheet row numbers (1 is the header). */
-  rows: number[];
   number: string;
   date: string;
   contactName: string;
@@ -245,7 +120,6 @@ export interface ImportItem {
   base: Cents;
   issues: ImportIssue[];
   errors: string[];
-  warnings: string[];
   /** Adds the document to its store. Settles once the server has answered. */
   commit: () => Promise<void>;
   /** What it would save, with what couldn't be read left blank or at its default. */
@@ -263,29 +137,20 @@ export interface SavedDocument {
 export interface ImportPreview {
   kind: ImportKind;
   items: ImportItem[];
-  /** Problems with the file itself (missing columns…). */
-  fileErrors: string[];
   /** Contacts the file will create when imported. */
   newContacts: Contact[];
 }
 
 export interface ImportContext {
   isLocked: (isoDate: string) => Period | null;
-  /**
-   * For another app's file, reviewed before importing it: the documents already imported from it. It
-   * may say less than our template, so what it leaves out is asked rather than taken for granted.
-   */
-  review?: {
-    imported: ReadonlySet<string>;
-    /** By the document's place among those given. */
-    saved?: (SavedDocument | undefined)[];
-  };
+  /** The documents already imported from this file. */
+  imported: ReadonlySet<string>;
+  /** Those saved in their form, by their place among those given. */
+  saved: (SavedDocument | undefined)[];
 }
 
-const blank = (row: string[]) => row.every((c) => !c.trim());
-
 /** Payment method by its name, or by its type ("Tarjeta"), or the default one. */
-function paymentMethodFor(name: string, type: string, warnings: string[]): string {
+function paymentMethodFor(name: string, type: string): string {
   const methods = settingsStore.get().paymentMethods;
   const byName = methods.find((m) => norm(m.name) === norm(name));
   if (byName) return byName.id;
@@ -294,7 +159,6 @@ function paymentMethodFor(name: string, type: string, warnings: string[]): strin
   )?.value;
   const byType = typeValue && methods.find((m) => m.type === typeValue && m.active);
   if (byType) return byType.id;
-  if (name || type) warnings.push(t("transfer.import.paymentMethodFor.methodPayment", { value: name || type }));
   return defaultPaymentMethodId();
 }
 
@@ -380,14 +244,7 @@ interface ParsedLines {
 }
 
 /** Concepts of an invoice's rows. Withholding is per invoice here, so every concept must agree. */
-function parseLines(
-  rows: Cells[],
-  chargesVat: boolean,
-  issues: Issues,
-  warnings: string[],
-  rowNumbers: number[],
-  asksVat: boolean,
-): ParsedLines {
+function parseLines(rows: Cells[], chargesVat: boolean, issues: Issues, rowNumbers: number[]): ParsedLines {
   const lines: SalesLine[] = [];
   const withholdings = new Set<WithholdingKind>();
   rows.forEach((row, i) => {
@@ -406,7 +263,7 @@ function parseLines(
     if (discount === null || discount < 0 || discount > 100)
       issues.cell(t("transfer.import.parseLines.discount", { at }), "Concepto - % descuento", i);
     const vatText = get(row, "Concepto - % IVA");
-    const vatPercent = vatText ? parsePercent(vatText) : !chargesVat ? 0 : asksVat ? null : 21;
+    const vatPercent = vatText ? parsePercent(vatText) : chargesVat ? null : 0;
     const vatRate = vatPercent === null ? null : vatRateFromPercent(vatPercent);
     if (vatRate === null) issues.cell(t("transfer.import.parseLines.typeVat", { at, vatText }), "Concepto - % IVA", i);
     const reText = get(row, "Concepto - % RE");
@@ -437,12 +294,6 @@ function parseLines(
       vatRate: vatRate ?? 0,
       surchargeRate: surchargeRate || undefined,
     };
-    const stated = parseAmount(get(row, "Concepto - Total base imponible"));
-    const computed = invoiceTotals([line]).base;
-    if (stated !== null && Math.abs(eurosToCents(stated) - computed) > 1)
-      warnings.push(
-        t("transfer.import.parseLines.baseTotalFile", { at, stated, centsToEuros: centsToEuros(computed) }),
-      );
     lines.push(line);
   });
   if (lines.length === 0) issues.cell(t("transfer.import.parseLines.concept"), "Concepto - Base imponible unitaria");
@@ -520,26 +371,19 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
     // Numbers aren't used again, not even in another year: the server refuses them
     const taken = (d: SalesDocument) => d.kind === "invoice" && d.number === number;
     const same = number && issuedOn ? salesStore.all().find(taken) : undefined;
-    if (same && !ctx.review?.imported.has(same.id) && same.issuedOn.slice(0, 4) === year)
+    if (same && !ctx.imported.has(same.id) && same.issuedOn.slice(0, 4) === year)
       issues.add("owned", t("transfer.import.items.invoice2", { number, year }), ["Número"]);
-    else if (same && !ctx.review?.imported.has(same.id))
+    else if (same && !ctx.imported.has(same.id))
       issues.cell(t("transfer.import.items.invoice2", { number, year: same.issuedOn.slice(0, 4) }), "Número");
     else if (same || (number && issuedOn && accepted.some(taken)))
       issues.add("repeated", t("transfer.import.items.invoiceFile", { number }), ["Número"]);
   };
-  const toItem = (
-    doc: SalesDocument,
-    group: DocumentRow[],
-    client: Contact | null,
-    issues: Issues,
-    warnings: string[],
-  ): ImportItem => {
+  const toItem = (doc: SalesDocument, client: Contact | null, issues: Issues): ImportItem => {
     const totals = documentTotals(doc);
     const { errors } = issues;
     if (errors.length === 0) accepted.push(doc);
     return {
       id: doc.id,
-      rows: group.map((g) => g.line),
       number: doc.number ?? "",
       date: doc.issuedOn,
       contactName: client?.name ?? "",
@@ -548,26 +392,24 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
       base: totals.base,
       issues: issues.list,
       errors,
-      warnings,
       commit: () => salesStore.issue(doc, { imported: true }),
       document: doc,
     };
   };
   const items = documents.map((group, i): ImportItem => {
-    const saved = ctx.review?.saved?.[i];
+    const saved = ctx.saved[i];
     if (saved) {
       const client = contacts.adopt(saved.contact!);
       const doc = { ...(saved.document as SalesDocument), clientId: client.id };
       const issues = new Issues();
       checkNumber(doc.number ?? "", doc.issuedOn, issues);
       lockedError(doc.issuedOn, ctx, issues);
-      return toItem(doc, group, client, issues, []);
+      return toItem(doc, client, issues);
     }
     const rows = group.map((g) => g.cells);
     const first = rows[0]!;
     const at = (column: string) => get(first, column);
     const issues = new Issues();
-    const warnings: string[] = [];
     const number = at("Número");
     if (!number) issues.cell(t("transfer.import.items.numberInvoice"), "Número");
     const issuedOn = requiredDate(
@@ -622,17 +464,13 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
       rows,
       operationChargesVat(operationType ?? "national"),
       issues,
-      warnings,
       group.map((g) => g.line),
-      Boolean(ctx.review),
     );
 
-    let rectifiesId: string | undefined;
     const rectifiesNumber = at("Número de factura que rectifica (sólo para facturas rectificativas)");
-    if (rectifiesNumber) {
-      rectifiesId = salesStore.all().find((d) => d.kind === "invoice" && d.number === rectifiesNumber)?.id;
-      if (!rectifiesId) warnings.push(t("transfer.import.items.invoice", { rectifiesNumber }));
-    }
+    const rectifiesId = rectifiesNumber
+      ? salesStore.all().find((d) => d.kind === "invoice" && d.number === rectifiesNumber)?.id
+      : undefined;
 
     checkNumber(number, issuedOn, issues);
     lockedError(issuedOn, ctx, issues);
@@ -658,7 +496,6 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
         paymentMethodId: paymentMethodFor(
           get(row, "Cobro - Método de cobro"),
           get(row, "Cobro - Tipo de método de cobro"),
-          warnings,
         ),
       });
     }
@@ -691,14 +528,12 @@ function parseSales(documents: DocumentRow[][], ctx: ImportContext): ImportPrevi
       privateNotes: at("Notas privadas"),
     };
     const totals = documentTotals(doc);
-    if (ctx.review) {
-      if (client && isForeignAsNational(client, doc.operationType, totals.vat))
-        issues.add("foreign", t("transfer.import.items.foreignClient"), ["Tipo operación"]);
-      checkTotal(rows, totals.total, issues);
-    }
-    return toItem(doc, group, client, issues, warnings);
+    if (client && isForeignAsNational(client, doc.operationType, totals.vat))
+      issues.add("foreign", t("transfer.import.items.foreignClient"), ["Tipo operación"]);
+    checkTotal(rows, totals.total, issues);
+    return toItem(doc, client, issues);
   });
-  return { kind: "sales", items, fileErrors: [], newContacts: contacts.created };
+  return { kind: "sales", items, newContacts: contacts.created };
 }
 
 function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportPreview {
@@ -707,28 +542,23 @@ function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportP
   const checkNumber = (candidate: Pick<PurchaseInvoice, "supplierId" | "number" | "issuedOn">, issues: Issues) => {
     const { supplierId, number, issuedOn } = candidate;
     if (!supplierId || !number || !issuedOn) return;
-    const session = ctx.review?.imported;
     const stored = purchasesStore.all();
     if (
-      isDuplicatePurchase({ supplierId, number, issuedOn }, session ? stored.filter((p) => !session.has(p.id)) : stored)
+      isDuplicatePurchase(
+        { supplierId, number, issuedOn },
+        stored.filter((p) => !ctx.imported.has(p.id)),
+      )
     )
       issues.add("owned", t("transfer.import.items.invoice3", { number }), ["Número"]);
-    else if (isDuplicatePurchase({ supplierId, number, issuedOn }, [...accepted, ...(session ? stored : [])]))
+    else if (isDuplicatePurchase({ supplierId, number, issuedOn }, [...accepted, ...stored]))
       issues.add("repeated", t("transfer.import.items.invoiceFile", { number }), ["Número"]);
   };
-  const toItem = (
-    doc: PurchaseInvoice,
-    group: DocumentRow[],
-    supplier: Contact | null,
-    issues: Issues,
-    warnings: string[],
-  ): ImportItem => {
+  const toItem = (doc: PurchaseInvoice, supplier: Contact | null, issues: Issues): ImportItem => {
     const totals = invoiceTotals(doc.lines, WITHHOLDING_RATES[doc.withholding]);
     const { errors } = issues;
     if (errors.length === 0) accepted.push(doc);
     return {
       id: doc.id,
-      rows: group.map((g) => g.line),
       number: doc.number,
       date: doc.issuedOn,
       contactName: supplier?.name ?? "",
@@ -737,13 +567,12 @@ function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportP
       base: totals.base,
       issues: issues.list,
       errors,
-      warnings,
       commit: () => purchasesStore.add(doc),
       document: doc,
     };
   };
   const items = documents.map((group, i): ImportItem => {
-    const saved = ctx.review?.saved?.[i];
+    const saved = ctx.saved[i];
     if (saved) {
       const supplier = contacts.adopt(saved.contact!);
       const doc = { ...(saved.document as PurchaseInvoice), supplierId: supplier.id };
@@ -751,13 +580,12 @@ function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportP
       checkNumber(doc, issues);
       // The booking date decides the quarter
       lockedError(doc.bookedOn, ctx, issues);
-      return toItem(doc, group, supplier, issues, []);
+      return toItem(doc, supplier, issues);
     }
     const rows = group.map((g) => g.cells);
     const first = rows[0]!;
     const at = (column: string) => get(first, column);
     const issues = new Issues();
-    const warnings: string[] = [];
     const number = at("Número");
     const issuedOn = requiredDate(
       at("Fecha factura"),
@@ -812,9 +640,7 @@ function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportP
       rows,
       purchaseCarriesVat(operationType ?? "national"),
       issues,
-      warnings,
       group.map((g) => g.line),
-      Boolean(ctx.review),
     );
     const totals = invoiceTotals(lines, WITHHOLDING_RATES[withholding]);
 
@@ -836,11 +662,7 @@ function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportP
         id: newId(),
         date: iso,
         amount: amount === null ? cents(totals.total - sumBy(payments, (p) => p.amount)) : eurosToCents(amount),
-        paymentMethodId: paymentMethodFor(
-          get(row, "Pago - Método de pago"),
-          get(row, "Pago - Tipo de método de pago"),
-          warnings,
-        ),
+        paymentMethodId: paymentMethodFor(get(row, "Pago - Método de pago"), get(row, "Pago - Tipo de método de pago")),
       });
     }
     if (payments.length === 0 && isPaidStatus(at("Estado")) && issuedOn)
@@ -879,39 +701,29 @@ function parsePurchases(documents: DocumentRow[][], ctx: ImportContext): ImportP
       payments,
       privateNotes: notes,
     };
-    if (ctx.review) {
-      if (supplier && isForeignAsNational(supplier, doc.operationType, totals.vat))
-        issues.add("foreign", t("transfer.import.items.foreignSupplier"), ["Tipo operación"]);
-      checkTotal(rows, totals.total, issues);
-    }
-    return toItem(doc, group, supplier, issues, warnings);
+    if (supplier && isForeignAsNational(supplier, doc.operationType, totals.vat))
+      issues.add("foreign", t("transfer.import.items.foreignSupplier"), ["Tipo operación"]);
+    checkTotal(rows, totals.total, issues);
+    return toItem(doc, supplier, issues);
   });
-  return { kind: "purchases", items, fileErrors: [], newContacts: contacts.created };
+  return { kind: "purchases", items, newContacts: contacts.created };
 }
 
 function parseExpenses(documents: DocumentRow[][], ctx: ImportContext): ImportPreview {
   const accepted: Expense[] = [];
   const checkRepeated = (expense: Expense, issues: Issues) => {
     const identity = { ...expenseIdentity(expense), id: undefined };
-    const session = ctx.review?.imported;
     const stored = expensesStore.all();
-    const owned = session ? stored.filter((e) => !session.has(e.id)) : stored;
+    const owned = stored.filter((e) => !ctx.imported.has(e.id));
     if (isDuplicateExpense(identity, owned.map(expenseIdentity)))
       issues.add("owned", t("transfer.import.items.expense"), ["Número recibo"]);
-    else if (isDuplicateExpense(identity, [...accepted, ...(session ? stored : [])].map(expenseIdentity)))
+    else if (isDuplicateExpense(identity, [...accepted, ...stored].map(expenseIdentity)))
       issues.add("repeated", t("transfer.import.items.expenseFile"), ["Número recibo"]);
   };
-  const toItem = (
-    expense: Expense,
-    line: number,
-    contactName: string,
-    issues: Issues,
-    warnings: string[],
-  ): ImportItem => {
+  const toItem = (expense: Expense, contactName: string, issues: Issues): ImportItem => {
     if (issues.errors.length === 0) accepted.push(expense);
     return {
       id: expense.id,
-      rows: [line],
       number: expense.number,
       date: expense.date,
       contactName,
@@ -919,14 +731,13 @@ function parseExpenses(documents: DocumentRow[][], ctx: ImportContext): ImportPr
       base: expense.amount,
       issues: issues.list,
       errors: issues.errors,
-      warnings,
       commit: () => expensesStore.add(expense),
       document: expense,
     };
   };
   const items = documents.map(([first], i): ImportItem => {
-    const { cells, line } = first!;
-    const saved = ctx.review?.saved?.[i];
+    const { cells } = first!;
+    const saved = ctx.saved[i];
     if (saved) {
       const expense = saved.document as Expense;
       const issues = new Issues();
@@ -935,11 +746,10 @@ function parseExpenses(documents: DocumentRow[][], ctx: ImportContext): ImportPr
       const payee = expense.supplierId
         ? contactsStore.get("supplier", expense.supplierId)?.name
         : expense.otherPayee?.name;
-      return toItem(expense, line, payee ?? "", issues, []);
+      return toItem(expense, payee ?? "", issues);
     }
     const at = (column: string) => get(cells, column);
     const issues = new Issues();
-    const warnings: string[] = [];
     const date = requiredDate(at("Fecha"), "fecha", "Fecha", issues);
     const amount = parseAmount(at("Importe"));
     if (amount === null)
@@ -985,46 +795,14 @@ function parseExpenses(documents: DocumentRow[][], ctx: ImportContext): ImportPr
       imputation: imputation ?? 100,
       supplierId: supplier?.id ?? null,
       otherPayee,
-      payment:
-        methodName || methodType ? { date, paymentMethodId: paymentMethodFor(methodName, methodType, warnings) } : null,
+      payment: methodName || methodType ? { date, paymentMethodId: paymentMethodFor(methodName, methodType) } : null,
       rental: false,
       privateNotes: at("Notas privadas"),
     };
     if (date && amount !== null) checkRepeated(expense, issues);
-    return toItem(expense, line, supplier?.name ?? name, issues, warnings);
+    return toItem(expense, supplier?.name ?? name, issues);
   });
-  return { kind: "expenses", items, fileErrors: [], newContacts: [] };
-}
-
-/** Reads the rows of a file (header first) as documents of `kind`, with what's wrong with each. */
-export function previewImport(kind: ImportKind, table: string[][], ctx: ImportContext): ImportPreview {
-  const headerIndex = table.findIndex((row) => !blank(row));
-  const empty: ImportPreview = { kind, items: [], fileErrors: [], newContacts: [] };
-  if (headerIndex < 0) return { ...empty, fileErrors: [t("transfer.import.previewImport.file")] };
-  const header = table[headerIndex]!;
-  const { cells, has } = columnGetter(header);
-  const missing = IMPORT_KINDS[kind].required.filter((c) => !has(c));
-  if (missing.length)
-    return {
-      ...empty,
-      fileErrors: [
-        t("transfer.import.previewImport.template", {
-          join: missing.map((c) => `«${c}»`).join(", "),
-          lowerCase: IMPORT_KINDS[kind].label.toLowerCase(),
-        }),
-      ],
-    };
-  const body = table
-    .map((row, i) => ({ blank: blank(row), cells: cells(kind, row), line: i + 1 }))
-    .slice(headerIndex + 1)
-    .filter((r) => !r.blank);
-  if (body.length === 0) return { ...empty, fileErrors: [t("transfer.import.previewImport.file2")] };
-  // Consecutive rows with the same number are one invoice; every row is an expense
-  const documents =
-    kind === "expenses"
-      ? body.map((row) => [row])
-      : groupRows(body, (r) => `${get(r.cells, "Serie")}|${get(r.cells, "Número")}`.replace(/^\|$/, ""));
-  return previewDocuments(kind, documents, ctx);
+  return { kind: "expenses", items, newContacts: [] };
 }
 
 /** What importing each document, a list of rows, would save, with what's wrong with it. */
@@ -1040,11 +818,4 @@ export function commitItems(preview: ImportPreview, items: ImportItem[]): Promis
   const used = new Set(items.map((i) => i.contact));
   for (const contact of preview.newContacts) if (used.has(contact)) void contactsStore.add(role, contact);
   return items.map((item) => item.commit());
-}
-
-/** Adds the valid documents of a preview. Returns how many were imported. */
-export function commitImport(preview: ImportPreview): number {
-  const valid = preview.items.filter((i) => i.errors.length === 0);
-  void commitItems(preview, valid);
-  return valid.length;
 }

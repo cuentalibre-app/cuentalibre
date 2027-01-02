@@ -227,7 +227,7 @@ Invoices from suppliers. `bookedOn` decides the quarter.
 
 ### Recognize another app's spreadsheet
 
-`POST /imports/structure` with `{ "fileName", "sheets": [{ "name", "rows": [{ "row", "cells": ["…"] }] }] }` tells what each sheet and column holds. Send only the headers and a few sample rows, with personal data masked. Returns per sheet `{ sheet, kind, headerRow, columns, rowKinds }`, with positions from 0 and `columns` keyed by the import template's column names. It saves nothing: read the rows yourself and register them with the usual routes. Counts as one AI reading; `503 ai_unavailable` without a model.
+`POST /imports/structure` with `{ "fileName", "sheets": [{ "name", "rows": [{ "row", "cells": ["…"] }] }] }` tells what each sheet and column holds. Send only the headers and a few sample rows, with personal data masked. Returns per sheet `{ sheet, kind, headerRow, columns, rowKinds }`, with positions from 0 and `columns` keyed by the import's column names. It saves nothing: read the rows yourself and register them with the usual routes. Counts as one AI reading; `503 ai_unavailable` without a model.
 
 ## Expenses
 

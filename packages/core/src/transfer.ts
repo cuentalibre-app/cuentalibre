@@ -103,21 +103,3 @@ export function withholdingFromPercent(percent: number): WithholdingKind | null 
   const ordered = [...kinds.filter((k) => !k.startsWith("legacy")), ...kinds.filter((k) => k.startsWith("legacy"))];
   return ordered.find((k) => Math.abs(WITHHOLDING_RATES[k] * 100 - percent) < 0.005) ?? null;
 }
-
-/**
- * Groups the rows of an import into documents. A row with a document key different
- * from the previous one starts a new document; rows with the same key, or with an
- * empty one, add concepts (and payments) to it. Leading rows without a key are lost.
- */
-export function groupRows<T>(rows: T[], keyOf: (row: T) => string): T[][] {
-  const groups: T[][] = [];
-  let current: string | null = null;
-  for (const row of rows) {
-    const key = keyOf(row).trim();
-    if (key && key !== current) {
-      groups.push([row]);
-      current = key;
-    } else if (groups.length > 0) groups.at(-1)!.push(row);
-  }
-  return groups;
-}

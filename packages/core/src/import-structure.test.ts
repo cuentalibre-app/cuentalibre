@@ -385,7 +385,7 @@ describe("sampleSheets", () => {
     expect(contacts!.rows[0]!.cells).toEqual(["Xxx Xxxxxx", "xxx@xxxxxxx.xxx", "000000000"]);
   });
 
-  it("keeps the template's own headers", () => {
+  it("keeps headers that are already the import's", () => {
     const header = Object.values(SHEET_COLUMNS).flat().slice(0, 100);
     const [sample] = sampleSheets([{ name: "1", rows: [header] }]);
     expect(sample!.rows[0]!.cells).toEqual(header.map((column) => column.replace("H7", "H0")));

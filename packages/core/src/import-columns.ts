@@ -1,6 +1,6 @@
 /*
- * The columns of the import templates. Another app's spreadsheet is rewritten into
- * them (see import-structure.ts), so both are read by the same import.
+ * The columns the import reads. Another app's spreadsheet is rewritten into them
+ * (see import-structure.ts).
  */
 
 export type ImportKind = "sales" | "purchases" | "expenses";
@@ -44,7 +44,7 @@ const paymentColumns = (prefix: "Cobro" | "Pago", noun: "cobro" | "pago") => [
   `${prefix} - Número de cuenta o tarjeta`,
 ];
 
-/** Every column of each template, in the template's order. */
+/** Every column of each kind of document. */
 export const IMPORT_COLUMNS: Record<ImportKind, string[]> = {
   sales: [
     "Serie",
@@ -107,7 +107,7 @@ export const IMPORT_COLUMNS: Record<ImportKind, string[]> = {
 };
 
 /**
- * What a document adds up to in the file it comes from. Not in the templates: it is
+ * What a document adds up to in the file it comes from. Not one of its columns: it is
  * only compared with the total worked out from the concepts.
  */
 export const FILE_TOTAL_COLUMN = "Total del documento";

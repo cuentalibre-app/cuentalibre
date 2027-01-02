@@ -100,7 +100,7 @@ export function reviewDocuments(
     const preview = previewDocuments(
       kind,
       own.map((file) => file.rows),
-      { isLocked, review: { imported: new Set(imported.values()), saved: own.map((f) => answers.get(f.key)?.saved) } },
+      { isLocked, imported: new Set(imported.values()), saved: own.map((f) => answers.get(f.key)?.saved) },
     );
     preview.items.forEach((item, i) => {
       const file = own[i]!;

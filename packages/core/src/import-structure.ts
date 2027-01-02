@@ -7,7 +7,7 @@ import { parseAmount, parsePercent } from "./transfer";
 /*
  * Reading the spreadsheet another app exports. An AI model only tells its structure
  * (what each sheet, column and kind of row holds); the rows and amounts are read here,
- * into documents with the columns of the import templates.
+ * into documents with the columns of import-columns.ts.
  */
 
 /** A sheet of a workbook, as text. */
@@ -16,7 +16,7 @@ export interface SpreadsheetSheet {
   rows: string[][];
 }
 
-/** Which column of the file (by position) holds each template column. */
+/** Which column of the file (by position) holds each import column. */
 export type ColumnMap = Partial<Record<string, number>>;
 
 /** The column that tells kinds of row apart, and its values for each. Rows with any other value are left out. */
@@ -38,7 +38,7 @@ export interface SheetStructure {
   rowKinds: RowKinds | null;
 }
 
-/** A row of a document, by template column, and its number in the sheet (from 1). */
+/** A row of a document, by import column, and its number in the sheet (from 1). */
 export interface DocumentRow {
   line: number;
   cells: Record<string, string>;

@@ -51,14 +51,4 @@ Puedes dejar la revisión a medias: se guarda en ese navegador, no en tu cuenta,
 
 Los bienes de inversión, presupuestos, albaranes y productos del archivo todavía no se importan así. Si el IVA está repartido en una columna por tipo, revisa los totales que no cuadran.
 
-### Con plantilla
-
-Para importar el catálogo, o si tu servidor no tiene IA, usa nuestra plantilla desde el ordenador:
-
-1. En **Con plantilla**, elige qué importar: **Facturas emitidas**, **Facturas recibidas**, **Gastos** o los productos y servicios del catálogo. Sin IA, es lo único que aparece.
-2. Pulsa **Descargar Excel de ejemplo** para ver las columnas que espera. Una factura con varios conceptos ocupa una fila por concepto, con el mismo número.
-3. Prepara tu archivo con esas columnas y súbelo (Excel .xlsx o CSV).
-4. Revisa la vista previa: te dice qué filas tienen errores y qué clientes o proveedores se crearán. Corrige el archivo si hace falta y vuelve a subirlo.
-5. Confirma la importación.
-
-Las facturas emitidas conservan su número, que tiene que seguir la máscara de su serie. No se puede importar en un trimestre cerrado.
+El catálogo se importa [desde sus opciones](/docs/guia/contactos-y-catalogo). Si tu cuentalibre está en un servidor propio, necesita tener la IA configurada para leer el archivo.

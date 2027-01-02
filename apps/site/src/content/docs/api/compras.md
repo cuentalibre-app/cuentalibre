@@ -42,7 +42,7 @@ Si el PDF tiene más de 10 páginas o se extraen más de 50.000 caracteres de te
 }
 ```
 
-Devuelve, por hoja, su tipo (`kind`: `sales`, `purchases`, `expenses`, `clients`, `suppliers`, `assets`, `quotes`, `catalog` u `other`), la fila de la cabecera (`headerRow`), qué columna corresponde a cada campo de la plantilla de importación (`columns`) y, si el archivo mezcla tipos de fila, cómo distinguirlos (`rowKinds`). Las posiciones empiezan en 0. No importa nada: las facturas y los gastos se registran después con sus rutas. Cuenta como una lectura con IA; sin IA en el servidor responde `503 ai_unavailable`.
+Devuelve, por hoja, su tipo (`kind`: `sales`, `purchases`, `expenses`, `clients`, `suppliers`, `assets`, `quotes`, `catalog` u `other`), la fila de la cabecera (`headerRow`), qué columna corresponde a cada campo de la importación (`columns`) y, si el archivo mezcla tipos de fila, cómo distinguirlos (`rowKinds`). Las posiciones empiezan en 0. No importa nada: las facturas y los gastos se registran después con sus rutas. Cuenta como una lectura con IA; sin IA en el servidor responde `503 ai_unavailable`.
 
 ## Campos
 

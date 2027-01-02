@@ -39,7 +39,7 @@ export const importStructureSchema = z.object({
       kind: z.enum(SHEET_KINDS),
       /** The header's position in the sheet, from 0; null when it has none. */
       headerRow: position.nullable(),
-      /** Which column of the sheet (from 0) holds each column of the import template; those it lacks are left out. */
+      /** Which column of the sheet (from 0) holds each import column; those it lacks are left out. */
       columns: z.record(z.string(), position),
       /** The column that tells kinds of row apart and its values for each; null when every row is a document or a concept. */
       rowKinds: z

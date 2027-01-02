@@ -1,38 +1,38 @@
 import i18n from "i18next";
 import { describe, expect, it } from "vitest";
 import { OPERATION_TYPES } from "@/features/sales/sales-model";
-import { previewImport } from "./import-model";
+import { previewDocuments } from "./import-model";
 
-const ctx = { isLocked: () => null };
-const HEADER = [
-  "Número",
-  "Fecha factura",
-  "Concepto - Base imponible unitaria",
-  "Cliente - NIF",
-  "Cliente - Nombre o Razón Social",
-  "Cliente - País",
-];
-const sale = (number: string, taxId: string, name: string, country = "") => [
-  number,
-  "15/01/2026",
-  "100",
-  taxId,
-  name,
-  country,
+const ctx = { isLocked: () => null, imported: new Set<string>(), saved: [] };
+const sale = (number: string, taxId: string, name: string, others: Record<string, string> = {}) => [
+  {
+    line: 2,
+    cells: {
+      Número: number,
+      "Fecha factura": "15/01/2026",
+      "Concepto - Base imponible unitaria": "100",
+      "Concepto - % IVA": "21",
+      "Cliente - NIF": taxId,
+      "Cliente - Nombre o Razón Social": name,
+      ...others,
+    },
+  },
 ];
 
-describe("previewImport", () => {
+describe("previewDocuments", () => {
   it("reads Spanish spreadsheet labels while the app uses another language", async () => {
     i18n.addResource("en", "translation", "sales.sales.operationTypes.nationalLabel", "Domestic");
     i18n.addResource("en", "translation", "sales.sales.incomeTypeGroups.code705Label", "705. Services");
     await i18n.changeLanguage("en");
     try {
       expect(OPERATION_TYPES.find(({ value }) => value === "national")?.label).toBe("Domestic");
-      const { items } = previewImport(
+      const { items } = previewDocuments(
         "sales",
         [
-          [...HEADER, "Tipo operación", "Tipo ingreso"],
-          [...sale("IMP-1", "B22222228", "Bien S.L."), "Nacional", "Prestación de servicios"],
+          sale("IMP-1", "B22222228", "Bien S.L.", {
+            "Tipo operación": "Nacional",
+            "Tipo ingreso": "Prestación de servicios",
+          }),
         ],
         ctx,
       );
@@ -44,14 +44,13 @@ describe("previewImport", () => {
   });
 
   it("only creates contacts with a valid tax ID", () => {
-    const preview = previewImport(
+    const preview = previewDocuments(
       "sales",
       [
-        HEADER,
         sale("IMP-1", "", "Sin NIF S.L."),
         sale("IMP-2", "B12345675", "Letra Mal S.L."),
         sale("IMP-3", "b-22.222.228", "Bien S.L."),
-        sale("IMP-4", "FR40303265045", "Paris SARL", "Francia"),
+        sale("IMP-4", "FR40303265045", "Paris SARL", { "Cliente - País": "Francia" }),
       ],
       ctx,
     );
