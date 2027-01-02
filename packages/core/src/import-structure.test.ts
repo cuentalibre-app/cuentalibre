@@ -130,6 +130,40 @@ describe("readDocuments", () => {
     expect(purchases[3]!.rows[0]!.cells[BASE]).toBeUndefined();
   });
 
+  it("doesn't give a line or payment to an invoice of another supplier", () => {
+    const split = structure({
+      kind: "purchases",
+      columns: {
+        Número: 1,
+        "Proveedor - Nombre o Razón Social": 2,
+        "Fecha factura": 3,
+        [BASE]: 4,
+        "Pago - Fecha": 3,
+        "Pago - Importe": 4,
+      },
+      rowKinds: { source: 0, document: ["FAC"], line: ["LIN"], payment: ["PAG"] },
+    });
+    const rows = [
+      ["Tipo", "Num", "Proveedor", "Fecha", "Importe"],
+      ["FAC", "123", "Uno", "15/01/2026", "100"],
+      ["LIN", "123", "Uno", "", "100"],
+      ["LIN", "123", "Dos", "", "40"],
+      ["FAC", "7", "Uno", "15/01/2026", "30"],
+      ["LIN", "", "", "", "30"],
+      ["PAG", "", "Dos", "20/01/2026", "40"],
+      ["PAG", "", "Tres", "20/01/2026", "50"],
+    ];
+    const { purchases } = readDocuments([{ name: "", rows }], [split]);
+    expect(purchases.map((d) => d.rows.map((r) => r.line))).toEqual([[2, 3], [4], [5, 6], [7], [8]]);
+    expect(purchases.map((d) => d.rows[0]!.cells["Proveedor - Nombre o Razón Social"])).toEqual([
+      "Uno",
+      "Dos",
+      "Uno",
+      "Dos",
+      "Tres",
+    ]);
+  });
+
   it("reads 100 % and 21 % stored as 1 and 0,21", () => {
     const purchases = structure({
       kind: "purchases",
