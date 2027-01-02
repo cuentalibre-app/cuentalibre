@@ -120,6 +120,9 @@ export type RectificationData = z.infer<typeof rectificationSchema>;
 export const incomeTypeSchema = z.enum(["700", "705", "7098", "7099", "740", "746", "747", "752", "769"]);
 export type IncomeType = z.infer<typeof incomeTypeSchema>;
 
+const deliveryNoteUnitsSchema = z.object({ productId: id, quantity: z.number() });
+export type DeliveryNoteUnits = z.infer<typeof deliveryNoteUnitsSchema>;
+
 export const salesLineSchema = invoiceLineSchema.extend({
   id,
   concept: z.string(),
@@ -132,6 +135,8 @@ export const salesLineSchema = invoiceLineSchema.extend({
   productId: id.optional(),
   /** Unit of measure of that product, printed next to the quantity. */
   unit: z.string().optional(),
+  /** Products of a delivery note that one of this line stands for, when it groups several of the note's lines. */
+  deliveryNoteUnits: z.array(deliveryNoteUnitsSchema).max(1000).optional(),
 });
 export type SalesLine = z.infer<typeof salesLineSchema>;
 
@@ -266,6 +271,8 @@ export const salesDocumentSchema = z.object({
   rectifiesId: id.optional(),
   /** Rectifying invoices only; absent on older ones, which were R1 by differences. */
   rectification: rectificationSchema.optional(),
+  /** Delivery note an invoice was made from, which may have taken the stock already. */
+  deliveryNoteId: id.optional(),
   lines: z.array(salesLineSchema),
   /** Expenses paid on the client's behalf (suplidos), outside the taxable base. */
   supplies: cents.optional(),

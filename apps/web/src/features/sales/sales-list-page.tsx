@@ -1,3 +1,4 @@
+import { stockShortageMessage } from "@/features/catalog/catalog-store";
 import { checkIssuance, registrationProblem } from "./issuance";
 import { IssueConfirmDialog, type IssueSummary } from "./issue-confirm-dialog";
 import { dateLabels } from "@/i18n/dates";
@@ -999,12 +1000,12 @@ type IssueResult =
   | { problem: "later"; later: SalesDocument }
   | { problem: "vies"; client: Contact }
   | { problem: "changed" }
-  | { problem: "unregistrable"; reason: string }
+  | { problem: "blocked"; reason: string }
   | { problem: "rejected" };
 
 /**
  * Issues a draft with the next number of its series, unless an invoice of that series is dated
- * later, or VIES rejects the intra-EU client (the server would refuse it). Check the issuer's data first.
+ * later, a product falls short of stock, or VIES rejects the intra-EU client (the server would refuse it). Check the issuer's data first.
  */
 async function issueNow(
   current: SalesDocument,
@@ -1026,12 +1027,14 @@ async function issueNow(
     return { problem: "rejected" };
   }
   if (salesStore.get(current.id) !== current) return { problem: "changed" };
+  const shortage = stockShortageMessage({ ...draft, kind: "invoice" }, salesStore.all());
+  if (shortage) return { problem: "blocked", reason: shortage };
   const number = () => nextNumber("invoice", draft, current.issuedOn, salesStore.all());
   const proposed = number();
   if (issuance.verifactu) {
     const original = draft.rectifiesId ? salesStore.get(draft.rectifiesId) : undefined;
     const reason = client && registrationProblem(draft, client, original);
-    if (reason) return { problem: "unregistrable", reason };
+    if (reason) return { problem: "blocked", reason };
     const confirmed = await confirmIssue({
       number: proposed,
       issuedOn: draft.issuedOn,
@@ -1151,7 +1154,7 @@ function useDocumentActions(doc: SalesDocument, status: StatusKey) {
     } else if (result.problem === "vies") {
       if (window.confirm(i18n.t("vies.issue.openDraft", { name: result.client.name })))
         navigate(`${config.path}/${current.id}`);
-    } else if (result.problem === "unregistrable") {
+    } else if (result.problem === "blocked") {
       window.alert(result.reason);
     } else if (result.problem === "rejected" || result.problem === "cancelled") {
       return;
@@ -1412,7 +1415,7 @@ function SalesBulkActions({
                 })
               : result.problem === "vies"
                 ? t("sales.selection.actions.issueVies", { name: result.client.name })
-                : result.problem === "unregistrable"
+                : result.problem === "blocked"
                   ? result.reason
                   : t("sales.selection.actions.issueRejected");
           window.alert(

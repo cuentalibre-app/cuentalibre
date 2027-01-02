@@ -37,11 +37,11 @@ describe("rate limits", () => {
 });
 
 describe("body limit", () => {
-  it("rejects JSON bodies over 1 MB", async () => {
+  it("rejects JSON bodies over 2 MB", async () => {
     const ana = await signUp();
     const response = await ana.request("/v1/commands", {
       method: "POST",
-      body: { commands: [], padding: "x".repeat(1024 * 1024) },
+      body: { commands: [], padding: "x".repeat(2 * 1024 * 1024) },
     });
     expect(response.status).toBe(413);
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe("payload_too_large");
@@ -51,7 +51,11 @@ describe("body limit", () => {
     const response = await createTestApp().request(`${origin}/v1/auth/sign-up/email`, {
       method: "POST",
       headers: { "content-type": "application/json", origin },
-      body: JSON.stringify({ name: "x".repeat(1024 * 1024), email: "big@example.com", password: "a-long-password" }),
+      body: JSON.stringify({
+        name: "x".repeat(2 * 1024 * 1024),
+        email: "big@example.com",
+        password: "a-long-password",
+      }),
     });
     expect(response.status).toBe(413);
   });

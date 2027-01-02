@@ -20,8 +20,8 @@ const COSTLY_ROUTES = new Set([
   "POST /v1/vies-checks",
 ]);
 
-/** Largest body any route but uploads reads: 500 sync commands fit with room to spare. */
-export const BODY_MAX_BYTES = 1024 * 1024;
+/** Largest body any route but uploads reads: a 1,000-line document and its stock movements fit. */
+export const BODY_MAX_BYTES = 2 * 1024 * 1024;
 
 /**
  * The header the client's IP reaches Better Auth in, set by `identifyClient` on every
@@ -63,7 +63,7 @@ export const limitBody = createMiddleware<AppEnv>((c, next) =>
     ? next()
     : bodyLimit({
         maxSize: BODY_MAX_BYTES,
-        onError: (c) => errorResponse(c, 413, "payload_too_large", "The request body is larger than 1 MB."),
+        onError: (c) => errorResponse(c, 413, "payload_too_large", "The request body is larger than 2 MB."),
       })(c, next),
 );
 

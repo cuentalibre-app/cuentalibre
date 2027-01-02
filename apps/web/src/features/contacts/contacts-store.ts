@@ -21,7 +21,7 @@ export const contactsStore = {
   add: (role: ContactRole, contact: Contact) => contacts[role].add(contact),
   update: (role: ContactRole, id: string, changes: Partial<Contact>) => contacts[role].update(id, changes),
   classify: (selected: string[], clientType: NonNullable<Contact["clientType"]>) => {
-    // The sync endpoint accepts up to 500 commands per request.
+    // In batches, well under the commands the sync endpoint accepts per request.
     for (let i = 0; i < selected.length; i += 500)
       void contacts.client.updateMany(new Set(selected.slice(i, i + 500)), { clientType });
   },

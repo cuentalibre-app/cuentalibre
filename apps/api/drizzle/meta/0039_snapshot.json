@@ -1,6 +1,6 @@
 {
-  "id": "3e1a1934-be16-4160-892b-decf5fe154ac",
-  "prevId": "42a094cd-8c37-475b-8635-e223f1f8d4c6",
+  "id": "f74325c8-b6ba-4767-b6ca-d68e473615c3",
+  "prevId": "62187435-4bb6-45e1-b25f-b3b275bf15d7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3633,6 +3633,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "delivery_note_id": {
+          "name": "delivery_note_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "supplies": {
           "name": "supplies",
           "type": "bigint",
@@ -3972,6 +3978,12 @@
         "unit": {
           "name": "unit",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivery_note_units": {
+          "name": "delivery_note_units",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         }
