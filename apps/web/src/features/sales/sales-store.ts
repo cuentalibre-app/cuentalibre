@@ -15,7 +15,7 @@ export function useSalesDocuments(): SalesDocument[] {
 /** Invoices sent to be issued whose answer hasn't come: they take no stock until it does. */
 const issuing = new Set<string>();
 
-/** Every change goes through the catalog too, which moves the stock of the products sold. */
+/** Changes to document lines or kind can move stock. */
 export const salesStore = {
   get: documents.get,
   all: documents.all,
@@ -28,7 +28,8 @@ export const salesStore = {
     const before = documents.get(id);
     if (!before) return;
     void documents.update(id, changes);
-    if (!issuing.has(id)) syncDocumentStock(documents.get(id)!);
+    if (!issuing.has(id) && (changes.lines || (changes.kind && changes.kind !== before.kind)))
+      syncDocumentStock(documents.get(id)!);
   },
   /**
    * Issues an invoice, new or from the draft with the same ID. The number it
@@ -89,9 +90,10 @@ export const salesStore = {
     if (voided) releaseDocumentStock(doc);
     return voided;
   },
-  remove: (id: string) => {
+  async remove(id: string) {
     const doc = documents.get(id);
-    void documents.remove(id);
-    if (doc) releaseDocumentStock(doc);
+    if (!doc) return;
+    await documents.remove(id);
+    if (!documents.get(id)) releaseDocumentStock(doc);
   },
 };

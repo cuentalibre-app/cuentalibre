@@ -28,11 +28,8 @@ export interface CatalogState {
   families: CatalogFamily[];
   movements: StockMovement[];
   settings: CatalogSettings;
-  /**
-   * Units each sales document has taken from stock, and its kind when it took them. Only the
-   * client keeps this; the backend will work it out from the documents itself.
-   */
-  taken: Record<string, { kind: StockDocumentKind; origin?: StockDocumentKind; quantities: Record<string, number> }>;
+  /** Conversion history for the stock rules, e.g. an invoice made from a delivery note. */
+  conversions: Record<string, { kind: StockDocumentKind; origin?: StockDocumentKind }>;
 }
 
 const catalog = createStore<CatalogState>({
@@ -41,7 +38,7 @@ const catalog = createStore<CatalogState>({
   families: initialFamilies,
   movements: initialMovements,
   settings: initialCatalogSettings,
-  taken: {},
+  conversions: {},
 });
 
 const take = (changes: Partial<CatalogState>) => catalog.set({ ...catalog.get(), ...changes });
@@ -236,8 +233,18 @@ function controlledQuantities(lines: SalesDocument["lines"]): Map<string, number
   return quantitiesByProduct(lines.filter((l) => l.productId && controlled.has(l.productId)));
 }
 
+/** Movements survive reloads and include adjustments made in other tabs. */
+function takenBy(documentId: string) {
+  return quantitiesByProduct(
+    catalog
+      .get()
+      .movements.filter((m) => m.documentId === documentId)
+      .map(({ productId, quantity }) => ({ productId, quantity: -quantity })),
+  );
+}
+
 function originOf(doc: Pick<SalesDocument, "id" | "kind">, origin?: StockDocumentKind): StockDocumentKind | undefined {
-  const before = catalog.get().taken[doc.id];
+  const before = catalog.get().conversions[doc.id];
   return origin ?? (before && before.kind !== doc.kind ? before.kind : before?.origin);
 }
 
@@ -248,7 +255,7 @@ function originOf(doc: Pick<SalesDocument, "id" | "kind">, origin?: StockDocumen
  */
 export function syncDocumentStock(doc: SalesDocument, origin?: StockDocumentKind) {
   const from = originOf(doc, origin);
-  const before = new Map(Object.entries(catalog.get().taken[doc.id]?.quantities ?? {}));
+  const before = takenBy(doc.id);
   const after = documentTakesStock(doc.kind, from, catalog.get().settings.rules)
     ? controlledQuantities(doc.lines)
     : new Map();
@@ -268,7 +275,7 @@ export function syncDocumentStock(doc: SalesDocument, origin?: StockDocumentKind
   void write(
     {
       movements: added.length ? [...state.movements, ...added] : state.movements,
-      taken: { ...state.taken, [doc.id]: { kind: doc.kind, origin: from, quantities: Object.fromEntries(after) } },
+      conversions: { ...state.conversions, [doc.id]: { kind: doc.kind, origin: from } },
     },
     created("stockMovements", added),
   );
@@ -276,10 +283,8 @@ export function syncDocumentStock(doc: SalesDocument, origin?: StockDocumentKind
 
 /** A deleted document gives back the units it took. */
 export function releaseDocumentStock(doc: SalesDocument) {
-  const before = catalog.get().taken[doc.id];
-  if (!before) return;
-  const { [doc.id]: _, ...taken } = catalog.get().taken;
-  const given = Object.entries(before.quantities).map(([productId, quantity]) =>
+  const { [doc.id]: _, ...conversions } = catalog.get().conversions;
+  const given = [...stockChanges(takenBy(doc.id), new Map())].map(([productId, quantity]) =>
     movement(productId, quantity, {
       kind: doc.kind === "deliveryNote" ? "deliveryNote" : "invoice",
       documentId: doc.id,
@@ -293,7 +298,7 @@ export function releaseDocumentStock(doc: SalesDocument) {
   );
   const { movements } = catalog.get();
   void write(
-    { taken, movements: given.length ? [...movements, ...given] : movements },
+    { conversions, movements: given.length ? [...movements, ...given] : movements },
     created("stockMovements", given),
   );
 }
@@ -314,9 +319,9 @@ export function stockShortageMessage(
       .map((p) => p.id),
   );
   const wanted = new Map([...controlledQuantities(doc.lines)].filter(([id]) => strict.has(id)));
-  const already = catalog.get().taken[doc.id]?.quantities ?? {};
+  const already = takenBy(doc.id);
   const available = new Map(
-    [...wanted.keys()].map((id) => [id, stockOf(catalog.get().movements, id) + (already[id] ?? 0)] as const),
+    [...wanted.keys()].map((id) => [id, stockOf(catalog.get().movements, id) + (already.get(id) ?? 0)] as const),
   );
   const short = stockShortages(wanted, available);
   if (short.length === 0) return undefined;
