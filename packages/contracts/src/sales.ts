@@ -266,8 +266,8 @@ export const salesDocumentSchema = z.object({
   rectifiesId: id.optional(),
   /** Rectifying invoices only; absent on older ones, which were R1 by differences. */
   rectification: rectificationSchema.optional(),
-  /** Made from a delivery note, which may have taken the stock already. */
-  fromDeliveryNote: z.boolean().optional(),
+  /** Delivery note an invoice was made from, which may have taken the stock already. */
+  deliveryNoteId: id.optional(),
   lines: z.array(salesLineSchema),
   /** Expenses paid on the client's behalf (suplidos), outside the taxable base. */
   supplies: cents.optional(),

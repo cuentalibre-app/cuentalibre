@@ -1,5 +1,5 @@
 {
-  "id": "2f40da57-4d5f-44a1-a539-31a9108bed2e",
+  "id": "62187435-4bb6-45e1-b25f-b3b275bf15d7",
   "prevId": "3e1a1934-be16-4160-892b-decf5fe154ac",
   "version": "7",
   "dialect": "postgresql",
@@ -3633,9 +3633,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "from_delivery_note": {
-          "name": "from_delivery_note",
-          "type": "boolean",
+        "delivery_note_id": {
+          "name": "delivery_note_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

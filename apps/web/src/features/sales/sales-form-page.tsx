@@ -557,11 +557,13 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
     setForm((f) => ({ ...f, language, numberFormat: defaultNumberFormat(language) }));
   };
 
-  /** Whether it invoices a delivery note, directly or through a draft, for the stock rules. */
-  const fromDeliveryNote = (asKind: SalesKind) =>
+  /** The delivery note it invoices, directly or through a draft, for the stock rules. */
+  const deliveryNoteId = (asKind: SalesKind) =>
     existing
-      ? existing.fromDeliveryNote
-      : (source?.kind === "deliveryNote" && (asKind === "invoice" || asKind === "draft")) || undefined;
+      ? existing.deliveryNoteId
+      : source?.kind === "deliveryNote" && (asKind === "invoice" || asKind === "draft")
+        ? source.id
+        : undefined;
 
   /** What's wrong with the lines saved as `asKind`: an incomplete line, or stock that falls short. */
   const linesProblem = (asKind: SalesKind) =>
@@ -570,7 +572,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       id: existing?.id ?? "",
       kind: asKind,
       lines: booked(toLines(form.lines), totals.supplies).lines,
-      fromDeliveryNote: fromDeliveryNote(asKind),
+      deliveryNoteId: deliveryNoteId(asKind),
     });
 
   function validate(asKind: SalesKind): Errors {
@@ -722,7 +724,7 @@ function SalesForm({ kind, existing, source, rectify, presetClient }: SalesFormP
       rental: form.rental,
       rentalLocation: form.rental ? form.rentalLocation : undefined,
       cadastralRef: form.rental ? form.cadastralRef.trim() || undefined : undefined,
-      fromDeliveryNote: fromDeliveryNote(asKind),
+      deliveryNoteId: deliveryNoteId(asKind),
       lines,
       supplies: supplies || undefined,
       status: asInvoice

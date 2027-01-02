@@ -271,8 +271,8 @@
     {
       "idx": 38,
       "version": "7",
-      "when": 1798895111137,
-      "tag": "0038_sales_from_delivery_note",
+      "when": 1798896170329,
+      "tag": "0038_sales_delivery_note",
       "breakpoints": true
     }
   ]

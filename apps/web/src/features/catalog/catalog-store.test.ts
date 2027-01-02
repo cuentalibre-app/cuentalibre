@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { localBackend, setBackend } from "@/data/backend";
 import { applyChanges } from "@/data/sync";
 import { initialCatalogSettings, initialProducts } from "@/mocks/catalog";
@@ -37,8 +37,22 @@ it("counts stock already taken by a synced document when editing and deleting it
   expect(stockShortageMessage(doc)).toBeUndefined();
   salesStore.update(doc.id, { lines: [{ ...line, quantity: 1 }] });
   expect(changes()).toEqual([-2, 1]);
-  setBackend({ send: () => Promise.reject(new Error("rejected")) });
+  const send = vi.fn(() => Promise.reject(new Error("rejected")));
+  setBackend({ send });
   try {
+    salesStore.update(doc.id, { lines: [{ ...line, quantity: 5 }] });
+    expect(changes()).toEqual([-2, 1, -4]);
+    await vi.waitFor(() => expect(changes()).toEqual([-2, 1]));
+    expect(salesStore.get(doc.id)!.lines[0]!.quantity).toBe(1);
+    // The units and their movement go together, so the server takes both or neither
+    expect(send.mock.calls).toMatchObject([
+      [
+        [
+          { type: "update", entity: "salesDocuments" },
+          { type: "create", entity: "stockMovements", data: { quantity: -4 } },
+        ],
+      ],
+    ]);
     await salesStore.remove(doc.id);
     expect(changes()).toEqual([-2, 1]);
   } finally {
@@ -49,10 +63,10 @@ it("counts stock already taken by a synced document when editing and deleting it
 });
 
 it.each([
-  ["the delivery note it invoices took them", "createEdit", "note", true, {}],
+  ["the delivery note it invoices took them", "createEdit", "note", "note", {}],
   ["the rule was turned off", "never", "sale", undefined, {}],
   ["the product no longer has stock control", "createEdit", "sale", undefined, { stock: null }],
-] as const)("moves no units when %s", (_, invoices, takenBy, fromDeliveryNote, override) => {
+] as const)("moves no units when %s", (_, invoices, takenBy, note, override) => {
   const id = `product-${invoices}-${takenBy}-${"stock" in override}`;
   const product = { ...initialProducts[0]!, id, stock: { allowWithoutStock: false, alarm: null }, ...override };
   const line = { ...initialSalesDocuments[0]!.lines[0]!, productId: id, quantity: 2 };
@@ -60,7 +74,7 @@ it.each([
     ...initialSalesDocuments[0]!,
     id: `${id}-sale`,
     kind: "invoice" as const,
-    fromDeliveryNote,
+    deliveryNoteId: note && `${id}-${note}`,
     lines: [line],
   };
   const rules = { invoices, deliveryNotes: "createEdit" as const };
@@ -98,26 +112,47 @@ it.each([
   expect(quantities()).toEqual([-2]);
 });
 
-it("keeps the delivery note through the draft until the invoice is issued", async () => {
-  const product = { ...initialProducts[0]!, id: "noted", stock: { allowWithoutStock: true, alarm: null } };
-  const line = { ...initialSalesDocuments[0]!.lines[0]!, productId: product.id, quantity: 2 };
-  const draft = {
-    ...initialSalesDocuments[0]!,
-    id: "noted-sale",
-    kind: "draft" as const,
-    fromDeliveryNote: true,
-    lines: [line],
-  };
-  const rules = { invoices: "createEdit" as const, deliveryNotes: "createEdit" as const };
-  applyChanges([
-    {
-      entity: "settings",
-      op: "upsert",
-      data: { section: "catalogSettings", data: { ...initialCatalogSettings, rules } },
-    },
-    { entity: "products", op: "upsert", data: product },
-  ]);
+it.each([
+  ["already took the units, whatever the rule says now", "createEdit", "invoice", [-2]],
+  ["took none, even if notes take them now", "never", "createEdit", [-2]],
+] as const)("takes the units once when the delivery note %s", async (_, noteRule, ruleNow, expected) => {
+  const id = `noted-${noteRule}`;
+  const product = { ...initialProducts[0]!, id, stock: { allowWithoutStock: true, alarm: null } };
+  const line = { ...initialSalesDocuments[0]!.lines[0]!, productId: id, quantity: 2 };
+  const note = { ...initialSalesDocuments[0]!, id: `${id}-note`, kind: "deliveryNote" as const, lines: [line] };
+  const draft = { ...note, id: `${id}-sale`, kind: "draft" as const, deliveryNoteId: note.id };
+  const setRule = (deliveryNotes: "never" | "createEdit" | "invoice") =>
+    catalogStore.updateSettings({ ...initialCatalogSettings, rules: { invoices: "createEdit", deliveryNotes } });
+  applyChanges([{ entity: "products", op: "upsert", data: product }]);
+  await setRule(noteRule);
+  salesStore.add(note);
+  await setRule(ruleNow);
   salesStore.add(draft);
   await salesStore.issue({ ...draft, kind: "invoice" });
-  expect(catalogStore.get().movements.filter((m) => m.productId === product.id)).toEqual([]);
+  const quantities = catalogStore
+    .get()
+    .movements.filter((m) => m.productId === id)
+    .map((m) => m.quantity);
+  expect(quantities).toEqual(expected);
+});
+
+it("leaves no movement when the document that made it is rejected", async () => {
+  const product = { ...initialProducts[0]!, id: "refused", stock: { allowWithoutStock: true, alarm: null } };
+  const line = { ...initialSalesDocuments[0]!.lines[0]!, productId: product.id, quantity: 2 };
+  const note = { ...initialSalesDocuments[0]!, id: "refused-note", kind: "deliveryNote" as const, lines: [line] };
+  applyChanges([{ entity: "products", op: "upsert", data: product }]);
+  await catalogStore.updateSettings({
+    ...initialCatalogSettings,
+    rules: { invoices: "never", deliveryNotes: "createEdit" },
+  });
+  const quantities = () => catalogStore.get().movements.filter((m) => m.productId === product.id);
+  setBackend({ send: () => Promise.reject(new Error("rejected")) });
+  try {
+    salesStore.add(note);
+    expect(quantities()).toHaveLength(1);
+    await vi.waitFor(() => expect(salesStore.get(note.id)).toBeUndefined());
+    expect(quantities()).toEqual([]);
+  } finally {
+    setBackend(localBackend);
+  }
 });

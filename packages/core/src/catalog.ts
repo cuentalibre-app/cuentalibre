@@ -188,23 +188,19 @@ export interface StockRules {
 export type StockDocumentKind = "invoice" | "draft" | "quote" | "deliveryNote";
 
 /**
- * Whether a document takes stock, given its kind and the kind of document it was made
- * from (a quote turned into a delivery note, a draft issued as an invoice…). An invoice
- * made from a delivery note that already took the stock doesn't take it again.
+ * Whether a document takes stock, given its kind and, for an invoice made from a delivery
+ * note, whether the note took it: then the invoice doesn't take it again, whatever the
+ * rules say now.
  */
 export function documentTakesStock(
   kind: StockDocumentKind,
-  origin: StockDocumentKind | undefined,
+  deliveryNote: { tookStock: boolean } | undefined,
   rules: StockRules,
 ): boolean {
   switch (kind) {
-    case "invoice": {
-      if (origin === "deliveryNote") {
-        if (rules.deliveryNotes === "createEdit") return false;
-        if (rules.deliveryNotes === "invoice") return true;
-      }
-      return rules.invoices === "createEdit";
-    }
+    case "invoice":
+      if (deliveryNote?.tookStock) return false;
+      return rules.invoices === "createEdit" || (deliveryNote !== undefined && rules.deliveryNotes === "invoice");
     case "deliveryNote":
       return rules.deliveryNotes === "createEdit";
     case "quote":

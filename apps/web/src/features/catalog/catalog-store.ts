@@ -11,6 +11,7 @@ import {
   type StockReason,
 } from "@cuentalibre/core";
 import type { CatalogSettings, Product, SalesDocument } from "@cuentalibre/contracts";
+import type { Linked } from "@/data/collection";
 import type { Command, Entity } from "@/data/commands";
 import { createStore } from "@/data/store";
 import { listTarget, syncSettings, syncTarget } from "@/data/sync";
@@ -236,15 +237,18 @@ const takenBy = (documentId: string) =>
     .movements.filter((m) => m.documentId === documentId)
     .map(({ productId, quantity }) => ({ productId, quantity: -quantity }));
 
-const takesStock = (doc: Pick<SalesDocument, "kind" | "fromDeliveryNote">) =>
-  documentTakesStock(doc.kind, doc.fromDeliveryNote ? "deliveryNote" : undefined, catalog.get().settings.rules);
+const takesStock = (doc: Pick<SalesDocument, "kind" | "deliveryNoteId">) =>
+  documentTakesStock(
+    doc.kind,
+    doc.deliveryNoteId
+      ? { tookStock: stockChanges(quantitiesByProduct(takenBy(doc.deliveryNoteId)), new Map()).size > 0 }
+      : undefined,
+    catalog.get().settings.rules,
+  );
 
-/**
- * Brings the stock in line with a sales document after it is created or changed: it takes
- * (or gives back) the difference from what it had taken.
- */
-export function syncDocumentStock(doc: SalesDocument) {
-  if (!takesStock(doc)) return;
+/** The movements that bring the stock in line with a document: the difference from what it had taken. */
+function documentMovements(doc: SalesDocument): StockMovement[] {
+  if (!takesStock(doc)) return [];
   const before = controlledQuantities(takenBy(doc.id));
   const after = controlledQuantities(doc.lines);
   const kind = doc.kind === "deliveryNote" ? "deliveryNote" : "invoice";
@@ -256,10 +260,25 @@ export function syncDocumentStock(doc: SalesDocument) {
       number: doc.number ?? "",
     },
   ).trim();
-  const added = [...stockChanges(before, after)].map(([productId, quantity]) =>
+  return [...stockChanges(before, after)].map(([productId, quantity]) =>
     movement(productId, quantity, { kind, documentId: doc.id, comments: label }),
   );
+}
+
+/** Moves the stock of an invoice the server has just issued. */
+export function syncDocumentStock(doc: SalesDocument) {
+  const added = documentMovements(doc);
   if (added.length) void write({ movements: [...catalog.get().movements, ...added] }, created("stockMovements", added));
+}
+
+/** Moves the stock of a document being created or changed, to be saved or rejected with it. */
+export function takeDocumentStock(doc: SalesDocument): Linked {
+  const added = documentMovements(doc);
+  if (added.length) take({ movements: [...catalog.get().movements, ...added] });
+  return {
+    commands: created("stockMovements", added),
+    undo: () => take({ movements: catalog.get().movements.filter((m) => !added.includes(m)) }),
+  };
 }
 
 /** A deleted document gives back the units it took. */
@@ -284,7 +303,7 @@ export function releaseDocumentStock(doc: SalesDocument) {
  * stock below zero; undefined when there is stock enough or the document doesn't take it.
  */
 export function stockShortageMessage(
-  doc: Pick<SalesDocument, "id" | "kind" | "lines" | "fromDeliveryNote">,
+  doc: Pick<SalesDocument, "id" | "kind" | "lines" | "deliveryNoteId">,
 ): string | undefined {
   if (!takesStock(doc)) return undefined;
   const strict = new Set(

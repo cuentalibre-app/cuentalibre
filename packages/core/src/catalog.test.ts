@@ -158,22 +158,23 @@ describe("stock and documents", () => {
     expect(documentTakesStock("invoice", undefined, rules)).toBe(true);
     expect(documentTakesStock("deliveryNote", undefined, rules)).toBe(true);
     expect(documentTakesStock("quote", undefined, rules)).toBe(false);
-    // The delivery note already took it
-    expect(documentTakesStock("invoice", "deliveryNote", rules)).toBe(false);
   });
 
   it("takes stock when a delivery note is invoiced", () => {
-    expect(documentTakesStock("invoice", "deliveryNote", { ...never, deliveryNotes: "invoice" })).toBe(true);
-    expect(documentTakesStock("deliveryNote", undefined, { ...never, deliveryNotes: "invoice" })).toBe(false);
+    const rules: StockRules = { ...never, deliveryNotes: "invoice" };
+    expect(documentTakesStock("invoice", { tookStock: false }, rules)).toBe(true);
+    expect(documentTakesStock("invoice", undefined, rules)).toBe(false);
+    expect(documentTakesStock("deliveryNote", undefined, rules)).toBe(false);
   });
 
-  it("treats documents made from a quote or draft like any other invoice or delivery note", () => {
-    const rules: StockRules = { invoices: "createEdit", deliveryNotes: "createEdit" };
-    expect(documentTakesStock("invoice", "draft", rules)).toBe(true);
-    expect(documentTakesStock("invoice", "quote", rules)).toBe(true);
-    expect(documentTakesStock("deliveryNote", "quote", rules)).toBe(true);
-    expect(documentTakesStock("invoice", "draft", never)).toBe(false);
-  });
+  it.each(["never", "createEdit", "invoice"] as const)(
+    "goes by what the delivery note took, not by its rule now (%s)",
+    (deliveryNotes) => {
+      const rules: StockRules = { invoices: "createEdit", deliveryNotes };
+      expect(documentTakesStock("invoice", { tookStock: true }, rules)).toBe(false);
+      expect(documentTakesStock("invoice", { tookStock: false }, rules)).toBe(true);
+    },
+  );
 
   it("finds sales that would leave a product without stock", () => {
     const wanted = new Map([

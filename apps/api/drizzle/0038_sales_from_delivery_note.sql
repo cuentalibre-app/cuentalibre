@@ -1,1 +1,0 @@
-ALTER TABLE "sales_document" ADD COLUMN "from_delivery_note" boolean;
