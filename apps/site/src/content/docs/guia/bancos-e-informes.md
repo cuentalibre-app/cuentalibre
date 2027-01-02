@@ -44,8 +44,10 @@ Si llevabas tus cuentas en otro programa, trae el Excel o CSV que exporta, tal c
 1. Sube el archivo. La IA reconoce qué es cada hoja y cada columna; solo ve las cabeceras y unas filas con los datos personales ocultos.
 2. Resuelve las **decisiones**: facturas sin NIF, proveedores extranjeros que figuran como nacionales, totales que no cuadran… En cada una puedes **Corregir** o **Dejar como está**, y **Deshacer** hasta que importes esas facturas.
 3. Repasa los **documentos**, por tipo y por trimestre, y desmarca los que no quieras. Los que ya están en cuentalibre salen como **Ya la tienes** y no se repiten. En **Cómo hemos leído tu archivo** ves en qué se ha convertido cada columna.
-4. Pulsa el botón de importar, siempre a la vista al final de la pantalla. Lo que esté por decidir se queda esperando. Un archivo de cientos de documentos tarda unos minutos: no cierres la página hasta que termine, porque la revisión no se guarda.
+4. Pulsa el botón de importar, siempre a la vista al final de la pantalla. Lo que esté por decidir se queda esperando. Un archivo de cientos de documentos tarda unos minutos: puedes ir a otras pantallas, pero no cierres la pestaña hasta que termine.
 5. Al acabar, **Comprueba los trimestres** compara los ingresos y gastos del archivo con los de cuentalibre. Si ya presentaste los impuestos de esos trimestres, pulsa **Marcar como presentados** para que no te los recuerde.
+
+Puedes dejar la revisión a medias: se guarda en ese navegador, no en tu cuenta, y sigue ahí al volver o recargar. Se borra al pulsar **Cambiar archivo** o al cerrar sesión.
 
 Los bienes de inversión, presupuestos, albaranes y productos del archivo todavía no se importan así. Si el IVA está repartido en una columna por tipo, revisa los totales que no cuadran.
 

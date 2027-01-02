@@ -38,8 +38,14 @@ const user = createStore<UserSettings>({
 /** Whether the account's email is verified; the demo's is. The API changes it, not commands. */
 const emailVerification = createStore({ verified: true });
 
+let signedInAs: string | null = null;
+
+/** Who is signed in and to which organization, to keep what the browser stores apart; null in the demo. */
+export const accountKey = () => signedInAs;
+
 // Signed in, the profile (with its picture), tour, list filters and emails wanted are the account's.
-syncMe(({ user: account, settings }) => {
+syncMe(({ user: account, activeOrganizationId, settings }) => {
+  signedInAs = `${account.id}|${activeOrganizationId}`;
   user.set({
     ...user.get(),
     profile: { ...settings.userProfile, email: account.email, avatarUrl: settings.userProfile.avatarUrl ?? null },

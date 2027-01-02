@@ -17,6 +17,7 @@ import { useSettings } from "@/features/settings/settings-store";
 import { useUserSettings } from "@/features/settings/user-store";
 import { signOut } from "@/features/auth/auth-api";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
+import { forgetImports } from "@/features/transfer/import-storage";
 import { SIGN_IN_PATH, canExitDemo, exitDemo, reloadAt, sessionState } from "@/features/auth/session";
 import { THEMES, setAppearance, useAppearance, type Theme } from "@/lib/appearance";
 
@@ -77,9 +78,11 @@ export function UserMenu({ children, side = "bottom", align = "end", className }
         {sessionState() === "connected" ? (
           <DropdownMenuItem
             onSelect={() => {
-              // Whoever signs in next in this tab mustn't see the questions
+              // Whoever signs in next mustn't see the questions, nor a file half imported
               resetHelpChat();
-              void signOut().finally(() => reloadAt(SIGN_IN_PATH));
+              void signOut()
+                .finally(forgetImports)
+                .finally(() => reloadAt(SIGN_IN_PATH));
             }}
           >
             <LogOut strokeWidth={1.8} aria-hidden="true" />

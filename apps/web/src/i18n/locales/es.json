@@ -6011,7 +6011,7 @@
       "otherApp": "Desde otro programa",
       "template": "Con plantilla"
     },
-    "help": "Sube el Excel o CSV tal como lo exporta tu programa anterior. La IA solo ve las cabeceras y unas filas con los datos personales ocultos, para saber qué es cada hoja y columna; las filas y los importes los lee cuentalibre. No se guarda nada hasta que lo confirmas.",
+    "help": "Sube el Excel o CSV tal como lo exporta tu programa anterior. La IA solo ve las cabeceras y unas filas con los datos personales ocultos, para saber qué es cada hoja y columna; las filas y los importes los lee cuentalibre. No se registra nada hasta que lo confirmas; mientras tanto, la revisión se guarda en este navegador.",
     "drop": {
       "prompt": "Arrastra aquí el Excel de tu programa anterior o ",
       "pick": "Elige el Excel de tu programa anterior"
@@ -6147,7 +6147,7 @@
       "visible": "Solo lo que ves ({{count}})",
       "waiting_one": "Queda {{count}} por decidir",
       "waiting_other": "Quedan {{count}} por decidir",
-      "saving": "Guardando {{done}} de {{total}}. No cierres esta página.",
+      "saving": "Guardando {{done}} de {{total}}. No cierres la pestaña.",
       "nothing": "No hay nada listo para importar"
     },
     "check": {
