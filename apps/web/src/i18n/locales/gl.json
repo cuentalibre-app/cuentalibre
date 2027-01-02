@@ -321,13 +321,14 @@
     "news": {
       "title": "Novidades por correo electrónico",
       "promosByEmail": "Quero recibir novidades e ofertas",
-      "help": "O novo de cuentalibre e as súas ofertas. Daste de baixa aquí ou co enlace que trae cada un deses correos electrónicos. Nunca vendemos nin cedemos o teu correo electrónico.",
       "verifyFirst": "Verifica o teu correo electrónico para poder recibilas."
     },
     "language": {
       "title": "Idioma",
       "label": "Idioma da aplicación",
-      "help": "Só cambia neste dispositivo, coma o tema."
+      "translate": "Axuda a traducir",
+      "translateHelp": "Elixe un idioma para ver en GitHub como axudar.",
+      "translated": "{{percent}} %"
     }
   },
   "settings": {

@@ -1,5 +1,6 @@
 import i18n, { type ParseKeys } from "i18next";
 import { initReactI18next } from "react-i18next";
+import { translatedPercent, type Messages } from "./catalog";
 import es from "./locales/es.json";
 
 /*
@@ -8,23 +9,41 @@ import es from "./locales/es.json";
  * theme, so it lives in localStorage rather than the account.
  */
 
-/** Published languages, each named in itself. Draft translations live in `locales/`. */
+/** Published languages, each named in itself. */
 export const LANGUAGES = [{ code: "es", name: "Español" }] as const;
 
+/**
+ * Languages that need translators, each with the GitHub issue that explains how to help. One with a file in
+ * `locales/` can already be picked, shown with how much of it is translated. Move one to LANGUAGES when its translation is complete.
+ */
+export const DRAFT_LANGUAGES = [
+  { code: "gl", name: "Galego", issue: 279 },
+  { code: "ca", name: "Català", issue: 165 },
+  { code: "ca-valencia", name: "Valencià", issue: 170 },
+  { code: "eu", name: "Euskara", issue: 166 },
+  { code: "en", name: "English", issue: 164 },
+] as const;
+
+/** A published language. */
 export type Language = (typeof LANGUAGES)[number]["code"];
+/** Any language the app can show, finished or not. */
+export type AppLanguage = Language | (typeof DRAFT_LANGUAGES)[number]["code"];
 
 export const SOURCE_LANGUAGE: Language = "es";
 const STORAGE_KEY = "cuentalibre:language";
 
 /** Only Spanish ships in the main bundle; the others load when picked. */
-const translations = import.meta.glob<{ default: Record<string, unknown> }>(["./locales/*.json", "!./locales/es.json"]);
+const translations = import.meta.glob<{ default: Messages }>(["./locales/*.json", "!./locales/es.json"]);
+
+/** Draft languages with some text translated, so they can be picked. */
+export const STARTED_LANGUAGES = DRAFT_LANGUAGES.filter(({ code }) => `./locales/${code}.json` in translations);
 
 /** Reads a stored value, taking Spanish for anything missing or unknown. */
-export function parseLanguage(raw: string | null): Language {
-  return LANGUAGES.find(({ code }) => code === raw)?.code ?? SOURCE_LANGUAGE;
+export function parseLanguage(raw: string | null): AppLanguage {
+  return [...LANGUAGES, ...STARTED_LANGUAGES].find(({ code }) => code === raw)?.code ?? SOURCE_LANGUAGE;
 }
 
-function readStorage(): Language {
+function readStorage(): AppLanguage {
   try {
     return parseLanguage(localStorage.getItem(STORAGE_KEY));
   } catch {
@@ -32,10 +51,25 @@ function readStorage(): Language {
   }
 }
 
-async function load(language: Language) {
+async function load(language: AppLanguage) {
   if (i18n.hasResourceBundle(language, "translation")) return;
   const module = await translations[`./locales/${language}.json`]?.();
   if (module) i18n.addResourceBundle(language, "translation", module.default);
+}
+
+/** How much of each draft language is translated, as code → percent. */
+export async function draftProgress(): Promise<Map<string, number>> {
+  const entries = DRAFT_LANGUAGES.map(async ({ code }) => {
+    const module = await translations[`./locales/${code}.json`]?.();
+    return [code, module ? translatedPercent(code, module.default) : 0] as const;
+  });
+  return new Map(await Promise.all(entries));
+}
+
+/** The languages with the most translated first; those level, or not measured yet, keep their order. */
+export function byProgress<T extends { code: string }>(languages: readonly T[], progress?: Map<string, number>): T[] {
+  const percent = ({ code }: T) => progress?.get(code) ?? 0;
+  return [...languages].sort((a, b) => percent(b) - percent(a));
 }
 
 // Non-React code can read the bundled source language as soon as the module is loaded.
@@ -95,7 +129,7 @@ export async function startI18n() {
   if (language !== SOURCE_LANGUAGE) await setLanguage(language);
 }
 
-export async function setLanguage(language: Language) {
+export async function setLanguage(language: AppLanguage) {
   await load(language);
   await i18n.changeLanguage(language);
   try {

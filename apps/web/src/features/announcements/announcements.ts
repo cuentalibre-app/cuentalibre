@@ -1,4 +1,4 @@
-import type { Language } from "@/i18n";
+import { SOURCE_LANGUAGE, type Language } from "@/i18n";
 import installmentsDark from "./shots/1.7.0/installments-dark.webp";
 import installmentsLight from "./shots/1.7.0/installments-light.webp";
 import selectionDark from "./shots/1.7.0/selection-dark.webp";
@@ -22,16 +22,24 @@ export interface Shot {
  * What a version announces inside the app; the maintainer decides which ones do. How to write the
  * next one: .agents/skills/announce-version/SKILL.md.
  */
+/** A piece of news in every published language, and in English. */
+type LocalizedNews = Record<Language | "en", { title: string; detail: string }>;
+
+/** The news in the app's language, or in Spanish when that language is still a draft without it. */
+export function localizedNews(news: LocalizedNews, language: string) {
+  return (news as Partial<Record<string, LocalizedNews[Language]>>)[language] ?? news[SOURCE_LANGUAGE];
+}
+
 export interface Announcement {
   /** Always in full: `1.7.0`. */
   version: string;
   /** For a version with a single piece of news: what it is. `items` are then its details. */
-  headline?: Record<Language | "en", { title: string; detail: string }>;
+  headline?: LocalizedNews;
   /**
    * Most useful first, in every published language. Their texts are here, not in the locales, so
    * that CODEOWNERS covers all an announcement says. Also in English, for the changelog's picture.
    */
-  items: Record<Language | "en", { title: string; detail: string }>[];
+  items: LocalizedNews[];
   /** Two captures of a computer's screen, one behind the other, and one of a phone's in front. */
   shots: { back: Shot; middle: Shot; phone: Shot };
 }

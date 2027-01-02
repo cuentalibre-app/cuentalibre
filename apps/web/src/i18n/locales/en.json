@@ -17,13 +17,14 @@
     "news": {
       "title": "News by email",
       "promosByEmail": "I want news and offers",
-      "help": "What's new in cuentalibre and its offers. Unsubscribe here or with the link in each of those emails. We never sell or share your email.",
       "verifyFirst": "Verify your email to get them."
     },
     "language": {
       "title": "Language",
       "label": "App language",
-      "help": "Only changes on this device, like the theme."
+      "translate": "Help translate",
+      "translateHelp": "Pick a language to see on GitHub how to help.",
+      "translated": "{{percent}}%"
     }
   },
   "formErrors": {

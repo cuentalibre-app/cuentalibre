@@ -586,7 +586,8 @@ Dirección: /configuracion/datos-personales
 
 - Botones de arriba: «Volver a configuración»; «Guardar cambios».
 - Datos personales: «Elegir imagen de perfil», Nombre (obligatorio), Apellidos, Fecha de nacimiento, Teléfono, Género.
-- Novedades por email: Quiero recibir novedades y ofertas (ayuda: Lo nuevo de cuentalibre y sus ofertas. Te das de baja aquí o con el enlace que trae cada uno de esos emails. Nunca vendemos ni cedemos tu email.).
+- Idioma: Idioma de la aplicación, «Ayuda a traducir».
+- Novedades por email: Quiero recibir novedades y ofertas.
 
 ## Credenciales de acceso
 
