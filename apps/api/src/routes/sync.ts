@@ -45,6 +45,9 @@ const sync = createRoute({
   },
 });
 
+/** A document of 1,000 lines that swaps every product: itself, 1,000 units given back and 1,000 taken. */
+const MAX_COMMANDS = 2001;
+
 const commands = createRoute({
   method: "post",
   path: "/commands",
@@ -57,7 +60,9 @@ const commands = createRoute({
   request: {
     body: {
       required: true,
-      content: { "application/json": { schema: z.object({ commands: z.array(commandSchema).min(1).max(500) }) } },
+      content: {
+        "application/json": { schema: z.object({ commands: z.array(commandSchema).min(1).max(MAX_COMMANDS) }) },
+      },
     },
   },
   responses: {

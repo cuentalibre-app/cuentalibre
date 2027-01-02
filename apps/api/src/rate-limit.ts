@@ -20,7 +20,7 @@ const COSTLY_ROUTES = new Set([
   "POST /v1/vies-checks",
 ]);
 
-/** Largest body any route but uploads reads: 500 sync commands fit with room to spare. */
+/** Largest body any route but uploads reads: a 1,000-line document and its stock movements fit. */
 export const BODY_MAX_BYTES = 1024 * 1024;
 
 /**
