@@ -234,6 +234,9 @@ export const lateClaimSchema = z
   });
 export type LateClaim = z.infer<typeof lateClaimSchema>;
 
+const deliveryNoteUnitsSchema = z.object({ productId: id, quantity: z.number() });
+export type DeliveryNoteUnits = z.infer<typeof deliveryNoteUnitsSchema>;
+
 export const salesDocumentSchema = z.object({
   /** Derived from the most recent record, never writable as invoice data. */
   verifactu: verifactuStateSchema.optional(),
@@ -268,6 +271,8 @@ export const salesDocumentSchema = z.object({
   rectification: rectificationSchema.optional(),
   /** Delivery note an invoice was made from, which may have taken the stock already. */
   deliveryNoteId: id.optional(),
+  /** Units of that note's products, when the invoice groups its lines by tax rate and they name none. */
+  deliveryNoteUnits: z.array(deliveryNoteUnitsSchema).max(1000).optional(),
   lines: z.array(salesLineSchema),
   /** Expenses paid on the client's behalf (suplidos), outside the taxable base. */
   supplies: cents.optional(),

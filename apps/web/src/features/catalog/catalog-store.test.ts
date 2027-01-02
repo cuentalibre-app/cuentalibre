@@ -35,7 +35,7 @@ it("counts stock already taken by a synced document when editing and deleting it
 
   salesStore.update(doc.id, { tags: ["paid"] });
   expect(changes()).toEqual([-2]);
-  expect(stockShortageMessage(doc)).toBeUndefined();
+  expect(stockShortageMessage(doc, salesStore.all())).toBeUndefined();
   salesStore.update(doc.id, { lines: [{ ...line, quantity: 1 }] });
   expect(changes()).toEqual([-2, 1]);
   const send = vi.fn(() => Promise.reject(new Error("rejected")));
@@ -106,7 +106,7 @@ it.each([
       .movements.filter((m) => m.productId === id)
       .map((m) => m.quantity);
 
-  expect(stockShortageMessage(doc)).toBeUndefined();
+  expect(stockShortageMessage(doc, salesStore.all())).toBeUndefined();
   salesStore.update(doc.id, { ...doc, lines: [{ ...line }], privateNotes: "note" });
   expect(quantities()).toEqual([-2]);
   salesStore.update(doc.id, { lines: [{ ...line, quantity: 1 }] });
@@ -170,9 +170,11 @@ it("takes what an invoice adds to its delivery note, and checks there is enough"
       .map((m) => [m.productId, m.quantity]);
 
   salesStore.add(note);
-  expect(stockShortageMessage(invoice)).toBeUndefined();
-  expect(stockShortageMessage({ ...invoice, lines: [line("noted", 2), line("added", 4)] })).toBeDefined();
-  expect(stockShortageMessage({ ...invoice, lines: [line("noted", 3)] })).toBeDefined();
+  expect(stockShortageMessage(invoice, salesStore.all())).toBeUndefined();
+  expect(
+    stockShortageMessage({ ...invoice, lines: [line("noted", 2), line("added", 4)] }, salesStore.all()),
+  ).toBeDefined();
+  expect(stockShortageMessage({ ...invoice, lines: [line("noted", 3)] }, salesStore.all())).toBeDefined();
   await salesStore.issue(invoice);
   expect(taken()).toEqual([["added", -3]]);
   salesStore.update(invoice.id, { lines: [line("noted", 1), line("added", 1)] });
@@ -246,4 +248,48 @@ it("leaves no movement when the document that made it is rejected", async () => 
   } finally {
     setBackend(localBackend);
   }
+});
+
+it.each([
+  ["copied lines", false],
+  ["lines grouped by tax rate", true],
+])("counts a delivery note's units once across its invoices, with %s", async (name, grouped) => {
+  const base = initialSalesDocuments[0]!;
+  const productId = `shared-${grouped}`;
+  const line = (quantity: number) => ({ ...base.lines[0]!, productId, quantity });
+  const note = { ...base, id: `${productId}-note`, kind: "deliveryNote" as const, lines: [line(5)] };
+  const invoice = (id: string) => ({
+    ...base,
+    id: `${productId}-${id}`,
+    kind: "invoice" as const,
+    deliveryNoteId: note.id,
+    ...(grouped
+      ? { lines: [{ ...line(1), productId: undefined }], deliveryNoteUnits: [{ productId, quantity: 5 }] }
+      : { lines: [line(5)] }),
+  });
+  await catalogStore.updateSettings({
+    ...initialCatalogSettings,
+    rules: { invoices: "createEdit", deliveryNotes: "createEdit" },
+  });
+  await catalogStore.addProduct(
+    { ...initialProducts[0]!, id: productId, name, stock: { allowWithoutStock: false, alarm: null } },
+    12,
+  );
+  const stock = () => stockOf(catalogStore.get().movements, productId);
+
+  salesStore.add(note);
+  await salesStore.issue(invoice("first"));
+  expect(stock()).toBe(7);
+  // The invoice still sells the 5
+  salesStore.update(note.id, { lines: [line(2)] });
+  expect(stock()).toBe(7);
+  await salesStore.issue(invoice("second"));
+  expect(stock()).toBe(2);
+  expect(stockShortageMessage(invoice("third"), salesStore.all())).toBeDefined();
+  await salesStore.remove(invoice("first").id);
+  expect(stock()).toBe(7);
+  await salesStore.remove(note.id);
+  expect(stock()).toBe(7);
+  await salesStore.remove(invoice("second").id);
+  expect(stock()).toBe(12);
 });

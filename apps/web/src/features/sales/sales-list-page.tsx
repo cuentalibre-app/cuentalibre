@@ -1027,7 +1027,7 @@ async function issueNow(
     return { problem: "rejected" };
   }
   if (salesStore.get(current.id) !== current) return { problem: "changed" };
-  const shortage = stockShortageMessage({ ...draft, kind: "invoice" });
+  const shortage = stockShortageMessage({ ...draft, kind: "invoice" }, salesStore.all());
   if (shortage) return { problem: "blocked", reason: shortage };
   const number = () => nextNumber("invoice", draft, current.issuedOn, salesStore.all());
   const proposed = number();

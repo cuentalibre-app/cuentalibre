@@ -6,6 +6,7 @@ import type {
   InvoiceSeries,
   IssuedSnapshot,
   NoteBlock,
+  DeliveryNoteUnits,
   RectificationData,
   RentalLocation,
   SalesKind,
@@ -90,6 +91,7 @@ export const salesDocument = pgTable(
     rectifiesId: uuid(),
     rectification: jsonb().$type<RectificationData>(),
     deliveryNoteId: uuid(),
+    deliveryNoteUnits: jsonb().$type<DeliveryNoteUnits[]>(),
     /** Cents. */
     supplies: amount(),
     tags: text().array(),

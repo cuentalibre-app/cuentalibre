@@ -110,12 +110,17 @@ describe("sales documents", () => {
   it("remembers the delivery note an invoice was made from, also through its draft", async () => {
     const ana = await seller();
     const deliveryNoteId = crypto.randomUUID();
-    const draft = document(ana.norte.id, { deliveryNoteId });
+    const draft = document(ana.norte.id, {
+      deliveryNoteId,
+      deliveryNoteUnits: [{ productId: crypto.randomUUID(), quantity: 2 }],
+    });
     await send(ana, [{ type: "create", entity: "salesDocuments", data: draft }]);
     expect(await salesDocuments(ana)).toEqual([draft]);
     const issued = await send(ana, [{ type: "issue", data: { ...draft, kind: "invoice" } }]);
     expect(issued.status).toBe(200);
-    expect(await salesDocuments(ana)).toMatchObject([{ kind: "invoice", deliveryNoteId }]);
+    expect(await salesDocuments(ana)).toMatchObject([
+      { kind: "invoice", deliveryNoteId, deliveryNoteUnits: draft.deliveryNoteUnits },
+    ]);
   });
 
   it("clears an optional field with null and keeps null in a nullable one", async () => {

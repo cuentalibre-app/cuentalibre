@@ -3,10 +3,10 @@ import {
   documentTakesStock,
   newId,
   quantitiesByProduct,
+  shareStock,
   stockChanges,
   stockOf,
   stockShortages,
-  unitsBeyond,
   type CatalogFamily,
   type StockMovement,
   type StockReason,
@@ -220,62 +220,106 @@ export const catalogStore = {
 
 /* Stock taken by sales documents */
 
-/** Units of products with stock control, the only ones documents move. */
-function controlledQuantities(lines: readonly { productId?: string; quantity: number }[]): Map<string, number> {
+type StockDocument = Pick<SalesDocument, "id" | "kind" | "lines" | "deliveryNoteId" | "deliveryNoteUnits">;
+
+/** Units a document sells, with those of the delivery note that its grouped lines stand for. */
+export const unitsSold = (doc: Pick<SalesDocument, "lines" | "deliveryNoteUnits">) =>
+  quantitiesByProduct([...doc.lines, ...(doc.deliveryNoteUnits ?? [])]);
+
+/** What a document took, from its movements: they survive reloads and include the ones made in other tabs. */
+const takenBy = (documentId: string) =>
+  quantitiesByProduct(
+    catalog
+      .get()
+      .movements.filter((m) => m.documentId === documentId)
+      .map(({ productId, quantity }) => ({ productId, quantity: -quantity })),
+  );
+
+const takesStock = (doc: StockDocument) =>
+  documentTakesStock(doc.kind, doc.deliveryNoteId !== undefined, catalog.get().settings.rules);
+
+/**
+ * Units taken, before and after a document changes or is removed, by it and by the invoices
+ * that share its delivery note.
+ */
+function settleStock<T extends StockDocument>(doc: T, documents: readonly SalesDocument[], removed = false) {
+  const isNote = doc.kind === "deliveryNote";
+  const noteId = isNote ? doc.id : doc.deliveryNoteId;
+  const others = noteId
+    ? documents.filter((d) => d.id !== doc.id && d.deliveryNoteId === noteId && countsAsInvoice(d))
+    : [];
+  const settled = [doc, ...others].map((d) => ({
+    doc: d,
+    sold: removed && d === doc ? new Map<string, number>() : unitsSold(d),
+    before: takenBy(d.id),
+    after: new Map<string, number>(),
+  }));
+  const invoices = isNote ? settled.slice(1) : settled;
+  const noteTook = noteId ? takenBy(noteId) : new Map<string, number>();
+  // Only products with stock control move, but a removed document gives back whatever it took
   const controlled = new Set(
     catalog
       .get()
       .products.filter((p) => p.stock)
       .map((p) => p.id),
   );
-  return quantitiesByProduct(lines.filter((l) => l.productId && controlled.has(l.productId)));
+  for (const id of new Set(settled.flatMap((s) => [...s.before.keys(), ...s.sold.keys()]))) {
+    if (!removed && !controlled.has(id)) {
+      for (const s of settled) s.after.set(id, s.before.get(id) ?? 0);
+      continue;
+    }
+    const before = noteTook.get(id) ?? 0;
+    const after = isNote ? (settled[0]!.sold.get(id) ?? 0) : before;
+    if (isNote) settled[0]!.after.set(id, after);
+    const shares = shareStock(
+      isNote ? "deliveryNote" : "invoice",
+      { before, after },
+      invoices.map((s) => ({ sold: s.sold.get(id) ?? 0, taken: s.before.get(id) ?? 0 })),
+    );
+    invoices.forEach((s, i) => s.after.set(id, shares[i]!));
+  }
+  return settled;
 }
 
-/** What a document took, from its movements: they survive reloads and include the ones made in other tabs. */
-const takenBy = (documentId: string) =>
-  catalog
-    .get()
-    .movements.filter((m) => m.documentId === documentId)
-    .map(({ productId, quantity }) => ({ productId, quantity: -quantity }));
+const COMMENTS = {
+  deliveryNote: "catalog.catalog.stockComments.deliveryNote",
+  invoice: "catalog.catalog.stockComments.invoice",
+  deletedDeliveryNote: "catalog.catalog.stockComments.deletedDeliveryNote",
+  deletedInvoice: "catalog.catalog.stockComments.deletedInvoice",
+} as const;
 
-const takesStock = (doc: Pick<SalesDocument, "kind" | "deliveryNoteId">) =>
-  documentTakesStock(doc.kind, doc.deliveryNoteId !== undefined, catalog.get().settings.rules);
-
-/** The units a document has to take, leaving out those its delivery note took. */
-const unitsToTake = (doc: Pick<SalesDocument, "lines" | "deliveryNoteId">) =>
-  unitsBeyond(
-    controlledQuantities(doc.lines),
-    quantitiesByProduct(doc.deliveryNoteId ? takenBy(doc.deliveryNoteId) : []),
-  );
-
-/** The movements that bring the stock in line with a document: the difference from what it had taken. */
-function documentMovements(doc: SalesDocument): StockMovement[] {
-  if (!takesStock(doc)) return [];
-  const before = controlledQuantities(takenBy(doc.id));
-  const after = unitsToTake(doc);
-  const kind = doc.kind === "deliveryNote" ? "deliveryNote" : "invoice";
-  const label = t(
-    doc.kind === "deliveryNote"
-      ? "catalog.catalog.stockComments.deliveryNote"
-      : "catalog.catalog.stockComments.invoice",
-    {
-      number: doc.number ?? "",
-    },
-  ).trim();
-  return [...stockChanges(before, after)].map(([productId, quantity]) =>
-    movement(productId, quantity, { kind, documentId: doc.id, comments: label }),
-  );
+/** The movements that bring the stock in line with a document, and with the invoices that share its delivery note. */
+function documentMovements(doc: SalesDocument, documents: readonly SalesDocument[], removed = false): StockMovement[] {
+  return settleStock(doc, documents, removed).flatMap(({ doc: d, before, after }) => {
+    const kind = d.kind === "deliveryNote" ? "deliveryNote" : "invoice";
+    const gone = removed && d === doc;
+    const comment =
+      kind === "deliveryNote"
+        ? gone
+          ? COMMENTS.deletedDeliveryNote
+          : COMMENTS.deliveryNote
+        : gone
+          ? COMMENTS.deletedInvoice
+          : COMMENTS.invoice;
+    const comments = t(comment, { number: d.number ?? "" }).trim();
+    return [...stockChanges(before, after)].map(([productId, quantity]) =>
+      movement(productId, quantity, { kind, documentId: d.id, comments }),
+    );
+  });
 }
+
+const addMovements = (added: StockMovement[]) => {
+  if (added.length) void write({ movements: [...catalog.get().movements, ...added] }, created("stockMovements", added));
+};
 
 /** Moves the stock of an invoice the server has just issued. */
-export function syncDocumentStock(doc: SalesDocument) {
-  const added = documentMovements(doc);
-  if (added.length) void write({ movements: [...catalog.get().movements, ...added] }, created("stockMovements", added));
+export function syncDocumentStock(doc: SalesDocument, documents: readonly SalesDocument[]) {
+  if (takesStock(doc)) addMovements(documentMovements(doc, documents));
 }
 
 /** Moves the stock of a document being created or changed, to be saved or rejected with it. */
-export function takeDocumentStock(doc: SalesDocument): Linked {
-  const added = documentMovements(doc);
+export function takeDocumentStock(doc: SalesDocument, documents: readonly SalesDocument[]): Linked {
+  const added = takesStock(doc) ? documentMovements(doc, documents) : [];
   if (added.length) take({ movements: [...catalog.get().movements, ...added] });
   return {
     commands: created("stockMovements", added),
@@ -283,40 +327,16 @@ export function takeDocumentStock(doc: SalesDocument): Linked {
   };
 }
 
-/**
- * A deleted or voided document gives back the units it took, except those of a delivery note
- * that its invoices still sell: they come back with the last of those invoices.
- */
+/** A deleted or voided document gives back the units it took, except those the invoices of a delivery note still sell. */
 export function releaseDocumentStock(doc: SalesDocument, documents: readonly SalesDocument[]) {
-  const released = [doc.id];
-  if (doc.deliveryNoteId && !documents.some((d) => d.id === doc.deliveryNoteId)) released.push(doc.deliveryNoteId);
-  const unsold = (documentId: string) => {
-    const invoices = documents.filter((d) => countsAsInvoice(d) && d.deliveryNoteId === documentId);
-    return unitsBeyond(quantitiesByProduct(takenBy(documentId)), quantitiesByProduct(invoices.flatMap((d) => d.lines)));
-  };
-  const units = released.flatMap((documentId) => [...unsold(documentId)].map((unit) => [documentId, ...unit] as const));
-  const given = units.map(([documentId, productId, quantity]) =>
-    movement(productId, quantity, {
-      kind: doc.kind === "deliveryNote" || documentId === doc.deliveryNoteId ? "deliveryNote" : "invoice",
-      documentId,
-      comments: t(
-        doc.kind === "deliveryNote"
-          ? "catalog.catalog.stockComments.deletedDeliveryNote"
-          : "catalog.catalog.stockComments.deletedInvoice",
-        { number: doc.number ?? "" },
-      ).trim(),
-    }),
-  );
-  if (given.length) void write({ movements: [...catalog.get().movements, ...given] }, created("stockMovements", given));
+  if (doc.kind === "invoice" || doc.kind === "deliveryNote") addMovements(documentMovements(doc, documents, true));
 }
 
 /**
  * Message when saving the document would leave a product that can't be sold without
  * stock below zero; undefined when there is stock enough or the document doesn't take it.
  */
-export function stockShortageMessage(
-  doc: Pick<SalesDocument, "id" | "kind" | "lines" | "deliveryNoteId">,
-): string | undefined {
+export function stockShortageMessage(doc: StockDocument, documents: readonly SalesDocument[]): string | undefined {
   if (!takesStock(doc)) return undefined;
   const strict = new Set(
     catalog
@@ -324,10 +344,17 @@ export function stockShortageMessage(
       .products.filter((p) => p.stock && !p.stock.allowWithoutStock)
       .map((p) => p.id),
   );
-  const wanted = new Map([...unitsToTake(doc)].filter(([id]) => strict.has(id)));
-  const already = quantitiesByProduct(takenBy(doc.id));
+  const [own, ...others] = settleStock(doc, documents);
+  const wanted = new Map([...own!.after].filter(([id, quantity]) => strict.has(id) && quantity !== 0));
+  // With what it had taken already, and what its delivery note's other invoices give back or take
   const available = new Map(
-    [...wanted.keys()].map((id) => [id, stockOf(catalog.get().movements, id) + (already.get(id) ?? 0)] as const),
+    [...wanted.keys()].map((id) => [
+      id,
+      others.reduce(
+        (units, s) => units + (s.before.get(id) ?? 0) - (s.after.get(id) ?? 0),
+        stockOf(catalog.get().movements, id) + (own!.before.get(id) ?? 0),
+      ),
+    ]),
   );
   const short = stockShortages(wanted, available);
   if (short.length === 0) return undefined;

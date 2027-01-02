@@ -201,22 +201,40 @@ export function documentTakesStock(kind: StockDocumentKind, fromDeliveryNote: bo
 }
 
 /**
- * Units of a document that another one doesn't already cover: what an invoice takes beyond its
- * delivery note, or what a deleted note had taken beyond its invoices. Fewer units than the
- * covered ones count as none, not as a return.
+ * Units of a product that each invoice of a delivery note takes once one of these documents
+ * changes or goes: together, only what they sell beyond the units the note takes.
+ *
+ * - `note`: units it took before and after the change; both 0 when there is no delivery note.
+ * - `invoices`: units each one sells and had taken, with the changed one first. One being
+ *   deleted sells none.
+ *
+ * A changed invoice takes what is missing. When it's the note that takes fewer, its invoices
+ * take over the units they still sell. Units taken twice are given back.
  */
-export function unitsBeyond(
-  units: ReadonlyMap<string, number>,
-  covered: ReadonlyMap<string, number>,
-): Map<string, number> {
-  const beyond = new Map<string, number>();
-  for (const [id, quantity] of units) {
-    const already = covered.get(id) ?? 0;
-    const extra = roundQty(quantity - already);
-    // Returns have negative units, so beyond them is further below zero
-    if (extra !== 0 && extra * already >= 0) beyond.set(id, extra);
-  }
-  return beyond;
+export function shareStock(
+  changed: "invoice" | "deliveryNote",
+  note: { before: number; after: number },
+  invoices: readonly { sold: number; taken: number }[],
+): number[] {
+  const sum = (values: number[]) => roundQty(values.reduce((acc, n) => acc + n, 0));
+  const totalSold = sum(invoices.map((i) => i.sold));
+  // Returns have negative units: count them as positive and turn them back at the end
+  const sign = Math.sign(note.after || totalSold || note.before || sum(invoices.map((i) => i.taken))) || 1;
+  const taken = invoices.map((i) => i.taken * sign);
+  if (changed === "invoice" && invoices[0]) taken[0] = Math.min(taken[0]!, Math.max(0, invoices[0].sold * sign));
+
+  let missing = roundQty(Math.max(0, (totalSold - note.after) * sign) - sum(taken));
+  if (changed === "deliveryNote" && missing > 0)
+    missing = Math.min(missing, Math.max(0, roundQty((note.before - note.after) * sign)));
+  return invoices.map(({ sold }, i) => {
+    const own = taken[i]!;
+    let change = 0;
+    if (missing < 0) change = -Math.min(Math.max(0, own), -missing);
+    else if (changed === "deliveryNote" || i === 0) change = Math.min(Math.max(0, sold * sign - own), missing);
+    missing = roundQty(missing - change);
+    // `|| 0` turns -0 into 0
+    return roundQty((own + change) * sign) || 0;
+  });
 }
 
 /**

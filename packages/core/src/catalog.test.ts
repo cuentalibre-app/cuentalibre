@@ -8,12 +8,12 @@ import {
   priceBreakdown,
   quantitiesByProduct,
   resolveFamilyPath,
+  shareStock,
   stockAlarm,
   stockChanges,
   stockLevel,
   stockOf,
   stockShortages,
-  unitsBeyond,
   surchargeFitsVat,
   withStockAfter,
   type CatalogFamily,
@@ -168,31 +168,32 @@ describe("stock and documents", () => {
     expect(documentTakesStock("deliveryNote", false, rules)).toBe(false);
   });
 
-  it("leaves an invoice only the units its delivery note didn't take", () => {
-    const delivered = new Map([
-      ["same", 2],
-      ["more", 2],
-      ["fewer", 2],
-      ["dropped", 2],
-      ["returned", -2],
-      ["undone", 0],
-    ]);
-    const invoiced = new Map([
-      ["same", 2],
-      ["more", 2.5],
-      ["fewer", 1],
-      ["returned", -3],
-      ["undone", 1],
-      ["added", 3],
-      ["addedReturn", -1],
-    ]);
-    expect([...unitsBeyond(invoiced, delivered)]).toEqual([
-      ["more", 0.5],
-      ["returned", -1],
-      ["undone", 1],
-      ["added", 3],
-      ["addedReturn", -1],
-    ]);
+  const none = { before: 0, after: 0 };
+  const note = (before: number, after = before) => ({ before, after });
+  it.each([
+    ["an invoice on its own takes what it sells", "invoice", none, [[2, 0]], [2]],
+    ["a deleted invoice gives back what it took", "invoice", none, [[0, 2]], [0]],
+    ["an invoice takes none of its note's units", "invoice", note(2), [[2, 0]], [0]],
+    ["an invoice takes what it adds to its note", "invoice", note(2), [[2.5, 0]], [0.5]],
+    ["an invoice with fewer units gives none back", "invoice", note(2), [[1, 0]], [0]],
+    ["a second invoice takes what the note no longer covers", "invoice", note(2), [[2, 0], [2, 0]], [2, 0]], // prettier-ignore
+    ["two invoices can split a note", "invoice", note(4), [[2, 0], [2, 0]], [0, 0]], // prettier-ignore
+    ["the note covers the invoice left", "invoice", note(2), [[0, 0], [2, 2]], [0, 0]], // prettier-ignore
+    ["an invoice doesn't take for another that took none", "invoice", none, [[2, 0], [5, 0]], [2, 0]], // prettier-ignore
+    ["a reduced note leaves its sold units to the invoice", "deliveryNote", note(5, 2), [[5, 0]], [3]],
+    ["a deleted note leaves them to all its invoices", "deliveryNote", note(4, 0), [[3, 0], [1, 0]], [3, 1]], // prettier-ignore
+    ["a deleted note leaves only units it took", "deliveryNote", note(1, 0), [[5, 0]], [1]],
+    ["a raised note takes back what the invoice took", "deliveryNote", note(2, 3), [[3, 1]], [0]],
+    ["returns work the same way", "invoice", note(-2), [[-3, 0]], [-1]],
+    ["a sale can become a return", "invoice", none, [[-1, 2]], [-1]],
+  ] as const)("%s", (_, changed, units, invoices, expected) => {
+    expect(
+      shareStock(
+        changed,
+        units,
+        invoices.map(([sold, taken]) => ({ sold, taken })),
+      ),
+    ).toEqual(expected);
   });
 
   it("finds sales that would leave a product without stock", () => {

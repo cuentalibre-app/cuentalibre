@@ -226,7 +226,7 @@ describe("plain records", () => {
       { type: "create", entity: "products", data: shoot },
       { type: "create", entity: "salesDocuments", data: draft },
     ]);
-    const lines = Array.from({ length: 1000 }, () => line({ productId: shoot.id }));
+    const lines = Array.from({ length: 1000 }, () => line({ productId: shoot.id, detail: "x".repeat(320) }));
     const movements = Array.from({ length: 2000 }, (_, i) => ({
       type: "create" as const,
       entity: "stockMovements" as const,

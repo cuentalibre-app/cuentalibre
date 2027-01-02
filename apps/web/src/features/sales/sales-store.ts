@@ -1,8 +1,13 @@
 import type { CorrectVerifactu, SalesDocument } from "@cuentalibre/contracts";
-import { quantitiesByProduct, stockChanges } from "@cuentalibre/core";
+import { stockChanges } from "@cuentalibre/core";
 import { createCollection } from "@/data/collection";
 import { syncCollection } from "@/data/sync";
-import { releaseDocumentStock, syncDocumentStock, takeDocumentStock } from "@/features/catalog/catalog-store";
+import {
+  releaseDocumentStock,
+  syncDocumentStock,
+  takeDocumentStock,
+  unitsSold,
+} from "@/features/catalog/catalog-store";
 import { initialSalesDocuments } from "@/mocks/sales";
 
 /** Sales documents. Changes apply instantly and are sent to the backend (see `@/data`). */
@@ -22,17 +27,19 @@ export const salesStore = {
   all: documents.all,
   /** Drafts, quotes and delivery notes; invoices are issued. */
   add: (doc: SalesDocument) => {
-    void documents.add(doc, takeDocumentStock(doc));
+    void documents.add(doc, takeDocumentStock(doc, documents.all()));
   },
   update: (id: string, changes: Partial<SalesDocument>) => {
     const before = documents.get(id);
     if (!before) return;
     const after = { ...before, ...changes };
     // The form sends every field, so what counts is whether the units differ
-    const moved =
-      after.kind !== before.kind ||
-      stockChanges(quantitiesByProduct(before.lines), quantitiesByProduct(after.lines)).size > 0;
-    void documents.update(id, changes, !issuing.has(id) && moved ? takeDocumentStock(after) : undefined);
+    const moved = after.kind !== before.kind || stockChanges(unitsSold(before), unitsSold(after)).size > 0;
+    void documents.update(
+      id,
+      changes,
+      !issuing.has(id) && moved ? takeDocumentStock(after, documents.all()) : undefined,
+    );
   },
   /**
    * Issues an invoice, new or from the draft with the same ID. The number it
@@ -52,7 +59,7 @@ export const salesStore = {
     }
     // As it is now, with whatever changed while the answer came
     const issued = documents.get(invoice.id);
-    if (issued?.kind === "invoice") syncDocumentStock(issued);
+    if (issued?.kind === "invoice") syncDocumentStock(issued, documents.all());
   },
 
   /** Settles once the server has answered. */
