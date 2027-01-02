@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SHEET_COLUMNS } from "./import-columns";
 import { maskCell, sampleSheets } from "./import-sample";
 import { countryFromText, isReadableSheet, readDocuments, statedTotal, type SheetStructure } from "./import-structure";
 
@@ -96,6 +97,37 @@ describe("readDocuments", () => {
     expect(document![0]).not.toHaveProperty("Cobro - Fecha");
     expect(document![1]).toMatchObject({ [UNIT]: "60", "Concepto - % IVA": "21" });
     expect(document![3]).toMatchObject({ "Cobro - Fecha": "20/01/2026", "Cobro - Importe": "121" });
+  });
+
+  it("gives a payment only to the invoice it names, and leaves those without one to review", () => {
+    const split = structure({
+      kind: "purchases",
+      columns: {
+        Número: 1,
+        "Proveedor - Nombre o Razón Social": 2,
+        "Fecha factura": 3,
+        [BASE]: 4,
+        "Pago - Fecha": 3,
+        "Pago - Importe": 4,
+      },
+      rowKinds: { source: 0, document: ["FAC"], line: [], payment: ["PAG"] },
+    });
+    const rows = [
+      ["Tipo", "Num", "Proveedor", "Fecha", "Importe"],
+      ["FAC", "123", "Uno S.L.", "15/01/2026", "100"],
+      ["FAC", "123", "Dos", "15/01/2026", "50"],
+      ["PAG", "123", "UNO SL", "20/01/2026", "100"],
+      ["PAG", "123", "", "20/01/2026", "50"],
+      ["PAG", "999", "Dos", "20/01/2026", "70"],
+      ["FAC", "7", "Dos", "21/01/2026", "30"],
+      ["PAG", "", "", "22/01/2026", "30"],
+    ];
+    const { purchases } = readDocuments([{ name: "", rows }], [split]);
+    expect(purchases.map((d) => d.rows.map((r) => r.line))).toEqual([[2, 4], [3], [5], [6], [7, 8]]);
+    // Nothing makes an invoice of a payment: it has no date or base
+    expect(purchases[3]!.rows[0]!.cells).toMatchObject({ Número: "999", "Pago - Importe": "70" });
+    expect(purchases[3]!.rows[0]!.cells["Fecha factura"]).toBeUndefined();
+    expect(purchases[3]!.rows[0]!.cells[BASE]).toBeUndefined();
   });
 
   it("reads 100 % and 21 % stored as 1 and 0,21", () => {
@@ -229,6 +261,10 @@ describe("sampleSheets", () => {
     expect(maskCell("Factura de Ana Ruiz")).toBe("Factura de Xxx Xxxx");
     expect(maskCell("1.210,00")).toBe("1.210,00");
     expect(maskCell("15/01/2026")).toBe("15/01/2026");
+    expect(maskCell("612 345 678")).toBe("000 000 000");
+    expect(maskCell("612.345.678")).toBe("000.000.000");
+    expect(maskCell("2026-01-15 Ana")).toBe("0000-00-00 Xxx");
+    expect(maskCell("Base 21 %")).toBe("Base 21 %");
   });
 
   it("shows a row of each kind, however far down", () => {
@@ -251,5 +287,13 @@ describe("sampleSheets", () => {
   it("masks the first row of a sheet without a header", () => {
     const [sample] = sampleSheets([{ name: "1", rows: [["F-1", "15/01/2026", "Ana Ruiz"]] }]);
     expect(sample!.rows[0]!.cells).toEqual(["X-0", "15/01/2026", "Xxx Xxxx"]);
+    const [contacts] = sampleSheets([{ name: "1", rows: [["Ana García", "ana@example.com", "612345678"]] }]);
+    expect(contacts!.rows[0]!.cells).toEqual(["Xxx Xxxxxx", "xxx@xxxxxxx.xxx", "000000000"]);
+  });
+
+  it("keeps the template's own headers", () => {
+    const header = Object.values(SHEET_COLUMNS).flat().slice(0, 100);
+    const [sample] = sampleSheets([{ name: "1", rows: [header] }]);
+    expect(sample!.rows[0]!.cells).toEqual(header.map((column) => column.replace("H7", "H0")));
   });
 });

@@ -316,15 +316,20 @@ function sheetRows(sheet: string, shared: string[], dates: Set<number>, percents
 const SEPARATOR_SEARCH_LINES = 20;
 
 /**
- * Rows of a CSV file. The separator is the one (; , or tab) that splits one of the first
- * lines into the most fields outside quotes: the header's, even under a title.
+ * Rows of a CSV file. The separator is the one (; , or tab) that splits the most of the first
+ * lines into the same number of fields, outside quotes; with a tie, into the most fields.
  */
 export function parseCsv(text: string): string[][] {
   const content = text.replace(/^﻿/, "");
   const lines = content.split(/\r?\n/, SEPARATOR_SEARCH_LINES);
   const separator = [";", ",", "\t"]
-    .map((s) => ({ s, n: Math.max(...lines.map((line) => line.replace(/"[^"]*"/g, "").split(s).length)) }))
-    .sort((a, b) => b.n - a.n)[0]!.s;
+    .map((s) => {
+      const counts = lines.map((line) => line.replace(/"[^"]*"/g, "").split(s).length).filter((n) => n > 1);
+      const alike = (n: number) => counts.filter((c) => c === n).length;
+      const fields = counts.sort((a, b) => alike(b) - alike(a) || b - a)[0] ?? 0;
+      return { s, fields, lines: alike(fields) };
+    })
+    .sort((a, b) => b.lines - a.lines || b.fields - a.fields)[0]!.s;
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";

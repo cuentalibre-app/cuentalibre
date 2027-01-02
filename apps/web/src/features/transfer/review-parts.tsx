@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, ChevronDown, CircleCheck, Loader2 } from "lucide-react";
 import {
-  SAMPLE_MAX_SHEETS,
   isReadableSheet,
   parsePeriod,
   periodKey,
@@ -341,11 +340,6 @@ export function SheetsRead({
             </section>
           );
         })}
-        {sheets.length > structure.length && (
-          <p className="m-0 border-t border-divider px-4 py-4 text-sm text-muted-foreground">
-            {t("importReview.sheets.tooMany", { max: SAMPLE_MAX_SHEETS })}
-          </p>
-        )}
       </div>
     </details>
   );

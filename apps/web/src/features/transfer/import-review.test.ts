@@ -11,6 +11,7 @@ import {
   leaveDecision,
   quartersToFile,
   reviewDocuments,
+  unsolvedIssues,
   type Settled,
 } from "./import-review";
 
@@ -94,6 +95,42 @@ describe("reviewDocuments", () => {
       corrections: answerCorrections(question!, ["B22222228", ""]),
     };
     expect(statuses(review(given, [fixed]))).toEqual(["ready"]);
+  });
+
+  it("asks for every wrong cell of a document at once, and tells which are still wrong", () => {
+    const given = files(
+      "purchases",
+      invoice("1", { "Fecha factura": "ayer", "Concepto - Base imponible unitaria": "mucho" }),
+    );
+    const [decision] = review(given).decisions;
+    const [question] = decisionQuestions(decision!, "600");
+    const columns = question!.fields.map((f) => f.column);
+    expect(columns).toEqual(["Fecha factura", "Concepto - Base imponible unitaria"]);
+    const answered = (values: string[]) =>
+      review(given, [
+        { ...leaveDecision(decision!, "s"), how: "fixed", corrections: answerCorrections(question!, values) },
+      ]).documents[0]!;
+    const half = answered(["15/02/2019", "mucho"]);
+    expect(unsolvedIssues(question!, "cell", half).every((i) => i.cells[0]!.column === columns[1])).toBe(true);
+    expect(unsolvedIssues(question!, "cell", half)).not.toEqual([]);
+    expect(answered(["15/02/2019", "100"]).status).toBe("ready");
+  });
+
+  it("takes an answer that uncovers a problem in another cell, which is asked next", () => {
+    const given = files(
+      "purchases",
+      invoice("1", { "Concepto - Base imponible unitaria": "mucho", "Concepto - % IVA": "99" }),
+    );
+    const [decision] = review(given).decisions;
+    const [question] = decisionQuestions(decision!, "600");
+    const fixed: Settled = {
+      ...leaveDecision(decision!, "s"),
+      how: "fixed",
+      corrections: answerCorrections(question!, ["100"]),
+    };
+    const after = review(given, [fixed]);
+    expect(unsolvedIssues(question!, "cell", after.documents[0]!)).toEqual([]);
+    expect(decisionQuestions(after.decisions[0]!, "600")[0]!.fields.map((f) => f.column)).toEqual(["Concepto - % IVA"]);
   });
 
   it("asks about a total that doesn't match, a VAT rate the file doesn't say, and unknown categories", () => {

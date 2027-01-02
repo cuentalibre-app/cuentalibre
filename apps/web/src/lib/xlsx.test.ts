@@ -47,4 +47,12 @@ describe("parseCsv", () => {
       ["F-1", "Papel, tinta, sobres, cajas", "10,00"],
     ]);
   });
+
+  it("isn't misled by a text with many commas, or by decimal commas", () => {
+    const rows = parseCsv(
+      "Fecha;Concepto;Importe\n01/01/2026;Papel, tinta, sobres, cajas, clips, grapas;125,50\n;b;1,5",
+    );
+    expect(rows.map((row) => row.length)).toEqual([3, 3, 3]);
+    expect(parseCsv("a,b,c\n1,x;y;z;w,3")[1]).toEqual(["1", "x;y;z;w", "3"]);
+  });
 });

@@ -177,7 +177,8 @@ export function reviewDocuments(
 export interface Question {
   id: string;
   documents: ReviewDocument[];
-  issue: ImportIssue;
+  /** Everything of the decision's kind that is wrong, to be fixed in one go. */
+  issues: ImportIssue[];
   contact?: Contact;
   /** The cells to fill in, with what they hold now or the answer proposed. */
   fields: { row: number; column: string; value: string; proposed: boolean }[];
@@ -199,7 +200,8 @@ export function foreignOperation(kind: ImportKind, contact: Contact): OperationT
 export function decisionQuestions({ code, kind, documents }: Decision, defaultType: string): Question[] {
   const questions = new Map<string, Question>();
   for (const document of documents) {
-    const issue = document.item.issues.find((i) => i.code === code)!;
+    const issues = document.item.issues.filter((i) => i.code === code);
+    const cells = new Map(issues.flatMap((i) => i.cells).map((c) => [`${c.row}|${c.column}`, c]));
     const { contact } = document.item;
     const cell = (row: number, column: string) => (document.file.rows[row]?.cells[column] ?? "").trim();
     const id =
@@ -228,9 +230,9 @@ export function decisionQuestions({ code, kind, documents }: Decision, defaultTy
     questions.set(id, {
       id,
       documents: [document],
-      issue,
+      issues,
       contact,
-      fields: issue.cells.map(({ row, column }) => ({
+      fields: [...cells.values()].map(({ row, column }) => ({
         row,
         column,
         value: proposal ?? cell(row, column),
@@ -247,6 +249,16 @@ export function answerCorrections(question: Question, values: string[]): Correct
     question.fields.map(({ row, column }, i) => ({ document: document.key, row, column, value: values[i]!.trim() })),
   );
 }
+
+/**
+ * What is still wrong in the cells a question asks for, once answered. Problems that only show up
+ * in other cells don't count: the document goes back to the decisions, which ask for those.
+ */
+export const unsolvedIssues = ({ fields }: Question, code: DecisionCode, after: ReviewDocument): ImportIssue[] =>
+  after.item.issues.filter(
+    (issue) =>
+      issue.code === code && issue.cells.some((c) => fields.some((f) => f.row === c.row && f.column === c.column)),
+  );
 
 /** Keeping what the file says. A category cuentalibre doesn't have becomes the default one. */
 export function leaveDecision({ code, kind, documents }: Decision, id: string): Settled {

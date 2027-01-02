@@ -6128,7 +6128,7 @@
       "notYet": "Todavía no se importa",
       "other": "No contiene facturas ni gastos",
       "unreadable": "No hemos encontrado las columnas necesarias",
-      "tooMany": "Solo se leen las primeras {{max}} hojas",
+      "tooMany": "Solo se leen las primeras {{max}} hojas. Importa aparte las demás: {{names}}.",
       "kind": {
         "sales": "Facturas emitidas",
         "purchases": "Facturas recibidas",

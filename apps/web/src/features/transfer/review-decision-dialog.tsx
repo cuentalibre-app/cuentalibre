@@ -14,15 +14,20 @@ import { INCOME_TYPE_GROUPS, OPERATION_TYPES } from "@/features/sales/sales-mode
 import { settingsStore } from "@/features/settings/settings-store";
 import { formatDate } from "@/lib/format";
 import { useDateLabels } from "@/i18n/dates";
+import type { ImportIssue } from "./import-model";
 import {
   answerCorrections,
   decisionQuestions,
   documentName,
+  unsolvedIssues,
   type Decision,
   type Question,
   type ReviewDocument,
   type Settled,
 } from "./import-review";
+
+/** A message, and the fields it is about. */
+type FieldError = Pick<ImportIssue, "message" | "cells">;
 
 /** The category a document takes when its own isn't one of cuentalibre's. */
 export const defaultTypeOf = (kind: Decision["kind"]): string =>
@@ -48,7 +53,7 @@ export function DecisionDialog({
   const { code, kind } = decision;
   const [questions] = useState(() => decisionQuestions(decision, defaultTypeOf(kind)));
   const [answers, setAnswers] = useState(() => new Map(questions.map((q) => [q.id, q.fields.map((f) => f.value)])));
-  const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map());
+  const [errors, setErrors] = useState<ReadonlyMap<string, FieldError[]>>(new Map());
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -57,7 +62,8 @@ export function DecisionDialog({
       q.fields.some((field, i) => field.proposed || field.value !== answers.get(q.id)![i]),
     );
     if (answered.length === 0) {
-      setErrors(new Map([[questions[0]!.id, t("importReview.dialog.unchanged")]]));
+      const [first] = questions;
+      setErrors(new Map([[first!.id, [{ message: t("importReview.dialog.unchanged"), cells: first!.fields }]]]));
       return;
     }
     const answer: Settled = {
@@ -71,8 +77,8 @@ export function DecisionDialog({
     const after = new Map(remaining(answer).map((d) => [d.key, d]));
     const wrong = new Map(
       answered.flatMap((q) => {
-        const issue = after.get(q.documents[0]!.key)?.item.issues.find((i) => i.code === code);
-        return issue ? [[q.id, issue.message] as const] : [];
+        const issues = unsolvedIssues(q, code, after.get(q.documents[0]!.key)!);
+        return issues.length ? [[q.id, issues] as const] : [];
       }),
     );
     if (wrong.size > 0) setErrors(wrong);
@@ -98,7 +104,7 @@ export function DecisionDialog({
                       decision={decision}
                       question={question}
                       values={answers.get(question.id)!}
-                      error={errors.get(question.id)}
+                      errors={errors.get(question.id) ?? []}
                       onChange={(i, value) =>
                         setAnswers((before) =>
                           new Map(before).set(
@@ -129,13 +135,13 @@ function QuestionFields({
   decision: { code, kind },
   question,
   values,
-  error,
+  errors,
   onChange,
 }: {
   decision: Decision;
   question: Question;
   values: string[];
-  error: string | undefined;
+  errors: FieldError[];
   onChange: (index: number, value: string) => void;
 }) {
   const { t } = useTranslation();
@@ -143,7 +149,7 @@ function QuestionFields({
   const shared = code === "taxId" || code === "foreign" || code === "account" || code === "operation";
   const title =
     code === "account" || code === "operation"
-      ? `«${first!.file.rows[0]!.cells[question.issue.cells[0]!.column]}»`
+      ? `«${first!.file.rows[0]!.cells[question.fields[0]!.column]}»`
       : documentName(first!) || t("importReview.list.unnamed");
   const severalRows = new Set(question.fields.map((f) => f.row)).size > 1;
 
@@ -174,7 +180,13 @@ function QuestionFields({
         ) : (
           <span className="text-sm text-muted-foreground">{describe(first!)}</span>
         )}
-        {!shared && !error && <span className="text-sm">{question.issue.message}</span>}
+        {!shared &&
+          errors.length === 0 &&
+          question.issues.map(({ message }) => (
+            <span key={message} className="text-sm">
+              {message}
+            </span>
+          ))}
       </div>
       {question.fields.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -198,7 +210,9 @@ function QuestionFields({
                     <Input
                       {...p}
                       value={values[i]}
-                      aria-invalid={error ? true : undefined}
+                      aria-invalid={
+                        errors.some((e) => e.cells.some((c) => c.row === row && c.column === column)) || undefined
+                      }
                       autoComplete="off"
                       spellCheck={false}
                       onChange={(e) => onChange(i, e.target.value)}
@@ -210,10 +224,12 @@ function QuestionFields({
           })}
         </div>
       )}
-      {error && (
-        <p role="alert" className="m-0 text-sm text-destructive">
-          {error}
-        </p>
+      {errors.length > 0 && (
+        <div role="alert" className="flex flex-col gap-0.5 text-sm text-destructive">
+          {errors.map(({ message }) => (
+            <span key={message}>{message}</span>
+          ))}
+        </div>
       )}
     </>
   );

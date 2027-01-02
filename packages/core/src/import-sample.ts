@@ -1,10 +1,11 @@
+import { SHEET_COLUMNS } from "./import-columns";
 import { normalizeHeader, spreadsheetHeader, type SpreadsheetSheet } from "./import-structure";
-import { checkSpanishTaxId } from "./contacts";
 import { parseAmount, parseDate } from "./transfer";
 
 /*
  * What an AI model is shown of a spreadsheet to tell its structure: the headers and a
- * few rows, with the personal data in them masked. Words of the trade ("Cobrada",
+ * few rows, with the personal data in them masked. Headers are masked too: a sheet may
+ * have none, and then its first row is somebody's data. Words of the trade ("Cobrada",
  * "Línea", "Transferencia") stay, as they tell what a column or a row is; any other
  * text keeps only its shape.
  */
@@ -26,8 +27,8 @@ export interface SheetSample {
   rows: { row: number; cells: string[] }[];
 }
 
-const KNOWN_WORDS = new Set(
-  `a abonada abonado abono activo albaran albaranes amortizacion anulada anulado articulo autonomos banco base bien bienes
+const KNOWN_WORDS = new Set([
+  ...`a abonada abonado abono activo albaran albaranes amortizacion anulada anulado articulo autonomos banco base bien bienes
   borrador cabecera caja cancelada cantidad cargo cif cliente clientes cobrada cobrado cobro cobros codigo compra compras
   comision con concepto conceptos contado corriente cuenta cuota de del descuento detalle devolucion dia documento domiciliacion
   efectivo ejercicio el emitida emitidas en enviada espana exenta expedida expedidas exportacion factura facturas familia fecha
@@ -38,12 +39,24 @@ const KNOWN_WORDS = new Set(
   recibo rectificativa rectificativas registro resumen retencion saldada seguridad serie servicio servicios si simplificada social
   subtotal suministros sujeto pasivo tarjeta telefono ticket tickets tipo total totales transferencia trimestre unidad unidades
   vencida vencido vencimiento venta ventas y invoice invoices line item payment paid pending sale sales purchase purchases
-  expense expenses customer supplier date amount tax vat total draft sent overdue`.split(/\s+/),
-);
+  expense expenses customer supplier date amount tax vat total draft sent overdue
+  num nº fra fras ref referencia observaciones comentarios domicilio localidad ciudad cp movil correo electronico web iban
+  cta contable subcuenta apellidos contacto empresa titular destinatario emisor receptor fiscal identificacion dni nie
+  impte imp dto uds ud pvp unitario valor saldo categoria categorias subcategoria grupo etiqueta etiquetas proyecto
+  actividad epigrafe deducible afectacion soportado repercutido devengado devengo equivalencia tasa suplidos bruto liquido
+  mes ano asiento diario clave regimen rectificada creacion modificacion emision recepcion medio plazo archivo divisa
+  cambio eur euros exento sujeta
+  name address city country postcode zip code phone description notes price unit units quantity qty discount rate net gross
+  status type method reference currency due issue issued company category account bank year month quarter`.split(/\s+/),
+  ...Object.values(SHEET_COLUMNS)
+    .flat()
+    .flatMap((column) => normalizeHeader(column).match(/\p{L}+/gu) ?? []),
+]);
 
-/** "Ana Ruiz, 3º B" → "Xxx Xxxx, 0º X": the text's shape, without what it says. */
-function maskText(text: string): string {
-  return text.replace(/[\p{L}\p{M}]+|\d/gu, (part) => {
+/** "Ana Ruiz, 3º B" → "Xxx Xxxx, 0º X": the text's shape, without what it says. Rates ("Base 21 %") are kept. */
+export function maskText(text: string): string {
+  return text.replace(/((?<!\d)\d{1,2}(?:[.,]\d)?(?=\s?%))|[\p{L}\p{M}]+|\d/gu, (part, rate?: string) => {
+    if (rate) return part;
     if (/\d/.test(part)) return "0";
     if (KNOWN_WORDS.has(normalizeHeader(part))) return part;
     return part.replace(/\p{Lu}/gu, "X").replace(/[^X]/gu, "x");
@@ -53,9 +66,11 @@ function maskText(text: string): string {
 /** A cell without personal data: dates, amounts and words of the trade are kept. */
 export function maskCell(text: string): string {
   const cell = text.trim();
-  if (parseDate(cell)) return cell;
-  // Long runs of digits are phones, accounts or ID numbers rather than amounts
-  if (parseAmount(cell.replace("%", "")) !== null && !/\d{5}/.test(cell)) return cell;
+  // A date may have a time after it, but no other text
+  if (parseDate(cell) && !/\p{L}{2}|\d{5}/u.test(cell)) return cell;
+  // Long runs of digits and millions ("612 345 678") are phones, accounts or ID numbers rather than amounts
+  const amount = parseAmount(cell.replace("%", ""));
+  if (amount !== null && Math.abs(amount) < 1_000_000 && !/\d{5}/.test(cell)) return cell;
   return maskText(cell);
 }
 
@@ -88,8 +103,6 @@ export function sampleSheets(sheets: SpreadsheetSheet[]): SheetSample[] {
         for (const i of first.values()) kindRows.add(i);
     }
 
-    // A sheet without a header starts with data, which is masked like any other row
-    const hasHeader = !rows[header.index]!.some((c) => parseDate(c) || checkSpanishTaxId(c).valid);
     const shown = new Set<number>();
     for (let i = Math.max(0, header.index - 4); i < header.index; i++) shown.add(i);
     shown.add(header.index);
@@ -104,7 +117,7 @@ export function sampleSheets(sheets: SpreadsheetSheet[]): SheetSample[] {
           row: i,
           cells: Array.from({ length: width }, (_, column) => {
             const cell = (rows[i]![column] ?? "").trim();
-            const clear = (hasHeader && i === header.index) || (codeColumns.has(column) && isCode(cell));
+            const clear = codeColumns.has(column) && isCode(cell);
             return (clear ? cell : maskCell(cell)).slice(0, SAMPLE_MAX_CELL);
           }),
         })),

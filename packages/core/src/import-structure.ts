@@ -275,12 +275,33 @@ function sheetDocuments(sheet: SpreadsheetSheet, structure: SheetStructure & { k
       for (const value of rowKinds[role]) roles.set(normalizeHeader(value), role);
 
   const documents: FileDocument[] = [];
-  const byNumber = new Map<string, FileDocument>();
+  const byNumber = new Map<string, FileDocument[]>();
   const start = (row: DocumentRow) => {
     const document = { key: `${structure.sheet}:${row.line}`, sheet: structure.sheet, rows: [row] };
     documents.push(document);
     const number = row.cells["Número"];
-    if (number) byNumber.set(number, document);
+    if (number) byNumber.set(number, [...(byNumber.get(number) ?? []), document]);
+  };
+
+  const identity = ["Serie", party.taxId, `${party.prefix}Nombre o Razón Social`];
+  const plain = (text = "") => normalizeHeader(text).replace(/[^\p{L}\p{N}]/gu, "");
+  /**
+   * The document a line or payment row belongs to: the one above when it names none. Numbers repeat
+   * among suppliers and series, and a payment isn't given to an invoice that may not be its own.
+   */
+  const ownerOf = (number: string, row: string[], role: "line" | "payment"): FileDocument | undefined => {
+    if (!number) return documents.at(-1);
+    const numbered = byNumber.get(number) ?? [];
+    const said = read(row, (column) => identity.includes(column));
+    const alike = numbered.filter((d) =>
+      identity.every((column) => {
+        const [own, other] = [plain(said[column]), plain(d.rows[0]!.cells[column])];
+        return !own || !other || own === other;
+      }),
+    );
+    if (alike.length === 1) return alike[0];
+    // Lines come right after their invoice
+    return role === "line" ? (alike.at(-1) ?? numbered.at(-1)) : undefined;
   };
 
   let sum = 0;
@@ -298,8 +319,11 @@ function sheetDocuments(sheet: SpreadsheetSheet, structure: SheetStructure & { k
         continue;
       }
       const number = columns["Número"] === undefined ? "" : (row[columns["Número"]] ?? "").trim();
-      const document = byNumber.get(number) ?? documents.at(-1);
-      document?.rows.push({ line, cells: read(row, role === "line" ? ofLine : ofPayment) });
+      const cells = read(row, role === "line" ? ofLine : ofPayment);
+      const owner = ownerOf(number, row, role);
+      if (owner) owner.rows.push({ line, cells });
+      // Without its invoice it is a document that lacks everything else, which the review asks about
+      else if (number) start({ line, cells: { ...cells, Número: number } });
       continue;
     }
     const cells = read(row, () => true);

@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import {
+  SAMPLE_MAX_CELL,
+  SAMPLE_MAX_SHEETS,
+  maskText,
   newId,
   readDocuments,
   sampleSheets,
@@ -51,7 +54,7 @@ interface Workbook {
 async function readFile(file: File): Promise<Workbook> {
   const sheets = await readWorkbook(file);
   const { sheets: structure } = await currentBackend().importStructure!({
-    fileName: file.name.slice(0, 120),
+    fileName: maskText(file.name).slice(0, SAMPLE_MAX_CELL),
     sheets: sampleSheets(sheets),
   });
   return { name: file.name, sheets, structure, files: readDocuments(sheets, structure) };
@@ -191,10 +194,17 @@ function WorkbookReview({ workbook, onClose }: { workbook: Workbook; onClose: ()
     !documents.some((d) => keys.includes(d.key) && (d.status === "imported" || d.status === "saving"));
 
   const sheets = <SheetsRead sheets={workbook.sheets} structure={workbook.structure} />;
+  const unread = workbook.sheets.slice(SAMPLE_MAX_SHEETS);
+  const unreadNotice = unread.length > 0 && (
+    <Notice tone="warning">
+      {t("importReview.sheets.tooMany", { max: SAMPLE_MAX_SHEETS, names: unread.map((s) => s.name).join(", ") })}
+    </Notice>
+  );
   if (documents.length === 0)
     return (
       <>
         <Notice tone="warning">{t("importReview.nothing")}</Notice>
+        {unreadNotice}
         {sheets}
         <DropAnother name={workbook.name} onClose={onClose} />
       </>
@@ -205,6 +215,7 @@ function WorkbookReview({ workbook, onClose }: { workbook: Workbook; onClose: ()
         <h2 className="m-0 text-lg font-semibold tracking-tight">{t("importReview.title")}</h2>
         {saving.size === 0 && <DropAnother name={workbook.name} onClose={onClose} />}
       </div>
+      {unreadNotice}
       {finished && (
         <>
           <QuarterChecks checks={checkQuarters(documents, { sales, purchases, expenses })} />
