@@ -38,7 +38,7 @@ Al añadir un concepto en una factura, busca el producto desde la línea y se re
 
 Los productos inactivos siguen en el catálogo, pero no se pueden elegir en las facturas. Cambiar o eliminar un producto no cambia las facturas que ya lo usan.
 
-Puedes importar el catálogo desde un Excel o CSV en **Configuración › Importaciones** (si el código de un producto ya existe, se actualiza) y descargarlo en **Configuración › Exportaciones** para editarlo y volver a importarlo.
+Puedes importar el catálogo desde un Excel o CSV con **Importar productos**, en las opciones del catálogo: **Descargar Excel de ejemplo** te da las columnas que espera, y si el código de un producto ya existe, se actualiza. También puedes descargarlo en **Configuración › Exportaciones** para editarlo y volver a importarlo.
 
 ## Control de stock
 

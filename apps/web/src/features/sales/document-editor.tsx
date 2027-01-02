@@ -308,6 +308,10 @@ const lineGrid = (advanced: boolean) =>
       : "@5xl:grid-cols-[minmax(0,1fr)_6.5rem_8rem_5rem_5.5rem_6rem_4.5rem]",
   );
 
+/** The cells of a concept that can be marked as in doubt. */
+export type LineCell =
+  "unitPrice" | "quantity" | "discount" | "vatRate" | "surchargeRate" | "serviceFrom" | "serviceTo";
+
 interface LinesEditorProps {
   lines: LineDraft[];
   parsed: (InvoiceLine | null)[];
@@ -315,6 +319,8 @@ interface LinesEditorProps {
   advanced: boolean;
   reordering: boolean;
   invalid: boolean;
+  /** Cells to check in each line, framed like the invalid ones. */
+  doubts?: LineCell[][];
   vatLabel: (line: InvoiceLine | null) => string;
   /** Which catalog price a picked product brings: the sale price, or the cost for purchases. */
   pricing?: "sale" | "cost";
@@ -332,6 +338,7 @@ export function LinesEditor({
   advanced,
   reordering,
   invalid,
+  doubts,
   vatLabel,
   onChange,
   onRemove,
@@ -384,6 +391,7 @@ export function LinesEditor({
           // With no line filled in, the first one is where the missing concept goes
           const checked = noneFilled ? i === 0 : !isBlank(line);
           const lineInvalid = invalid && checked && (!line.concept.trim() || value === null);
+          const inDoubt = (cell: LineCell) => doubts?.[i]?.includes(cell) ?? false;
           return (
             <li
               key={line.id}
@@ -428,14 +436,14 @@ export function LinesEditor({
                   labelClass={label}
                   value={line.unitPrice}
                   suffix="€"
-                  invalid={lineInvalid && parseDecimal(line.unitPrice) === null}
+                  invalid={inDoubt("unitPrice") || (lineInvalid && parseDecimal(line.unitPrice) === null)}
                   onChange={(v) => onChange(line.id, { unitPrice: v })}
                 />
                 <QuantityCell
                   n={n}
                   labelClass={label}
                   value={line.quantity}
-                  invalid={lineInvalid && parseDecimal(line.quantity) === null}
+                  invalid={inDoubt("quantity") || (lineInvalid && parseDecimal(line.quantity) === null)}
                   onChange={(v) => onChange(line.id, { quantity: v })}
                 />
                 <NumberCell
@@ -444,7 +452,7 @@ export function LinesEditor({
                   labelClass={label}
                   value={line.discount}
                   suffix="%"
-                  invalid={lineInvalid && parseDecimal(line.discount || "0") === null}
+                  invalid={inDoubt("discount") || (lineInvalid && parseDecimal(line.discount || "0") === null)}
                   onChange={(v) => onChange(line.id, { discount: v })}
                 />
                 {advanced && (
@@ -465,6 +473,7 @@ export function LinesEditor({
                   <GroupedSelect
                     id={`${line.id}-vat-select`}
                     aria-labelledby={`${line.id}-vat`}
+                    aria-invalid={inDoubt("vatRate") || undefined}
                     value={String(line.vatRate)}
                     onChange={(v) => onChange(line.id, { vatRate: Number(v) })}
                     groups={[{ options: VAT_RATE_OPTIONS }]}
@@ -555,6 +564,7 @@ export function LinesEditor({
                       type="date"
                       aria-label={t("linesEditor.serviceFromLine", { n })}
                       value={line.serviceFrom}
+                      aria-invalid={inDoubt("serviceFrom") || undefined}
                       onChange={(e) => onChange(line.id, { serviceFrom: e.target.value })}
                       className="@5xl:w-40"
                     />
@@ -565,6 +575,7 @@ export function LinesEditor({
                       type="date"
                       aria-label={t("linesEditor.serviceToLine", { n })}
                       value={line.serviceTo}
+                      aria-invalid={inDoubt("serviceTo") || undefined}
                       min={line.serviceFrom || undefined}
                       onChange={(e) => onChange(line.id, { serviceTo: e.target.value })}
                       className="@5xl:w-40"
@@ -578,6 +589,7 @@ export function LinesEditor({
                       <GroupedSelect
                         id={`${line.id}-re-select`}
                         aria-labelledby={`${line.id}-re`}
+                        aria-invalid={inDoubt("surchargeRate") || undefined}
                         value={String(line.surchargeRate)}
                         onChange={(v) => onChange(line.id, { surchargeRate: Number(v) })}
                         groups={[{ options: SURCHARGE_OPTIONS }]}

@@ -225,6 +225,10 @@ Invoices from suppliers. `bookedOn` decides the quarter.
 
 `POST /purchases/extract` with `{ "fileId": "…" }` reads an uploaded PDF or photo and returns an invoice or ticket draft with any fields to review. It does not save a purchase. A PDF with more than 10 pages or more than 50,000 characters of extracted text returns `413 document_too_long` without consuming quota.
 
+### Recognize another app's spreadsheet
+
+`POST /imports/structure` with `{ "fileName", "sheets": [{ "name", "rows": [{ "row", "cells": ["…"] }] }] }` tells what each sheet and column holds. Send only the headers and a few sample rows, with personal data masked. Returns per sheet `{ sheet, kind, headerRow, columns, rowKinds }`, with positions from 0 and `columns` keyed by the import's column names. It saves nothing: read the rows yourself and register them with the usual routes. Counts as one AI reading; `503 ai_unavailable` without a model.
+
 ## Expenses
 
 Tickets, the autónomo fee, fees and anything without a full invoice. The amount includes taxes and no VAT is deducted. `date` decides the quarter.

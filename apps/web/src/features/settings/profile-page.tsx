@@ -28,6 +28,7 @@ import { TranslateDialog } from "./translate-dialog";
 import { useEmailVerified, userFullName, userStore, useUserSettings } from "./user-store";
 import { Page } from "@/components/page";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
+import { forgetImports } from "@/features/transfer/import-storage";
 import { LANGUAGES, STARTED_LANGUAGES, byProgress, draftProgress, parseLanguage, setLanguage } from "@/i18n";
 
 /** Side of the square the chosen picture is shrunk to: sharp on a retina avatar, some 20 KB as JPEG. */
@@ -424,6 +425,7 @@ function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     try {
       await deleteAccount(hasPassword ? password : undefined);
       resetHelpChat();
+      await forgetImports();
       reloadAt(SIGN_IN_PATH);
     } catch (failure) {
       setError(authErrorMessage(failure));

@@ -13,6 +13,8 @@ function userContent(input: ModelInput) {
   switch (input.kind) {
     case "text":
       return `Read this document, taken from a PDF's text layer:\n\n${input.text}`;
+    case "message":
+      return input.text;
     case "image":
       return [
         instruction,
@@ -51,14 +53,14 @@ export function openAiProvider({
   const url = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
   return {
     model,
-    async complete(input, { prompt, schema }) {
+    async complete(input, { prompt, schema, name = "purchase" }) {
       const answer = (await postJson(fetcher, url, apiKey ? { authorization: `Bearer ${apiKey}` } : {}, {
         model,
         messages: [
           { role: "system", content: prompt },
           { role: "user", content: userContent(input) },
         ],
-        response_format: { type: "json_schema", json_schema: { name: "purchase", strict: true, schema } },
+        response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
       })) as { choices?: { message?: { content?: unknown; refusal?: unknown } }[]; usage?: unknown };
       const message = answer.choices?.[0]?.message;
       if (typeof message?.refusal === "string" && message.refusal) throw new AiError("The model refused to answer.");

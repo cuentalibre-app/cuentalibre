@@ -38,6 +38,13 @@ import { useLockedQuarter } from "@/features/closing/closing-store";
 import { LockedNotice } from "@/features/closing/locked-notice";
 import { AnimatedAmount } from "@/components/animated-amount";
 import { useFormErrors } from "@/components/form-error-summary";
+import {
+  ReviewActions,
+  ReviewBackLink,
+  ReviewNotice,
+  reviewFlags,
+  type FormReview,
+} from "@/features/transfer/form-review";
 import { BackLink, Notice, Page, PageHeader } from "@/components/page";
 import { contactsStore, useContacts } from "@/features/contacts/contacts-store";
 import { NewContactDialog } from "@/features/contacts/new-contact-dialog";
@@ -235,12 +242,13 @@ const FLAG_LABELS = {
   },
 } as const;
 
-function ExpenseForm({
+export function ExpenseForm({
   existing,
   source,
   justSaved,
   presetSupplierId,
   handoffId,
+  review,
 }: {
   existing?: Expense;
   source?: Expense;
@@ -250,10 +258,12 @@ function ExpenseForm({
   justSaved?: Expense;
   /** A file handed over to be read, from the list or the received invoice form. */
   handoffId: string | null;
+  /** From another app's spreadsheet: saving settles the expense, which is imported later. */
+  review?: FormReview<Expense>;
 }) {
   const navigate = useNavigate();
   const [form, setForm] = useState(() => {
-    const initial = initialState(existing ?? source, !existing);
+    const initial = initialState(existing ?? source ?? review?.document, !existing && !review);
     return presetSupplierId && contactsStore.get("supplier", presetSupplierId)
       ? prefillFromPayee(initial, presetSupplierId)
       : initial;
@@ -264,38 +274,44 @@ function ExpenseForm({
   const [creatingSupplier, setCreatingSupplier] = useState(false);
   const [creatingMethod, setCreatingMethod] = useState(false);
   const { t } = useTranslation();
-  const formErrors = useFormErrors<ErrorKey>({
-    date: t("formErrors.fields.date"),
-    concept: t("formErrors.fields.concept"),
-    amount: t("formErrors.fields.amount"),
-    imputation: t("formErrors.fields.imputation"),
-    otherName: t("formErrors.fields.otherName"),
-    number: t("formErrors.fields.number"),
-    paidOn: t("formErrors.fields.paidOn"),
-    paymentMethodId: t("formErrors.fields.paymentMethod"),
-  });
+  const formErrors = useFormErrors<ErrorKey>(
+    {
+      date: t("formErrors.fields.date"),
+      concept: t("formErrors.fields.concept"),
+      amount: t("formErrors.fields.amount"),
+      imputation: t("formErrors.fields.imputation"),
+      otherName: t("formErrors.fields.otherName"),
+      number: t("formErrors.fields.number"),
+      paidOn: t("formErrors.fields.paidOn"),
+      paymentMethodId: t("formErrors.fields.paymentMethod"),
+    },
+    { fromStart: Boolean(review) },
+  );
   const lockedQuarterOf = useLockedQuarter();
   const locked = existing ? lockedQuarterOf(existing.date) : null;
   // Whether the payment date follows the expense date, until it is changed by hand
   const [paidOnFollows, setPaidOnFollows] = useState(form.paidOn === form.date);
   // Prefill from the payee's last expense only on a blank form, until the user picks a type
-  const [prefill, setPrefill] = useState(!existing && !source);
+  const [prefill, setPrefill] = useState(!existing && !source && !review);
 
   // Fields a reading with AI flagged, until they are changed
-  const [flags, setFlags] = useState<Partial<Record<ExpenseFlag | "number" | "concept", string>>>({});
+  const [flags, setFlags] = useState<
+    Partial<Record<ExpenseFlag | "number" | "concept" | "imputation" | "expenseType", string>>
+  >(() => reviewFlags(review));
   // The expense type the model proposed, when the supplier had no expense to go by
   const [readType, setReadType] = useState<ExpenseType | null>(null);
   const clearFlag = (key: string) => setFlags((f) => (key in f ? { ...f, [key]: undefined } : f));
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key === "date" || key === "amount" || key === "number" || key === "concept") clearFlag(key);
+    clearFlag(key);
     if (key === "otherTaxId" || key === "otherName") clearFlag("payee");
   };
 
   const amount = parseEuros(form.amount);
   const imputation = parseImputation(form.imputation);
   const deductible = amount !== null && imputation !== null ? deductibleExpense(amount, imputation) : null;
-  const title = existing ? t("purchases.expenseForm.title.editExpense") : t("purchases.expenseForm.title.newExpense");
+  const title =
+    existing || review ? t("purchases.expenseForm.title.editExpense") : t("purchases.expenseForm.title.newExpense");
 
   const changeDate = (date: string) => {
     setForm((f) => ({ ...f, date, paidOn: paidOnFollows ? date : f.paidOn }));
@@ -384,7 +400,7 @@ function ExpenseForm({
     const other = form.payee === OTHER_PAYEE;
     const supplierId = form.payee === NO_PAYEE || other ? null : form.payee;
     return {
-      id: existing?.id ?? newId(),
+      id: existing?.id ?? review?.document.id ?? newId(),
       date: form.date,
       number: form.number.trim(),
       concept: form.concept.trim(),
@@ -419,7 +435,7 @@ function ExpenseForm({
       !next.date &&
       !next.concept &&
       !next.amount &&
-      isDuplicateExpense(expenseIdentity(doc), expensesStore.all().map(expenseIdentity))
+      isDuplicateExpense(expenseIdentity(doc), [...expensesStore.all(), ...(review?.others ?? [])].map(expenseIdentity))
     ) {
       if (doc.number) next.number = t("purchases.expenseForm.validate.expense2");
       else next.amount = t("purchases.expenseForm.validate.expense3");
@@ -431,6 +447,10 @@ function ExpenseForm({
     const doc = toExpense();
     if (!formErrors.passes(validate(doc))) return;
 
+    if (review) {
+      review.onSave(doc);
+      return;
+    }
     if (existing) expensesStore.update(existing.id, doc);
     // Back in the batch, its row waits for the server before leaving it
     else if (batch) void trackSave(doc.attachments, expensesStore.add(doc));
@@ -449,42 +469,45 @@ function ExpenseForm({
     save();
   };
 
-  const actions = (className?: string) => (
-    <div className={cn("flex gap-2.5", className)}>
-      {!existing ? (
-        <div className="flex flex-1 lg:flex-none">
-          <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
-            {t("purchases.expenseForm.actions.recordExpense")}
+  const actions = (className?: string) =>
+    review ? (
+      <ReviewActions remaining={review.remaining} className={className} />
+    ) : (
+      <div className={cn("flex gap-2.5", className)}>
+        {!existing ? (
+          <div className="flex flex-1 lg:flex-none">
+            <Button type="submit" className="flex-1 rounded-r-none lg:flex-none">
+              {t("purchases.expenseForm.actions.recordExpense")}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={t("purchases.expenseForm.actions.methodsRecord")}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "rounded-l-none border-l border-primary-foreground/25 px-2.5",
+                )}
+              >
+                <ChevronDown aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => save("edit")}>
+                  <FilePen aria-hidden="true" />
+                  {t("purchases.expenseForm.actions.record")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => save("another")}>
+                  <FilePlus2 aria-hidden="true" />
+                  {t("purchases.expenseForm.actions.recordAdd")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ) : (
+          <Button type="submit" className="flex-1 lg:flex-none">
+            {t("common.saveChanges")}
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={t("purchases.expenseForm.actions.methodsRecord")}
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "rounded-l-none border-l border-primary-foreground/25 px-2.5",
-              )}
-            >
-              <ChevronDown aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => save("edit")}>
-                <FilePen aria-hidden="true" />
-                {t("purchases.expenseForm.actions.record")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => save("another")}>
-                <FilePlus2 aria-hidden="true" />
-                {t("purchases.expenseForm.actions.recordAdd")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ) : (
-        <Button type="submit" className="flex-1 lg:flex-none">
-          {t("common.saveChanges")}
-        </Button>
-      )}
-    </div>
-  );
+        )}
+      </div>
+    );
 
   const payeeGroups = [
     {
@@ -509,7 +532,9 @@ function ExpenseForm({
       <form noValidate onSubmit={submit} className="flex flex-col gap-5 px-5 pt-6 pb-8 lg:gap-6 lg:px-8">
         <PageHeader
           back={
-            batch ? (
+            review ? (
+              <ReviewBackLink />
+            ) : batch ? (
               <BackLink to={BULK_PATHS[batch]} label={t("bulkReading.backToBatch")} />
             ) : (
               <BackLink to={EXPENSES_PATH} label={t("purchases.expenseForm.backExpenses")} />
@@ -540,15 +565,17 @@ function ExpenseForm({
           disabled={Boolean(locked)}
           className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0 lg:gap-6 disabled:[&_button:disabled]:opacity-60"
         >
-          <ReceiptDrop
-            attachments={form.attachments}
-            onChange={changeAttachments}
-            prompt={t("purchases.expenseForm.dropReceipt")}
-            pickLabel={t("purchases.expenseForm.attachReceipt")}
-            readLabel={autoRead ? t("purchases.expenseForm.readWithAi") : undefined}
-            onRead={reading.available ? (a) => void reading.read(a) : undefined}
-            readingId={reading.state.status === "reading" ? reading.state.attachment.id : undefined}
-          />
+          {!review && (
+            <ReceiptDrop
+              attachments={form.attachments}
+              onChange={changeAttachments}
+              prompt={t("purchases.expenseForm.dropReceipt")}
+              pickLabel={t("purchases.expenseForm.attachReceipt")}
+              readLabel={autoRead ? t("purchases.expenseForm.readWithAi") : undefined}
+              onRead={reading.available ? (a) => void reading.read(a) : undefined}
+              readingId={reading.state.status === "reading" ? reading.state.attachment.id : undefined}
+            />
+          )}
 
           <ReadingNotice
             state={reading.state}
@@ -579,7 +606,7 @@ function ExpenseForm({
           </ReadingNotice>
 
           <Section title={t("purchases.expenseForm.detailsExpense")} index={1}>
-            {!existing && !source && (
+            {!existing && !source && !review && (
               <div
                 role="group"
                 aria-label={t("purchases.expenseForm.expenses")}
@@ -653,6 +680,8 @@ function ExpenseForm({
 
               <Field
                 label={t("purchases.expenseForm.typeExpense")}
+                name="expenseType"
+                warning={flags.expenseType}
                 help={t("purchases.expenseForm.accountPlanHelp")}
                 hint={
                   prefill && expensesStore.all().some((e) => e.supplierId === form.payee)
@@ -679,6 +708,7 @@ function ExpenseForm({
                 label={t("purchases.expenseForm.label")}
                 name="imputation"
                 error={errors.imputation}
+                warning={flags.imputation}
                 help={t("purchases.expenseForm.expenseDeductibleHelp")}
               >
                 {(p) => <PercentInput {...p} value={form.imputation} onChange={(v) => set("imputation", v)} />}
@@ -876,7 +906,11 @@ function ExpenseForm({
 
         {/* Mobile: actions at the end of the form */}
         {!locked && actions("lg:hidden")}
-        {formErrors.render(errors)}
+        {review ? (
+          <ReviewNotice review={review} date={form.date} flags={flags} errors={errors} formErrors={formErrors} />
+        ) : (
+          formErrors.render(errors)
+        )}
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}

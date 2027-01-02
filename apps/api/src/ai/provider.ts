@@ -3,11 +3,15 @@
  * HTTP call. Errors never carry the document, which may hold personal data.
  */
 
-/** What the model reads: a PDF's text layer, a photo, or a PDF without text (a scan). */
+/** What the model reads: a PDF's text layer, a photo, a PDF without text (a scan), or a message sent as it is. */
 export type ModelInput =
   | { kind: "text"; text: string }
+  | { kind: "message"; text: string }
   | { kind: "image"; mediaType: string; data: Uint8Array }
   | { kind: "pdf"; data: Uint8Array };
+
+/** A document's input, which `modelInput` prepares. */
+export type DocumentInput = Exclude<ModelInput, { kind: "message" }>;
 
 /** Tokens a call took, as the provider reports them; null when it doesn't. */
 export interface TokenUsage {
@@ -24,8 +28,11 @@ export interface Completion {
 export interface AiProvider {
   /** The model's name, as configured: part of the cache key of what it read. */
   model: string;
-  /** Asks the model for a JSON answer that should match `schema`. */
-  complete(input: ModelInput, request: { prompt: string; schema: Record<string, unknown> }): Promise<Completion>;
+  /** Asks the model for a JSON answer that should match `schema`, called `name` ("purchase" by default). */
+  complete(
+    input: ModelInput,
+    request: { prompt: string; schema: Record<string, unknown>; name?: string },
+  ): Promise<Completion>;
 }
 
 /** The provider failed or answered something that isn't the requested JSON. */

@@ -61,7 +61,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 - `/v1/census-checks`, `/v1/sales-documents/{id}/verifactu-responses`.
 - `GET /v1/verifactu/issuance`: whether the business can issue, and if not, why.
 - `/v1/verifactu/activation`, `/v1/verifactu/certificate` (administrator session) and `/v1/verifactu/declarations` (member session), on installations with `VERIFACTU_CERTIFICATE_KEY`.
-- `/v1/files`, `/v1/emails`, `/v1/vies-checks`, `/v1/purchases/extract`, `/v1/help-chat`, `/v1/api-keys`, `/v1/billing`.
+- `/v1/files`, `/v1/emails`, `/v1/vies-checks`, `/v1/purchases/extract`, `/v1/imports/structure`, `/v1/help-chat`, `/v1/api-keys`, `/v1/billing`.
 
 ## How it works
 
@@ -79,7 +79,7 @@ The full list, with every field and error, is in the OpenAPI document (`GET /v1/
 
 **Email.** `POST /v1/emails` queues an email and the outbox worker sends it over SMTP, with retries. Only users with a verified email can send, up to `EMAIL_DAILY_RECIPIENTS` and `EMAIL_MONTHLY_RECIPIENTS`. Without `SMTP_URL`, the web app opens the user's mail client instead.
 
-**AI.** `POST /v1/purchases/extract` reads an uploaded PDF or photo and returns a draft without saving it. Any OpenAI-compatible API or Anthropic's works, set with `AI_*`. Each organization may read up to `AI_SCAN_MONTHLY_DOCUMENTS` a month and ask `AI_CHAT_DAILY_QUESTIONS` a day; the same file read twice is answered from `ai_reading` without calling the model again.
+**AI.** `POST /v1/purchases/extract` reads an uploaded PDF or photo and returns a draft without saving it. `POST /v1/imports/structure` tells what each sheet and column of another app's spreadsheet holds, from its headers and a few masked rows; the client reads the rows and saves them with the usual commands. Any OpenAI-compatible API or Anthropic's works, set with `AI_*`. Each organization may read up to `AI_SCAN_MONTHLY_DOCUMENTS` a month and ask `AI_CHAT_DAILY_QUESTIONS` a day; the same file read twice is answered from `ai_reading` without calling the model again.
 
 **Billing.** Only when every `STRIPE_*` variable is set. `planOf` (`src/billing/plan.ts`) lets an organization write during its trial and while it pays; otherwise it is read-only (`402 subscription_required`), and after 12 months read-only it is deleted, with notices to its owners first.
 
