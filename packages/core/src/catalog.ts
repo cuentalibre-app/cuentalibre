@@ -187,26 +187,35 @@ export interface StockRules {
 
 export type StockDocumentKind = "invoice" | "draft" | "quote" | "deliveryNote";
 
-/**
- * Whether a document takes stock, given its kind and, for an invoice made from a delivery
- * note, whether the note took it: then the invoice doesn't take it again, whatever the
- * rules say now.
- */
-export function documentTakesStock(
-  kind: StockDocumentKind,
-  deliveryNote: { tookStock: boolean } | undefined,
-  rules: StockRules,
-): boolean {
+/** Whether a document takes stock, given its kind and whether it invoices a delivery note. */
+export function documentTakesStock(kind: StockDocumentKind, fromDeliveryNote: boolean, rules: StockRules): boolean {
   switch (kind) {
     case "invoice":
-      if (deliveryNote?.tookStock) return false;
-      return rules.invoices === "createEdit" || (deliveryNote !== undefined && rules.deliveryNotes === "invoice");
+      return rules.invoices === "createEdit" || (fromDeliveryNote && rules.deliveryNotes === "invoice");
     case "deliveryNote":
       return rules.deliveryNotes === "createEdit";
     case "quote":
     case "draft":
       return false;
   }
+}
+
+/**
+ * Units an invoice takes by itself when its delivery note already took `delivered`: only what
+ * goes beyond the note. Invoicing fewer gives nothing back, as those goods did leave.
+ */
+export function unitsBeyondDelivered(
+  invoiced: ReadonlyMap<string, number>,
+  delivered: ReadonlyMap<string, number>,
+): Map<string, number> {
+  const beyond = new Map<string, number>();
+  for (const [id, quantity] of invoiced) {
+    const noted = delivered.get(id) ?? 0;
+    const extra = roundQty(quantity - noted);
+    // A note of returns has negative units, so beyond it is further below zero
+    if (extra !== 0 && extra * noted >= 0) beyond.set(id, extra);
+  }
+  return beyond;
 }
 
 /**

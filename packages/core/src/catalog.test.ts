@@ -13,6 +13,7 @@ import {
   stockLevel,
   stockOf,
   stockShortages,
+  unitsBeyondDelivered,
   surchargeFitsVat,
   withStockAfter,
   type CatalogFamily,
@@ -150,31 +151,49 @@ describe("stock and documents", () => {
 
   it("never takes stock with the default settings", () => {
     for (const kind of ["invoice", "draft", "quote", "deliveryNote"] as const)
-      expect(documentTakesStock(kind, undefined, never)).toBe(false);
+      expect(documentTakesStock(kind, false, never)).toBe(false);
   });
 
   it("takes stock on invoices and delivery notes when they are created", () => {
     const rules: StockRules = { ...never, invoices: "createEdit", deliveryNotes: "createEdit" };
-    expect(documentTakesStock("invoice", undefined, rules)).toBe(true);
-    expect(documentTakesStock("deliveryNote", undefined, rules)).toBe(true);
-    expect(documentTakesStock("quote", undefined, rules)).toBe(false);
+    expect(documentTakesStock("invoice", false, rules)).toBe(true);
+    expect(documentTakesStock("deliveryNote", false, rules)).toBe(true);
+    expect(documentTakesStock("quote", false, rules)).toBe(false);
   });
 
   it("takes stock when a delivery note is invoiced", () => {
     const rules: StockRules = { ...never, deliveryNotes: "invoice" };
-    expect(documentTakesStock("invoice", { tookStock: false }, rules)).toBe(true);
-    expect(documentTakesStock("invoice", undefined, rules)).toBe(false);
-    expect(documentTakesStock("deliveryNote", undefined, rules)).toBe(false);
+    expect(documentTakesStock("invoice", true, rules)).toBe(true);
+    expect(documentTakesStock("invoice", false, rules)).toBe(false);
+    expect(documentTakesStock("deliveryNote", false, rules)).toBe(false);
   });
 
-  it.each(["never", "createEdit", "invoice"] as const)(
-    "goes by what the delivery note took, not by its rule now (%s)",
-    (deliveryNotes) => {
-      const rules: StockRules = { invoices: "createEdit", deliveryNotes };
-      expect(documentTakesStock("invoice", { tookStock: true }, rules)).toBe(false);
-      expect(documentTakesStock("invoice", { tookStock: false }, rules)).toBe(true);
-    },
-  );
+  it("leaves an invoice only the units its delivery note didn't take", () => {
+    const delivered = new Map([
+      ["same", 2],
+      ["more", 2],
+      ["fewer", 2],
+      ["dropped", 2],
+      ["returned", -2],
+      ["undone", 0],
+    ]);
+    const invoiced = new Map([
+      ["same", 2],
+      ["more", 2.5],
+      ["fewer", 1],
+      ["returned", -3],
+      ["undone", 1],
+      ["added", 3],
+      ["addedReturn", -1],
+    ]);
+    expect([...unitsBeyondDelivered(invoiced, delivered)]).toEqual([
+      ["more", 0.5],
+      ["returned", -1],
+      ["undone", 1],
+      ["added", 3],
+      ["addedReturn", -1],
+    ]);
+  });
 
   it("finds sales that would leave a product without stock", () => {
     const wanted = new Map([

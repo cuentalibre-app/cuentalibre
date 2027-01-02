@@ -136,6 +136,57 @@ it.each([
   expect(quantities).toEqual(expected);
 });
 
+it("takes what an invoice adds to its delivery note, and checks there is enough", async () => {
+  const product = (id: string) => ({ ...initialProducts[0]!, id, stock: { allowWithoutStock: false, alarm: null } });
+  const line = (productId: string, quantity: number) => ({
+    ...initialSalesDocuments[0]!.lines[0]!,
+    productId,
+    quantity,
+  });
+  const note = {
+    ...initialSalesDocuments[0]!,
+    id: "extra-note",
+    kind: "deliveryNote" as const,
+    lines: [line("noted", 2)],
+  };
+  const invoice = {
+    ...note,
+    id: "extra-sale",
+    kind: "invoice" as const,
+    deliveryNoteId: note.id,
+    lines: [line("noted", 2), line("added", 3)],
+  };
+  await catalogStore.updateSettings({
+    ...initialCatalogSettings,
+    rules: { invoices: "createEdit", deliveryNotes: "createEdit" },
+  });
+  await catalogStore.addProduct(product("noted"), 2);
+  await catalogStore.addProduct(product("added"), 3);
+  const taken = () =>
+    catalogStore
+      .get()
+      .movements.filter((m) => m.documentId === invoice.id)
+      .map((m) => [m.productId, m.quantity]);
+
+  salesStore.add(note);
+  expect(stockShortageMessage(invoice)).toBeUndefined();
+  expect(stockShortageMessage({ ...invoice, lines: [line("noted", 2), line("added", 4)] })).toBeDefined();
+  expect(stockShortageMessage({ ...invoice, lines: [line("noted", 3)] })).toBeDefined();
+  await salesStore.issue(invoice);
+  expect(taken()).toEqual([["added", -3]]);
+  salesStore.update(invoice.id, { lines: [line("noted", 1), line("added", 1)] });
+  expect(taken()).toEqual([
+    ["added", -3],
+    ["added", 2],
+  ]);
+  await salesStore.remove(invoice.id);
+  expect(taken()).toEqual([
+    ["added", -3],
+    ["added", 2],
+    ["added", 1],
+  ]);
+});
+
 it("leaves no movement when the document that made it is rejected", async () => {
   const product = { ...initialProducts[0]!, id: "refused", stock: { allowWithoutStock: true, alarm: null } };
   const line = { ...initialSalesDocuments[0]!.lines[0]!, productId: product.id, quantity: 2 };

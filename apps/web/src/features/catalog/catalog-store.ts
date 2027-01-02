@@ -6,6 +6,7 @@ import {
   stockChanges,
   stockOf,
   stockShortages,
+  unitsBeyondDelivered,
   type CatalogFamily,
   type StockMovement,
   type StockReason,
@@ -238,19 +239,20 @@ const takenBy = (documentId: string) =>
     .map(({ productId, quantity }) => ({ productId, quantity: -quantity }));
 
 const takesStock = (doc: Pick<SalesDocument, "kind" | "deliveryNoteId">) =>
-  documentTakesStock(
-    doc.kind,
-    doc.deliveryNoteId
-      ? { tookStock: stockChanges(quantitiesByProduct(takenBy(doc.deliveryNoteId)), new Map()).size > 0 }
-      : undefined,
-    catalog.get().settings.rules,
+  documentTakesStock(doc.kind, doc.deliveryNoteId !== undefined, catalog.get().settings.rules);
+
+/** The units a document has to take, leaving out those its delivery note took. */
+const unitsToTake = (doc: Pick<SalesDocument, "lines" | "deliveryNoteId">) =>
+  unitsBeyondDelivered(
+    controlledQuantities(doc.lines),
+    quantitiesByProduct(doc.deliveryNoteId ? takenBy(doc.deliveryNoteId) : []),
   );
 
 /** The movements that bring the stock in line with a document: the difference from what it had taken. */
 function documentMovements(doc: SalesDocument): StockMovement[] {
   if (!takesStock(doc)) return [];
   const before = controlledQuantities(takenBy(doc.id));
-  const after = controlledQuantities(doc.lines);
+  const after = unitsToTake(doc);
   const kind = doc.kind === "deliveryNote" ? "deliveryNote" : "invoice";
   const label = t(
     doc.kind === "deliveryNote"
@@ -312,7 +314,7 @@ export function stockShortageMessage(
       .products.filter((p) => p.stock && !p.stock.allowWithoutStock)
       .map((p) => p.id),
   );
-  const wanted = new Map([...controlledQuantities(doc.lines)].filter(([id]) => strict.has(id)));
+  const wanted = new Map([...unitsToTake(doc)].filter(([id]) => strict.has(id)));
   const already = quantitiesByProduct(takenBy(doc.id));
   const available = new Map(
     [...wanted.keys()].map((id) => [id, stockOf(catalog.get().movements, id) + (already.get(id) ?? 0)] as const),
