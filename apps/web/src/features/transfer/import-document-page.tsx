@@ -51,6 +51,30 @@ const operationLabel = (kind: ReviewDocument["kind"], document: ImportedDocument
     (o) => "operationType" in document && o.value === document.operationType,
   )?.label;
 
+/** The fields a doubt can be about, as the form's notice names them. */
+const fieldLabel = (kind: ReviewDocument["kind"], field: string) => {
+  const labels: Record<string, string> = {
+    clientId: t("formErrors.fields.client"),
+    supplierId: t("formErrors.fields.supplier"),
+    number: t("formErrors.fields.number"),
+    issuedOn: kind === "sales" ? t("formErrors.fields.date") : t("formErrors.fields.issuedOn"),
+    date: t("formErrors.fields.date"),
+    dueOn: t("formErrors.fields.dueOn"),
+    operationOn: t("formErrors.fields.operationOn"),
+    operationType: t("formErrors.fields.operationType"),
+    incomeType: t("formErrors.fields.incomeType"),
+    expenseType: t("formErrors.fields.expenseType"),
+    imputation: t("formErrors.fields.imputation"),
+    vatImputation: t("formErrors.fields.vatImputation"),
+    withholding: t("formErrors.fields.withholding"),
+    concept: t("formErrors.fields.concept"),
+    amount: t("formErrors.fields.amount"),
+    payments: kind === "sales" ? t("formErrors.fields.collection") : t("formErrors.fields.payments"),
+    lines: t("formErrors.fields.lines"),
+  };
+  return labels[field]!;
+};
+
 /** The document as its form takes it: with the operation a foreign contact most likely needs, and its doubts. */
 function formReview(
   { key, kind, file, item, doubts }: ReviewDocument,
@@ -75,6 +99,7 @@ function formReview(
       .filter((d) => d.code !== "locked")
       .map((d) => ({
         field: doubtField(d),
+        label: fieldLabel(kind, doubtField(d)),
         message:
           d.code === "foreign"
             ? `${d.message} ${t("importReview.form.foreign", { operation: operationLabel(kind, document) })}`

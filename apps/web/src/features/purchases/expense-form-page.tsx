@@ -546,8 +546,6 @@ export function ExpenseForm({
 
         {locked && <LockedNotice period={locked} noun={t("purchases.expenseForm.thisExpense")} />}
 
-        {review && <ReviewNotice review={review} date={form.date} flags={flags} errors={errors} />}
-
         {justSaved && !source && (
           <Notice role="status" tone="success">
             {t("purchases.expenseForm.expenseAdd", { concept: justSaved.concept, eUR: formatEUR(justSaved.amount) })}
@@ -908,7 +906,11 @@ export function ExpenseForm({
 
         {/* Mobile: actions at the end of the form */}
         {!locked && actions("lg:hidden")}
-        {formErrors.render(errors)}
+        {review ? (
+          <ReviewNotice review={review} date={form.date} flags={flags} errors={errors} formErrors={formErrors} />
+        ) : (
+          formErrors.render(errors)
+        )}
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}

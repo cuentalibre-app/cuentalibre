@@ -16,8 +16,16 @@ type FormErrors<K extends string> = Partial<Record<K, string | undefined>>;
 export function useFormErrors<K extends string>(labels: Record<K, string>, { within = "", fromStart = false } = {}) {
   const { t } = useTranslation();
   const [flagged, setFlagged] = useState<K[]>(() => (fromStart ? (Object.keys(labels) as K[]) : []));
-  const [summary, setSummary] = useState(false);
+  const [summary, setSummary] = useState<false | "start" | "failed">(fromStart && "start");
+  const dismiss = () => setSummary(false);
+  const items = (errors: FormErrors<K>) =>
+    (Object.keys(labels) as K[]).filter((key) => errors[key]).map((key) => ({ field: key, label: labels[key] }));
   return {
+    /** What the summary is about: what the form opened with, or a failed save. False once dismissed. */
+    summary,
+    dismiss,
+    /** The errors as the summary lists them. */
+    items,
     /** The flagged fields' errors as the form stands. `validate` is the save's check, run only once a save failed. */
     current(validate: () => FormErrors<K>): FormErrors<K> {
       if (flagged.length === 0) return {};
@@ -28,7 +36,7 @@ export function useFormErrors<K extends string>(labels: Record<K, string>, { wit
     passes(found: FormErrors<K>): boolean {
       const failed = (Object.keys(found) as K[]).filter((key) => found[key]);
       setFlagged(failed);
-      setSummary(failed.length > 0);
+      setSummary(failed.length > 0 && "failed");
       if (failed.length > 0) revealFirstInvalid(within);
       return failed.length === 0;
     },
@@ -38,16 +46,13 @@ export function useFormErrors<K extends string>(labels: Record<K, string>, { wit
       setSummary(false);
     },
     render(errors: FormErrors<K>, { floating = true }: { floating?: boolean } = {}) {
-      const items = summary
-        ? (Object.keys(labels) as K[]).filter((key) => errors[key]).map((key) => ({ field: key, label: labels[key] }))
-        : [];
       return (
         <ErrorSummary
-          items={items}
+          items={summary ? items(errors) : []}
           title={t("formErrors.title")}
           lead={t("formErrors.lead")}
           dismissLabel={t("formErrors.dismiss")}
-          onDismiss={() => setSummary(false)}
+          onDismiss={dismiss}
           floating={floating}
         />
       );

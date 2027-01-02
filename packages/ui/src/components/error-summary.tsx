@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Portal } from "radix-ui";
 import { cn } from "../lib/cn";
 
@@ -21,6 +22,8 @@ interface ErrorSummaryProps {
    * of the page, so it never covers the last button. Off inside a dialog, where it sits in the flow.
    */
   floating?: boolean;
+  /** A way out that isn't in a field, such as a button, under the list. */
+  children?: ReactNode;
 }
 
 /**
@@ -64,8 +67,16 @@ export function revealFirstInvalid(within = "") {
   });
 }
 
-/** What a failed save left to fix, each item a link to its field. Stays until fixed or dismissed. */
-export function ErrorSummary({ items, title, lead, dismissLabel, onDismiss, floating = true }: ErrorSummaryProps) {
+/** What a form has left to fix, such as after a failed save, each item a link to its field. Stays until fixed or dismissed. */
+export function ErrorSummary({
+  items,
+  title,
+  lead,
+  dismissLabel,
+  onDismiss,
+  floating = true,
+  children,
+}: ErrorSummaryProps) {
   if (items.length === 0) return null;
   const notice = (
     <div
@@ -104,6 +115,7 @@ export function ErrorSummary({ items, title, lead, dismissLabel, onDismiss, floa
             </span>
           ))}
         </p>
+        {children}
       </div>
       <button
         type="button"

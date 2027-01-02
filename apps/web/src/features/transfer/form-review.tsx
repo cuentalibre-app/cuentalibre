@@ -2,9 +2,10 @@ import { useTranslation } from "react-i18next";
 import type { Cents } from "@cuentalibre/core";
 import type { Contact } from "@cuentalibre/contracts";
 import { Button } from "@cuentalibre/ui/components/button";
-import { focusField } from "@cuentalibre/ui/components/error-summary";
+import { ErrorSummary } from "@cuentalibre/ui/components/error-summary";
 import { cn } from "@cuentalibre/ui/lib/cn";
-import { BackLink, Notice } from "@/components/page";
+import type { useFormErrors } from "@/components/form-error-summary";
+import { BackLink } from "@/components/page";
 import { closingStore, useLockedQuarter } from "@/features/closing/closing-store";
 import type { ContactDraft } from "@/features/contacts/contact-draft";
 import { useDateLabels } from "@/i18n/dates";
@@ -19,8 +20,8 @@ export interface FormReview<D> {
   contact?: Contact;
   /** What the file says of a contact that can't be saved without a valid tax ID. */
   newContact?: Partial<ContactDraft>;
-  /** What is in doubt, by the form's `data-field`. */
-  doubts: { field: string; message: string }[];
+  /** What is in doubt, by the form's `data-field`, and the field's name for the notice. */
+  doubts: { field: string; label: string; message: string }[];
   /** The concepts hold something that couldn't be read: saving waits until they are changed or confirmed. */
   asksLines: boolean;
   /** What the file says the invoice adds up to. */
@@ -51,54 +52,50 @@ export function ReviewBackLink() {
   return <BackLink to={IMPORT_PATH} label={t("importReview.form.back")} />;
 }
 
-/** What to check in the document, each doubt leading to its field, until nothing is left. */
-export function ReviewNotice({
+/** What to check in the document, in the notice of a failed save, which takes its place when saving fails. */
+export function ReviewNotice<K extends string>({
   review,
   date,
   flags,
   errors,
+  formErrors: { summary, items, dismiss },
 }: {
   review: FormReview<unknown>;
   /** The form's date, for its quarter. */
   date: string;
   /** The form's marks: the doubts of the fields not changed yet, and what is wrong with them now. */
   flags: Record<string, string | undefined>;
-  errors: Record<string, string | undefined>;
+  errors: Partial<Record<K, string | undefined>>;
+  formErrors: ReturnType<typeof useFormErrors<K>>;
 }) {
   const { t } = useTranslation();
   const { periodLabel } = useDateLabels();
   const locked = useLockedQuarter()(date);
-  const open = review.doubts
-    .map(({ field, message }) => ({ field, message: flags[field] ? message : errors[field] }))
-    .filter((d) => d.message);
-  const settled = open.length === 0 && !locked;
+  if (!summary) return null;
+  const failed = summary === "failed";
+  const doubts = failed ? [] : review.doubts.filter(({ field }) => flags[field]);
+  // By field: one may hold several doubts, or a doubt and an error
+  const open = new Map([...doubts, ...items(errors)].map(({ field, label }) => [field, { field, label }]));
   return (
-    <Notice tone={settled ? "success" : "danger"} role="status">
-      <div className="flex flex-col items-start gap-1.5">
-        <p className="m-0 font-semibold">
-          {t(settled ? "importReview.form.settled" : "importReview.form.title")}
-          <span className="block font-normal text-muted-foreground">{review.place}</span>
-        </p>
-        {open.map(({ field, message }) => (
-          <button
-            key={`${field}-${message}`}
-            type="button"
-            onClick={() => focusField(field)}
-            className="cursor-pointer border-0 bg-transparent p-0 text-left text-destructive underline decoration-destructive/40 underline-offset-2 hover:decoration-destructive"
-          >
-            {message}
-          </button>
-        ))}
-        {locked && (
-          <>
-            <p className="m-0">{t("importReview.form.locked", { quarter: periodLabel(locked) })}</p>
-            <Button type="button" variant="secondary" size="sm" onClick={() => void closingStore.reopen(locked)}>
-              {t("importReview.form.reopen", { quarter: periodLabel(locked) })}
-            </Button>
-          </>
-        )}
-      </div>
-    </Notice>
+    <ErrorSummary
+      items={[...open.values()]}
+      title={t(failed ? "formErrors.title" : "importReview.form.title")}
+      lead={failed ? t("formErrors.lead") : review.place}
+      dismissLabel={t("formErrors.dismiss")}
+      onDismiss={dismiss}
+    >
+      {locked && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="mt-1 self-start"
+          onClick={() => void closingStore.reopen(locked)}
+        >
+          {t("importReview.form.reopen", { quarter: periodLabel(locked) })}
+        </Button>
+      )}
+    </ErrorSummary>
   );
 }
 

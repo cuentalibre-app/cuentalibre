@@ -955,7 +955,6 @@ export function SalesForm({ kind, existing, source, rectify, presetClient, revie
             }
           />
 
-          {review && <ReviewNotice review={review} date={form.issuedOn} flags={flags} errors={errors} />}
           {issued && <RecordDetail doc={existing} />}
           {locked ? (
             <LockedNotice period={locked} noun={t("purchases.purchaseForm.thisInvoice")} />
@@ -1568,7 +1567,11 @@ export function SalesForm({ kind, existing, source, rectify, presetClient, revie
 
           {/* Mobile: actions at the end of the form */}
           {!readOnly && actions("lg:hidden")}
-          {formErrors.render(errors)}
+          {review ? (
+            <ReviewNotice review={review} date={form.issuedOn} flags={flags} errors={errors} formErrors={formErrors} />
+          ) : (
+            formErrors.render(errors)
+          )}
           <NewContactDialog
             role="client"
             open={creatingClient}

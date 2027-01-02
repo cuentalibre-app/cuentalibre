@@ -773,8 +773,6 @@ export function PurchaseForm({
 
         {locked && <LockedNotice period={locked} noun={t("purchases.purchaseForm.thisInvoice")} />}
 
-        {review && <ReviewNotice review={review} date={form.bookedOn} flags={flags} errors={errors} />}
-
         {justSaved && !source && (
           <Notice role="status" tone="success">
             {t(isAssetForm ? "purchases.purchaseForm.assetSaved" : "purchases.purchaseForm.invoiceSaved", {
@@ -1353,7 +1351,11 @@ export function PurchaseForm({
 
         {/* Mobile: actions at the end of the form */}
         {!locked && actions("lg:hidden")}
-        {formErrors.render(errors)}
+        {review ? (
+          <ReviewNotice review={review} date={form.bookedOn} flags={flags} errors={errors} formErrors={formErrors} />
+        ) : (
+          formErrors.render(errors)
+        )}
         <NewContactDialog
           role="supplier"
           open={creatingSupplier}
