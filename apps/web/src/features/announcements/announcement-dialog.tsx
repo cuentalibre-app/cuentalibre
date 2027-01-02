@@ -6,8 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from "@cuentalibre/ui/components/d
 import { cn } from "@cuentalibre/ui/lib/cn";
 import { SITE_URL } from "@/components/legal-links";
 import { LogoMark } from "@/components/logo";
-import type { Language } from "@/i18n";
-import type { Announcement, Shot } from "./announcements";
+import { localizedNews, type Announcement, type Shot } from "./announcements";
 import { closeAnnouncement, showNewAnnouncement, useAnnouncementWindow } from "./announcement-store";
 
 const CHANGELOG_URL = `${SITE_URL || "https://cuentalibre.es"}/changelog`;
@@ -17,7 +16,7 @@ export function AnnouncementDialog() {
   const { t, i18n } = useTranslation();
   const { open, announcement } = useAnnouncementWindow();
   const { version, items, shots } = announcement;
-  const headline = announcement.headline?.[i18n.language as Language];
+  const headline = announcement.headline && localizedNews(announcement.headline, i18n.language);
   const title = t("announcements.title", { version });
 
   useEffect(() => showNewAnnouncement(), []);
@@ -60,7 +59,7 @@ export function AnnouncementDialog() {
 /** The news, in the user's language; or the details of the only one, which aren't numbered. */
 function News({ items, numbered }: Pick<Announcement, "items"> & { numbered: boolean }) {
   const { i18n } = useTranslation();
-  const news = items.map((item) => item[i18n.language as Language]);
+  const news = items.map((item) => localizedNews(item, i18n.language));
   const List = numbered ? "ol" : "ul";
   return (
     <List className="m-0 mt-5 flex list-none flex-col border-t border-divider p-0">

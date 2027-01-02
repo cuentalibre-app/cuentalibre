@@ -24,10 +24,11 @@ import type { Option } from "@/features/sales/sales-model";
 import { EXPORT_PATH } from "@/features/transfer/transfer-model";
 import { ProfileAvatar } from "./profile-avatar";
 import { SaveButton, SettingsHeader, useDraft } from "./settings-parts";
+import { TranslateDialog } from "./translate-dialog";
 import { useEmailVerified, userFullName, userStore, useUserSettings } from "./user-store";
 import { Page } from "@/components/page";
 import { resetHelpChat } from "@/features/help-chat/help-chat-store";
-import { LANGUAGES, parseLanguage, setLanguage } from "@/i18n";
+import { LANGUAGES, STARTED_LANGUAGES, byProgress, draftProgress, parseLanguage, setLanguage } from "@/i18n";
 
 /** Side of the square the chosen picture is shrunk to: sharp on a retina avatar, some 20 KB as JPEG. */
 const AVATAR_SIZE = 256;
@@ -108,7 +109,7 @@ export function ProfilePage() {
           <SaveButton {...saveProps} />
         </SettingsHeader>
         <PersonalSection draft={profile.draft} set={profile.set} errors={showErrors ? errors : {}} />
-        {LANGUAGES.length > 1 && <LanguageSection />}
+        <LanguageSection />
         {offersNews && <NotificationsSection draft={notifications.draft} set={notifications.set} />}
         <SaveButton {...saveProps} bottom />
         {/* The demo has no account to delete */}
@@ -257,12 +258,31 @@ function AvatarField({
   );
 }
 
+/** How much of each unfinished language is translated, once measured. */
+function useDraftProgress() {
+  const [progress, setProgress] = useState<Map<string, number>>();
+  useEffect(() => {
+    let active = true;
+    draftProgress().then(
+      (loaded) => active && setProgress(loaded),
+      () => {
+        // Offline: the languages still show, without the figures
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+  return progress;
+}
+
 /**
  * The app's language, picked once and kept on this device like the theme, so it applies at once rather than with
  * the page's save. The translate icon lets someone who landed in a language they can't read still find it.
  */
 function LanguageSection() {
   const { t, i18n } = useTranslation();
+  const progress = useDraftProgress();
   return (
     <Section
       title={
@@ -273,7 +293,7 @@ function LanguageSection() {
       }
       index={1}
     >
-      <Field label={t("profile.language.label")} help={t("profile.language.help")} className="sm:max-w-xs">
+      <Field label={t("profile.language.label")} className="sm:max-w-xs">
         {(p) => (
           <Select value={parseLanguage(i18n.language)} onValueChange={(code) => void setLanguage(parseLanguage(code))}>
             <SelectTrigger {...p} className="w-full">
@@ -289,10 +309,22 @@ function LanguageSection() {
                   {name}
                 </SelectItem>
               ))}
+              {/* Unfinished ones say how far they are: the rest shows in Spanish */}
+              {byProgress(STARTED_LANGUAGES, progress).map(({ code, name }) => (
+                <SelectItem key={code} value={code}>
+                  <span lang={code}>{name}</span>{" "}
+                  {progress && (
+                    <span className="ml-1 text-muted-foreground tabular-nums">
+                      {t("profile.language.translated", { percent: progress.get(code) })}
+                    </span>
+                  )}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         )}
       </Field>
+      <TranslateDialog progress={progress} />
     </Section>
   );
 }
@@ -304,7 +336,7 @@ function NotificationsSection({ draft, set }: DraftProps<NotificationPrefs>) {
     <Section title={t("profile.news.title")} index={2}>
       <CheckField
         label={t("profile.news.promosByEmail")}
-        help={verified ? t("profile.news.help") : t("profile.news.verifyFirst")}
+        help={verified ? undefined : t("profile.news.verifyFirst")}
         checked={draft.promosByEmail}
         // Only the mailbox's owner may ask for them; leaving is always possible
         disabled={!verified && !draft.promosByEmail}
