@@ -201,19 +201,20 @@ export function documentTakesStock(kind: StockDocumentKind, fromDeliveryNote: bo
 }
 
 /**
- * Units an invoice takes by itself when its delivery note already took `delivered`: only what
- * goes beyond the note. Invoicing fewer gives nothing back, as those goods did leave.
+ * Units of a document that another one doesn't already cover: what an invoice takes beyond its
+ * delivery note, or what a deleted note had taken beyond its invoices. Fewer units than the
+ * covered ones count as none, not as a return.
  */
-export function unitsBeyondDelivered(
-  invoiced: ReadonlyMap<string, number>,
-  delivered: ReadonlyMap<string, number>,
+export function unitsBeyond(
+  units: ReadonlyMap<string, number>,
+  covered: ReadonlyMap<string, number>,
 ): Map<string, number> {
   const beyond = new Map<string, number>();
-  for (const [id, quantity] of invoiced) {
-    const noted = delivered.get(id) ?? 0;
-    const extra = roundQty(quantity - noted);
-    // A note of returns has negative units, so beyond it is further below zero
-    if (extra !== 0 && extra * noted >= 0) beyond.set(id, extra);
+  for (const [id, quantity] of units) {
+    const already = covered.get(id) ?? 0;
+    const extra = roundQty(quantity - already);
+    // Returns have negative units, so beyond them is further below zero
+    if (extra !== 0 && extra * already >= 0) beyond.set(id, extra);
   }
   return beyond;
 }

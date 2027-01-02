@@ -1,3 +1,4 @@
+import { stockOf } from "@cuentalibre/core";
 import { expect, it, vi } from "vitest";
 import { localBackend, setBackend } from "@/data/backend";
 import { applyChanges } from "@/data/sync";
@@ -185,6 +186,45 @@ it("takes what an invoice adds to its delivery note, and checks there is enough"
     ["added", 2],
     ["added", 1],
   ]);
+});
+
+it("keeps the units of a deleted delivery note out while an invoice sells them", async () => {
+  const product = (id: string) => ({ ...initialProducts[0]!, id, stock: { allowWithoutStock: true, alarm: null } });
+  const line = (productId: string, quantity: number) => ({
+    ...initialSalesDocuments[0]!.lines[0]!,
+    productId,
+    quantity,
+  });
+  const note = {
+    ...initialSalesDocuments[0]!,
+    id: "gone-note",
+    kind: "deliveryNote" as const,
+    lines: [line("sold", 2), line("unsold", 1)],
+  };
+  const invoice = {
+    ...note,
+    id: "gone-sale",
+    kind: "invoice" as const,
+    deliveryNoteId: note.id,
+    lines: [line("sold", 3)],
+  };
+  await catalogStore.updateSettings({
+    ...initialCatalogSettings,
+    rules: { invoices: "createEdit", deliveryNotes: "createEdit" },
+  });
+  await catalogStore.addProduct(product("sold"), 10);
+  await catalogStore.addProduct(product("unsold"), 10);
+  const stock = () => ["sold", "unsold"].map((id) => stockOf(catalogStore.get().movements, id));
+
+  salesStore.add(note);
+  await salesStore.issue(invoice);
+  expect(stock()).toEqual([7, 9]);
+  await salesStore.remove(note.id);
+  expect(stock()).toEqual([7, 10]);
+  salesStore.update(invoice.id, { lines: [line("sold", 4)] });
+  expect(stock()).toEqual([6, 10]);
+  await salesStore.remove(invoice.id);
+  expect(stock()).toEqual([10, 10]);
 });
 
 it("leaves no movement when the document that made it is rejected", async () => {

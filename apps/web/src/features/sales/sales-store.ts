@@ -85,13 +85,13 @@ export const salesStore = {
   async voidInvoice(doc: SalesDocument) {
     await salesStore.correct(doc, { void: true });
     const voided = documents.get(doc.id)?.status === "voided";
-    if (voided) releaseDocumentStock(doc);
+    if (voided) releaseDocumentStock(doc, documents.all());
     return voided;
   },
   async remove(id: string) {
     const doc = documents.get(id);
     if (!doc) return;
     await documents.remove(id);
-    if (!documents.get(id)) releaseDocumentStock(doc);
+    if (!documents.get(id)) releaseDocumentStock(doc, documents.all());
   },
 };

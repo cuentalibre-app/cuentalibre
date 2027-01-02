@@ -13,7 +13,7 @@ import {
   stockLevel,
   stockOf,
   stockShortages,
-  unitsBeyondDelivered,
+  unitsBeyond,
   surchargeFitsVat,
   withStockAfter,
   type CatalogFamily,
@@ -186,7 +186,7 @@ describe("stock and documents", () => {
       ["added", 3],
       ["addedReturn", -1],
     ]);
-    expect([...unitsBeyondDelivered(invoiced, delivered)]).toEqual([
+    expect([...unitsBeyond(invoiced, delivered)]).toEqual([
       ["more", 0.5],
       ["returned", -1],
       ["undone", 1],

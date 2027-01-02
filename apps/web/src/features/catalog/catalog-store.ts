@@ -6,12 +6,12 @@ import {
   stockChanges,
   stockOf,
   stockShortages,
-  unitsBeyondDelivered,
+  unitsBeyond,
   type CatalogFamily,
   type StockMovement,
   type StockReason,
 } from "@cuentalibre/core";
-import type { CatalogSettings, Product, SalesDocument } from "@cuentalibre/contracts";
+import { countsAsInvoice, type CatalogSettings, type Product, type SalesDocument } from "@cuentalibre/contracts";
 import type { Linked } from "@/data/collection";
 import type { Command, Entity } from "@/data/commands";
 import { createStore } from "@/data/store";
@@ -243,7 +243,7 @@ const takesStock = (doc: Pick<SalesDocument, "kind" | "deliveryNoteId">) =>
 
 /** The units a document has to take, leaving out those its delivery note took. */
 const unitsToTake = (doc: Pick<SalesDocument, "lines" | "deliveryNoteId">) =>
-  unitsBeyondDelivered(
+  unitsBeyond(
     controlledQuantities(doc.lines),
     quantitiesByProduct(doc.deliveryNoteId ? takenBy(doc.deliveryNoteId) : []),
   );
@@ -283,12 +283,22 @@ export function takeDocumentStock(doc: SalesDocument): Linked {
   };
 }
 
-/** A deleted document gives back the units it took. */
-export function releaseDocumentStock(doc: SalesDocument) {
-  const given = [...stockChanges(quantitiesByProduct(takenBy(doc.id)), new Map())].map(([productId, quantity]) =>
+/**
+ * A deleted or voided document gives back the units it took, except those of a delivery note
+ * that its invoices still sell: they come back with the last of those invoices.
+ */
+export function releaseDocumentStock(doc: SalesDocument, documents: readonly SalesDocument[]) {
+  const released = [doc.id];
+  if (doc.deliveryNoteId && !documents.some((d) => d.id === doc.deliveryNoteId)) released.push(doc.deliveryNoteId);
+  const unsold = (documentId: string) => {
+    const invoices = documents.filter((d) => countsAsInvoice(d) && d.deliveryNoteId === documentId);
+    return unitsBeyond(quantitiesByProduct(takenBy(documentId)), quantitiesByProduct(invoices.flatMap((d) => d.lines)));
+  };
+  const units = released.flatMap((documentId) => [...unsold(documentId)].map((unit) => [documentId, ...unit] as const));
+  const given = units.map(([documentId, productId, quantity]) =>
     movement(productId, quantity, {
-      kind: doc.kind === "deliveryNote" ? "deliveryNote" : "invoice",
-      documentId: doc.id,
+      kind: doc.kind === "deliveryNote" || documentId === doc.deliveryNoteId ? "deliveryNote" : "invoice",
+      documentId,
       comments: t(
         doc.kind === "deliveryNote"
           ? "catalog.catalog.stockComments.deletedDeliveryNote"
