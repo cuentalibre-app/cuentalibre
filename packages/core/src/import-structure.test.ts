@@ -164,6 +164,25 @@ describe("readDocuments", () => {
     ]);
   });
 
+  it("gives lines with a repeated number to the invoice above, unless the file groups its rows by kind", () => {
+    const split = structure({
+      kind: "purchases",
+      columns: { Número: 1, "Proveedor - Nombre o Razón Social": 2, "Fecha factura": 3, [BASE]: 4 },
+      rowKinds: { source: 0, document: ["FAC"], line: ["LIN"], payment: [] },
+    });
+    const header = ["Tipo", "Num", "Proveedor", "Fecha", "Importe"];
+    const one = ["FAC", "123", "Uno", "15/01/2026", ""];
+    const two = ["FAC", "123", "Dos", "15/01/2026", ""];
+    const line = ["LIN", "123", "", "", "40"];
+    const lines = (...rows: string[][]) =>
+      readDocuments([{ name: "", rows: [header, ...rows] }], [split]).purchases.map((d) => d.rows.map((r) => r.line));
+    expect(lines(one, line, two, line, line)).toEqual([
+      [2, 3],
+      [4, 5, 6],
+    ]);
+    expect(lines(one, two, line, line)).toEqual([[2], [3], [4], [5]]);
+  });
+
   it("reads 100 % and 21 % stored as 1 and 0,21", () => {
     const purchases = structure({
       kind: "purchases",

@@ -298,8 +298,12 @@ function sheetDocuments(sheet: SpreadsheetSheet, structure: SheetStructure & { k
         return !own || !other || own === other;
       }),
     );
-    // Among several, lines come right after their invoice
-    return alike.length === 1 || role === "line" ? alike.at(-1) : undefined;
+    if (alike.length <= 1) return alike[0];
+    // Among several, a line is of the invoice above if the others have theirs: the file isn't grouped by kind of row
+    const above = documents.at(-1)!;
+    const others = alike.filter((d) => d !== above);
+    const follows = others.length < alike.length && others.every((d) => d.rows.length > 1);
+    return role === "line" && follows ? above : undefined;
   };
 
   let sum = 0;
