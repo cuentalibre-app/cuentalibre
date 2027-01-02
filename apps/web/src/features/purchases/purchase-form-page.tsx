@@ -93,6 +93,7 @@ import {
   ReviewActions,
   ReviewBackLink,
   ReviewNotice,
+  doubtsAdvanced,
   reviewFlags,
   withReviewed,
   type FormReview,
@@ -417,8 +418,8 @@ export function PurchaseForm({
   const lockedQuarterOf = useLockedQuarter();
   // The booking date decides the quarter, so it's the one a closed quarter locks
   const locked = existing ? lockedQuarterOf(existing.bookedOn) : null;
-  const [advanced, setAdvanced] = useState(() =>
-    form.lines.some((l) => l.surchargeRate || l.detail || l.serviceFrom || l.serviceTo),
+  const [advanced, setAdvanced] = useState(
+    () => form.lines.some((l) => l.surchargeRate || l.detail || l.serviceFrom || l.serviceTo) || doubtsAdvanced(review),
   );
   const [reordering, setReordering] = useState(false);
   const [dueTerm, setDueTerm] = useState<number | null | "custom">(() =>
@@ -1103,6 +1104,7 @@ export function PurchaseForm({
                 advanced={advanced}
                 reordering={reordering}
                 invalid={Boolean(errors.lines)}
+                doubts={flags.lines ? review?.lineDoubts : undefined}
                 vatLabel={vatLabel}
                 onChange={setLine}
                 onRemove={(lineId) =>

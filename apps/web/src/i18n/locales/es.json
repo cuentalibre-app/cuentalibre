@@ -6112,8 +6112,7 @@
     },
     "form": {
       "back": "Volver a la importación",
-      "title": "Revisa estos datos",
-      "place": "Fila {{line}} de la hoja «{{sheet}}»",
+      "title": "Hay datos por revisar",
       "foreign": "Hemos puesto «{{operation}}»: comprueba que es correcto.",
       "reopen": "Reabrir {{quarter}}",
       "addTaxId": "Añadir su NIF",

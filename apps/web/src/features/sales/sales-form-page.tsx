@@ -70,6 +70,7 @@ import {
   ReviewActions,
   ReviewBackLink,
   ReviewNotice,
+  doubtsAdvanced,
   reviewFlags,
   withReviewed,
   type FormReview,
@@ -442,7 +443,10 @@ export function SalesForm({ kind, existing, source, rectify, presetClient, revie
   /** Asking for the issuer's data: to fill it in, or before issuing as `save` was asked to. */
   const [askingIssuer, setAskingIssuer] = useState<{ issue?: { asKind: SalesKind; after: AfterSave } } | null>(null);
   const [advanced, setAdvanced] = useState(
-    () => form.lines.some((l) => l.surchargeRate || l.detail || l.serviceFrom || l.serviceTo) || form.supplies !== "0",
+    () =>
+      form.lines.some((l) => l.surchargeRate || l.detail || l.serviceFrom || l.serviceTo) ||
+      form.supplies !== "0" ||
+      doubtsAdvanced(review),
   );
   const [reordering, setReordering] = useState(false);
   // The collection date follows the invoice date until the user picks another one
@@ -1315,6 +1319,7 @@ export function SalesForm({ kind, existing, source, rectify, presetClient, revie
                   advanced={advanced}
                   reordering={reordering}
                   invalid={Boolean(errors.lines)}
+                  doubts={flags.lines ? review?.lineDoubts : undefined}
                   vatLabel={vatLabel}
                   onChange={setLine}
                   onRemove={(lineId) =>

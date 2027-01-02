@@ -18,6 +18,7 @@ import type { ImportedDocument, SavedDocument } from "./import-model";
 import {
   doubtField,
   foreignOperation,
+  lineDoubts,
   nextPending,
   sharedAnswer,
   type DocumentAnswer,
@@ -77,11 +78,11 @@ const fieldLabel = (kind: ReviewDocument["kind"], field: string) => {
 
 /** The document as its form takes it: with the operation a foreign contact most likely needs, and its doubts. */
 function formReview(
-  { key, kind, file, item, doubts }: ReviewDocument,
+  reviewed: ReviewDocument,
   { previews }: Review,
   { workbook }: StoredReview,
-  place: string,
 ): Omit<FormReview<ImportedDocument>, "remaining" | "onSave"> {
+  const { key, kind, file, item, doubts } = reviewed;
   const has = (code: string) => doubts.some((d) => d.code === code);
   const { contact } = item;
   let document = item.document;
@@ -105,10 +106,10 @@ function formReview(
             ? `${d.message} ${t("importReview.form.foreign", { operation: operationLabel(kind, document) })}`
             : d.message,
       })),
+    lineDoubts: lineDoubts(reviewed),
     asksLines: doubts.some((d) => d.code === "cell" && doubtField(d) === "lines"),
     statedTotal: stated === null ? null : eurosToCents(stated),
     others: previews[kind].items.filter((o, i) => i !== own && o.errors.length === 0).map((o) => o.document),
-    place,
   };
 }
 
@@ -127,15 +128,7 @@ function DocumentForm({
   // As it was when opened: reading the file again gives new IDs to what isn't saved yet
   const [opened] = useState(() => ({
     document,
-    form: formReview(
-      document,
-      review,
-      stored,
-      t("importReview.form.place", {
-        line: document.file.rows[0]!.line,
-        sheet: stored.workbook.sheets[document.file.sheet]!.name,
-      }),
-    ),
+    form: formReview(document, review, stored),
   }));
   const [asking, setAsking] = useState<{ saved: SavedDocument; shared: SharedAnswer } | null>(null);
 

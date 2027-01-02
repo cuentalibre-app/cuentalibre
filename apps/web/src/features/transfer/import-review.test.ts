@@ -8,6 +8,7 @@ import { commitItems } from "./import-model";
 import {
   checkQuarters,
   doubtField,
+  lineDoubts,
   nextPending,
   quartersToFile,
   reviewDocuments,
@@ -48,6 +49,28 @@ const statuses = (r: ReturnType<typeof review>) => r.documents.map((d) => d.stat
 
 beforeEach(() => {
   imported = new Map();
+});
+
+describe("lineDoubts", () => {
+  const cellsOf = (...rows: Record<string, string>[]) => {
+    const document = invoice("1", rows[0]);
+    const others = rows.slice(1).map((cells, i) => ({ line: i + 3, cells }));
+    return lineDoubts(review(files("purchases", { ...document, rows: [...document.rows, ...others] })).documents[0]!);
+  };
+
+  it("names the cell that couldn't be read, by concept and not by row", () => {
+    const payment = { "Pago - Fecha": "15/02/2019", "Pago - Importe": "10" };
+    const second = {
+      "Concepto - Descripción": "Otro",
+      "Concepto - Base imponible unitaria": "5",
+      "Concepto - % IVA": "x",
+    };
+    expect(cellsOf({}, payment, second)).toEqual([[], ["vatRate"]]);
+  });
+
+  it("names the amounts when the total doesn't match", () => {
+    expect(cellsOf({ "Total del documento": "130" })).toEqual([["unitPrice", "vatRate"]]);
+  });
 });
 
 describe("reviewDocuments", () => {

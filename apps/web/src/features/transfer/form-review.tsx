@@ -8,6 +8,7 @@ import type { useFormErrors } from "@/components/form-error-summary";
 import { BackLink } from "@/components/page";
 import { closingStore, useLockedQuarter } from "@/features/closing/closing-store";
 import type { ContactDraft } from "@/features/contacts/contact-draft";
+import type { LineCell } from "@/features/sales/document-editor";
 import { useDateLabels } from "@/i18n/dates";
 import { IMPORT_PATH } from "./transfer-model";
 
@@ -22,14 +23,14 @@ export interface FormReview<D> {
   newContact?: Partial<ContactDraft>;
   /** What is in doubt, by the form's `data-field`, and the field's name for the notice. */
   doubts: { field: string; label: string; message: string }[];
+  /** The cells in doubt of each concept, in the document's order. */
+  lineDoubts: LineCell[][];
   /** The concepts hold something that couldn't be read: saving waits until they are changed or confirmed. */
   asksLines: boolean;
   /** What the file says the invoice adds up to. */
   statedTotal: Cents | null;
   /** The file's other documents, which can't be the same as this one. */
   others: D[];
-  /** Where it is in the file: «fila 12 de la hoja «Gastos»». */
-  place: string;
   /** How many others are left to review. */
   remaining: number;
   onSave(document: D, contact?: Contact): void;
@@ -42,6 +43,10 @@ export const reviewFlags = (review: FormReview<unknown> | undefined): Record<str
     flags[field] = flags[field] ? `${flags[field]} ${message}` : message;
   return flags;
 };
+
+/** Whether a concept's doubt is in a cell that only the advanced editing shows. */
+export const doubtsAdvanced = (review: FormReview<unknown> | undefined) =>
+  Boolean(review?.lineDoubts.flat().some((c) => c === "surchargeRate" || c === "serviceFrom" || c === "serviceTo"));
 
 /** The saved contacts and the document's own, so the form can show it before it is created. */
 export const withReviewed = (contacts: Contact[], contact: Contact | undefined) =>
@@ -80,7 +85,7 @@ export function ReviewNotice<K extends string>({
     <ErrorSummary
       items={[...open.values()]}
       title={t(failed ? "formErrors.title" : "importReview.form.title")}
-      lead={failed ? t("formErrors.lead") : review.place}
+      lead={t("formErrors.lead")}
       dismissLabel={t("formErrors.dismiss")}
       onDismiss={dismiss}
     >

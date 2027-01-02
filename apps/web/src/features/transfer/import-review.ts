@@ -15,6 +15,7 @@ import {
   type PurchaseOperationType,
 } from "@cuentalibre/core";
 import type { Contact, Expense, PurchaseInvoice, SalesDocument } from "@cuentalibre/contracts";
+import type { LineCell } from "@/features/sales/document-editor";
 import { documentTotals } from "@/features/sales/sales-model";
 import {
   previewDocuments,
@@ -147,6 +148,26 @@ export function doubtField({ cells }: ImportIssue): string {
   if (column.startsWith("Cliente - ")) return "clientId";
   if (column.startsWith("Proveedor - ")) return "supplierId";
   return /^(Cobro|Pago) - /.test(column) ? "payments" : "lines";
+}
+
+const LINE_CELLS: Record<string, LineCell> = {
+  "Concepto - Base imponible unitaria": "unitPrice",
+  "Concepto - Cantidad": "quantity",
+  "Concepto - % descuento": "discount",
+  "Concepto - % IVA": "vatRate",
+  "Concepto - % RE": "surchargeRate",
+  "Concepto - Inicio servicio": "serviceFrom",
+  "Concepto - Fin servicio": "serviceTo",
+};
+
+/** The cells in doubt of each concept, in the document's order. Rows that only carry a payment aren't concepts. */
+export function lineDoubts({ file, doubts }: Pick<ReviewDocument, "file" | "doubts">): LineCell[][] {
+  const cells = doubts.filter((d) => doubtField(d) === "lines").flatMap((d) => d.cells);
+  return file.rows.flatMap((row, i) =>
+    ["Concepto - Descripción", "Concepto - Base imponible unitaria"].some((c) => row.cells[c]?.trim())
+      ? [cells.flatMap(({ row, column }) => (row === i && LINE_CELLS[column]) || [])]
+      : [],
+  );
 }
 
 const TYPE_COLUMNS: Record<ImportKind, string> = {
