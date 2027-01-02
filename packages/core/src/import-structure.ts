@@ -1,7 +1,7 @@
 import { COUNTRY_CODES, EU_VAT_PREFIXES, countryFromVatPrefix, normalizeTaxId } from "./contacts";
 import { FILE_TOTAL_COLUMN, SHEET_COLUMNS, type ImportKind, type SheetKind } from "./import-columns";
 import { INVOICE_VAT_RATES, SURCHARGE_RATES, WITHHOLDING_RATES } from "./invoices";
-import { applyRate, eurosToCents, type Cents } from "./money";
+import { applyRate, cents, eurosToCents, sumCents, type Cents } from "./money";
 import { parseAmount, parsePercent } from "./transfer";
 
 /*
@@ -138,8 +138,12 @@ function rateFor(rates: readonly number[], base: Cents, amount: number): string 
 /**
  * Fills in what another app leaves out of a concept but gives the amounts for, and takes the
  * base it states when its own unit price, quantity and discount, often rounded, don't give it.
+ * Returns the concept's base.
  */
-function completeConcept(cells: Record<string, string>, { hasVat, total }: { hasVat: boolean; total: number | null }) {
+function completeConcept(
+  cells: Record<string, string>,
+  { hasVat, total }: { hasVat: boolean; total: number | null },
+): Cents {
   const stated = parseAmount(cells[BASE] ?? "");
   const unit = parseAmount(cells[UNIT] ?? "");
   const quantity = parseAmount(cells["Concepto - Cantidad"] || "1");
@@ -153,7 +157,7 @@ function completeConcept(cells: Record<string, string>, { hasVat, total }: { has
       "Concepto - % descuento": "",
     });
   const euros = stated ?? computed;
-  if (euros === null) return;
+  if (euros === null) return cents(0);
   const base = eurosToCents(euros);
 
   const [vat, surcharge, withholding] = RATES.map((rate) => parseAmount(cells[rate.amount] ?? ""));
@@ -171,6 +175,17 @@ function completeConcept(cells: Record<string, string>, { hasVat, total }: { has
   }
   // A file with a VAT column that leaves it empty charges none
   if (!cells["Concepto - % IVA"] && (hasVat || vat !== null)) cells["Concepto - % IVA"] = "0";
+  return base;
+}
+
+const WITHHOLDING = "Concepto - % Retención";
+const WITHHELD = "Concepto - Cuota Retención";
+
+/** The withholding an invoice's header row states for all its concepts, as a percentage. */
+function headerWithholding(header: Record<string, string>, base: Cents): string {
+  if (header[WITHHOLDING]) return ratePercent(header[WITHHOLDING], WITHHOLDINGS);
+  const amount = parseAmount(header[WITHHELD] ?? "");
+  return amount !== null && base !== 0 ? rateFor(WITHHOLDINGS, base, amount) : "";
 }
 
 const countryNames = new Map<string, string>();
@@ -320,9 +335,10 @@ function sheetDocuments(sheet: SpreadsheetSheet, structure: SheetStructure & { k
       const role = roles.get(normalizeHeader(row[rowKinds.source] ?? ""));
       if (!role) continue;
       if (role === "document") {
-        // What the lines and payments say is read from their own rows
+        // What the lines and payments say is read from their own rows, but the withholding may be the invoice's
+        const ofInvoice = (column: string) => column === WITHHOLDING || column === WITHHELD || !ofLine(column);
         const holds = (column: string) =>
-          !(rowKinds.line.length > 0 && ofLine(column)) && !(rowKinds.payment.length > 0 && ofPayment(column));
+          !(rowKinds.line.length > 0 && !ofInvoice(column)) && !(rowKinds.payment.length > 0 && ofPayment(column));
         start({ line, cells: read(row, holds) });
         continue;
       }
@@ -406,7 +422,10 @@ function completeDocument(
   const concepts = document.rows.filter((row) => row.cells[UNIT] || row.cells[BASE]);
   const hasVat = columns["Concepto - % IVA"] !== undefined || columns["Concepto - Cuota IVA"] !== undefined;
   const total = document.rows.length === 1 && !rowKinds ? parseAmount(first[FILE_TOTAL_COLUMN] ?? "") : null;
-  for (const { cells } of concepts) completeConcept(cells, { hasVat, total });
+  const stated = concepts.some(({ cells }) => cells[WITHHOLDING] || cells[WITHHELD]);
+  const base = sumCents(concepts.map(({ cells }) => completeConcept(cells, { hasVat, total })));
+  const withholding = stated ? "" : headerWithholding(first, base);
+  if (withholding) for (const { cells } of concepts) cells[WITHHOLDING] = withholding;
 }
 
 /**

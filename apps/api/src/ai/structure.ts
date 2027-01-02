@@ -43,7 +43,7 @@ About the columns:
 - The invoice's number is "Número", with its series when they share a column. The supplier's own number goes before an internal order or register number.
 - "Estado" says whether the invoice is paid. Payment columns ("Cobro", "Pago") hold payments actually made, not due dates.
 - "% Imputación" is the share of the expense used for the business (afectación, deducible).
-- With "rowKinds", the same source may hold different things in each kind of row: give it once for each target, such as the date as "Fecha factura" and "Cobro - Fecha". The "Concepto" columns are read from the line rows, "Cobro" and "Pago" from the payment rows, and the rest from the document rows.
+- With "rowKinds", the same source may hold different things in each kind of row: give it once for each target, such as the date as "Fecha factura" and "Cobro - Fecha". The "Concepto" columns are read from the line rows (the withholding also from the document rows, when only they state it), "Cobro" and "Pago" from the payment rows, and the rest from the document rows.
 
 Our columns for each kind:
 ${SHEET_KINDS.filter((kind) => SHEET_COLUMNS[kind].length)

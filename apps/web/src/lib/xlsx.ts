@@ -241,6 +241,12 @@ function numberStyles(stylesXml: string | undefined): { dates: Set<number>; perc
 /** A stored number as it is written in Spain, so "1.125" isn't taken for one thousand. */
 const numberText = (raw: string) => (/[.e]/i.test(raw) ? String(Number(raw)).replace(".", ",") : raw);
 
+/** Text as the cell shows it: the format writes control characters, such as the \r of a line break, as "_x000D_". */
+export const plainText = (raw: string) =>
+  raw
+    .replace(/_x([0-9a-f]{4})_/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
+    .replace(/\r\n?/g, "\n");
+
 /** The sheets of an .xlsx file, as text. Dates come back as dd/mm/yyyy, and percentages as they show: "21%". */
 function readXlsx(data: Uint8Array): SpreadsheetSheet[] {
   let files: Record<string, Uint8Array>;
@@ -256,10 +262,12 @@ function readXlsx(data: Uint8Array): SpreadsheetSheet[] {
   const sharedXml = text("xl/sharedStrings.xml");
   const shared = sharedXml
     ? byTag(parseXml(sharedXml), "si").map((si) =>
-        byTag(si, "t")
-          .filter((t) => !t.parentElement || t.parentElement.localName !== "rPh")
-          .map((t) => t.textContent ?? "")
-          .join(""),
+        plainText(
+          byTag(si, "t")
+            .filter((t) => !t.parentElement || t.parentElement.localName !== "rPh")
+            .map((t) => t.textContent ?? "")
+            .join(""),
+        ),
       )
     : [];
   const { dates, percents } = numberStyles(text("xl/styles.xml"));
@@ -295,11 +303,13 @@ function sheetRows(sheet: string, shared: string[], dates: Set<number>, percents
       let value: string;
       if (type === "s") value = shared[Number(raw)] ?? "";
       else if (type === "inlineStr")
-        value = byTag(c, "t")
-          .map((t) => t.textContent ?? "")
-          .join("");
+        value = plainText(
+          byTag(c, "t")
+            .map((t) => t.textContent ?? "")
+            .join(""),
+        );
       else if (type === "b") value = raw === "1" ? "VERDADERO" : "FALSO";
-      else if (type === "str" || type === "e") value = raw;
+      else if (type === "str" || type === "e") value = plainText(raw);
       else if (raw !== "" && dates.has(Number(c.getAttribute("s") ?? 0)))
         value = formatSpanishDate(excelSerialToIso(Number(raw)));
       else if (raw !== "" && percents.has(Number(c.getAttribute("s") ?? 0)))

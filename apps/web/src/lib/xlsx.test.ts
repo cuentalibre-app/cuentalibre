@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvText, csvTextField, parseCsv } from "./xlsx";
+import { csvText, csvTextField, parseCsv, plainText } from "./xlsx";
 
 describe("csvTextField", () => {
   it("keeps formula-like text as text", () => {
@@ -54,5 +54,12 @@ describe("parseCsv", () => {
     );
     expect(rows.map((row) => row.length)).toEqual([3, 3, 3]);
     expect(parseCsv("a,b,c\n1,x;y;z;w,3")[1]).toEqual(["1", "x;y;z;w", "3"]);
+  });
+});
+
+describe("plainText", () => {
+  it("decodes the control characters the format escapes", () => {
+    expect(plainText("Abril 2026_x000D_\n6 horas")).toBe("Abril 2026\n6 horas");
+    expect(plainText("_x005F_x000D_ snake_x_case")).toBe("_x000D_ snake_x_case");
   });
 });

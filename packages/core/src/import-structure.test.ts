@@ -110,6 +110,36 @@ describe("readDocuments", () => {
     expect(document![3]).toMatchObject({ "Cobro - Fecha": "20/01/2026", "Cobro - Importe": "121" });
   });
 
+  it("takes the withholding from the invoice's row when its lines don't state it", () => {
+    const withheld = (percent: string, amount: string, line = "") => {
+      const split = structure({
+        columns: {
+          Número: 1,
+          "Fecha factura": 6,
+          [BASE]: 2,
+          "Concepto - % IVA": 3,
+          "Concepto - % Retención": 4,
+          "Concepto - Cuota Retención": 5,
+        },
+        rowKinds: { source: 0, document: ["FAC"], line: ["LIN"], payment: [] },
+      });
+      const rows = [
+        ["Tipo", "Num", "Base", "IVA", "Ret. %", "Total ret.", "Fecha"],
+        ["FAC", "F-1", "", "", percent, amount, "15/01/2026"],
+        ["LIN", "F-1", "100", "0,21", line, ""],
+        ["LIN", "F-1", "50", "0,21", line, ""],
+      ];
+      return cellsOf(rows, split)[0]!
+        .slice(1)
+        .map((cells) => cells["Concepto - % Retención"]);
+    };
+    expect(withheld("0,07", "10,5")).toEqual(["7", "7"]);
+    expect(withheld("", "-10,5")).toEqual(["7", "7"]);
+    expect(withheld("0", "0")).toEqual(["0", "0"]);
+    expect(withheld("", "")).toEqual(["", ""]);
+    expect(withheld("0,07", "10,5", "0,15")).toEqual(["15", "15"]);
+  });
+
   it("gives a payment only to the invoice it names, and leaves those without one to review", () => {
     const split = structure({
       kind: "purchases",
